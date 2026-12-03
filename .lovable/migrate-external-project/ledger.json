@@ -1,41 +1,41 @@
 {
   "source": "code-archive",
-  "archive": "melhorias-project-integration-flow.zip",
+  "archive": "project-integration-flow-main.zip + melhorias-project-integration-flow.zip",
   "capabilities": [
     {
       "capability": "code",
-      "source": "src/components/live-match.tsx, src/lib/match/engine.ts, src/styles.css",
+      "source": "project-integration-flow-main.zip overlaid with melhorias-project-integration-flow.zip (live-match, engine, styles, roadmap)",
       "outcome": "migrate",
       "status": "verified",
-      "next_action": "All code present in the archive is migrated and active at /. Attach the full project archive to migrate the remaining career modules listed in roadmap.md."
+      "next_action": "Full application code and live match improvements are migrated and active."
     },
     {
       "capability": "schema",
-      "source": "none in archive (career persistence mentioned in roadmap.md)",
-      "outcome": "pending",
-      "status": "blocked",
-      "next_action": "Attach the full project archive including database migrations/schema if career persistence should be migrated to Lovable Cloud."
+      "source": "drizzle/migrations/0000..0004 (careers, legacy_users, football_api_cache, football_api_budget, bux_catalog, bux_wallets, bux_transactions, bux_unlocks)",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "Applied to Lovable Cloud via drizzle/migrations/0000_init_clube_campeao_world.sql and 0001_index_bux_item_fks.sql."
     },
     {
       "capability": "records",
       "source": "none in archive",
-      "outcome": "pending",
-      "status": "blocked",
-      "next_action": "Provide CSV or JSON exports of existing career or club records once the full schema is supplied."
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request CSV or JSON exports of existing careers, Bux wallets/unlocks, and legacy_users if existing data should be imported."
     },
     {
       "capability": "auth_identities",
-      "source": "none in archive (auth styles present in src/styles.css; authenticated career recovery mentioned in roadmap.md)",
-      "outcome": "pending",
-      "status": "blocked",
-      "next_action": "Attach the full project archive and user export if existing accounts should be migrated to Lovable Cloud."
+      "source": "src/routes/auth.tsx, src/routes/reset-password.tsx, claim_legacy_account()",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Email/password, Google, and Lovable sign-in enabled in Lovable Cloud; import user export if existing accounts should be linked via legacy_users."
     },
     {
       "capability": "authorization",
-      "source": "none in archive",
-      "outcome": "not_detected",
-      "status": "pending",
-      "next_action": "Re-evaluate if full project source with backend routes and RLS policies is supplied."
+      "source": "RLS policies on careers and bux_* tables; SECURITY DEFINER RPCs for bux_purchase, bux_claim_reward, claim_legacy_account",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "RLS enabled and grants applied on all public tables."
     },
     {
       "capability": "uploaded_file_bytes",
@@ -46,17 +46,17 @@
     },
     {
       "capability": "external_providers",
-      "source": "none in archive (football data API mentioned in roadmap.md)",
-      "outcome": "not_detected",
+      "source": "API-Football (v3.football.api-sports.io) via src/lib/football-api.server.ts",
+      "outcome": "preserve",
       "status": "pending",
-      "next_action": "Re-evaluate if full project source with external provider integrations is supplied."
+      "next_action": "API_FOOTBALL_KEY secret is optional; app falls back cleanly to local simulation until the key is added."
     },
     {
       "capability": "public_endpoints",
-      "source": "none in archive",
-      "outcome": "not_detected",
+      "source": "src/routes/api/football/{market,players,season,squad}.ts",
+      "outcome": "preserve",
       "status": "verified",
-      "next_action": "None."
+      "next_action": "All 4 football API server routes migrated."
     },
     {
       "capability": "callbacks",
@@ -81,10 +81,10 @@
     },
     {
       "capability": "secrets",
-      "source": "none in archive",
-      "outcome": "not_detected",
-      "status": "verified",
-      "next_action": "None."
+      "source": "API_FOOTBALL_KEY",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Add API_FOOTBALL_KEY in Secrets to enable live API-Football reads."
     },
     {
       "capability": "cutover",
@@ -95,10 +95,10 @@
     },
     {
       "capability": "verification",
-      "source": "live match engine, UI component, routing, and browser runtime",
+      "source": "full career app + live match improvements + database schema + auth routes",
       "outcome": "verify",
       "status": "verified",
-      "next_action": "Build passed, 4/4 Vitest tests passed, and end-to-end live match playback + reload persistence verified in Chromium."
+      "next_action": "Build OK, 113/113 Vitest tests passed, and end-to-end onboarding, stadium image, improved live match (8x, Pular, auto-pause, key events filter), and reload persistence verified in Chromium. Authenticated cloud recovery and live API-Football reads remain unverified until user records and API_FOOTBALL_KEY are provided."
     }
   ]
 }
