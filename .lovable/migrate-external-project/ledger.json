@@ -1,0 +1,104 @@
+{
+  "source": "code-archive",
+  "archive": "melhorias-project-integration-flow.zip",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "src/components/live-match.tsx, src/lib/match/engine.ts, src/styles.css",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "All code present in the archive is migrated and active at /. Attach the full project archive to migrate the remaining career modules listed in roadmap.md."
+    },
+    {
+      "capability": "schema",
+      "source": "none in archive (career persistence mentioned in roadmap.md)",
+      "outcome": "pending",
+      "status": "blocked",
+      "next_action": "Attach the full project archive including database migrations/schema if career persistence should be migrated to Lovable Cloud."
+    },
+    {
+      "capability": "records",
+      "source": "none in archive",
+      "outcome": "pending",
+      "status": "blocked",
+      "next_action": "Provide CSV or JSON exports of existing career or club records once the full schema is supplied."
+    },
+    {
+      "capability": "auth_identities",
+      "source": "none in archive (auth styles present in src/styles.css; authenticated career recovery mentioned in roadmap.md)",
+      "outcome": "pending",
+      "status": "blocked",
+      "next_action": "Attach the full project archive and user export if existing accounts should be migrated to Lovable Cloud."
+    },
+    {
+      "capability": "authorization",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "pending",
+      "next_action": "Re-evaluate if full project source with backend routes and RLS policies is supplied."
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "external_providers",
+      "source": "none in archive (football data API mentioned in roadmap.md)",
+      "outcome": "not_detected",
+      "status": "pending",
+      "next_action": "Re-evaluate if full project source with external provider integrations is supplied."
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "callbacks",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "webhooks",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "schedules",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "secrets",
+      "source": "none in archive",
+      "outcome": "not_detected",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "cutover",
+      "source": "none in archive",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "None."
+    },
+    {
+      "capability": "verification",
+      "source": "live match engine, UI component, routing, and browser runtime",
+      "outcome": "verify",
+      "status": "verified",
+      "next_action": "Build passed, 4/4 Vitest tests passed, and end-to-end live match playback + reload persistence verified in Chromium."
+    }
+  ]
+}
