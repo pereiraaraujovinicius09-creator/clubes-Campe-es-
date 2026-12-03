@@ -759,3 +759,9 @@ button, input, select { font-family: var(--font-body); }
 .lm-ev-penalty { border-left: 3px solid var(--accent); }
 .lm-ev-injury { border-left: 3px solid var(--danger); }
 .lm-controls { flex-wrap: wrap; }
+.lm-form-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.lm-form-label { font: 800 12px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+.lm-form-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: 1; }
+.lm-form-btn { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--foreground); font: 800 13px var(--font-display); cursor: pointer; }
+.lm-form-on { background: var(--accent); color: oklch(0.2 0.06 262); border-color: transparent; }
+.lm-form-btn:disabled { opacity: .5; }

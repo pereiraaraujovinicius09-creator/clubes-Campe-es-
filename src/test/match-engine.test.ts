@@ -3,6 +3,7 @@ import {
   createMatch,
   createTeam,
   makeSquad,
+  playerPositions,
   setTactics,
   step,
   substitute,
@@ -41,6 +42,24 @@ describe("Live match engine", () => {
     expect(updated.home.formation).toBe("3-5-2");
     expect(updated.home.pressing).toBe(2);
     expect(updated.events[0]?.type).toBe("tactic");
+  });
+
+  it("repositions players when changing formation and ignores no-op or post-match changes", () => {
+    const initial = makeDemoMatch("formation-switch");
+    const before = playerPositions(initial, "home");
+    const switched = setTactics(initial, "home", { formation: "5-3-2" });
+    const after = playerPositions(switched, "home");
+
+    expect(switched.home.formation).toBe("5-3-2");
+    expect(after).not.toEqual(before);
+    expect(switched.events[0]?.text).toContain("formação 5-3-2");
+
+    // Clicking the same formation again is a no-op
+    expect(setTactics(switched, "home", { formation: "5-3-2" })).toBe(switched);
+
+    // Changing formation after fulltime is ignored
+    const ended = { ...switched, finished: true };
+    expect(setTactics(ended, "home", { formation: "4-3-3" })).toBe(ended);
   });
 
   it("performs substitutions and decrements subsLeft", () => {

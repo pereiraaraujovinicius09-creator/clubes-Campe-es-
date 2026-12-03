@@ -115,6 +115,12 @@ function strength(t: TeamState) {
 }
 
 const mentMod = { defensiva: { atk: 0.8, def: 1.18 }, equilibrada: { atk: 1, def: 1 }, ofensiva: { atk: 1.2, def: 0.85 } };
+const formMod: Record<Formation, { atk: number; def: number }> = {
+  "4-3-3": { atk: 1.06, def: 0.96 },
+  "4-4-2": { atk: 1, def: 1 },
+  "3-5-2": { atk: 1.03, def: 0.99 },
+  "5-3-2": { atk: 0.92, def: 1.1 },
+};
 
 function pick<T>(st: MatchState, arr: T[]) { return arr[Math.floor(rng(st) * arr.length)]!; }
 
@@ -182,8 +188,8 @@ export function step(prev: MatchState): MatchState {
   const def = st[defSide];
   const dir = atkSide === "home" ? 1 : -1;
 
-  const aStr = strength(atk) * mentMod[atk.mentality].atk * (atkSide === "home" ? 1.04 : 1);
-  const dStr = strength(def) * mentMod[def.mentality].def * (1 + (def.pressing - 1) * 0.06);
+  const aStr = strength(atk) * mentMod[atk.mentality].atk * formMod[atk.formation].atk * (atkSide === "home" ? 1.04 : 1);
+  const dStr = strength(def) * mentMod[def.mentality].def * formMod[def.formation].def * (1 + (def.pressing - 1) * 0.06);
   const edge = (aStr - dStr) / 25; // ~ -0.5..0.5
 
   st.stats[atkSide].possession += 1;
@@ -313,6 +319,13 @@ export function substitute(prev: MatchState, side: Side, outId: string, inId: st
 }
 
 export function setTactics(prev: MatchState, side: Side, patch: Partial<Pick<TeamState, "mentality" | "pressing" | "formation">>): MatchState {
+  if (prev.finished) return prev;
+  const cur = prev[side];
+  if (
+    (patch.mentality === undefined || patch.mentality === cur.mentality) &&
+    (patch.pressing === undefined || patch.pressing === cur.pressing) &&
+    (patch.formation === undefined || patch.formation === cur.formation)
+  ) return prev;
   const st = structuredClone(prev);
   Object.assign(st[side], patch);
   const label = patch.mentality ? `postura ${patch.mentality}` : patch.formation ? `formação ${patch.formation}` : `pressão ${["baixa", "média", "alta"][patch.pressing ?? 1]}`;

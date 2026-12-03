@@ -28,6 +28,7 @@ type Props = {
 };
 
 const SPEEDS = [1, 2, 4, 8] as const;
+const FORMATIONS: readonly Formation[] = ["4-3-3", "4-4-2", "3-5-2", "5-3-2"];
 const KEY_EVENTS = new Set(["goal", "penalty", "red", "yellow", "injury", "save", "sub", "halftime", "fulltime", "kickoff"]);
 const TICK_MS = 260;
 type Tab = "lances" | "tatica" | "elenco" | "stats";
@@ -193,6 +194,25 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
           <div className="lm-poss"><span>{possHome}%</span><div><i style={{ width: `${possHome}%` }} /></div><span>{100 - possHome}%</span></div>
         </div>
 
+        {/* Quick formation switcher */}
+        <div className="lm-form-bar" role="group" aria-label="Formação em campo">
+          <span className="lm-form-label">Formação</span>
+          <div className="lm-form-opts">
+            {FORMATIONS.map((f) => (
+              <Button
+                key={f}
+                variant="ghost"
+                className={`lm-form-btn ${match[managedSide].formation === f ? "lm-form-on" : ""}`}
+                disabled={match.finished}
+                aria-pressed={match[managedSide].formation === f}
+                onClick={() => formation(f)}
+              >
+                {f}
+              </Button>
+            ))}
+          </div>
+        </div>
+
         {/* Tabs */}
         <nav className="lm-tabs">
           {([["lances", MessageSquare, "Lances"], ["tatica", Swords, "Tática"], ["elenco", Repeat2, `Trocas (${match[managedSide].subsLeft})`], ["stats", BarChart3, "Números"]] as const).map(([k, Icon, label]) => (
@@ -217,15 +237,15 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
           {tab === "tatica" && (
             <div className="lm-tactics">
               <div className="lm-group"><h4>Postura</h4><div className="lm-seg">
-                {(["defensiva", "equilibrada", "ofensiva"] as Mentality[]).map((v) => <Button variant="ghost" key={v} className={match[managedSide].mentality === v ? "lm-seg-on" : ""} onClick={() => mentality(v)}>{v}</Button>)}
+                {(["defensiva", "equilibrada", "ofensiva"] as Mentality[]).map((v) => <Button variant="ghost" key={v} disabled={match.finished} className={match[managedSide].mentality === v ? "lm-seg-on" : ""} onClick={() => mentality(v)}>{v}</Button>)}
               </div></div>
               <div className="lm-group"><h4>Formação</h4><div className="lm-seg">
-                {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as Formation[]).map((v) => <Button variant="ghost" key={v} className={match[managedSide].formation === v ? "lm-seg-on" : ""} onClick={() => formation(v)}>{v}</Button>)}
+                {FORMATIONS.map((v) => <Button variant="ghost" key={v} disabled={match.finished} className={match[managedSide].formation === v ? "lm-seg-on" : ""} onClick={() => formation(v)}>{v}</Button>)}
               </div></div>
               <div className="lm-group"><h4>Pressão</h4><div className="lm-seg">
-                {["baixa", "média", "alta"].map((v, i) => <Button variant="ghost" key={v} className={match[managedSide].pressing === i ? "lm-seg-on" : ""} onClick={() => pressing(i)}>{v}</Button>)}
+                {["baixa", "média", "alta"].map((v, i) => <Button variant="ghost" key={v} disabled={match.finished} className={match[managedSide].pressing === i ? "lm-seg-on" : ""} onClick={() => pressing(i)}>{v}</Button>)}
               </div></div>
-              <p className="lm-hint">Pressão alta recupera mais bolas, mas cansa o time e gera mais cartões.</p>
+              <p className="lm-hint">4-3-3 favorece o ataque, 4-4-2 equilibra o time, 3-5-2 fortalece o meio e 5-3-2 reforça a defesa. Pressão alta recupera mais bolas, mas cansa o time e gera mais cartões.</p>
             </div>
           )}
 
