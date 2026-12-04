@@ -80,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
@@ -91,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
@@ -114,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/career'
     | '/career-select'
     | '/api/football/market'
     | '/api/football/players'
@@ -124,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/career'
     | '/career-select'
     | '/api/football/market'
     | '/api/football/players'
@@ -164,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/career': {
+      id: '/career'
+      path: '/career'
+      fullPath: '/career'
+      preLoaderRoute: typeof CareerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/career-select': {
