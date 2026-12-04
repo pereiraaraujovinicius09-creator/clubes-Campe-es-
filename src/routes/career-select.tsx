@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, Lock, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
-import { createSlot, deleteSlot, getSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
+import { CLUBS } from "@/lib/game/clubs";
+import { createSlot, deleteSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
 import { initializeSeason } from "@/lib/game/seasons";
 
 export const Route = createFileRoute("/career-select")({
@@ -30,14 +31,17 @@ function CareerSelect() {
 
   const refresh = () => setSlots(listSlots());
 
-  // Migração do save antigo único para o novo sistema de slots (sem sobrescrever nada).
-  const legacyId = migrateLegacySave();
-  if (legacyId) { refresh(); toast.success("Sua carreira anterior foi importada para um slot."); }
+  // Migração e leitura acontecem após a montagem, nunca durante o render.
+  useEffect(() => {
+    const legacyId = migrateLegacySave();
+    refresh();
+    if (legacyId) toast.success("Sua carreira anterior foi importada para um slot.");
+  }, []);
 
   const startCareer = (manager: string, clubId: string) => {
     setBusy(true);
     const c = initializeSeason(createCareer(manager, clubId));
-    const id = createSlot(manager, clubId, c);
+    createSlot(manager, clubId, c);
     setBusy(false);
     refresh();
     // Vai direto para o jogo da carreira recém-criada.
@@ -160,14 +164,14 @@ function CareerSelect() {
               <label className="cs-field-label">Escolha o clube</label>
               <select name="club" className="cs-input">
                 <option value="">Selecione um clube</option>
-                {[...CLUBS_ORDERED()].map((c) => (
+                {[...CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => (
                   <option key={c.id} value={c.id}>{c.name} · Série A</option>
                 ))}
               </select>
               <p className="cs-form-hint">Sua escolha é definitiva nesta carreira. Você não poderá trocar de clube depois.</p>
               <div className="cs-form-actions">
                 <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setCreating(false)}>CANCELAR</Button>
-                <Button className="cs-btn-create">ASSINAR CONTRATO <ChevronRight size={18} /></Button>
+                <Button className="cs-btn-create" disabled={busy}>{busy ? "CRIANDO..." : "ASSINAR CONTRATO"} <ChevronRight size={18} /></Button>
               </div>
             </form>
           </div>
@@ -213,8 +217,3 @@ function CareerSelect() {
   );
 }
 
-function CLUBS_ORDERED() {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const mod = require("@/lib/game/clubs");
-  return [...mod.CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id));
-}
