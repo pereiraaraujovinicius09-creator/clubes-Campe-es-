@@ -938,3 +938,126 @@ button, input, select { font-family: var(--font-body); }
 .hub-loading{min-height:100vh;display:grid;place-items:center;background:#0b1420}
 @media(max-width:760px){.hub-topbar{height:66px;padding:0 16px}.hub-content{padding:22px 15px 8px}.hub-hero{min-height:360px;padding:28px 23px;align-items:flex-start}.hub-hero-copy{max-width:100%}.hub-hero h1{font-size:48px}.hub-hero-art{right:-18%;top:125px;width:60%;opacity:.42}.hub-hero-stat{display:none}.hub-feature-grid{grid-template-columns:1fr}.hub-feature{min-height:175px}.hub-lower-grid{grid-template-columns:1fr}.hub-nav{width:100%;justify-content:space-between}.hub-nav button{padding:11px 10px;font-size:9px;gap:6px}.hub-panel{padding:16px}.hub-panel-head{align-items:flex-start}.hub-goal{grid-template-columns:34px 1fr;gap:10px}.hub-goal-icon{width:34px;height:34px}.hub-goal-reward{grid-column:2;display:flex;align-items:center;gap:8px;text-align:left}.hub-goal-reward>b,.hub-goal-reward>small{display:inline}.hub-goal-reward button{margin:0}.hub-bux-shortcuts{grid-template-columns:1fr}.hub-footer{padding:18px 15px}.hub-eyebrow{font-size:9px}.hub-wallet{padding:9px 10px}.hub-account{padding:9px 10px}}
 @media(min-width:1000px){.hub-feature{min-height:230px}.hub-hero{min-height:340px}}
+
+
+/* ===== Clube Campeao: home screen inspired by the approved reference ===== */
+.hub-reference-layout{min-height:100vh;padding:0;background:#080b12;color:#f7f7f8;font-family:Barlow,Arial,sans-serif;overflow:hidden}
+.hub-reference-layout .hub-topbar{height:88px;max-width:none;padding:0 26px 0 30px;background:linear-gradient(100deg,#080a0f,#11151d 62%,#080a0f);border-bottom:1px solid #b98a2e;box-shadow:0 5px 24px #0008;position:relative;z-index:3}
+.hub-reference-layout .hub-brand{min-width:290px;gap:15px}
+.hub-reference-layout .hub-brand-mark{width:58px;height:58px;border-radius:50%;background:transparent;color:#f4c64e;box-shadow:none;border:2px solid #d9a72e}
+.hub-reference-layout .hub-brand b,.hub-reference-layout .hub-brand strong{display:block;font:900 23px/.9 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.hub-reference-layout .hub-brand strong{color:#f3c64f;font-style:italic}
+.hub-reference-layout .hub-top-actions{gap:12px}
+.hub-reference-layout .hub-wallet{min-width:174px;justify-content:center;background:#11151c;border:1px solid #5d4b22;color:#ffd65d;border-radius:10px;font-size:15px}
+.hub-reference-layout .hub-account{min-width:210px;background:#11151c;border:1px solid #ffffff20;border-radius:30px;padding:7px 14px}
+.hub-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#252a33;color:#fff}
+.hub-account-copy{display:grid;text-align:left;flex:1}.hub-account-copy b{font-size:13px}.hub-account-copy small{font-size:10px;color:#9da6b4}
+.hub-reference-layout .hub-settings{width:48px;height:48px;display:grid;place-items:center;border:0;border-radius:10px;background:#181c24;color:#d4d8df;cursor:pointer}
+.hub-body{display:grid;grid-template-columns:132px minmax(0,1fr);min-height:calc(100vh - 88px)}
+.hub-sidebar{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,#11151c,#080b11);border-right:1px solid #ffffff14;padding:22px 10px 15px;min-height:calc(100vh - 88px)}
+.hub-sidebar nav{display:grid;gap:9px}
+.hub-sidebar nav button{min-height:91px;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:13px;background:transparent;color:#b8bec8;font:800 13px 'Barlow Condensed',sans-serif;text-align:center;cursor:pointer}
+.hub-sidebar nav button.active{color:#ffdb62;background:linear-gradient(145deg,#5c4812,#17140c);border:1px solid #f3c53e;box-shadow:0 0 18px #f3c53e45,inset 0 0 18px #f3c53e17}
+.hub-sidebar nav button.active svg{filter:drop-shadow(0 0 5px #f7cf52)}
+.hub-sidebar-bottom{text-align:center;color:#d9b451;font:900 9px 'Barlow Condensed',sans-serif;letter-spacing:.12em}
+.hub-sidebar-bottom small{display:block;color:#78808c;font-size:8px;margin-top:5px}
+.hub-reference-layout .hub-content{max-width:none;width:100%;min-width:0;margin:0;padding:26px 24px 0}
+.hub-main-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,.92fr);gap:14px;align-items:stretch}
+.hub-reference-layout .hub-hero{min-height:365px;padding:38px 32px;border:1px solid #ffffff20;border-radius:16px;background:radial-gradient(ellipse at 76% 18%,#394b61 0%,transparent 42%),linear-gradient(110deg,#172334,#0c121c 70%,#1a2737);box-shadow:0 18px 42px #0008}
+.hub-reference-layout .hub-hero:before{background:linear-gradient(90deg,#111a27 0%,#111a27f2 43%,#111a2750 75%,transparent 100%),repeating-linear-gradient(0deg,transparent 0 34px,#ffffff07 35px),repeating-linear-gradient(90deg,transparent 0 34px,#ffffff07 35px)}
+.hub-reference-layout .hub-kicker{font-size:10px;color:#f3c74f;letter-spacing:.13em}
+.hub-reference-layout .hub-hero h1{font-size:clamp(36px,4.4vw,58px);line-height:.95;letter-spacing:-.02em;text-transform:uppercase;text-shadow:0 3px 12px #000}
+.hub-reference-layout .hub-hero h1 em{color:#ffd34e}
+.hub-reference-layout .hub-hero p{font-size:14px;color:#e0e4ea;line-height:1.45}
+.hub-reference-layout .hub-primary{min-height:54px;padding:0 23px;border-radius:11px;background:linear-gradient(135deg,#ffe16b,#e4a900);color:#17130a;font:900 17px 'Barlow Condensed',sans-serif;box-shadow:0 0 22px #e8b92d3b}
+.hub-hero-player{position:absolute;right:0;top:0;bottom:0;width:47%;display:grid;place-items:center;overflow:hidden}
+.hub-player-aura{position:absolute;width:270px;height:320px;bottom:-95px;border-radius:50%;background:radial-gradient(ellipse,#e6edf5a8 0%,#66788b55 42%,transparent 70%);filter:blur(9px)}
+.hub-player-silhouette{position:absolute;bottom:-45px;right:12%;width:190px;height:285px;border-radius:48% 48% 12% 12%;background:linear-gradient(105deg,#d7dbe0,#747d89 45%,#252d38 85%);clip-path:polygon(32% 0,68% 0,78% 14%,100% 29%,88% 45%,78% 39%,83% 100%,15% 100%,21% 40%,8% 47%,0 30%,23% 15%);filter:drop-shadow(0 0 24px #000)}
+.hub-player-silhouette:before{content:"";position:absolute;top:-40px;left:38%;width:65px;height:76px;border-radius:48% 48% 40% 40%;background:linear-gradient(90deg,#171a20,#555b64)}
+.hub-player-silhouette span{position:absolute;top:112px;left:50%;transform:translateX(-50%);font:900 42px 'Barlow Condensed',sans-serif;color:#171c24;opacity:.8}
+.hub-reference-layout .hub-hero-stat{right:8px;bottom:15px;padding:8px 11px}
+.hub-right-rail{display:grid;grid-template-rows:1fr 1fr;gap:13px;min-width:0}
+.hub-bux-card,.hub-challenge-card{position:relative;display:flex;align-items:center;justify-content:space-between;overflow:hidden;padding:19px 20px;border-radius:15px;text-align:left;color:#fff;cursor:pointer}
+.hub-bux-card{border:1px solid #a9812c;background:radial-gradient(circle at 90% 55%,#a7792244,transparent 42%),linear-gradient(125deg,#17191d,#24221b)}
+.hub-card-kicker{display:flex;align-items:center;gap:8px;color:#ffd65c;font:900 17px 'Barlow Condensed',sans-serif}
+.hub-bux-card>div:first-child>b{display:block;margin:7px 0 10px;font:900 39px 'Barlow Condensed',sans-serif}
+.hub-bux-card strong{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:8px;background:linear-gradient(135deg,#ffdf5c,#e3a900);color:#17130a;font:900 11px 'Barlow Condensed',sans-serif}
+.hub-coin-stack{position:relative;width:105px;height:100px;color:#f2c13e}
+.hub-coin-stack svg{position:absolute;width:53px;height:53px;stroke-width:2.5;filter:drop-shadow(0 7px 5px #0008)}
+.hub-coin-stack svg:nth-child(1){left:4px;bottom:5px}.hub-coin-stack svg:nth-child(2){left:35px;top:2px}.hub-coin-stack svg:nth-child(3){right:0;bottom:7px}
+.hub-challenge-card{border:1px solid #9e56c7;background:radial-gradient(circle at 90% 55%,#8936b355,transparent 40%),linear-gradient(125deg,#21132e,#120e1d)}
+.hub-challenge-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:10px;background:#8e52bd;color:#fff;flex:none}
+.hub-challenge-card>div:nth-child(2){flex:1;padding-left:12px}
+.hub-challenge-card>div:nth-child(2)>span{color:#e0a6ff;font:900 16px 'Barlow Condensed',sans-serif}
+.hub-challenge-card p{margin:5px 0 8px;color:#e3dce9;font-size:11px;line-height:1.35}
+.hub-challenge-card strong{font-size:9px;color:#fff;letter-spacing:.1em}
+.hub-gift{width:58px;height:58px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,#9c55c8,#55267e);border:5px solid #d7b4ef;color:#ffe16b;font-size:34px;box-shadow:0 8px 18px #0008}
+.hub-careers-panel{margin-top:14px;padding:18px 20px 20px;border:1px solid #ffffff1b;border-radius:16px;background:linear-gradient(145deg,#151a22,#0d1118);box-shadow:0 15px 35px #0007}
+.hub-careers-panel .hub-panel-head{margin-bottom:13px}
+.hub-careers-panel .hub-panel-head h2{font:900 25px 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.hub-career-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.hub-career-slot{position:relative;min-height:205px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 13px 13px;border:1px solid #ffffff22;border-radius:13px;background:linear-gradient(145deg,#242832,#151922);color:#f4f5f7;text-align:center}
+.hub-career-slot.selected{border:2px solid #f4cb39;box-shadow:0 0 15px #f4cb3944,inset 0 0 22px #f4cb3912}
+.hub-slot-star{position:absolute;top:8px;color:#ffd83f;font-size:17px}
+.hub-slot-crest{margin:7px 0;color:#d4d8e0}
+.hub-career-slot>b{font:900 17px 'Barlow Condensed',sans-serif}
+.hub-career-slot>small{margin-top:3px;color:#b8bfca;font-size:10px}
+.hub-career-slot>button,.hub-career-slot>strong{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:210px;margin-top:12px;padding:10px 12px;border:0;border-radius:8px;background:linear-gradient(135deg,#ffdf59,#e2a900);color:#16120a;font:900 13px 'Barlow Condensed',sans-serif;cursor:pointer}
+.hub-new-slot{border-style:dashed;background:linear-gradient(145deg,#1c2029,#12161e);cursor:pointer}
+.hub-new-plus{width:49px;height:49px;display:grid;place-items:center;border:2px solid #b9c0ca;border-radius:50%;color:#dce0e6;margin-bottom:8px}
+.hub-new-slot>strong{background:#626b7c;color:#fff}
+.hub-locked-slot{opacity:.65}
+.hub-reference-layout .hub-footer{max-width:none;margin:12px -24px 0;padding:16px 26px;background:#090c12;border-top:1px solid #ffffff16;color:#bfc6d0}
+.hub-footer i{color:#e9bd47;font-style:normal;padding:0 8px}
+.hub-footer strong{color:#f4c64d;font:900 14px 'Barlow Condensed',sans-serif;letter-spacing:.1em}
+.hub-subpage{margin:10px auto 40px;max-width:1000px}
+@media(max-width:1050px){
+ .hub-body{grid-template-columns:92px minmax(0,1fr)}
+ .hub-sidebar nav button{font-size:11px;min-height:78px}
+ .hub-reference-layout .hub-content{padding:18px 16px 0}
+ .hub-main-grid{grid-template-columns:minmax(0,1.45fr) minmax(245px,.9fr)}
+ .hub-reference-layout .hub-hero{padding:28px 23px;min-height:340px}
+ .hub-reference-layout .hub-hero h1{font-size:40px}
+ .hub-player-silhouette{right:0;transform:scale(.82);transform-origin:bottom right}
+}
+@media(max-width:720px){
+ .hub-reference-layout{overflow:visible}
+ .hub-reference-layout .hub-topbar{height:auto;min-height:68px;padding:8px 12px}
+ .hub-reference-layout .hub-brand{min-width:0;gap:8px}
+ .hub-reference-layout .hub-brand-mark{width:39px;height:39px}
+ .hub-reference-layout .hub-brand b,.hub-reference-layout .hub-brand strong{font-size:16px}
+ .hub-reference-layout .hub-top-actions{gap:6px}
+ .hub-reference-layout .hub-wallet{min-width:0;padding:8px;font-size:10px;gap:5px}
+ .hub-reference-layout .hub-account{min-width:0;padding:5px 8px}
+ .hub-account-copy,.hub-reference-layout .hub-account>svg:last-child,.hub-reference-layout .hub-settings{display:none}
+ .hub-avatar{width:34px;height:34px}
+ .hub-body{display:flex;flex-direction:column;min-height:calc(100vh - 68px)}
+ .hub-sidebar{order:2;position:sticky;bottom:0;z-index:5;min-height:0;padding:6px 5px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid #d6ad4933;background:#090c12}
+ .hub-sidebar nav{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+ .hub-sidebar nav button{min-height:54px;padding:4px 2px;gap:3px;font-size:9px}
+ .hub-sidebar nav button svg{width:19px;height:19px}
+ .hub-sidebar-bottom{display:none}
+ .hub-reference-layout .hub-content{order:1;padding:13px 10px 0}
+ .hub-main-grid{grid-template-columns:1fr;gap:10px}
+ .hub-reference-layout .hub-hero{min-height:300px;padding:25px 18px}
+ .hub-reference-layout .hub-hero h1{font-size:clamp(31px,8vw,43px)}
+ .hub-reference-layout .hub-hero p{font-size:12px;max-width:70%}
+ .hub-reference-layout .hub-primary{min-height:44px;font-size:14px;padding:0 14px}
+ .hub-hero-player{width:43%;opacity:.78}
+ .hub-player-silhouette{right:-23px;transform:scale(.67);transform-origin:bottom right}
+ .hub-hero-stat{display:none}
+ .hub-right-rail{grid-template-columns:1fr 1fr;grid-template-rows:1fr;gap:8px}
+ .hub-bux-card,.hub-challenge-card{min-height:145px;padding:12px}
+ .hub-bux-card>div:first-child>b{font-size:25px}
+ .hub-card-kicker,.hub-challenge-card>div:nth-child(2)>span{font-size:12px}
+ .hub-coin-stack{width:45px;transform:scale(.62);transform-origin:center}
+ .hub-challenge-icon{width:32px;height:32px}
+ .hub-challenge-card p{font-size:9px}
+ .hub-gift{display:none}
+ .hub-careers-panel{padding:14px 11px;margin-top:10px}
+ .hub-career-slots{grid-template-columns:1fr;gap:9px}
+ .hub-career-slot{min-height:175px}
+ .hub-reference-layout .hub-footer{margin:12px -10px 0;padding:13px 12px;gap:10px;font-size:9px}
+ .hub-footer strong{font-size:10px;text-align:right}
+ .hub-desktop-break{display:none}
+}
