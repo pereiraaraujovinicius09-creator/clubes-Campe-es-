@@ -52,6 +52,9 @@ describe("Live match engine", () => {
 
     expect(switched.home.formation).toBe("5-3-2");
     expect(after).not.toEqual(before);
+    expect(after[1]?.x).toBe(30);
+    expect(after[1]?.y).toBe(8);
+    expect(switched.away.formation).toBe("4-4-2");
     expect(switched.events[0]?.text).toContain("formação 5-3-2");
 
     // Clicking the same formation again is a no-op
@@ -64,8 +67,9 @@ describe("Live match engine", () => {
 
   it("performs substitutions and decrements subsLeft", () => {
     const initial = makeDemoMatch("subs");
-    const outPlayer = initial.home.lineup[1]!;
-    const inPlayer = initial.home.bench[0]!;
+    const outPlayer = initial.home.lineup[1];
+    const inPlayer = initial.home.bench[0];
+    if (!outPlayer || !inPlayer) throw new Error("Missing substitution players");
 
     const updated = substitute(initial, "home", outPlayer.id, inPlayer.id);
 
