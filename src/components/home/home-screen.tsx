@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Award, Coins, Flame, Gamepad2, LockKeyhole, Plus, RefreshCw, Shield, Sparkles, Target, Trophy } from "lucide-react";
+import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Flame, Gamepad2, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +9,7 @@ import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-sto
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
 
-type HubTab = "inicio" | "bux" | "desafios";
+type HubTab = "inicio" | "carreira" | "bux" | "desafios";
 
 export function HomeScreen() {
   const navigate = useNavigate();
@@ -26,7 +26,6 @@ export function HomeScreen() {
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId) : null, [activeId, slots]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
 
-  // Mantém a central sincronizada quando uma carreira é criada, renomeada ou removida.
   useEffect(() => {
     const refreshSlots = () => {
       const next = listSlots();
@@ -73,88 +72,118 @@ export function HomeScreen() {
 
   if (!ready) return <div className="hub-loading"><div className="g-spinner" /></div>;
 
+  const navItems = [
+    { id: "inicio" as const, label: "Início", icon: Gamepad2 },
+    { id: "carreira" as const, label: "Carreira", icon: Trophy },
+    { id: "bux" as const, label: "Loja (Bux)", icon: ShoppingCart },
+    { id: "desafios" as const, label: "Desafios diários", icon: CheckSquare },
+  ];
+
   return (
-    <div className="hub-shell">
+    <div className="hub-shell hub-reference-layout">
       <header className="hub-topbar">
         <button className="hub-brand" onClick={() => setTab("inicio")} aria-label="Página inicial">
-          <span className="hub-brand-mark"><Trophy size={24} /></span>
-          <span><b>CLUBE CAMPEÃO</b><small>WORLD</small></span>
+          <span className="hub-brand-mark"><Trophy size={28} /></span>
+          <span><b>CLUBE</b><strong>CAMPEÃO</strong></span>
         </button>
         <div className="hub-top-actions">
-          <button className="hub-wallet" onClick={() => setTab("bux")}><Coins size={17} /><span>{account ? account.balance : "—"} BUX</span></button>
-          {user ? <button className="hub-account" onClick={() => supabase.auth.signOut()}>Sair</button> : <button className="hub-account" onClick={() => navigate({ to: "/auth" })}>Entrar</button>}
+          <button className="hub-wallet" onClick={() => setTab("bux")}><Coins size={19} /><span>{account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</span><Plus size={17} /></button>
+          <button className="hub-account" onClick={() => user ? supabase.auth.signOut() : navigate({ to: "/auth" })}>
+            <span className="hub-avatar"><UserRound size={24} /></span>
+            <span className="hub-account-copy"><b>{user?.email?.split("@")[0] ?? "Visitante"}</b><small>{user ? "Conta conectada" : "Entre para salvar seus Bux"}</small></span>
+            {user ? <LogOut size={17} /> : <ArrowRight size={17} />}
+          </button>
+          <button className="hub-settings" onClick={() => navigate({ to: "/auth" })} aria-label="Configurações"><Settings /></button>
         </div>
       </header>
 
-      <main className="hub-content">
-        <div className="hub-eyebrow"><span className="hub-live-dot" /> CENTRAL DO JOGO <span>•</span> {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}</div>
-        <section className="hub-hero">
-          <div className="hub-hero-copy">
-            <div className="hub-kicker"><Sparkles size={14} /> SEU PRÓXIMO CAPÍTULO COMEÇA AQUI</div>
-            <h1>O futebol é seu.<br /><em>A história também.</em></h1>
-            <p>Crie seu clube, conquiste títulos e construa uma carreira lendária no seu ritmo.</p>
-            <div className="hub-hero-actions">
-              <button className="hub-primary" onClick={() => openCareer()}>{currentSlot ? "CONTINUAR CARREIRA" : "COMEÇAR A JOGAR"} <ArrowRight size={18} /></button>
-              <button className="hub-secondary" onClick={() => navigate({ to: "/career-select" })}><Plus size={17} /> NOVA CARREIRA</button>
+      <div className="hub-body">
+        <aside className="hub-sidebar">
+          <nav aria-label="Menu principal">
+            {navItems.map(({ id, label, icon: Icon }) => (
+              <button key={id} className={tab === id ? "active" : ""} onClick={() => id === "carreira" ? openCareer() : setTab(id)}>
+                <Icon size={23} /><span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="hub-sidebar-bottom"><span>CLUBE CAMPEÃO</span><small>FUTEBOL SEM LIMITES</small></div>
+        </aside>
+
+        <main className="hub-content">
+          {tab === "inicio" && <>
+            <div className="hub-main-grid">
+              <section className="hub-hero">
+                <div className="hub-hero-copy">
+                  <div className="hub-kicker"><SparklesIcon /> SUA JORNADA COMEÇA AQUI</div>
+                  <h1>SEJA BEM-VINDO AO<br /><em>CLUBE CAMPEÃO!</em></h1>
+                  <p>Monte sua carreira, complete desafios<br className="hub-desktop-break" /> e mostre que você é o verdadeiro campeão!</p>
+                  <div className="hub-hero-actions">
+                    <button className="hub-primary" onClick={() => openCareer()}><Gamepad2 size={19} /> JOGAR AGORA <ArrowRight size={18} /></button>
+                  </div>
+                </div>
+                <div className="hub-hero-player" aria-hidden="true"><div className="hub-player-aura" /><div className="hub-player-silhouette"><span>CC</span></div><div className="hub-hero-stat"><Trophy size={17} /><span><b>SEU LEGADO</b><small>COMEÇA AGORA</small></span></div></div>
+              </section>
+
+              <aside className="hub-right-rail">
+                <button className="hub-bux-card" onClick={() => setTab("bux")}>
+                  <div><span className="hub-card-kicker"><Coins size={20} /> SEUS BUX</span><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"}</b><strong>VER CARTEIRA <ArrowRight size={16} /></strong></div>
+                  <div className="hub-coin-stack"><Coins /><Coins /><Coins /></div>
+                </button>
+                <button className="hub-challenge-card" onClick={() => setTab("desafios")}>
+                  <div className="hub-challenge-icon"><CalendarDays /></div>
+                  <div><span>DESAFIOS DIÁRIOS</span><p>Complete os desafios<br /> e ganhe Bux!</p><strong>{account?.claimedToday.length ?? 0} / {BUX_GOALS.length} RESGATADOS</strong></div>
+                  <div className="hub-gift">✦</div>
+                </button>
+              </aside>
             </div>
-          </div>
-          <div className="hub-hero-art" aria-hidden="true">
-            <div className="hub-orbit hub-orbit-one" /><div className="hub-orbit hub-orbit-two" />
-            <div className="hub-ball"><span>CC</span></div>
-            <div className="hub-hero-stat"><Trophy size={17} /><span><b>SEU LEGADO</b><small>COMEÇA AGORA</small></span></div>
-          </div>
-        </section>
 
-        <nav className="hub-nav" aria-label="Menu principal">
-          <button className={tab === "inicio" ? "active" : ""} onClick={() => setTab("inicio")}><Gamepad2 /> INÍCIO</button>
-          <button className={tab === "bux" ? "active" : ""} onClick={() => setTab("bux")}><Coins /> CENTRAL BUX</button>
-          <button className={tab === "desafios" ? "active" : ""} onClick={() => setTab("desafios")}><Target /> DESAFIOS DIÁRIOS</button>
-        </nav>
-
-        {tab === "inicio" && <>
-          <section className="hub-section-head"><div><span>SEU ESPAÇO</span><h2>Escolha seu próximo passo</h2></div></section>
-          <div className="hub-feature-grid">
-            <button className="hub-feature hub-feature-career" onClick={() => openCareer()}>
-              <span className="hub-feature-icon"><Trophy /></span><small>MODO PRINCIPAL</small><b>Modo carreira</b><p>Assuma o comando e leve seu clube ao topo.</p><span className="hub-feature-link">JOGAR AGORA <ArrowRight size={15} /></span>
-            </button>
-            <button className="hub-feature hub-feature-bux" onClick={() => setTab("bux")}>
-              <span className="hub-feature-icon"><Coins /></span><small>MOEDA DO JOGO</small><b>Central Bux</b><p>Confira seu saldo, resgate recompensas e veja os itens disponíveis.</p><span className="hub-feature-link">ABRIR CENTRAL <ArrowRight size={15} /></span>
-            </button>
-            <button className="hub-feature hub-feature-challenges" onClick={() => setTab("desafios")}>
-              <span className="hub-feature-icon"><Target /></span><small>RECOMPENSAS</small><b>Desafios diários</b><p>Complete objetivos e ganhe Bux todos os dias.</p><span className="hub-feature-link">VER DESAFIOS <ArrowRight size={15} /></span>
-            </button>
-          </div>
-
-          <section className="hub-lower-grid">
-            <div className="hub-panel">
-              <div className="hub-panel-head"><div><span>RETOMAR DE ONDE PAROU</span><h3>Suas carreiras</h3></div><button onClick={() => navigate({ to: "/career-select" })}>GERENCIAR <ArrowRight size={14} /></button></div>
-              {slots.length ? slots.slice(0, 3).map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><span>Crie sua primeira carreira e comece a construir sua história.</span><button onClick={() => openCareer()}>CRIAR CARREIRA <ArrowRight size={15} /></button></div>}
-            </div>
-            <button className="hub-daily-card" onClick={() => setTab("desafios")}><div className="hub-daily-icon"><Flame /></div><span>TODO DIA TEM RECOMPENSA</span><b>Uma nova missão.<br />Mais Bux no bolso.</b><small>Confira os objetivos de hoje e não deixe os prêmios passarem.</small><strong>VER MISSÕES <ArrowRight size={15} /></strong></button>
-          </section>
-        </>}
-
-        {tab === "bux" && <section className="hub-panel hub-bux-page">
-          <div className="hub-panel-head"><div><span>ECONOMIA DO JOGO</span><h2><Coins size={23} /> Central Bux</h2></div><div className="hub-balance"><small>SEU SALDO</small><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</b></div></div>
-          <p className="hub-note">{BUX_NOTICE}</p>
-          {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para acessar sua carteira</b><span>Seu saldo e suas recompensas ficam salvos na sua conta.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA <ArrowRight size={15} /></button></div> : loadError ? <div className="hub-empty"><b>Não foi possível carregar sua carteira.</b><button onClick={() => setAttempt((n) => n + 1)}><RefreshCw size={15} /> TENTAR NOVAMENTE</button></div> : <><div className="hub-bux-shortcuts"><button onClick={() => setTab("desafios")}><Target /><b>Desafios diários</b><small>Ganhe até {BUX_DAILY_CAP} Bux por dia</small><ArrowRight /></button><button onClick={() => openCareer()}><Sparkles /><b>Melhorias da carreira</b><small>Use seus Bux dentro do modo carreira</small><ArrowRight /></button></div><div className="hub-recent"><h3>Últimas movimentações</h3>{account?.recent.length ? account.recent.slice(0, 6).map((tx) => <div className="hub-tx" key={tx.key}><span>{tx.kind === "grant" ? "Recompensa recebida" : "Item adquirido"}</span><b className={tx.amount > 0 ? "positive" : ""}>{tx.amount > 0 ? "+" : ""}{tx.amount} Bux</b></div>) : <p>Suas movimentações aparecerão aqui.</p>}</div></>}
-        </section>}
-
-        {tab === "desafios" && <section className="hub-panel hub-challenges-page">
-          <div className="hub-panel-head"><div><span>RENOVA TODO DIA À MEIA-NOITE</span><h2><Target size={23} /> Desafios diários</h2></div><div className="hub-balance"><small>GANHOS DE HOJE</small><b>{account?.earnedToday ?? 0}/{BUX_DAILY_CAP} BUX</b></div></div>
-          <p className="hub-note">Complete objetivos no modo carreira e volte aqui para resgatar suas recompensas. Seus desafios ficam fora da carreira, nesta central.</p>
-          {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para salvar seus Bux</b><span>Faça login para resgatar e guardar suas recompensas.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : <>
-            <div className="hub-goals">{BUX_GOALS.map((goal) => {
-              const progress = goalProgress(goal, activeCareer?.buxDaily, day);
-              const claimed = account?.claimedToday.includes(goal.id) ?? false;
-              const capped = (account?.earnedToday ?? 0) + goal.amount > BUX_DAILY_CAP;
-              return <article className="hub-goal" key={goal.id}><div className="hub-goal-icon"><Award /></div><div className="hub-goal-main"><b>{goal.name}</b><small>{progress.value} de {progress.target} concluídos</small><div className="hub-progress"><i style={{ width: `${Math.min(100, progress.value / progress.target * 100)}%` }} /></div></div><div className="hub-goal-reward"><b>+{goal.amount}</b><small>BUX</small><button disabled={!progress.done || claimed || capped || busy !== null || !account} onClick={() => claim(goal.id)}>{busy === goal.id ? "..." : claimed ? "RESGATADO" : capped ? "LIMITE" : progress.done ? "RESGATAR" : "EM ANDAMENTO"}</button></div></article>;
-            })}</div>
-            {!activeCareer && <p className="hub-inline-hint">Crie uma carreira para começar a cumprir os objetivos. Você poderá consultar esta tela a qualquer momento.</p>}
+            <section className="hub-careers-panel">
+              <div className="hub-panel-head"><div><span>SUA PRÓXIMA CONQUISTA</span><h2>SUAS CARREIRAS</h2></div><button onClick={() => navigate({ to: "/career-select" })}>GERENCIAR <ArrowRight size={15} /></button></div>
+              <div className="hub-career-slots">
+                {slots.slice(0, 3).map((slot, index) => (
+                  <article className={slot.id === activeId ? "hub-career-slot selected" : "hub-career-slot"} key={slot.id}>
+                    <span className="hub-slot-star">{index === 0 ? "★" : "✦"}</span><div className="hub-slot-crest"><Shield size={36} /></div>
+                    <b>{slot.name || slot.clubName || `Carreira ${index + 1}`}</b><small>{slot.clubName} · Temporada {slot.season}</small><small>Série {slot.division}</small>
+                    <button onClick={() => openCareer(slot.id)}>CONTINUAR <ArrowRight size={15} /></button>
+                  </article>
+                ))}
+                {slots.length < 3 && <button className="hub-career-slot hub-new-slot" onClick={() => navigate({ to: "/career-select" })}><span className="hub-new-plus"><Plus size={34} /></span><b>NOVA CARREIRA</b><small>Comece uma nova jornada</small><strong>CRIAR <ArrowRight size={15} /></strong></button>}
+                {slots.length === 0 && <div className="hub-career-slot hub-locked-slot"><LockKeyhole size={34} /><b>SEU PRIMEIRO CLUBE</b><small>Crie uma carreira para começar</small><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA <ArrowRight size={15} /></button></div>}
+              </div>
+            </section>
+            <footer className="hub-footer"><span>CLUBE CAMPEÃO <i>•</i> FUTEBOL SEM LIMITES</span><strong>SONHE. JOGUE. CONQUISTE.</strong></footer>
           </>}
-        </section>}
-      </main>
-      <footer className="hub-footer"><span>CLUBE CAMPEÃO WORLD</span><small>CONSTRUA SUA HISTÓRIA.</small></footer>
+
+          {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
+
+          {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">
+            <div className="hub-panel-head"><div><span>ECONOMIA DO JOGO</span><h2><Coins size={23} /> Central Bux</h2></div><div className="hub-balance"><small>SEU SALDO</small><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</b></div></div>
+            <p className="hub-note">{BUX_NOTICE}</p>
+            {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para acessar sua carteira</b><span>Seu saldo e suas recompensas ficam salvos na sua conta.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : loadError ? <div className="hub-empty"><b>Não foi possível carregar sua carteira.</b><button onClick={() => setAttempt((n) => n + 1)}><RefreshCw size={15} /> TENTAR NOVAMENTE</button></div> : <>
+              <div className="hub-bux-shortcuts"><button onClick={() => setTab("desafios")}><Target /><b>Desafios diários</b><small>Ganhe até {BUX_DAILY_CAP} Bux por dia</small><ArrowRight /></button><button onClick={() => openCareer()}><Trophy /><b>Melhorias da carreira</b><small>Use seus Bux dentro do modo carreira</small><ArrowRight /></button></div>
+              <div className="hub-recent"><h3>Últimas movimentações</h3>{account?.recent.length ? account.recent.slice(0, 6).map((tx) => <div className="hub-tx" key={tx.key}><span>{tx.kind === "grant" ? "Recompensa recebida" : "Item adquirido"}</span><b className={tx.amount > 0 ? "positive" : ""}>{tx.amount > 0 ? "+" : ""}{tx.amount} Bux</b></div>) : <p>Suas movimentações aparecerão aqui.</p>}</div>
+            </>}
+          </section>}
+
+          {tab === "desafios" && <section className="hub-panel hub-subpage hub-challenges-page">
+            <div className="hub-panel-head"><div><span>RENOVA TODO DIA À MEIA-NOITE</span><h2><Target size={23} /> Desafios diários</h2></div><div className="hub-balance"><small>GANHOS DE HOJE</small><b>{account?.earnedToday ?? 0}/{BUX_DAILY_CAP} BUX</b></div></div>
+            <p className="hub-note">Complete objetivos no modo carreira e volte aqui para resgatar suas recompensas.</p>
+            {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para salvar seus Bux</b><span>Faça login para resgatar e guardar suas recompensas.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : <>
+              <div className="hub-goals">{BUX_GOALS.map((goal) => {
+                const progress = goalProgress(goal, activeCareer?.buxDaily, day);
+                const claimed = account?.claimedToday.includes(goal.id) ?? false;
+                const capped = (account?.earnedToday ?? 0) + goal.amount > BUX_DAILY_CAP;
+                return <article className="hub-goal" key={goal.id}><div className="hub-goal-icon"><Award /></div><div className="hub-goal-main"><b>{goal.name}</b><small>{progress.value} de {progress.target} concluídos</small><div className="hub-progress"><i style={{ width: `${Math.min(100, progress.value / progress.target * 100)}%` }} /></div></div><div className="hub-goal-reward"><b>+{goal.amount}</b><small>BUX</small><button disabled={!progress.done || claimed || capped || busy !== null || !account} onClick={() => claim(goal.id)}>{busy === goal.id ? "..." : claimed ? "RESGATADO" : capped ? "LIMITE" : progress.done ? "RESGATAR" : "EM ANDAMENTO"}</button></div></article>;
+              })}</div>
+              {!activeCareer && <p className="hub-inline-hint">Crie uma carreira para começar a cumprir os objetivos.</p>}
+            </>}
+          </section>}
+        </main>
+      </div>
     </div>
   );
+}
+
+function SparklesIcon() {
+  return <span aria-hidden="true">✦</span>;
 }
