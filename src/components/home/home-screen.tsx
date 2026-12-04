@@ -15,7 +15,7 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
-  const [slots] = useState(() => listSlots());
+  const [slots, setSlots] = useState(() => listSlots());
   const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot() ?? listSlots()[0]?.id ?? null);
   const [account, setAccount] = useState<BuxAccount | null>(null);
   const [loadingBux, setLoadingBux] = useState(false);
@@ -25,6 +25,25 @@ export function HomeScreen() {
   const day = brDay();
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId) : null, [activeId, slots]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
+
+  // Mantém a central sincronizada quando uma carreira é criada, renomeada ou removida.
+  useEffect(() => {
+    const refreshSlots = () => {
+      const next = listSlots();
+      setSlots(next);
+      setActiveId((current) => current && next.some((slot) => slot.id === current)
+        ? current
+        : getActiveSlot() ?? next[0]?.id ?? null);
+    };
+    window.addEventListener("focus", refreshSlots);
+    window.addEventListener("pageshow", refreshSlots);
+    window.addEventListener("storage", refreshSlots);
+    return () => {
+      window.removeEventListener("focus", refreshSlots);
+      window.removeEventListener("pageshow", refreshSlots);
+      window.removeEventListener("storage", refreshSlots);
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) { setAccount(null); return; }
