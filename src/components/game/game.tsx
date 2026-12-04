@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
 import { SquadBoard } from "./squad-board";
 import { simulateMatch } from "@/lib/career/simulation";
-import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, type SaveStatus } from "@/lib/game/career-slot-storage";
+import { getSaveStatus, subscribeSave, retryCareerSave, type SaveStatus, loadCareer, saveCareer } from "@/lib/game/storage";
 import { LiveMatch } from "@/components/live-match";
 import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
 import { ovrTier } from "@/lib/game/ovr-tier";
@@ -26,45 +26,43 @@ import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/gam
 
 type Tab = "inicio" | "calendario" | "tabela" | "elenco" | "mercado" | "clube" | "tatica";
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
-  new Date(`${d}T12:00:00Z`).toLocaleDateString({ ...opts, timeZone: "UTC" });
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
 
-type Props = { slotId: string | null; userId: string | null };
-
-export function Game({ slotId, userId }: Props) {
+export function Game({ userId }: { userId: string | null }) {
   const [career, setCareer] = useState<CareerV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
   const [live, setLive] = useState<CareerV2 | null>(null);
-  const rowId = useRef<string | null>(slotId);
-  const [saveState, setSaveState] = useState<SaveStatus>(() => getSlotSaveStatus(slotId, userId));
+  const rowId = useRef<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveStatus>(() => getSaveStatus(userId));
   const [loadError, setLoadError] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, !!career]);
 
-  useEffect(() => subscribeSlotSave(slotId, userId, () => setSaveState(getSlotSaveStatus(slotId, userId))), [slotId, userId]);
+  useEffect(() => subscribeSave(userId, () => setSaveState(getSaveStatus(userId))), [userId]);
   useEffect(() => {
-    const retry = () => { void retrySlotSave(slotId, userId, career ?? undefined).catch(() => {}); };
+    const retry = () => { void retryCareerSave(userId).catch(() => {}); };
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
-  }, [slotId, userId, career]);
+  }, [userId]);
 
   useEffect(() => {
     let off = false;
     setLoading(true); setLoadError(false);
-    loadSlotCareer(slotId, userId).then((r) => { if (off) return; setCareer(r.career ? ensureFields(r.career) : null); rowId.current = r.rowId ?? slotId ?? null; })
+    loadCareer(userId).then((r) => { if (off) return; setCareer(r.career ? ensureFields(r.career) : null); rowId.current = r.rowId; })
       .catch(() => { if (!off) { setLoadError(true); toast.error("Não foi possível carregar sua carreira. Seus dados não foram alterados."); } })
       .finally(() => !off && setLoading(false));
     return () => { off = true; };
-  }, [slotId, userId, loadAttempt]);
+  }, [userId, loadAttempt]);
 
   // Recover the exact running fixture before exposing career actions.
   useEffect(() => {
     if (!career || live) return;
     const nf = nextFixture(career);
-    if (nf && loadLive(liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), JSON.stringify([slotId ?? "guest", career.manager, career.clubId])))) setLive(structuredClone(career));
-  }, [career, live, slotId]);
+    if (nf && loadLive(liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), JSON.stringify([userId ?? "guest", career.manager, career.clubId])))) setLive(structuredClone(career));
+  }, [career, live, userId]);
 
   // Load real squads for every other club once per career
   const fetchingSquads = useRef(false);
@@ -94,10 +92,10 @@ export function Game({ slotId, userId }: Props) {
         return next;
       });
     })();
-  }, [career?.clubId, !!career?.otherSquads, slotId]);
+  }, [career?.clubId, !!career?.otherSquads]);
 
   const queueSave = (c: CareerV2) => {
-    void saveSlotCareer(slotId, userId, c).then((id) => { rowId.current = id ?? slotId ?? null; }).catch(() => {
+    void saveCareer(userId, rowId.current, c).then((id) => { rowId.current = id; }).catch(() => {
       toast.error(userId ? "Carreira guardada neste aparelho. A sincronização será tentada novamente." : "Não foi possível salvar neste aparelho.");
     });
   };
@@ -167,7 +165,7 @@ export function Game({ slotId, userId }: Props) {
         ))}
       </nav>
 
-      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals) => {
+      {live && <LiveFixture career={live} scope={JSON.stringify([userId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals) => {
         update(completeRound(career, hg, ag, goals));
       }} onClose={() => setLive(null)} />}
     </div>
