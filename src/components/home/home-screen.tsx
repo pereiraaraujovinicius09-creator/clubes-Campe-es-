@@ -7,7 +7,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress } from "@/lib/game/bux";
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
-import { clubById } from "@/lib/game/clubs";
 import type { CareerV2 } from "@/lib/game/career";
 
 type HubTab = "inicio" | "bux" | "desafios";
@@ -16,7 +15,7 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
-  const [slots, setSlots] = useState(() => listSlots());
+  const [slots] = useState(() => listSlots());
   const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot() ?? listSlots()[0]?.id ?? null);
   const [account, setAccount] = useState<BuxAccount | null>(null);
   const [loadingBux, setLoadingBux] = useState(false);
@@ -26,7 +25,6 @@ export function HomeScreen() {
   const day = brDay();
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId) : null, [activeId, slots]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
-  const club = activeCareer ? (() => { try { return clubById(activeCareer.clubId); } catch { return null; } })() : null;
 
   useEffect(() => {
     if (!user?.id) { setAccount(null); return; }
