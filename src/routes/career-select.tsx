@@ -34,18 +34,21 @@ function CareerSelect() {
   // Migração e leitura acontecem após a montagem, nunca durante o render.
   useEffect(() => {
     const legacyId = migrateLegacySave();
-    refresh();
+    setSlots(listSlots());
     if (legacyId) toast.success("Sua carreira anterior foi importada para um slot.");
   }, []);
 
   const startCareer = (manager: string, clubId: string) => {
     setBusy(true);
-    const c = initializeSeason(createCareer(manager, clubId));
-    createSlot(manager, clubId, c);
-    setBusy(false);
-    refresh();
-    // Vai direto para o jogo da carreira recém-criada.
-    window.location.href = `/`;
+    try {
+      const c = initializeSeason(createCareer(manager, clubId));
+      createSlot(manager, clubId, c);
+      // Vai direto para o jogo da carreira recém-criada.
+      window.location.href = "/";
+    } catch {
+      setBusy(false);
+      toast.error("Não foi possível criar a carreira. Tente novamente.");
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -56,6 +59,7 @@ function CareerSelect() {
   };
 
   const handleRename = (id: string) => {
+    if (!renameName.trim()) return toast.error("Informe um nome válido para a carreira.");
     renameSlot(id, renameName);
     setOpenRename(null);
     setRenameName("");
