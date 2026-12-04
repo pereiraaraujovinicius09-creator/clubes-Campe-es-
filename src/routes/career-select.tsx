@@ -44,7 +44,7 @@ function CareerSelect() {
       const c = initializeSeason(createCareer(manager, clubId));
       createSlot(manager, clubId, c);
       // Vai direto para o jogo da carreira recém-criada.
-      window.location.href = "/";
+      window.location.href = "/career";
     } catch {
       setBusy(false);
       toast.error("Não foi possível criar a carreira. Tente novamente.");
@@ -128,7 +128,7 @@ function CareerSelect() {
                     <div className="cs-card-actions">
                       <Button className="cs-btn-continue" onClick={() => {
                         setActiveSlot(s.id);
-                        window.location.href = `/`;
+                        window.location.href = `/career`;
                       }}>
                         <Play size={16} /> CONTINUAR
                       </Button>
