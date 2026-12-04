@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as CareerSelectRouteImport } from './routes/career-select'
+import { Route as CareerRouteImport } from './routes/career'
 import { Route as ApiFootballMarketRouteImport } from './routes/api/football/market'
 import { Route as ApiFootballPlayersRouteImport } from './routes/api/football/players'
 import { Route as ApiFootballSeasonRouteImport } from './routes/api/football/season'
@@ -31,6 +32,11 @@ const AuthRoute = AuthRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareerRoute = CareerRouteImport.update({
+  id: '/career',
+  path: '/career',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CareerSelectRoute = CareerSelectRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
@@ -96,6 +103,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/reset-password'
+    | '/career'
     | '/career-select'
     | '/api/football/market'
     | '/api/football/players'
@@ -127,6 +135,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  CareerRoute: typeof CareerRoute
   CareerSelectRoute: typeof CareerSelectRoute
   ApiFootballMarketRoute: typeof ApiFootballMarketRoute
   ApiFootballPlayersRoute: typeof ApiFootballPlayersRoute
@@ -199,6 +208,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  CareerRoute: CareerRoute,
   CareerSelectRoute: CareerSelectRoute,
   ApiFootballMarketRoute: ApiFootballMarketRoute,
   ApiFootballPlayersRoute: ApiFootballPlayersRoute,
