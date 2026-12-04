@@ -212,7 +212,17 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
   const row = table[pos - 1];
-  const recent = allFixtures(career).filter(f => f.hg != null && (f.home === career.clubId || f.away === career.clubId)).sort((a, b) => a.date.localeCompare(b.date)).slice(-5);
+  const clubFixtures = allFixtures(career)
+    .filter((f) => f.hg != null && f.ag != null && (f.home === career.clubId || f.away === career.clubId))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const recent = clubFixtures.slice(-5);
+  const played = clubFixtures.length;
+  const wins = clubFixtures.filter((f) => (f.home === career.clubId ? f.hg! > f.ag! : f.ag! > f.hg!)).length;
+  const draws = clubFixtures.filter((f) => f.hg === f.ag).length;
+  const losses = played - wins - draws;
+  const goalsFor = clubFixtures.reduce((sum, f) => sum + (f.home === career.clubId ? f.hg! : f.ag!), 0);
+  const goalsAgainst = clubFixtures.reduce((sum, f) => sum + (f.home === career.clubId ? f.ag! : f.hg!), 0);
+  const winRate = played ? Math.round((wins / played) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   return (
     <div className="g-stack g-home-grid">
@@ -245,6 +255,15 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
         <Button variant="ghost" className="g-tile" onClick={() => goto("elenco")}><span>Força</span><b>{teamRating(career.squad, career.formation)}</b><small>{career.squad.length} jogadores</small></Button>
         <Button variant="ghost" className="g-tile" onClick={() => goto("clube")}><span>Dívida</span><b className="g-tile-debt">{money(career.debt).replace("R$ ", "")}</b><small>{clubById(career.clubId).stadium}</small></Button>
       </div>
+
+      <section className="g-card g-season-overview">
+        <h3 className="g-h"><Trophy /> RESUMO DA TEMPORADA</h3>
+        <div className="g-tiles">
+          <div className="g-tile"><span>Jogos disputados</span><b>{played}</b><small>{wins}V · {draws}E · {losses}D</small></div>
+          <div className="g-tile"><span>Gols marcados</span><b>{goalsFor}</b><small>{goalsAgainst} sofridos</small></div>
+          <div className="g-tile"><span>Aproveitamento</span><b>{winRate}%</b><small>Vitórias na carreira</small></div>
+        </div>
+      </section>
 
       <section className="g-card g-form-section">
         <h3 className="g-h"><Trophy /> MOMENTO DA EQUIPE</h3>
