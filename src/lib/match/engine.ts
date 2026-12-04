@@ -1,4 +1,5 @@
 // Live match engine: minute-by-minute simulation driven by tactics, ratings and stamina.
+import { performanceFactor } from "@/lib/game/player-traits";
 export type Side = "home" | "away";
 export type Mentality = "defensiva" | "equilibrada" | "ofensiva";
 export type Formation = "4-3-3" | "4-4-2" | "3-5-2" | "5-3-2";
@@ -14,6 +15,8 @@ export type MatchPlayer = {
   sentOff: boolean;
   goals: number;
   form: number; // match rating 0-10
+  /** Traços individuais (personalidade, consistência, moral, condicionamento, tática…) */
+  traits?: import("@/lib/game/player-traits").PlayerTraits;
   /** Lesionado em campo: rende menos até ser substituído. Opcional para não quebrar saves/dados antigos. */
   injured?: boolean;
 };
@@ -126,7 +129,12 @@ function pick<T>(st: MatchState, arr: T[]) { return arr[Math.floor(rng(st) * arr
 
 function attacker(st: MatchState, t: TeamState) {
   const opts = t.lineup.filter((p) => !p.sentOff && p.pos !== "GOL");
-  const weighted = opts.flatMap((p) => Array(p.pos === "ATA" ? 4 : p.pos === "MEI" ? 2 : 1).fill(p));
+  // Atacantes e jogadores com boa leitura tática são mais procurados.
+  const weighted = opts.flatMap((p) => {
+    const tq = p.traits;
+    const mult = (p.pos === "ATA" ? 4 : p.pos === "MEI" ? 2 : 1) * (0.7 + ((tq?.tacticalIQ ?? 50) / 200));
+    return Array(Math.max(1, Math.round(mult))).fill(p);
+  });
   return pick(st, weighted) as MatchPlayer;
 }
 
@@ -229,7 +237,11 @@ export function step(prev: MatchState): MatchState {
   if (!lose && inFinal && rng(st) < 0.14 + edge * 0.15) {
     const shooter = attacker(st, atk);
     const gk = def.lineup.find((p) => p.pos === "GOL")!;
-    const quality = Math.max(0.04, Math.min(0.55, 0.075 + (shooter.rating - gk.rating) / 160 + edge * 0.12 + (rng(st) - 0.5) * 0.12));
+    // Desempenho individual do atacante e do goleiro (personalidade, consistência, moral, condicionamento, tática).
+    const pf = performanceFactor(st, shooter, st.minute);
+    const gkPf = performanceFactor(st, gk, st.minute);
+    const qualityBase = Math.max(0.04, Math.min(0.55, 0.075 + (shooter.rating - gk.rating) / 160 + edge * 0.12 + (rng(st) - 0.5) * 0.12));
+    const quality = Math.max(0.02, Math.min(0.6, qualityBase * pf / gkPf));
     st.stats[atkSide].shots += 1;
     st.stats[atkSide].xg += quality;
     const roll = rng(st);

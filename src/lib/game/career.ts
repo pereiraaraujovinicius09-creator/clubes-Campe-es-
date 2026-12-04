@@ -1,13 +1,15 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import { brDay, trackMatch } from "./bux";
+import { applyTraits } from "./player-traits";
 import { processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
 import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, type FinanceState } from './finance';
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
+import { DEFAULT_STAFF } from './staff';
 import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -44,6 +46,8 @@ export type CareerV2 = {
   seasonState?: SeasonState;
   finance?: FinanceState;
   academy?: AcademyState;
+  staff?: import('./staff').StaffMember[];
+  teamTactics?: import('./tactics').TeamTactics;
   ledger: { week: string; income: number; expense: number; items: { label: string; value: number }[] }[];
 };
 
@@ -79,11 +83,12 @@ export function generateSquad(clubId: string, rating: number, salt = "s1"): Play
     const starter = i < 19;
     const rt = Math.round(rating - (starter ? 6 : 12) + r() * (starter ? 11 : 9));
     const age = 18 + Math.floor(r() * 16);
-    return {
+    const player: Player = {
       id: `${clubId}-${salt}-${i}`, clubId, pos, age, rating: rt,
       name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`,
       value: playerValue(rt, age), wage: playerWage(rt),
     };
+    return applyTraits(player, `traits:${clubId}:${salt}:${i}`);
   });
 }
 
@@ -100,7 +105,8 @@ export function squadFromApi(clubId: string, rating: number, api: { id: number |
   return api.slice(0, 32).map((a) => {
     const age = a.age ?? 24;
     const rt = Math.round(rating - 7 + r() * 11 - (age < 20 ? 4 : 0));
-    return { id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
+    const player: Player = { id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
+    return applyTraits(player, `traits-api:${clubId}:${a.id}`);
   });
 }
 
@@ -165,7 +171,7 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
-  if (stored) return stored.filter(p => p.clubId === clubId);
+  if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
   const c = clubById(clubId);
   return generateSquad(clubId, c.rating).filter((p) => !career.transferredIn.includes(p.id));
 }
@@ -181,7 +187,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
     version: 2, manager, clubId, season: "2025", date: "2025-03-24", balance: club.budget,
     squad, fixtures: makeFixtures(`${clubId}:${manager}:2025`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
-    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], ledger: [],
+    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: base.date })), ledger: [],
   };
   base.finance = createFinance(base);
   base.market = refreshMarket(base, "2025-03-24");
@@ -205,7 +211,8 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
   for (let i = 0; i < 6; i++) {
     const pos = (["GOL", "DEF", "MEI", "ATA"] as Pos[])[Math.floor(r() * 4)]!;
     const age = 27 + Math.floor(r() * 8); const rt = 64 + Math.floor(r() * 12);
-    pool.push({ id: `fa-${date}-${i}`, clubId: "livre", pos, age, rating: rt, value: 0, wage: playerWage(rt), name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}` });
+    const player: Player = { id: `fa-${date}-${i}`, clubId: "livre", pos, age, rating: rt, value: 0, wage: playerWage(rt), name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}` };
+    pool.push(applyTraits(player, `traits-fa:${date}:${i}`));
   }
   return [...new Map(pool.filter(p => p && !career.squad.some(x => x.id === p.id) && !career.loans?.some(l => l.playerId === p.id)).map((p) => [p.id, p])).values()].sort((a, b) => b.rating - a.rating);
 }
@@ -323,8 +330,8 @@ export function ensureFields(c: CareerV2): CareerV2 {
     sponsors: (c.sponsors ?? initialSponsors(c.clubId)).map(s => labelSponsor(c.clubId, s)),
     sponsorOffers: c.sponsorOffers ?? [],
     ledger: c.ledger ?? [],
-    squad: c.squad.map(p => ({ ...p, contractUntil: p.contractUntil ?? addDays(c.date, 730) })),
-    negotiations: c.negotiations ?? [], loans: c.loans ?? [], transferHistory: c.transferHistory ?? [], worldClubs: c.worldClubs ?? [], aiBalances: c.aiBalances ?? {},
+    squad: c.squad.map(p => ensureTraits({ ...p, contractUntil: p.contractUntil ?? addDays(c.date, 730) })),
+    negotiations: c.negotiations ?? [], loans: c.loans ?? [], transferHistory: c.transferHistory ?? [], worldClubs: c.worldClubs ?? [], aiBalances: c.aiBalances ?? {}, staff: c.staff ?? DEFAULT_STAFF.map(s => ({ ...s, hiredAt: c.date })),
   });
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset

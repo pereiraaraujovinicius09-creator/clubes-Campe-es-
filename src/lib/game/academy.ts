@@ -1,5 +1,6 @@
 import { buffEffect } from "./bux";
 import { addDays, playerValue, playerWage, seeded, type CareerV2, type Player, type Pos } from "./career";
+import { applyTraits } from "./player-traits";
 import { book, budgetError } from "./finance";
 import type { DataStatus } from "./finance-data";
 
@@ -285,7 +286,7 @@ export function promoteYouth(c: CareerV2, id: string): Result {
   const next = structuredClone(c);
   const a = academy(next);
   a.players = a.players.filter((x) => x.id !== id);
-  const player: Player = { id: `${c.clubId}-base-${y.id}`, name: y.name, pos: y.pos, age: y.age, rating: ovr, value: playerValue(ovr, y.age, y.potential), wage, clubId: c.clubId, contractUntil: addDays(c.date, 1095), academy: true, potential: y.potential };
+  const player: Player = applyTraits({ id: `${c.clubId}-base-${y.id}`, name: y.name, pos: y.pos, age: y.age, rating: ovr, value: playerValue(ovr, y.age, y.potential), wage, clubId: c.clubId, contractUntil: addDays(c.date, 1095), academy: true, potential: y.potential }, `promote:${c.clubId}:${y.id}`);
   next.squad.push(player);
   next.transferredIn = [...new Set([...next.transferredIn, player.id])];
   a.promoted.unshift({ id: player.id, name: y.name, date: c.date, overall: ovr });

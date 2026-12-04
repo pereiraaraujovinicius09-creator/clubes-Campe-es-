@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { clearLive, loadLive, saveLive } from "@/lib/match/live-lock";
 
 type SquadIn = { id: string; name: string; pos: "GOL" | "DEF" | "MEI" | "ATA"; rating: number };
-const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5 }));
+const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5, traits: (p as any).traits }));
 type TeamInfo = { name: string; short: string; color: string; color2?: string; rating: number };
 
 type Props = {

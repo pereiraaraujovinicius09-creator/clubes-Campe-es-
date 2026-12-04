@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw } from "lucide-react";
+import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import {
@@ -19,10 +19,12 @@ import { ClubTab } from "./club-tab";
 import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
 import { AcademyTab } from "./academy-tab";
+import { TacticsTab } from "./tactics-tab";
 import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
+import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "inicio" | "calendario" | "tabela" | "elenco" | "mercado" | "clube";
+type Tab = "inicio" | "calendario" | "tabela" | "elenco" | "mercado" | "clube" | "tatica";
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
 
@@ -151,11 +153,12 @@ export function Game({ userId }: { userId: string | null }) {
         {tab === "elenco" && <SquadTab career={career} update={update} />}
         {tab === "mercado" && <WorldMarket career={career} update={update} />}
         {tab === "clube" && <ClubTab career={career} update={update} userId={userId} />}
+        {tab === "tatica" && <TacticsTab career={career} update={update} />}
       </main>
 
       <nav className="g-nav" aria-label="Navegação da carreira">
         <div className="g-nav-brand"><Trophy /><div><b>CLUBE CAMPEÃO</b><small>WORLD · CARREIRA</small></div></div>
-        {([["inicio", Home, "Início"], ["calendario", CalendarDays, "Jogos"], ["tabela", ListOrdered, "Tabela"], ["elenco", Shirt, "Elenco"], ["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Clube"]] as const).map(([k, Icon, l]) => (
+        {([["inicio", Home, "Início"], ["calendario", CalendarDays, "Jogos"], ["tabela", ListOrdered, "Tabela"], ["elenco", Shirt, "Elenco"], ["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Clube"], ["tatica", Swords, "Tática"]] as const).map(([k, Icon, l]) => (
           <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
             <Icon />{l}{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
           </Button>
@@ -310,6 +313,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
 }
 
 function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClose: () => void; actions: React.ReactNode; from?: string }) {
+  const t = player.traits;
   return (
     <div className="g-sheet-bg" onClick={onClose}>
       <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
@@ -318,11 +322,23 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
           <span className={`g-ovr g-ovr-big fcm-${ovrTier(player.rating)}`}>{player.rating}</span>
           <span className={`g-pos-tag g-pos-${player.pos}`}>{player.pos}</span>
           <h3>{player.name}</h3>
-          <p>{player.age} anos{from ? ` · ${from}` : ""}</p>
+          <p>{player.age} anos{from ? ` · ${from}` : ""}{t && ` · ${PERSONALITY_LABEL[t.personality]}`}</p>
         </div>
         <div className="g-facts">
           <div><span>Valor</span><b>{player.value ? money(player.value) : "Livre"}</b></div>
           <div><span>Salário/mês</span><b>{money(player.wage)}</b></div>
+          {t && (
+            <>
+              <div><span>Personalidade</span><b style={{ color: PERSONALITY_COLOR[t.personality] }}>{PERSONALITY_LABEL[t.personality]}</b></div>
+              <div><span>Mentalidade</span><b>{MENTALITY_LABEL[t.mentality]}</b></div>
+              <div><span>Consistência</span><b>{t.consistency}</b></div>
+              <div><span>Liderança</span><b>{t.leadership}</b></div>
+              <div><span>QI tático</span><b>{t.tacticalIQ}</b></div>
+              <div><span>Experiência</span><b>{t.experience}</b></div>
+              <div><span>Moral</span><b className={t.morale >= 70 ? "g-pos-v" : t.morale <= 40 ? "g-neg-v" : ""}>{t.morale}</b></div>
+              <div><span>Condicionamento</span><b className={t.fitness >= 70 ? "g-pos-v" : t.fitness <= 40 ? "g-neg-v" : ""}>{t.fitness}</b></div>
+            </>
+          )}
         </div>
         {actions}
       </div>
