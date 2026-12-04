@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { User, ShieldCheck, Dumbbell, Glove, BarChart3, Search, Stethoscope, GraduationCap, Briefcase } from 'lucide-react';
+import { User, ShieldCheck, Dumbbell, Hand, BarChart3, Search, Stethoscope, GraduationCap, Briefcase } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { money, type CareerV2 } from '@/lib/game/career';
@@ -12,7 +12,7 @@ const ROLE_ICON: Record<string, any> = {
   'Auxiliar Técnico': User,
   'Diretor Esportivo': Briefcase,
   'Preparador Físico': Dumbbell,
-  'Treinador de Goleiros': Glove,
+  'Treinador de Goleiros': Hand,
   'Analista de Desempenho': BarChart3,
   Olheiro: Search,
   Fisioterapeuta: Stethoscope,
