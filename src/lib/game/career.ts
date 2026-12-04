@@ -187,7 +187,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
     version: 2, manager, clubId, season: "2025", date: "2025-03-24", balance: club.budget,
     squad, fixtures: makeFixtures(`${clubId}:${manager}:2025`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
-    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: base.date })), ledger: [],
+    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2025-03-24" })), ledger: [],
   };
   base.finance = createFinance(base);
   base.market = refreshMarket(base, "2025-03-24");
