@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Merge improvement archives additively rather than overwriting current features; this preserves verified fixes and user-requested formation controls.
+- Keep live-match recovery in the browser-only live-lock module, scoped by account, manager, club and fixture; this avoids mixing saves and preserves deterministic simulation state across reloads.
+- Restore live snapshots after hydration and keep career result recording in the existing completion flow; this prevents hydration mismatches and duplicate fixture rewards.
+- Keep OVR tiers in a shared presentation helper and use the askingFee helper for market quotes and negotiations; this keeps badges and contract discounts consistent.

@@ -62,10 +62,12 @@ export function seeded(seed: string) {
 const FIRST = ["Lucas", "Gabriel", "Mateus", "Rafael", "Thiago", "Bruno", "Diego", "Caio", "Igor", "Vitor", "Pedro", "André", "Renan", "Danilo", "Felipe", "Hugo", "Marcos", "Wesley", "Gustavo", "Léo", "Matheus", "Kaio", "Éverton", "Rodrigo", "Yuri", "Luan", "Alex", "Vinícius", "Henrique", "Arthur", "Breno", "Davi"];
 const LAST = ["Silva", "Santos", "Souza", "Oliveira", "Pereira", "Lima", "Costa", "Ribeiro", "Almeida", "Rocha", "Martins", "Barbosa", "Araújo", "Teixeira", "Moura", "Cardoso", "Nunes", "Freitas", "Gomes", "Vieira", "Mendes", "Batista", "Ramos", "Dias", "Pires", "Lopes"];
 
-export function playerValue(rating: number, age: number) {
-  const base = Math.pow(Math.max(rating - 55, 1), 2.6) * 2200;
-  const ageMod = age <= 21 ? 1.5 : age <= 25 ? 1.25 : age <= 29 ? 1 : age <= 32 ? 0.6 : 0.3;
-  return Math.round((base * ageMod) / 50_000) * 50_000;
+/** Simulated FC-style market curve; existing saved values are preserved. */
+export function playerValue(rating: number, age: number, potential?: number) {
+  const base = 60_000 * Math.exp(0.2 * (rating - 50));
+  const ageMod = age <= 19 ? 1.6 : age <= 23 ? 1.35 : age <= 27 ? 1.1 : age <= 29 ? 0.9 : age <= 31 ? 0.65 : age <= 33 ? 0.4 : 0.22;
+  const growth = potential && potential > rating && age <= 23 ? 1 + Math.min(12, potential - rating) * 0.03 : 1;
+  return Math.max(50_000, Math.round((base * ageMod * growth) / 50_000) * 50_000);
 }
 export const playerWage = (rating: number) => Math.round(Math.pow(Math.max(rating - 50, 1), 2.2) * 90 / 1000) * 1000;
 

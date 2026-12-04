@@ -12,6 +12,8 @@ import { SquadBoard } from "./squad-board";
 import { simulateMatch } from "@/lib/career/simulation";
 import { getSaveStatus, subscribeSave, retryCareerSave, type SaveStatus, loadCareer, saveCareer } from "@/lib/game/storage";
 import { LiveMatch } from "@/components/live-match";
+import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
+import { ovrTier } from "@/lib/game/ovr-tier";
 import { Crest, Onboarding } from "./onboarding";
 import { ClubTab } from "./club-tab";
 import { WorldMarket } from "./world-market";
@@ -52,6 +54,13 @@ export function Game({ userId }: { userId: string | null }) {
       .finally(() => !off && setLoading(false));
     return () => { off = true; };
   }, [userId, loadAttempt]);
+
+  // Recover the exact running fixture before exposing career actions.
+  useEffect(() => {
+    if (!career || live) return;
+    const nf = nextFixture(career);
+    if (nf && loadLive(liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), JSON.stringify([userId ?? "guest", career.manager, career.clubId])))) setLive(structuredClone(career));
+  }, [career, live, userId]);
 
   // Load real squads for every other club once per career
   const fetchingSquads = useRef(false);
@@ -153,7 +162,7 @@ export function Game({ userId }: { userId: string | null }) {
         ))}
       </nav>
 
-      {live && <LiveFixture career={live} onDone={(hg, ag, goals) => {
+      {live && <LiveFixture career={live} scope={JSON.stringify([userId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals) => {
         update(completeRound(career, hg, ag, goals));
       }} onClose={() => setLive(null)} />}
     </div>
@@ -167,7 +176,7 @@ function simulateUserFixture(career: CareerV2): [number, number] {
   const result = simulateMatch(teamRating(home) + 2, teamRating(away), `${career.season}:${nf.competition}:${nf.round}:${nf.home}:${nf.away}`);
   return [result.homeGoals, result.awayGoals];
 }
-function LiveFixture({ career, onDone, onClose }: { career: CareerV2; onDone: (hg: number, ag: number, goals: Goal[]) => void; onClose: () => void }) {
+function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[]) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
   if (!nf) return null;
@@ -183,7 +192,8 @@ function LiveFixture({ career, onDone, onClose }: { career: CareerV2; onDone: (h
     homeSquad={order(hs,isHome ? career.formation : '4-4-2')} awaySquad={order(as,isHome ? '4-4-2' : career.formation)}
     homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} managedSide={isHome ? 'home' : 'away'}
     {...(boost ? { boost } : {})}
-    seed={`${career.season}:${nf.competition}:${nf.round}:${nf.home}:${nf.away}`}
+    seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
+    storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
     onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away }))); }} onClose={onClose}
   />;
 }
@@ -279,7 +289,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
               <Button variant="ghost" onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
                 <span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span>
                 <b>{p.name}{p.academy && <em className="g-tag-base">BASE</em>}</b><small>{p.age}a</small>
-                <span className="g-ovr">{p.rating}</span>
+                <span className={`g-ovr fcm-${ovrTier(p.rating)}`}>{p.rating}</span>
               </Button>
             </li>
           ))}
@@ -305,7 +315,7 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
       <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
         <Button variant="ghost" className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></Button>
         <div className="g-card-player">
-          <span className="g-ovr g-ovr-big">{player.rating}</span>
+          <span className={`g-ovr g-ovr-big fcm-${ovrTier(player.rating)}`}>{player.rating}</span>
           <span className={`g-pos-tag g-pos-${player.pos}`}>{player.pos}</span>
           <h3>{player.name}</h3>
           <p>{player.age} anos{from ? ` · ${from}` : ""}</p>

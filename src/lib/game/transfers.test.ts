@@ -1,12 +1,31 @@
 import { describe, it, expect } from 'vitest';
 import { addDays, advanceDay, createCareer, ensureFields } from './career';
-import { acceptNegotiation, clubSquad, importWorldSquad, processMarketDay, proposeDeal, renewContract, transferPlayer } from './transfers';
+import { acceptNegotiation, askingFee, clubSquad, importWorldSquad, processMarketDay, proposeDeal, renewContract, transferPlayer } from './transfers';
 
 function world() {
   const c = ensureFields(createCareer('Teste', 'flamengo'));
   return importWorldSquad(c, { apiId: 529, name: 'Barcelona', country: 'Spain', fetchedAt: '2026-10-19T00:00:00Z' }, Array.from({ length: 22 }, (_, i) => ({ id: 1000 + i, name: `API ${i}`, position: 'Midfielder', age: 24 })));
 }
 describe('Persistent world market rules', () => {
+  it('discounts purchases by 20% at the 180-day contract boundary', () => {
+    const c = world(), p = c.market[0]; if (!p) throw Error('fixture');
+    expect(askingFee(c, { ...p, value: 1_000_000, contractUntil: addDays(c.date, 180) })).toBe(880_000);
+    expect(askingFee(c, { ...p, value: 1_000_000, contractUntil: addDays(c.date, 181) })).toBe(1_100_000);
+  });
+  it('discounts loan quotes by 20% for expiring contracts', () => {
+    const c = world(), p = c.market[0]; if (!p) throw Error('fixture');
+    expect(askingFee(c, { ...p, value: 1_000_000, contractUntil: addDays(c.date, 180) }, 'loan')).toBe(96_000);
+    expect(askingFee(c, { ...p, value: 1_000_000, contractUntil: addDays(c.date, 181) }, 'loan')).toBe(120_000);
+  });
+  it('uses the discounted quote when evaluating a pending negotiation', () => {
+    const c = world(), p = c.market.find(x => x.clubId === 'world-529'); if (!p) throw Error('fixture');
+    p.value = 1_000_000; p.contractUntil = addDays(c.date, 100);
+    const proposal = proposeDeal(c, p.id, { kind: 'buy', fee: 880_000, wage: p.wage, months: 24 });
+    expect(proposal.error).toBeUndefined();
+    proposal.career.date = addDays(c.date, 1);
+    processMarketDay(proposal.career);
+    expect(proposal.career.negotiations?.[0]?.status).toBe('accepted');
+  });
   it('imports only supplied API identities and never replaces the user squad', () => {
     const c = world(); expect(c.otherSquads?.['world-529']).toHaveLength(22);
     expect(c.otherSquads?.['world-529']?.[0]?.name).toBe('API 0');

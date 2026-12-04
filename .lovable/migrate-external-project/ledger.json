@@ -1,7 +1,14 @@
 {
   "source": "code-archive",
-  "archive": "project-integration-flow-main.zip + melhorias-project-integration-flow.zip",
+  "archive": "project-integration-flow-main.zip + melhorias-project-integration-flow.zip + melhorias-project-integration-flow-v2.zip",
   "capabilities": [
+    {
+      "capability": "v2_improvements",
+      "source": "melhorias-project-integration-flow-v2.zip: FC-style market, valuations, OVR badges, persistent locked live matches",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Merge additive changes while preserving current formation controls and working stadium image; test valuation, contract discounts, reload recovery, and completed match cleanup."
+    },
     {
       "capability": "code",
       "source": "project-integration-flow-main.zip overlaid with melhorias-project-integration-flow.zip (live-match, engine, styles, roadmap)",

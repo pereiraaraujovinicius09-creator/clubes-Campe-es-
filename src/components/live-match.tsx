@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, FastForward, Repeat2, Swords, BarChart3, MessageSquare, X, Trophy, ChevronDown, SkipForward, Star } from "lucide-react";
+import { Pause, Play, FastForward, Repeat2, Swords, BarChart3, MessageSquare, X, Trophy, ChevronDown, SkipForward, Star, LockKeyhole } from "lucide-react";
 import {
   createMatch, createTeam, makeSquad, playerPositions, setTactics, step, substitute,
   type Formation, type MatchPlayer, type MatchState, type Mentality, type MatchGoal, type Side,
 } from "@/lib/match/engine";
 
 import { Button } from "@/components/ui/button";
+import { clearLive, loadLive, saveLive } from "@/lib/match/live-lock";
 
 type SquadIn = { id: string; name: string; pos: "GOL" | "DEF" | "MEI" | "ATA"; rating: number };
 const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5 }));
@@ -16,6 +17,7 @@ type Props = {
   away: TeamInfo;
   roster?: { name: string; pos?: string }[];
   seed: string;
+  storageKey?: string;
   homeSquad?: SquadIn[];
   awaySquad?: SquadIn[];
   homeFormation?: Formation;
@@ -38,7 +40,7 @@ const PitchDot = memo(function PitchDot({ id, side, number, name, short, x, y, o
   return <Button variant="ghost" className={`lm-dot lm-dot-${side} ${off ? "lm-dot-off" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${name}, ${short}`} onClick={() => onInspect({ id, side })}>{number}</Button>;
 });
 
-export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, homeFormation, awayFormation, managedSide = "home", boost, onFinish, onClose }: Props) {
+export function LiveMatch({ home, away, roster, seed, storageKey = seed, homeSquad, awaySquad, homeFormation, awayFormation, managedSide = "home", boost, onFinish, onClose }: Props) {
   const initial = useMemo(() => {
     const h = createTeam(home.name, home.short, home.color, home.rating, homeSquad ? toMatch(homeSquad) : makeSquad(`${seed}-h`, home.rating, roster), homeFormation ?? "4-3-3");
     const a = createTeam(away.name, away.short, away.color, away.rating, awaySquad ? toMatch(awaySquad) : makeSquad(`${seed}-a`, away.rating), awayFormation ?? "4-4-2");
@@ -55,12 +57,31 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
   const [flash, setFlash] = useState<MatchState["flash"]>(null);
   const reported = useRef(false);
   const [inspected, setInspected] = useState<{ id: string; side: Side } | null>(null);
-  const [exitConfirm, setExitConfirm] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [resumed, setResumed] = useState(false);
   const [onlyKey, setOnlyKey] = useState(false);
   const [autoPauseGoal, setAutoPauseGoal] = useState(false);
   const selected = inspected ? match[inspected.side].lineup.find(p => p.id === inspected.id) : undefined;
   const manOfMatch = [...match.home.lineup, ...match.away.lineup].sort((a, b) => b.form - a.form)[0];
-  const requestClose = () => { if (!started || match.finished) onClose(); else { setMatch(m => ({ ...m, paused: true })); setExitConfirm(true); } };
+  const requestClose = () => {
+    if (started && !match.finished) return;
+    if (match.finished) clearLive(storageKey);
+    onClose();
+  };
+
+  useEffect(() => {
+    const saved = loadLive(storageKey);
+    if (saved) { setMatch({ ...saved.match, paused: true, flash: null }); setStarted(true); setResumed(true); }
+    setRestored(true);
+  }, [storageKey]);
+
+  useEffect(() => { if (restored && started) saveLive(storageKey, { match, started }); }, [restored, started, match, storageKey]);
+  useEffect(() => {
+    if (!started || match.finished) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [started, match.finished]);
 
   useEffect(() => {
     if (match.paused || match.finished) return;
@@ -95,7 +116,7 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
 
   const inspect = useCallback((v: { id: string; side: Side }) => setInspected(v), []);
 
-  const togglePlay = () => { setStarted(true); setMatch((m) => ({ ...m, paused: !m.paused })); };
+  const togglePlay = () => { setResumed(false); setStarted(true); setMatch((m) => ({ ...m, paused: !m.paused })); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -119,13 +140,15 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
   const formation = (v: Formation) => setMatch((m) => setTactics(m, managedSide, { formation: v }));
   const pressing = (v: number) => setMatch((m) => setTactics(m, managedSide, { pressing: v }));
 
+  if (!restored) return null;
+
   return (
     <div className="lm-overlay" role="dialog" aria-modal="true" aria-label="Partida ao vivo" style={{ ["--tick" as string]: `${Math.round(TICK_MS / speed)}ms`, ["--kit-home" as string]: home.color, ["--kit-away" as string]: away.color, ["--kit-home-trim" as string]: home.color2 ?? home.color, ["--kit-away-trim" as string]: away.color2 ?? away.color }}>
       <div className="lm-shell">
         <div className="lm-broadcast"><b>CLUBE CAMPEÃO <span>WORLD</span></b><span><i /> {match.finished ? "ENCERRADA" : "TRANSMISSÃO"} · SIMULAÇÃO</span></div>
         {/* Scoreboard */}
         <header className="lm-score">
-          <Button variant="ghost" className="lm-x" onClick={requestClose} aria-label="Sair da partida"><X /></Button>
+          {(!started || match.finished) ? <Button variant="ghost" className="lm-x" onClick={requestClose} aria-label="Sair da partida"><X /></Button> : <span className="lm-x lm-x-lock" role="img" aria-label="Partida em andamento: saída bloqueada" title="Partida em andamento"><LockKeyhole size={18} /></span>}
           <div className="lm-team lm-team-home">
             <span className="lm-crest" style={{ ["--team" as string]: home.color }}>{home.short}</span>
             <b>{home.name}</b>
@@ -172,7 +195,7 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
                 <span>{match.score[managedSide] > match.score[managedSide === "home" ? "away" : "home"] ? "VITÓRIA!" : match.score[managedSide] < match.score[managedSide === "home" ? "away" : "home"] ? "DERROTA" : "EMPATE"}</span>
                 <b>{home.short} {match.score.home} x {match.score.away} {away.short}</b>
                 {manOfMatch && <div className="lm-mvp"><Trophy /><div><small>DESTAQUE DA PARTIDA</small><b>{manOfMatch.name}</b><strong>NOTA {Math.min(10, manOfMatch.form).toFixed(1)}</strong></div></div>}
-                <Button variant="ghost" className="lm-cta" onClick={onClose}>VOLTAR À CARREIRA</Button>
+                <Button variant="ghost" className="lm-cta" onClick={requestClose}>VOLTAR À CARREIRA</Button>
               </div>
             )}
           </div>
@@ -180,7 +203,7 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
 
         <div className="lm-timeline" aria-label="Gols na partida"><span>0′</span><div><i style={{ width: `${Math.min(100, match.minute / 90 * 100)}%` }} />{match.goals.map((g, i) => <span key={i} className={`lm-timeline-goal lm-timeline-${g.side}`} style={{ left: `${Math.min(98, g.minute / 90 * 100)}%` }} title={`${g.minute}′ · ${g.player}`}>⚽</span>)}</div><span>90′</span></div>
         {selected && inspected && <div className="lm-inspect"><span className="lm-pos">{selected.pos}</span><div><b>{selected.name}</b><small>{match[inspected.side].short} · FORÇA {selected.rating} · NOTA {Math.min(10, selected.form).toFixed(1)} · ENERGIA {Math.round(selected.energy)}%</small></div><Button variant="ghost" size="icon" aria-label="Fechar jogador" onClick={() => setInspected(null)}><X /></Button></div>}
-        {started && match.paused && !match.finished && <div className="lm-pause-banner"><span>{match.minute === 45 && match.half === 2 ? "INTERVALO" : "JOGO PAUSADO"}</span><Button variant="ghost" onClick={() => setTab("tatica")}>AJUSTAR TÁTICA <ChevronDown /></Button></div>}
+        {started && match.paused && !match.finished && <div className="lm-pause-banner"><span>{match.minute === 45 && match.half === 2 ? "INTERVALO" : resumed ? "PARTIDA RETOMADA" : "JOGO PAUSADO"}</span><Button variant="ghost" onClick={() => setTab("tatica")}>AJUSTAR TÁTICA <ChevronDown /></Button></div>}
         {/* Controls */}
         <div className="lm-controls">
           <Button variant="ghost" className="lm-ctrl lm-ctrl-main" onClick={togglePlay} disabled={match.finished} aria-label={match.paused ? "Continuar" : "Pausar"}>
@@ -302,7 +325,6 @@ export function LiveMatch({ home, away, roster, seed, homeSquad, awaySquad, home
           )}
         </section>
       </div>
-      {exitConfirm && <div className="lm-exit-overlay"><section className="lm-exit-dialog" role="alertdialog" aria-label="Sair sem concluir"><h2>DEIXAR A PARTIDA?</h2><p>O resultado só é salvo no apito final. Ao sair agora, esta partida será reiniciada.</p><Button onClick={() => setExitConfirm(false)}>VOLTAR AO JOGO</Button><Button variant="outline" onClick={onClose}>SAIR SEM CONCLUIR</Button></section></div>}
     </div>
   );
 }

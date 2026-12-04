@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CLUBS } from '@/lib/game/clubs';
 import { money, type CareerV2, type Player, type Pos } from '@/lib/game/career';
-import { acceptNegotiation, importWorldSquad, marketClubName, proposeDeal, renewContract, transferPlayer, type DealTerms, type WorldClub } from '@/lib/game/transfers';
+import { ovrTier } from '@/lib/game/ovr-tier';
+import { acceptNegotiation, askingFee, importWorldSquad, marketClubName, proposeDeal, renewContract, transferPlayer, type DealTerms, type WorldClub } from '@/lib/game/transfers';
 
 const statusName = { pending: 'Aguardando o clube', counter: 'Contraproposta', accepted: 'Clube aceitou', rejected: 'Recusada / vencida', completed: 'Concluída' };
 export function WorldMarket({ career, update }: { career: CareerV2; update: (c: CareerV2) => void }) {
@@ -17,11 +18,13 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
   const [clubFilter, setClubFilter] = useState('all');
   const [pos, setPos] = useState<Pos | 'all'>('all');
   const [name, setName] = useState('');
+  const [sortBy, setSortBy] = useState<'ovr' | 'value' | 'age' | 'wage'>('ovr');
+  const [minOvr, setMinOvr] = useState(0);
   const [selected, setSelected] = useState<Player | null>(null);
   const [terms, setTerms] = useState<DealTerms>({ kind: 'buy', fee: 0, wage: 0, months: 24 });
   const [buyer, setBuyer] = useState('');
   const current = useRef(career); current.current = career;
-  const choose = (p: Player) => { setSelected(p); setTerms({ kind: 'buy', fee: Math.round(p.value * (p.clubId === career.clubId ? 0.8 : 1.1)), wage: p.wage, months: 24 }); setBuyer(CLUBS.find(x => x.id !== career.clubId)?.id ?? ''); };
+  const choose = (p: Player) => { setSelected(p); setTerms({ kind: 'buy', fee: p.clubId === career.clubId ? Math.round(p.value * 0.8) : askingFee(career, p), wage: p.wage, months: 24 }); setBuyer(CLUBS.find(x => x.id !== career.clubId)?.id ?? ''); };
   const act = (result: { career: CareerV2; error?: string }, message: string) => {
     if (result.error) { toast.error(result.error); return; }
     update(result.career); toast.success(message); setSelected(null);
@@ -56,6 +59,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
   };
   const allClubs = [...CLUBS.map(x => ({ id: x.id, name: x.name })), ...(career.worldClubs ?? []).filter(x => !CLUBS.some(y => y.id === x.id))];
   const players = career.market.filter(p => (clubFilter === 'all' || p.clubId === clubFilter) && (pos === 'all' || p.pos === pos) && p.name.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
+  const sortedPlayers = [...players].filter(p => p.rating >= minOvr).sort((a, b) => sortBy === 'age' ? a.age - b.age : sortBy === 'value' ? b.value - a.value : sortBy === 'wage' ? b.wage - a.wage : b.rating - a.rating || b.value - a.value).slice(0, 200);
   const owned = selected?.clubId === career.clubId;
   const pending = career.negotiations?.filter(x => ['pending', 'counter', 'accepted'].includes(x.status)).length ?? 0;
   return <div className="g-stack">
@@ -76,9 +80,20 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
         <label className="grid gap-1 text-sm">Nome<Input aria-label="Filtrar jogador" placeholder="Nome do jogador" value={name} onChange={e => setName(e.target.value)} /></label>
       </div>
       <div className="flex flex-wrap gap-2">{(['all', 'GOL', 'DEF', 'MEI', 'ATA'] as const).map(x => <Button size="sm" variant={pos === x ? 'default' : 'outline'} key={x} onClick={() => setPos(x)}>{x === 'all' ? 'Todos' : x}</Button>)}</div>
-      <p className="g-mini">{players.length} jogadores · Caixa {money(career.balance)}</p>
-      <ul className="grid gap-2">{players.map(p => <li key={p.id}><Button variant="outline" className="h-auto w-full justify-between gap-2 whitespace-normal py-3 text-left" onClick={() => choose(p)}><span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span><span className="min-w-0 flex-1 break-words">{p.name}<small className="block text-muted-foreground">{marketClubName(career, p.clubId)} · {p.real ? 'Jogador real' : 'Fictício'} · {p.ageUnknown ? 'Idade não informada' : `${p.age} anos`}</small></span><span className="shrink-0 text-right">{money(p.value)}<small className="block text-muted-foreground">simulado</small></span></Button></li>)}</ul>
-      {!players.length && <p className="g-mini">Nenhum jogador nesta seleção. Busque um clube para consultar seu elenco.</p>}
+      <p className="g-mini">{sortedPlayers.length} jogadores · Caixa {money(career.balance)}</p>
+      <div className="fcm-filters"><label>OVR mínimo<select aria-label="OVR mínimo" value={minOvr} onChange={e => setMinOvr(Number(e.target.value))}>{[0, 65, 70, 75, 80, 85].map(v => <option key={v} value={v}>{v === 0 ? 'Todos' : `${v}+`}</option>)}</select></label><label>Ordenar por<select aria-label="Ordenar jogadores" value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}><option value="ovr">OVR</option><option value="age">Idade</option><option value="value">Valor</option><option value="wage">Salário</option></select></label></div>
+      <div className="fcm-table" role="region" aria-label="Lista de transferências">
+        <div className="fcm-head"><Button variant="ghost" className={`fcm-sort ${sortBy === 'ovr' ? 'on' : ''}`} onClick={() => setSortBy('ovr')} aria-label="Ordenar por OVR">OVR</Button><span>POS</span><span>Jogador</span>{([['age', 'Idade'], ['value', 'Valor'], ['wage', 'Salário']] as const).map(([k, label]) => <Button key={k} variant="ghost" className={`fcm-sort ${sortBy === k ? 'on' : ''}`} onClick={() => setSortBy(k)} aria-label={`Ordenar por ${label}`}>{label}{sortBy === k ? ' ▾' : ''}</Button>)}</div>
+        {sortedPlayers.map(p => <Button key={p.id} variant="ghost" className="fcm-row" onClick={() => choose(p)}>
+          <span className={`fcm-ovr fcm-${ovrTier(p.rating)}`}>{p.rating}</span>
+          <span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span>
+          <span className="fcm-name"><b>{p.name}</b><small>{marketClubName(career, p.clubId)}{p.contractUntil ? ` · até ${p.contractUntil.slice(0, 7)}` : ''}</small></span>
+          <span className="fcm-num">{p.ageUnknown ? '—' : p.age}</span>
+          <span className="fcm-num fcm-value">{p.value ? money(p.value) : 'Livre'}</span>
+          <span className="fcm-num fcm-wage">{money(p.wage)}</span>
+        </Button>)}
+      </div>
+      {!sortedPlayers.length && <p className="g-mini">Nenhum jogador nesta seleção. Busque um clube para consultar seu elenco.</p>}
       {!!career.worldClubs?.length && <p className="g-mini">Consultas: {career.worldClubs.map(x => `${x.name} (${x.fetchedAt?.slice(0, 10) ?? 'data indisponível'})`).join(' · ')}</p>}
     </>}
     {view === 'deals' && <>
@@ -102,7 +117,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
     {selected && <div className="g-sheet-bg" onClick={() => setSelected(null)}><div className="g-sheet max-h-[90dvh] overflow-y-auto" role="dialog" aria-modal="true" aria-label={`Negociar ${selected.name}`} onClick={e => e.stopPropagation()}>
       <Button variant="ghost" size="icon" className="absolute right-2 top-2" aria-label="Fechar negociação" onClick={() => setSelected(null)}><X /></Button>
       <h3 className="g-title pr-10 break-words">{selected.name}</h3><p className="g-mini">{marketClubName(career, selected.clubId)} · {selected.real ? 'Jogador real' : 'Jogador fictício'}<br />Valores e vínculo abaixo são simulados.</p>
-      <div className="flex gap-2"><Button variant={terms.kind === 'buy' ? 'default' : 'outline'} onClick={() => setTerms(t => ({ ...t, kind: 'buy', fee: Math.round(selected.value * (owned ? 0.8 : 1.1)), months: 24 }))}>{owned ? 'Venda' : 'Compra'}</Button><Button variant={terms.kind === 'loan' ? 'default' : 'outline'} disabled={selected.clubId === 'livre'} onClick={() => setTerms(t => ({ ...t, kind: 'loan', fee: Math.round(selected.value * 0.12), months: 6 }))}>Empréstimo</Button></div>
+      <div className="flex gap-2"><Button variant={terms.kind === 'buy' ? 'default' : 'outline'} onClick={() => setTerms(t => ({ ...t, kind: 'buy', fee: owned ? Math.round(selected.value * 0.8) : askingFee(career, selected), months: 24 }))}>{owned ? 'Venda' : 'Compra'}</Button><Button variant={terms.kind === 'loan' ? 'default' : 'outline'} disabled={selected.clubId === 'livre'} onClick={() => setTerms(t => ({ ...t, kind: 'loan', fee: owned ? Math.round(selected.value * 0.12) : askingFee(career, selected, 'loan'), months: 6 }))}>Empréstimo</Button></div>
       {owned && <label className="grid gap-1 text-sm">Clube comprador<select aria-label="Clube comprador" className="rounded-md border border-input bg-background p-2 text-foreground" value={buyer} onChange={e => setBuyer(e.target.value)}>{allClubs.filter(x => x.id !== career.clubId).map(x => <option value={x.id} key={x.id}>{x.name}</option>)}</select></label>}
       <label className="grid gap-1 text-sm">{terms.kind === 'loan' ? 'Taxa de empréstimo (R$)' : 'Proposta ao clube (R$)'}<Input aria-label="Valor da proposta" type="number" min={0} step={1000} value={terms.fee} onChange={e => setTerms(t => ({ ...t, fee: Number(e.target.value) }))} /></label>
       <div className="grid grid-cols-2 gap-2"><label className="grid gap-1 text-sm">Salário mensal (R$)<Input aria-label="Salário mensal" type="number" min={0} step={1000} value={terms.wage} onChange={e => setTerms(t => ({ ...t, wage: Number(e.target.value) }))} /></label><label className="grid gap-1 text-sm">Duração (meses)<Input aria-label="Duração do contrato" type="number" min={1} max={terms.kind === 'loan' ? 12 : 60} value={terms.months} onChange={e => setTerms(t => ({ ...t, months: Number(e.target.value) }))} /></label></div>

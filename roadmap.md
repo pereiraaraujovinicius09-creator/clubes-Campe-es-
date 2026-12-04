@@ -39,3 +39,8 @@
 - [x] Smoother pitch movement at every speed (transition tied to tick), memoized player dots, 8x speed.
 - [x] Keyboard shortcuts (space, 1-4, F, T), "Pular" fast simulation, optional auto-pause on goals, key-events filter.
 - [x] Penalties and in-match injuries in the engine (additive: `injured` is optional, saves unaffected).
+
+# Requested v2 improvements
+- [ ] Apply FC-style valuations, potential bonuses, expiring-contract discounts, OVR badges and sortable market filters.
+- [ ] Persist and resume started matches, prevent leaving/restarting them, and preserve in-match formation changes and the stadium image.
+- [ ] Verify valuation and persistence rules, complete a resumed match, and check mobile/desktop layouts.

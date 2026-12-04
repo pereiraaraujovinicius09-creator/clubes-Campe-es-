@@ -62,6 +62,12 @@
 }
 
 :root {
+  --ovr-foreground: oklch(0.18 0.03 262);
+  --ovr-bronze: linear-gradient(160deg, oklch(0.78 0.09 60), oklch(0.6 0.09 50));
+  --ovr-prata: linear-gradient(160deg, oklch(0.93 0.01 262), oklch(0.74 0.02 262));
+  --ovr-ouro: linear-gradient(160deg, oklch(0.9 0.15 90), oklch(0.74 0.15 80));
+  --ovr-elite: linear-gradient(160deg, oklch(0.88 0.12 215), oklch(0.62 0.2 285));
+  --ovr-shadow: 0 1px 2px oklch(0 0 0 / .4);
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -765,3 +771,34 @@ button, input, select { font-family: var(--font-body); }
 .lm-form-btn { height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--foreground); font: 800 13px var(--font-display); cursor: pointer; }
 .lm-form-on { background: var(--accent); color: oklch(0.2 0.06 262); border-color: transparent; }
 .lm-form-btn:disabled { opacity: .5; }
+
+/* Mercado no estilo EA FC: tabela, selos de OVR e filtros */
+.fcm-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.fcm-filters label { display: grid; gap: 2px; font-size: 12px; }
+.fcm-filters select { border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--foreground); padding: 6px 8px; }
+.fcm-table { display: grid; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.fcm-head, .fcm-row { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px 86px 72px; align-items: center; gap: 8px; padding: 8px 10px; width: 100%; height: auto; }
+.fcm-head { background: var(--panel-2); font: 800 11px var(--font-display); text-transform: uppercase; letter-spacing: 0; color: var(--muted-foreground); position: sticky; top: 0; z-index: 1; }
+.fcm-sort { height: auto; padding: 0; justify-content: flex-end; font: inherit; color: inherit; text-transform: inherit; }
+.fcm-sort.on { color: var(--accent); }
+.fcm-row { border-top: 1px solid var(--line); justify-content: initial; text-align: left; border-radius: 0; }
+.fcm-row:hover, .fcm-row:focus-visible { background: color-mix(in oklab, var(--primary) 14%, transparent); }
+.fcm-name { display: grid; min-width: 0; }
+.fcm-name b { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+.fcm-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); font-size: 11px; }
+.fcm-num { text-align: right; font: 700 13px var(--font-display); white-space: nowrap; }
+.fcm-ovr { display: grid; place-items: center; width: 32px; height: 34px; border-radius: 6px; font: 900 18px var(--font-display); color: var(--ovr-foreground); }
+.fcm-bronze { background: var(--ovr-bronze); }
+.fcm-prata { background: var(--ovr-prata); }
+.fcm-ouro { background: var(--ovr-ouro); }
+.fcm-elite { background: var(--ovr-elite); color: var(--primary-foreground); text-shadow: var(--ovr-shadow); }
+.g-ovr.fcm-bronze, .g-ovr.fcm-prata, .g-ovr.fcm-ouro, .g-ovr.fcm-elite { color: var(--ovr-foreground); }
+.lm-x-lock { display: grid; place-items: center; opacity: .7; }
+@media (max-width: 520px) { .fcm-head, .fcm-row { grid-template-columns: 32px 34px minmax(0, 1fr) 28px 72px; gap: 6px; padding: 8px; } .fcm-wage, .fcm-head > :last-child { display: none; } }
+
+/* Troca de abas mais fluida e listas longas sem travar */
+@keyframes g-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.g-stack { animation: g-fade .18s ease-out; }
+.fcm-row, .g-players li { content-visibility: auto; contain-intrinsic-size: auto 52px; }
+
+@media (prefers-reduced-motion: reduce) { .g-stack { animation: none; } }

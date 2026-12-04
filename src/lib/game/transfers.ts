@@ -49,6 +49,12 @@ export function importWorldSquad(c: CareerV2, club: Omit<WorldClub, 'id'>, api: 
   return next;
 }
 
+/** A contract ending within 180 days discounts the asking fee by 20%. */
+export function askingFee(c: CareerV2, p: Player, kind: 'buy' | 'loan' = 'buy') {
+  const expiring = p.contractUntil && p.contractUntil <= addDays(c.date, 180) ? 0.8 : 1;
+  return Math.round(p.value * (kind === 'loan' ? 0.12 : 1.1) * expiring);
+}
+
 function validTerms(t: DealTerms) {
   return (t.kind === 'buy' || t.kind === 'loan') && Number.isFinite(t.fee) && t.fee >= 0 && Number.isFinite(t.wage) && t.wage >= 0 && Number.isInteger(t.months) && t.months >= 1 && t.months <= (t.kind === 'loan' ? 12 : 60);
 }
@@ -124,7 +130,7 @@ export function processMarketDay(c: CareerV2) {
     if (deal.status !== 'pending' || deal.created >= c.date) continue;
     const p = c.market.find(x => x.id === deal.playerId && x.clubId === deal.fromClub);
     if (!p) { deal.status = 'rejected'; continue; }
-    const ask = Math.round(p.value * (deal.kind === 'loan' ? 0.12 : 1.1));
+    const ask = askingFee(c, p, deal.kind);
     if (deal.fee >= ask && deal.wage >= p.wage) deal.status = 'accepted';
     else if (deal.fee >= ask * 0.65) { deal.status = 'counter'; deal.fee = ask; deal.wage = Math.max(p.wage, deal.wage); }
     else deal.status = 'rejected';
