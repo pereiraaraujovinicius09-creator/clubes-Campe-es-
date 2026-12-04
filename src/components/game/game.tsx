@@ -40,7 +40,7 @@ export function Game({ slotId, userId }: Props) {
   const [live, setLive] = useState<CareerV2 | null>(null);
   const rowId = useRef<string | null>(slotId);
   const [saveState, setSaveState] = useState<SaveStatus>(() => getSlotSaveStatus(slotId, userId));
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, !!career]);
@@ -54,9 +54,9 @@ export function Game({ slotId, userId }: Props) {
 
   useEffect(() => {
     let off = false;
-    setLoading(true); setLoadError(false);
+    setLoading(true); setLoadError(null);
     loadSlotCareer(slotId, userId).then((r) => { if (off) return; setCareer(r.career ? ensureFields(r.career) : null); rowId.current = r.rowId ?? slotId ?? null; })
-      .catch(() => { if (!off) { setLoadError(true); toast.error("Não foi possível carregar sua carreira. Seus dados não foram alterados."); } })
+      .catch((error: unknown) => { if (!off) { const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error); setLoadError(detail); toast.error("Não foi possível carregar sua carreira. Seus dados não foram alterados."); } })
       .finally(() => !off && setLoading(false));
     return () => { off = true; };
   }, [slotId, userId, loadAttempt]);
@@ -123,7 +123,7 @@ export function Game({ slotId, userId }: Props) {
   };
 
   if (loading) return <div className="g-loading"><div className="g-spinner" /></div>;
-  if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
+  if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <Onboarding onStart={start} busy={busy} userId={userId} />;
 
   const club = clubById(career.clubId);
