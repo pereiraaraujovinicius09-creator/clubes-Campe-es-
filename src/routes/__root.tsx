@@ -50,8 +50,20 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           This page didn't load
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Something went wrong while opening this page. The technical details below can help identify the cause.
         </p>
+        <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
+          <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+            Technical error
+          </p>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-foreground">
+            {error instanceof Error
+              ? `${error.name}: ${error.message}${error.stack ? `\n\n${error.stack}` : ""}`
+              : typeof error === "string"
+                ? error
+                : JSON.stringify(error, Object.getOwnPropertyNames(error as object), 2)}
+          </pre>
+        </div>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
