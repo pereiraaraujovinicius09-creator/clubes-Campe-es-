@@ -880,3 +880,34 @@ button, input, select { font-family: var(--font-body); }
 .fcm-row, .g-players li { content-visibility: auto; contain-intrinsic-size: auto 52px; }
 
 @media (prefers-reduced-motion: reduce) { .g-stack { animation: none; } }
+
+
+/* Mobile landscape gameplay: keep all seven career sections reachable without wrapping. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .g-app { min-height: 100dvh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .g-top { min-height: 54px; padding: 7px 14px; }
+  .g-top-info b { font-size: 18px; }
+  .g-top-info span { font-size: 10px; }
+  .g-main { max-width: none; padding: 12px 18px 22px; }
+  .g-nav {
+    display: flex;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    min-height: 64px;
+    gap: 4px;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .g-nav button {
+    flex: 1 0 76px;
+    min-width: 76px;
+    min-height: 52px;
+    font-size: 10px;
+  }
+  .g-nav button svg { width: 19px; height: 19px; }
+  .account-chip { top: 6px; right: 8px; bottom: auto !important; }
+}
