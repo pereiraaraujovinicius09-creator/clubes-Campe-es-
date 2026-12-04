@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Award, CalendarDays, Coins, Crown, Flame, Gamepad2, LockKeyhole, Plus, RefreshCw, Shield, Sparkles, Target, Trophy, Wallet } from "lucide-react";
+import { ArrowRight, Award, Coins, Flame, Gamepad2, LockKeyhole, Plus, RefreshCw, Shield, Sparkles, Target, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAccount } from "@/lib/game/bux";
+import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress } from "@/lib/game/bux";
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import { clubById } from "@/lib/game/clubs";
@@ -17,7 +17,7 @@ export function HomeScreen() {
   const { user, ready } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
   const [slots, setSlots] = useState(() => listSlots());
-  const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot());
+  const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot() ?? listSlots()[0]?.id ?? null);
   const [account, setAccount] = useState<BuxAccount | null>(null);
   const [loadingBux, setLoadingBux] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -39,12 +39,6 @@ export function HomeScreen() {
     return () => { cancelled = true; };
   }, [user?.id, day, attempt]);
 
-  const refreshSlots = () => {
-    const next = listSlots();
-    setSlots(next);
-    const selected = getActiveSlot();
-    setActiveId(selected && next.some((s) => s.id === selected) ? selected : next[0]?.id ?? null);
-  };
   const openCareer = (id?: string) => {
     const target = id ?? currentSlot?.id;
     if (target) setActiveSlot(target);
@@ -84,7 +78,7 @@ export function HomeScreen() {
             <p>Crie seu clube, conquiste títulos e construa uma carreira lendária no seu ritmo.</p>
             <div className="hub-hero-actions">
               <button className="hub-primary" onClick={() => openCareer()}>{currentSlot ? "CONTINUAR CARREIRA" : "COMEÇAR A JOGAR"} <ArrowRight size={18} /></button>
-              <button className="hub-secondary" onClick={() => openCareer()}><Plus size={17} /> NOVA CARREIRA</button>
+              <button className="hub-secondary" onClick={() => navigate({ to: "/career-select" })}><Plus size={17} /> NOVA CARREIRA</button>
             </div>
           </div>
           <div className="hub-hero-art" aria-hidden="true">
