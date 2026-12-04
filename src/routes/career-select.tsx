@@ -1,0 +1,220 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, Lock, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { createCareer, money } from "@/lib/game/career";
+import { createSlot, deleteSlot, getSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
+import { initializeSeason } from "@/lib/game/seasons";
+
+export const Route = createFileRoute("/career-select")({
+  head: () => ({
+    meta: [
+      { title: "Clube Campeão World | Carreiras" },
+      { name: "description", content: "Escolha ou crie sua carreira no Clube Campeão World." },
+    ],
+  }),
+  component: CareerSelect,
+});
+
+export type CareerStart = { manager: string; clubId: string };
+
+function CareerSelect() {
+  const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
+  const [openDelete, setOpenDelete] = useState<string | null>(null);
+  const [openRename, setOpenRename] = useState<string | null>(null);
+  const [renameName, setRenameName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = () => setSlots(listSlots());
+
+  // Migração do save antigo único para o novo sistema de slots (sem sobrescrever nada).
+  const legacyId = migrateLegacySave();
+  if (legacyId) { refresh(); toast.success("Sua carreira anterior foi importada para um slot."); }
+
+  const startCareer = (manager: string, clubId: string) => {
+    setBusy(true);
+    const c = initializeSeason(createCareer(manager, clubId));
+    const id = createSlot(manager, clubId, c);
+    setBusy(false);
+    refresh();
+    // Vai direto para o jogo da carreira recém-criada.
+    window.location.href = `/`;
+  };
+
+  const handleDelete = (id: string) => {
+    deleteSlot(id);
+    setOpenDelete(null);
+    refresh();
+    toast.success("Carreira excluída.");
+  };
+
+  const handleRename = (id: string) => {
+    renameSlot(id, renameName);
+    setOpenRename(null);
+    setRenameName("");
+    refresh();
+    toast.success("Carreira renomeada.");
+  };
+
+  return (
+    <div className="cs-app">
+      <header className="cs-header">
+        <div className="cs-brand">
+          <Trophy className="cs-brand-icon" />
+          <div>
+            <h1 className="cs-brand-title">CLUBE CAMPEÃO <span className="cs-brand-sub">WORLD</span></h1>
+            <p className="cs-brand-line">Gerencie seu clube. Vença campeonatos. Construa uma dinastia.</p>
+          </div>
+        </div>
+        <div className="cs-user">
+          <Button variant="ghost" size="icon" className="cs-btn-account" title="Sair da conta">
+            <Lock size={18} />
+          </Button>
+        </div>
+      </header>
+
+      <main className="cs-main">
+        <section className="cs-hero">
+          <div className="cs-hero-text">
+            <h2 className="cs-hero-title">SUA CARREIRA</h2>
+            <p className="cs-hero-sub">
+              Crie quantas carreiras quiser. Cada slot é independente: clube, elenco, finanças,
+              transferências e histórico próprios. Fechar o aplicativo ou atualizar o jogo não apaga
+              seus saves.
+            </p>
+          </div>
+          <div className="cs-hero-actions">
+            <Button className="cs-btn-new" onClick={() => setCreating(true)}><Plus /> NOVA CARREIRA</Button>
+          </div>
+        </section>
+
+        <section className="cs-slots">
+          <h3 className="cs-section-title">CARREIRAS SALVAS</h3>
+          {slots.length === 0 ? (
+            <div className="cs-empty">
+              <p>Nenhuma carreira salva ainda.</p>
+              <Button className="cs-btn-empty" onClick={() => setCreating(true)}><Plus /> Criar primeira carreira</Button>
+            </div>
+          ) : (
+            <div className="cs-grid">
+              {slots.map((s) => (
+                <article key={s.id} className="cs-card">
+                  <div className="cs-card-head">
+                    <div className="cs-card-info">
+                      <div className="cs-card-top">
+                        <h4 className="cs-card-name">{s.name}</h4>
+                        <span className="cs-card-badge">{s.division}</span>
+                      </div>
+                      <p className="cs-card-club">{s.clubName} · Gerente {s.manager}</p>
+                      <div className="cs-card-meta">
+                        <span>Temporada {s.season}</span>
+                        <span className="cs-dot">·</span>
+                        <span>{money(s.balance)}</span>
+                        <span className="cs-dot">·</span>
+                        <span>Atualizado {new Date(s.updatedAt).toLocaleDateString("pt-BR")}</span>
+                      </div>
+                    </div>
+                    <div className="cs-card-actions">
+                      <Button className="cs-btn-continue" onClick={() => {
+                        setActiveSlot(s.id);
+                        window.location.href = `/`;
+                      }}>
+                        <Play size={16} /> CONTINUAR
+                      </Button>
+                      <div className="cs-card-ctrls">
+                        <Button variant="ghost" size="icon" className="cs-btn-ctrl" title="Renomear" onClick={(e) => { e.stopPropagation(); setOpenRename(s.id); setRenameName(s.name); }}><Edit3 size={16} /></Button>
+                        <Button variant="ghost" size="icon" className="cs-btn-ctrl cs-btn-del" title="Excluir" onClick={(e) => { e.stopPropagation(); setOpenDelete(s.id); }}><Trash2 size={16} /></Button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="cs-card-foot">
+                    <ArrowLeft size={14} className="cs-foot-icon" /> <span className="cs-foot-text">Toque para continuar</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Criação de carreira */}
+      {creating && (
+        <div className="cs-modal" onClick={() => setCreating(false)}>
+          <div className="cs-panel" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setCreating(false)}><X size={20} /></Button>
+            <h3 className="cs-panel-title">NOVA CARREIRA</h3>
+            <p className="cs-panel-sub">Escolha seu clube e assine seu primeiro contrato.</p>
+            <form className="cs-form" onSubmit={(e) => {
+              e.preventDefault();
+              const manager = (e.target.elements.namedItem("manager") as HTMLInputElement).value.trim();
+              const clubId = (e.target.elements.namedItem("club") as HTMLSelectElement).value;
+              if (!manager) return toast.error("Informe o nome do técnico.");
+              if (!clubId) return toast.error("Escolha um clube.");
+              startCareer(manager, clubId);
+            }}>
+              <label className="cs-field-label">Nome do técnico</label>
+              <Input name="manager" defaultValue="" placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" required />
+              <label className="cs-field-label">Escolha o clube</label>
+              <select name="club" className="cs-input">
+                <option value="">Selecione um clube</option>
+                {[...CLUBS_ORDERED()].map((c) => (
+                  <option key={c.id} value={c.id}>{c.name} · Série A</option>
+                ))}
+              </select>
+              <p className="cs-form-hint">Sua escolha é definitiva nesta carreira. Você não poderá trocar de clube depois.</p>
+              <div className="cs-form-actions">
+                <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setCreating(false)}>CANCELAR</Button>
+                <Button className="cs-btn-create">ASSINAR CONTRATO <ChevronRight size={18} /></Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Renomear */}
+      {openRename && (
+        <div className="cs-modal" onClick={() => setOpenRename(null)}>
+          <div className="cs-panel" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setOpenRename(null)}><X size={20} /></Button>
+            <h3 className="cs-panel-title">RENOMEAR CARREIRA</h3>
+            <form className="cs-form" onSubmit={(e) => {
+              e.preventDefault();
+              handleRename(openRename!);
+            }}>
+              <label className="cs-field-label">Novo nome</label>
+              <Input name="name" defaultValue={renameName} onChange={(e) => setRenameName(e.target.value)} className="cs-input" required autoFocus />
+              <div className="cs-form-actions">
+                <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setOpenRename(null)}>CANCELAR</Button>
+                <Button className="cs-btn-create">SALVAR</Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Excluir */}
+      {openDelete && (
+        <div className="cs-modal" onClick={() => setOpenDelete(null)}>
+          <div className="cs-panel cs-panel-danger" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setOpenDelete(null)}><X size={20} /></Button>
+            <h3 className="cs-panel-title">EXCLUIR CARREIRA?</h3>
+            <p className="cs-panel-sub">Esta ação não pode ser desfeita. Todo o elenco, finanças e histórico desta carreira serão apagados.</p>
+            <div className="cs-form-actions">
+              <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setOpenDelete(null)}>CANCELAR</Button>
+              <Button className="cs-btn-danger" onClick={() => handleDelete(openDelete!)}>EXCLUIR DE FORMA</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CLUBS_ORDERED() {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const mod = require("@/lib/game/clubs");
+  return [...mod.CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id));
+}
