@@ -247,10 +247,11 @@
  .g-transfer-market .g-market-search button svg {width:17px}
  .g-transfer-market .fcm-filters {display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:11px}
  .g-transfer-market .fcm-filters label {min-width:0;font-size:9px}
- .g-transfer-market .fcm-head {grid-template-columns:42px 38px minmax(100px,1fr) 52px;gap:5px;padding:10px 8px;font-size:8px}
- .g-transfer-market .fcm-head>:nth-child(5),.g-transfer-market .fcm-head>:nth-child(6) {display:none}
- .g-transfer-market .fcm-row {grid-template-columns:42px 38px minmax(100px,1fr) 52px;gap:5px;min-height:63px;padding:8px}
- .g-transfer-market .fcm-row>:nth-child(5),.g-transfer-market .fcm-row>:nth-child(6) {display:none}
+ .g-transfer-market .fcm-head {grid-template-columns:36px 34px minmax(80px,1fr) 42px 68px;gap:5px;padding:10px 7px;font-size:7px}
+ .g-transfer-market .fcm-head>:nth-child(6) {display:none}
+ .g-transfer-market .fcm-row {grid-template-columns:36px 34px minmax(80px,1fr) 42px 68px;gap:5px;min-height:63px;padding:8px 7px}
+ .g-transfer-market .fcm-row>:nth-child(6) {display:none}
+ .g-transfer-market .fcm-value {font-size:9px;font-weight:900}
  .g-transfer-market .fcm-ovr {width:34px;height:34px;font-size:12px}
  .g-transfer-market .fcm-name b {font-size:10px}
  .g-transfer-market .fcm-name small {font-size:8px}
