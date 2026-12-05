@@ -9,7 +9,7 @@ import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchW
 
 type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
- homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;
+ homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;
  managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
  onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[]})=>void;onClose:()=>void;
 };
@@ -18,13 +18,13 @@ const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
 type Tab="lances"|"tática"|"elenco"|"dados";
 const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");
 
-export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,managedSide="home",boost,onFinish,onClose}:Props){
+export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide="home",boost,onFinish,onClose}:Props){
  const initial=useMemo(()=>{
   const legacyRoster=(roster??[]).map((p,i)=>({id:seed+"-roster-"+i,name:p.name,pos:(p.pos??"ATA") as SquadInput["pos"],rating:home.rating}));
   const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??legacyRoster),homeFormation??"4-3-3",boost);
   const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
-  return createWorld(h,a,seed,managedSide);
- },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,managedSide,boost]);
+  const world=createWorld(h,a,seed,managedSide);\n  Object.assign(world.clubs.home.anchors,homePositions??{});Object.assign(world.clubs.away.anchors,awayPositions??{});\n  (["home","away"] as MatchSide[]).forEach(side=>world.clubs[side].starters.forEach(p=>{const a=world.clubs[side].anchors[p.id];if(a){const x=side==="home"?a.x:100-a.x;world.positions[side][p.id]={x,y:a.y,tx:x,ty:a.y,facing:side==="home"?1:-1};}}));\n  return world;
+ },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
  const [speed,setSpeed]=useState(1);
