@@ -8,7 +8,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
-import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
+import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
@@ -35,8 +35,9 @@ export function HomeScreen() {
     try {
       if (file.size > 250 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 250 MB.");
       const result = await parseDataPackFile(file);
+      saveDataPack(result.pack);
       await saveDataPackAssets(result.logos);
-      saveDataPack(result.pack); setDataPack(result.pack);
+      setDataPack(result.pack);
       const clubsCount = Object.keys(result.pack.squads).length;
       const playersCount = Object.values(result.pack.squads).reduce((sum, players) => sum + players.length, 0);
       toast.success(`DataPack importado: ${playersCount} jogadores, ${clubsCount} clubes e ${Object.keys(result.logos).length} escudos.`);
@@ -45,8 +46,10 @@ export function HomeScreen() {
       setPackError(message); toast.error(message);
     } finally { setImportingPack(false); }
   };
-  const removeDataPack = () => {
-    localStorage.removeItem(DATAPACK_STORAGE_KEY); setDataPack(null); setPackError(null);
+  const removeDataPack = async () => {
+    localStorage.removeItem(DATAPACK_STORAGE_KEY);
+    await clearDataPackAssets();
+    setDataPack(null); setPackError(null);
     toast.success("DataPack removido. As carreiras salvas continuam intactas.");
   };
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId, user?.id ?? null) : null, [activeId, slots, user?.id]);
