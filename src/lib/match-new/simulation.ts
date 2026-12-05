@@ -15,14 +15,14 @@ function rng(w:MatchWorld){w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0;ret
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
 function log(w:MatchWorld,kind:MatchLog["kind"],text:string,side?:MatchSide){w.events.unshift({id:w.nextEvent++,minute:w.minute,kind,text,...(side?{side}:{})});w.events=w.events.slice(0,80);}
 function posRole(s?:string):PlayerRole{const v=(s??"").toLowerCase();if(v.includes("gol")||v.includes("goal"))return"GOL";if(["def","zag","ld","le"].some(x=>v.includes(x)))return"DEF";if(["mei","mid","vol","mc"].some(x=>v.includes(x)))return"MEI";return"ATA";}
-function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{energy?:number;injured?:boolean;injuryDays?:number}):MatchAthlete{
+function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{stamina?:number;energy?:number;injured?:boolean;injuryDays?:number}):MatchAthlete{
  const r=hash(id);const roll=(n:number)=>((Math.imul(r+n,1103515245)+12345)>>>0)%17-8;
  const pace=clamp(rating+roll(1)+(role==="ATA"?6:role==="DEF"?-3:0),35,99);
  const passing=clamp(rating+roll(2)+(role==="MEI"?7:0),35,99);
  const shooting=clamp(rating+roll(3)+(role==="ATA"?8:role==="DEF"?-12:0),25,99);
  const tackling=clamp(rating+roll(4)+(role==="DEF"?8:0),25,99);
  const vision=clamp(rating+roll(5)+(role==="MEI"?8:0),30,99);
- return {id,name,role,number,rating,pace,passing,shooting,tackling,vision,stamina:clamp(78+roll(6),50,99),morale:70,energy:clamp(condition?.energy??100,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
+ return {id,name,role,number,rating,pace,passing,shooting,tackling,vision,stamina:clamp(condition?.stamina??(78+roll(6)),50,99),morale:70,energy:clamp(condition?.energy??100,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
 }
 export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):MatchAthlete[]{
  const roles:PlayerRole[]=["GOL","DEF","DEF","DEF","DEF","MEI","MEI","MEI","ATA","ATA","ATA","GOL","DEF","DEF","MEI","MEI","ATA","ATA"];
@@ -33,7 +33,7 @@ export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):Matc
    const fallback=first[hash(seed+":"+i)%first.length]!+" "+last[hash(seed+":"+i+":surname")%last.length]!;
    const item=idx>=0?input[idx]:undefined;
    const id=item?.id??seed+"-new-"+i;
-   return buildAthlete(id,item?.name??fallback,item?posRole(item.pos):role,item?.rating??clamp(rating-4+(hash(id)%9)-(i>10?3:0),35,99),i===0?1:i+1,item?.traits,item?{energy:item.energy,injured:item.injured,injuryDays:item.injuryDays}:undefined);
+   return buildAthlete(id,item?.name??fallback,item?posRole(item.pos):role,item?.rating??clamp(rating-4+(hash(id)%9)-(i>10?3:0),35,99),i===0?1:i+1,item?.traits,item?{stamina:item.stamina,energy:item.energy,injured:item.injured,injuryDays:item.injuryDays}:undefined);
  });
 }
 export function buildClub(input:ClubInput,squad:MatchAthlete[],formation:MatchFormation,boost?:{energyDrainMult:number;halftimeEnergyBonus:number}):MatchClub{
@@ -72,7 +72,7 @@ function movePlayers(w:MatchWorld){
    const target=targetFor(w,s,p,i);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
-   const speed=(carrier?.24:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(p.injured?.55:1);
+   const speed=(carrier?.24:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(0.92+p.stamina/1250)*(p.injured?.55:1);
    current.x+=(current.tx-current.x)*speed;current.y+=(current.ty-current.y)*speed;
    if(Math.abs(current.tx-current.x)>.12)current.facing=Math.sign(current.tx-current.x);
    w.positions[s][p.id]=current;
@@ -201,9 +201,9 @@ function manageCpu(w:MatchWorld,s:MatchSide){
 export function advanceMatch(previous:MatchWorld):MatchWorld{
  if(!previous.running||previous.finished)return previous;const w=structuredClone(previous) as MatchWorld;w.elapsed++;w.minute=Math.floor(w.elapsed/18);
  movePlayers(w);tickBall(w);
- (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.012+w.clubs[s].pressing*.003)*w.clubs[s].energyDrainMult);});});
+ (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.010+w.clubs[s].pressing*.003)*(1.18-p.stamina/500)*w.clubs[s].energyDrainMult);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
- if(w.elapsed%90===0&&rng(w)<.008){const side:MatchSide=rng(w)<.5?"home":"away";const pool=w.clubs[side].starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(pool.length){const hurt=pool[Math.floor(rng(w)*pool.length)]!;hurt.injured=true;hurt.injuryDays=3+Math.floor(rng(w)*8);log(w,"injury",`${hurt.name} sente um problema físico e pode precisar sair.`,side);}}
+ if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+Math.pow(1-p.energy/100,2)*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side);}});}
  if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620){w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
