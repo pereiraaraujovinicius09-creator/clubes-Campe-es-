@@ -54,9 +54,15 @@ export function advanceSimulation(clubs: ClubProfile[], targets: MarketTarget[],
 
 export function simulateMatch(homeRating: number, awayRating: number, seed: string) {
   const random = seededRandom(seed)
-  const homeGoals = Math.max(0, Math.floor(random() * 3 + (homeRating - awayRating) / 30))
-  const awayGoals = Math.max(0, Math.floor(random() * 3 + (awayRating - homeRating) / 35))
-  return { homeGoals, awayGoals }
+  const difference = Math.max(-18, Math.min(18, homeRating - awayRating))
+  const homeXg = Math.max(0.48, Math.min(2.45, 1.28 + difference * 0.047 + 0.13))
+  const awayXg = Math.max(0.42, Math.min(2.25, 1.18 - difference * 0.047))
+  const poisson = (lambda: number) => {
+    const limit = Math.exp(-lambda); let product = 1; let goals = 0
+    do { goals++; product *= random() } while (product > limit && goals < 7)
+    return Math.min(6, goals - 1)
+  }
+  return { homeGoals: poisson(homeXg), awayGoals: poisson(awayXg), homeXg, awayXg }
 }
 
 export type StandingRow = { played: number; wins: number; draws: number; losses: number; points: number; scored: number; conceded: number }
