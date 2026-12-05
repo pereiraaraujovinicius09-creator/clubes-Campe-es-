@@ -47,7 +47,7 @@ function normalizeRows(rows: Record<string, unknown>[]) {
     const clubId = canonicalClubId(row.clubId ?? row.clubid ?? row.club_id ?? row.clubeId ?? row.clubeid ?? row.clube_id ?? row.club ?? row.clube);
     const name = keyOf(row.name ?? row.nome ?? row.player ?? row.jogador);
     if (!clubId || !name) continue;
-    const id = keyOf(row.id ?? row.playerId ?? row.playerid ?? row.player_id) || \`\${clubId}-dp-\${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}\`;
+    const id = keyOf(row.id ?? row.playerId ?? row.playerid ?? row.player_id) || clubId + "-dp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const age = Math.max(15, Math.min(60, numberValue(row.age ?? row.idade, 24)));
     const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall, 60)));
     const player: Player = {
