@@ -163,7 +163,8 @@ export function computeTable(fixtures: Fixture[], ids?: string[]): Row[] {
 // ---------- strength ----------
 export function bestEleven(squad: Player[], formation: CareerV2["formation"] = "4-3-3") {
   const [d, m, a] = formation.split("-").map(Number) as [number, number, number];
-  const available = squad.filter(x => !x.injured);\n  const by = (p: Pos) => available.filter((x) => x.pos === p).sort((x, y) => y.rating - x.rating);
+  const available = squad.filter(x => !x.injured);
+  const by = (p: Pos) => available.filter((x) => x.pos === p).sort((x, y) => y.rating - x.rating);
   const pick = [...by("GOL").slice(0, 1), ...by("DEF").slice(0, d), ...by("MEI").slice(0, m), ...by("ATA").slice(0, a)];
   const rest = available.filter((p) => !pick.includes(p)).sort((x, y) => y.rating - x.rating);
   while (pick.length < 11 && rest.length) pick.push(rest.shift()!);
@@ -190,7 +191,8 @@ export function aiRating(career: CareerV2, clubId: string) {
 export function createCareer(manager: string, clubId: string, apiSquad?: Player[]): CareerV2 {
   const club = clubById(clubId);
   const packedSquad = brasil2026Squad(clubId);
-  const rawSquad = packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating));\n  const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
+  const rawSquad = packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating));
+  const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, otherSquads: Object.fromEntries(CLUBS.filter(c => c.id !== clubId).map(c => [c.id, brasil2026Squad(c.id)]).filter(([, players]) => (players as Player[]).length > 0)), fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
