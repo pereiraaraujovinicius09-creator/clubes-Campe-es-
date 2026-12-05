@@ -167,6 +167,8 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   const pack = loadDataPack();
   const rows = Array.isArray(pack?.competitions) ? pack!.competitions : [];
   const clubs = dataPackClubCatalog();
+  const clubsById = new Map(clubs.map(club => [club.id, club]));
+  const clubsByName = new Map(clubs.flatMap(club => [[normalizedName(club.name), club] as const, [normalizedName(club.short), club] as const]));
   return rows.map((item, index) => {
     const row = asRecord(item);
     if (!row) return null;
@@ -184,7 +186,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       const raw = value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry;
       const text = asText(raw);
       if (!text) return "";
-      const found = clubs.find(club => club.id === text || normalizedName(club.name) === normalizedName(text) || normalizedName(club.short) === normalizedName(text));
+      const found = clubsById.get(text) ?? clubsById.get(canonicalClubId(text)) ?? clubsByName.get(normalizedName(text));
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
     return { id, name, type, country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
