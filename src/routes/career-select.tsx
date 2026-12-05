@@ -30,7 +30,7 @@ export const Route = createFileRoute("/career-select")({
 
 export type CareerStart = { manager: string; clubId: string };
 
-function CareerSelect() {
+export function CareerSelect() {
   const { user, ready, signOut } = useAuth();
   const [accountBusy, setAccountBusy] = useState(false);
   const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
