@@ -357,13 +357,35 @@ const SLOTS: Record<Formation, [number, number][]> = {
 export function playerPositions(st: MatchState, side: Side) {
   const t = st[side];
   const slots = SLOTS[t.formation];
-  const shift = (st.ball.x - 50) * 0.42;
-  const attacking = st.ball.side === side;
+  const hasBall = st.ball.side === side;
+  // Work in each team's attacking direction so both sides use the same tactical rules.
+  const ballX = side === "home" ? st.ball.x : 100 - st.ball.x;
+  const ballY = st.ball.y;
+
   return t.lineup.map((p, i) => {
     const [sx, sy] = slots[i] ?? [50, 50];
-    let x = sx + (i === 0 ? shift * 0.15 : (side === "home" ? shift : -shift) + (attacking ? 6 : -4));
-    let y = sy + (st.ball.y - 50) * (i === 0 ? 0.1 : 0.22);
-    x = Math.max(2, Math.min(i === 0 ? 18 : 92, x));
+    let x = sx;
+    let y = sy;
+
+    if (p.pos === "GOL" || i === 0) {
+      // Goalkeeper shuffles across the goal mouth and edges forward only when safe.
+      x += Math.max(0, ballX - 50) * 0.055;
+      y += (ballY - 50) * 0.28;
+    } else if (p.pos === "DEF") {
+      // Defensive line steps up with possession and drops when the opponent attacks.
+      x += (ballX - 50) * 0.13 + (hasBall ? 3 : -2);
+      y += (ballY - sy) * 0.12;
+    } else if (p.pos === "MEI") {
+      // Midfielders slide toward the ball to offer passing options and cover space.
+      x += (ballX - 50) * 0.2 + (hasBall ? 5 : -4);
+      y += (ballY - sy) * 0.2;
+    } else {
+      // Forwards stretch the pitch with the ball and press the first pass without it.
+      x += (ballX - 50) * 0.16 + (hasBall ? 8 : -5);
+      y += (ballY - sy) * 0.13;
+    }
+
+    x = Math.max(p.pos === "GOL" ? 2 : 7, Math.min(p.pos === "GOL" ? 17 : 94, x));
     y = Math.max(5, Math.min(95, y));
     if (side === "away") x = 100 - x;
     return { p, x, y };
