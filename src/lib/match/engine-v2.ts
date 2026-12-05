@@ -1,4 +1,5 @@
 import type { Formation, MatchEvent, MatchPlayer, MatchState, Side, TeamState } from "@/lib/match/engine";
+import { performanceFactor } from "@/lib/game/player-traits";
 
 /**
  * Match Engine 2.0
@@ -57,7 +58,8 @@ function roleTarget(st: MatchState, side: Side, p: MatchPlayer, index: number): 
     y = sy + (lane - sy) * 0.3;
   } else {
     const forwardRun = hasBall ? 10 : -7;
-    x = sx + (attackX - 50) * 0.16 + forwardRun;
+    const tactical = 0.85 + ((p.traits?.tacticalIQ ?? 50) / 250);
+    x = sx + (attackX - 50) * 0.16 * tactical + forwardRun;
     y = sy + (lane - sy) * 0.18;
   }
   if (!hasBall && p.pos !== "GOL") {
@@ -121,8 +123,8 @@ function tryShot(st: MatchState, side: Side, carrier: MatchPlayer) {
   if (!keeper) return false;
   const distanceToGoal = side === "home" ? 100 - st.ball.x : st.ball.x;
   if (distanceToGoal > 23) return false;
-  const skill = (carrier.rating + carrier.energy * 0.08) / 100;
-  const keeperSkill = (keeper.rating + keeper.energy * 0.06) / 100;
+  const skill = (carrier.rating + carrier.energy * 0.08) / 100 * performanceFactor(st, carrier, st.minute);
+  const keeperSkill = (keeper.rating + keeper.energy * 0.06) / 100 * performanceFactor(st, keeper, st.minute);
   const shotChance = clamp(0.16 + (skill - keeperSkill) * 0.42 + (23 - distanceToGoal) * 0.008, 0.08, 0.38);
   st.stats[side].shots += 1;
   st.stats[side].xg += shotChance * 0.72;
@@ -162,12 +164,13 @@ export function stepMatchV2(previous: MatchState): MatchState {
   const defendingSide = other(side);
   const attack = st[side];
   const defense = st[defendingSide];
+  const flight = st.ball as MatchState["ball"] & { receiverId?: string };
   let carrier = findCarrier(st);
   if (!carrier) return previous;
-  st.ball.carrierId = carrier.id;
+  if (!flight.receiverId) st.ball.carrierId = carrier.id;
+  else st.ball.carrierId = undefined;
 
   // A pass in flight is updated toward its receiver in world coordinates.
-  const flight = st.ball as MatchState["ball"] & { receiverId?: string };
   if (flight.receiverId) {
     const receiver = attack.lineup.find(p => p.id === flight.receiverId && !p.sentOff);
     const target = receiver ? playerPositionsV2(st, side).find(v => v.p.id === receiver.id) : undefined;
@@ -199,8 +202,8 @@ export function stepMatchV2(previous: MatchState): MatchState {
     const opponents = playerPositionsV2(st, defendingSide).filter(v => !v.p.sentOff && v.p.pos !== "GOL");
     const nearest = opponents.map(v => ({ ...v, d: Math.hypot(v.x - st.ball.x, (v.y - st.ball.y) * 0.8) })).sort((a,b) => a.d - b.d)[0];
     if (nearest && nearest.d < 8.5) {
-      const tacklePower = (nearest.p.rating + defense.pressing * 5 + nearest.p.energy * 0.08) / 120;
-      const controlPower = (carrier.rating + carrier.energy * 0.08) / 120;
+      const tacklePower = (nearest.p.rating + defense.pressing * 5 + nearest.p.energy * 0.08) / 120 * performanceFactor(st, nearest.p, st.minute);
+      const controlPower = (carrier.rating + carrier.energy * 0.08) / 120 * performanceFactor(st, carrier, st.minute);
       if (random(st) < clamp(0.12 + tacklePower - controlPower, 0.06, 0.34)) {
         emit(st, "chance", `${nearest.p.name} desarma ${carrier.name} e recupera a posse.`, defendingSide);
         possessionChange(st, defendingSide, nearest.p);
