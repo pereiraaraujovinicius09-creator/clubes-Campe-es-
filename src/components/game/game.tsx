@@ -224,7 +224,7 @@ function simulateUserFixture(career: CareerV2): [number, number] {
   const result = simulateMatch(teamRating(home) + 2, teamRating(away), `${career.season}:${nf.competition}:${nf.round}:${nf.home}:${nf.away}`);
   return [result.homeGoals, result.awayGoals];
 }
-function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[]) => void; onClose: () => void }) {
+function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
   if (!nf) return null;
@@ -242,7 +242,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
-    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds); }} onClose={onClose}
+    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds,score.positions); }} onClose={onClose}
   />;
 }
 
