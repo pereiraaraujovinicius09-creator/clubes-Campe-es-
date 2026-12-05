@@ -8,7 +8,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
-import { loadDataPack, parseDataPack, saveDataPack, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
+import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
@@ -33,12 +33,13 @@ export function HomeScreen() {
     if (!file) return;
     setImportingPack(true); setPackError(null);
     try {
-      if (file.size > 15 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 15 MB.");
-      const parsed = parseDataPack(await file.text(), file.name);
-      saveDataPack(parsed); setDataPack(parsed);
-      const clubsCount = Object.keys(parsed.squads).length;
-      const playersCount = Object.values(parsed.squads).reduce((sum, players) => sum + players.length, 0);
-      toast.success(`DataPack importado: ${playersCount} jogadores em ${clubsCount} clubes.`);
+      if (file.size > 250 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 250 MB.");
+      const result = await parseDataPackFile(file);
+      await saveDataPackAssets(result.logos);
+      saveDataPack(result.pack); setDataPack(result.pack);
+      const clubsCount = Object.keys(result.pack.squads).length;
+      const playersCount = Object.values(result.pack.squads).reduce((sum, players) => sum + players.length, 0);
+      toast.success(`DataPack importado: ${playersCount} jogadores, ${clubsCount} clubes e ${Object.keys(result.logos).length} escudos.`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Não foi possível importar esse arquivo.";
       setPackError(message); toast.error(message);
@@ -195,19 +196,19 @@ export function HomeScreen() {
           </section>}
 
           {tab === "datapack" && <section className="hub-panel hub-subpage">
-            <div className="hub-panel-head"><div><span>ELENCOS E DADOS PERSONALIZADOS</span><h2><Database size={23} /> DataPack</h2></div><div className="hub-balance"><small>FORMATO</small><b>JSON / CSV</b></div></div>
+            <div className="hub-panel-head"><div><span>ELENCOS E DADOS PERSONALIZADOS</span><h2><Database size={23} /> DataPack</h2></div><div className="hub-balance"><small>FORMATO</small><b>ZIP / JSON / CSV</b></div></div>
             <p className="hub-note">Importe um arquivo com os elencos do seu jogo. Os dados serão usados nas próximas carreiras criadas; suas carreiras atuais não serão alteradas.</p>
             <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/20 bg-white/[0.03] p-6 text-center transition hover:border-primary/70 hover:bg-white/[0.06]">
               <span className="rounded-full bg-primary/15 p-4 text-primary"><Upload size={28} /></span>
               <b>{importingPack ? "LENDO ARQUIVO..." : "TOQUE PARA ESCOLHER SEU DATAPACK"}</b>
-              <span className="text-sm text-muted-foreground">Arquivos .json ou .csv · até 15 MB</span>
-              <input type="file" accept=".json,.csv,application/json,text/csv" className="sr-only" disabled={importingPack} onChange={(event) => { void importPackFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
+              <span className="text-sm text-muted-foreground">ZIP com elencos e escudos, ou .json/.csv · até 250 MB</span>
+              <input type="file" accept=".zip,.json,.csv,application/zip,application/json,text/csv" className="sr-only" disabled={importingPack} onChange={(event) => { void importPackFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />
             </label>
             {packError && <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{packError}</p>}
             {dataPack ? <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex items-center gap-3"><FileJson className="text-primary" size={24} /><div className="min-w-0 flex-1"><b className="block truncate">{dataPack.name}</b><small className="text-muted-foreground">Importado em {new Date(dataPack.importedAt).toLocaleString("pt-BR")}</small></div><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-400">ATIVO</span></div>
-              <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">CLUBES</small><b className="block text-2xl">{Object.keys(dataPack.squads).length}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">JOGADORES</small><b className="block text-2xl">{Object.values(dataPack.squads).reduce((sum, players) => sum + players.length, 0)}</b></div></div>
-              <p className="mt-3 text-xs text-muted-foreground">Os clubes precisam estar identificados pelo ID usado no jogo para que o elenco seja aplicado automaticamente.</p>
+              <div className="mt-4 grid grid-cols-3 gap-3"><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">CLUBES</small><b className="block text-2xl">{Object.keys(dataPack.squads).length}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">JOGADORES</small><b className="block text-2xl">{Object.values(dataPack.squads).reduce((sum, players) => sum + players.length, 0)}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">ESCUDOS</small><b className="block text-2xl">{dataPack.logoCount ?? 0}</b></div></div>
+              <p className="mt-3 text-xs text-muted-foreground">Os escudos são extraídos e guardados separadamente para não pesar nos dados dos jogadores. O ZIP pode trazer uma pasta logos/ ou escudos/ com arquivos nomeados pelo clube, ou um datapack.json com o mapa "logos".</p>
               <button className="mt-4 text-sm font-semibold text-destructive hover:underline" onClick={removeDataPack}>REMOVER DATAPACK</button>
             </div> : <div className="hub-empty mt-5"><Database /><b>Nenhum DataPack importado</b><span>Depois de importar, o arquivo ficará salvo neste aparelho.</span></div>}
           </section>}
