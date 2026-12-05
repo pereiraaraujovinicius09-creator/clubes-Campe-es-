@@ -262,7 +262,7 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate}:{career:CareerV2
  </section>;
 }
 
-function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNext, goto }: { career: CareerV2; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
+function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto }: { career: CareerV2; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
   const [showPreMatch, setShowPreMatch] = useState(false);
   const nf = nextFixture(career);
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
