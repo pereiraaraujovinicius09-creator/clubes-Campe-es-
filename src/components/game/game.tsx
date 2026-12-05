@@ -195,7 +195,25 @@ export function Game({ slotId, userId }: Props) {
           </div>
           <main className="g-main">
             <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
-            {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => { const score = simulateUserFixture(career); const star = [...career.squad].sort((a,b) => b.rating-a.rating)[0]; if (nf && star) { update(completeRound(career, ...score)); setQuickResult({ home: careerClub(career,nf.home).name, away: careerClub(career,nf.away).name, hg: score[0], ag: score[1], star, rating: Math.min(9.8, Math.max(7.1, 7.1 + star.rating / 100 * 2.1)) }); } }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
+            {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
+ const score=simulateUserFixture(career);
+ if(nf){
+  const next=completeRound(career,...score);
+  const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition);
+  const goals=fixture?.goals??[];
+  const opponentId=nf.home===career.clubId?nf.away:nf.home;
+  const candidates=[...bestEleven(career.squad),...bestEleven(aiSquad(career,opponentId))];
+  let state=(career.season+":"+nf.round+":"+nf.home+":"+nf.away+":"+score.join("-")).split("").reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,2166136261);
+  const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const scored=new Map<string,number>(); goals.forEach(g=>scored.set(g.playerId,(scored.get(g.playerId)??0)+1));
+  const weighted=candidates.map(p=>({p,weight:Math.max(1,p.rating-45)+(scored.get(p.id)??0)*30+random()*24}));
+  const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=random()*total;
+  const star=weighted.find(x=>(roll-=x.weight)<=0)?.p??candidates[0];
+  const starGoals=scored.get(star.id)??0;
+  const rating=Math.min(9.8,Math.max(6.1,6.25+(star.rating-65)*0.055+starGoals*0.85+random()*1.05));
+  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating});
+ }
+}} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
