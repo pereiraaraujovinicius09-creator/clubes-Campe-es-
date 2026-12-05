@@ -23,7 +23,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??legacyRoster),homeFormation??"4-3-3",boost);
   const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
   return createWorld(h,a,seed,managedSide);
- },[]);
+ },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,managedSide,boost]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
  const [speed,setSpeed]=useState(1);
