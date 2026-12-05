@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { dataPackClubCatalog } from "@/lib/game/datapack";
+import { dataPackClubCatalog, dataPackClubDirectory } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -39,12 +39,20 @@ function CareerSelect() {
   const [renameName, setRenameName] = useState("");
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState("");
+  const [selectedDivision, setSelectedDivision] = useState("");
+  const [selectedClubId, setSelectedClubId] = useState("");
   const [buxAccount, setBuxAccount] = useState<BuxAccount | null>(null);
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
   const isOwner = user?.app_metadata?.["role"] === "owner" || user?.app_metadata?.["is_owner"] === true;
   const clubCatalog = dataPackClubCatalog();
   const dataPackClubIds = new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id));
+  const clubDirectory = dataPackClubDirectory();
+  const countryNames = [...new Set(clubDirectory.map((entry) => entry.country))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const countryClubs = clubDirectory.filter((entry) => entry.country === selectedCountry);
+  const divisionNames = [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const divisionClubs = countryClubs.filter((entry) => entry.division === selectedDivision);
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
@@ -203,35 +211,61 @@ function CareerSelect() {
             <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setCreating(false)}><X size={20} /></Button>
             <h3 className="cs-panel-title">NOVA CARREIRA</h3>
             <p className="cs-panel-sub">Escolha seu clube e assine seu primeiro contrato.</p>
-            <form className="cs-form" onSubmit={(e) => {
+            <form className="cs-form cs-create-form" onSubmit={(e) => {
               e.preventDefault();
               const manager = (e.currentTarget.elements.namedItem("manager") as HTMLInputElement).value.trim();
-              const clubId = (e.currentTarget.elements.namedItem("club") as HTMLSelectElement).value;
               if (!manager) return toast.error("Informe o nome do técnico.");
-              if (!clubId) return toast.error("Escolha um clube.");
-              startCareer(manager, clubId);
+              if (!selectedClubId) return toast.error("Escolha um clube para continuar.");
+              startCareer(manager, selectedClubId);
             }}>
               <label className="cs-field-label">Nome do técnico</label>
               <Input name="manager" defaultValue="" placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" required />
-              <label className="cs-field-label">Escolha seu clube · 3 opções gratuitas</label>
-              <select name="club" className="cs-input" defaultValue="">
-                <option value="">Selecione um clube</option>
-                {[...clubCatalog].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => {
-                  const free = FREE_CLUBS.includes(c.id);
-                  const fromDataPack = dataPackClubIds.has(c.id);
-                  const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], c.id);
-                  const price = buxItem(clubUnlockId(c.id))?.amount;
-                  return <option key={c.id} value={c.id} disabled={!unlocked}>{c.name}{fromDataPack ? " · DATAPACK" : ` · ${free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}`}</option>;
+              <div className="cs-picker-heading">
+                <div><span className="cs-picker-kicker">ESCOLHA SUA JORNADA</span><h4>Onde você quer começar?</h4><p>Selecione um país, uma divisão e depois seu clube.</p></div>
+                <span className="cs-picker-count">{clubDirectory.length} clubes</span>
+              </div>
+              <div className="cs-picker-section-title"><span>01</span> PAÍS</div>
+              <div className="cs-country-grid">
+                {countryNames.map((country) => {
+                  const count = clubDirectory.filter((entry) => entry.country === country).length;
+                  const flag = country === "Brasil" ? "🇧🇷" : country === "Inglaterra" ? "🏴" : "🌍";
+                  return <button type="button" key={country} className={`cs-country-card ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedDivision(""); setSelectedClubId(""); }}>
+                    <span className="cs-country-flag">{flag}</span><span className="cs-country-name">{country}</span><small>{count} clubes</small>
+                  </button>;
                 })}
-              </select>
+              </div>
+              {selectedCountry && <>
+                <div className="cs-picker-section-title"><span>02</span> DIVISÕES DE {selectedCountry.toLocaleUpperCase("pt-BR")}</div>
+                <div className="cs-division-list">
+                  {divisionNames.map((division) => <button type="button" key={division} className={`cs-division-chip ${selectedDivision === division ? "is-active" : ""}`} onClick={() => { setSelectedDivision(division); setSelectedClubId(""); }}>
+                    <span>{division}</span><small>{countryClubs.filter((entry) => entry.division === division).length} clubes</small>
+                  </button>)}
+                </div>
+              </>}
+              {selectedDivision && <>
+                <div className="cs-picker-section-title"><span>03</span> CLUBES · {selectedDivision.toLocaleUpperCase("pt-BR")}</div>
+                <div className="cs-club-picker-grid">
+                  {divisionClubs.map(({ club }) => {
+                    const free = FREE_CLUBS.includes(club.id);
+                    const fromDataPack = dataPackClubIds.has(club.id);
+                    const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
+                    const price = buxItem(clubUnlockId(club.id))?.amount;
+                    return <button type="button" key={club.id} disabled={!unlocked} className={`cs-club-picker-card ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => setSelectedClubId(club.id)}>
+                      <span className="cs-club-picker-crest" style={{background:club.color,color:club.color2}}>{club.short.slice(0,3)}</span>
+                      <span className="cs-club-picker-info"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
+                      {selectedClubId === club.id ? <span className="cs-club-picker-check">✓</span> : null}
+                    </button>;
+                  })}
+                </div>
+              </>}
               <p className="cs-form-hint">
                 {isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis. " : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "Entre na sua conta para acumular e usar Bucks."}
                 {buxLoadError && <button type="button" className="ml-2 underline" onClick={() => setBuxReload((n) => n + 1)}>Tentar novamente</button>}
-                {" "}Os três clubes mais fracos da Série A ficam gratuitos para começar; os demais podem ser desbloqueados na Central Bux. Sua escolha é definitiva nesta carreira.
+                {" "}Os clubes do DataPack ficam disponíveis para seleção.
               </p>
               <div className="cs-form-actions">
                 <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setCreating(false)}>CANCELAR</Button>
-                <Button className="cs-btn-create" disabled={busy}>{busy ? "CRIANDO..." : "ASSINAR CONTRATO"} <ChevronRight size={18} /></Button>
+                <Button className="cs-btn-create" disabled={busy || !selectedClubId}>{busy ? "CRIANDO..." : selectedClubId ? `ASSINAR COM ${clubCatalog.find((club) => club.id === selectedClubId)?.name ?? "CLUBE"}` : "ESCOLHA UM CLUBE"} <ChevronRight size={18} /></Button>
               </div>
             </form>
           </div>
