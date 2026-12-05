@@ -51,7 +51,7 @@ export type MatchState = {
   finished: boolean;
   paused: boolean;
   score: { home: number; away: number };
-  ball: { x: number; y: number; side: Side };
+  ball: { x: number; y: number; side: Side; carrierId?: string };
   home: TeamState;
   away: TeamState;
   events: MatchEvent[];
@@ -105,7 +105,7 @@ export function createMatch(home: TeamState, away: TeamState, seed: string, mana
   for (const c of seed) s = (s * 31 + c.charCodeAt(0)) >>> 0;
   return {
     goals: [], managedSide, minute: 0, second: 0, half: 1, finished: false, paused: false,
-    score: { home: 0, away: 0 }, ball: { x: 50, y: 50, side: "home" },
+    score: { home: 0, away: 0 }, ball: { x: 50, y: 50, side: "home", carrierId: home.lineup.find((p) => p.pos === "ATA")?.id ?? home.lineup[1]?.id },
     home, away, events: [{ minute: 0, type: "kickoff", text: `Bola rolando! ${home.name} x ${away.name}` }],
     stats: { home: emptyStats(), away: emptyStats() }, momentum: 0, flash: null, seed: s, addedTime: 0,
   };
@@ -147,7 +147,7 @@ function registerGoal(st: MatchState, atkSide: Side, shooter: MatchPlayer, how: 
   st.stats[atkSide].onTarget += 1;
   push(st, { minute: st.minute, side: atkSide, type: "goal", text: `GOOOL! ${shooter.name} marca ${how}! ${st.home.short} ${st.score.home} x ${st.score.away} ${st.away.short}` });
   st.flash = { type: "goal", side: atkSide, text: shooter.name, at: Date.now() };
-  st.ball = { x: 50, y: 50, side: defSide };
+  st.ball = { x: 50, y: 50, side: defSide, carrierId: st[defSide].lineup.find((p) => p.pos === "ATA" && !p.sentOff)?.id ?? st[defSide].lineup.find((p) => !p.sentOff)?.id };
   st.momentum = atkSide === "home" ? 80 : -80;
 }
 
@@ -166,11 +166,11 @@ function takePenalty(st: MatchState, atkSide: Side) {
   else if (roll < chance + 0.12) {
     st.stats[atkSide].onTarget += 1; gk.form += 0.8; taker.form -= 0.5;
     push(st, { minute: st.minute, side: defSide, type: "save", text: `${gk.name} defende o pênalti de ${taker.name}!` });
-    st.ball = { x: atkSide === "home" ? 88 : 12, y: 50, side: defSide };
+    st.ball = { x: atkSide === "home" ? 88 : 12, y: 50, side: defSide, carrierId: gk.id };
   } else {
     taker.form -= 0.7;
     push(st, { minute: st.minute, side: atkSide, type: "miss", text: `${taker.name} isola a cobrança de pênalti!` });
-    st.ball = { x: atkSide === "home" ? 92 : 8, y: 50, side: defSide };
+    st.ball = { x: atkSide === "home" ? 92 : 8, y: 50, side: defSide, carrierId: def.lineup.find((p) => p.pos !== "GOL" && !p.sentOff)?.id };
   }
 }
 
@@ -192,6 +192,8 @@ export function step(prev: MatchState): MatchState {
   const st: MatchState = structuredClone(prev);
   const atkSide = st.ball.side;
   const defSide: Side = atkSide === "home" ? "away" : "home";
+  const currentCarrier = st[atkSide].lineup.find((p) => p.id === st.ball.carrierId && !p.sentOff);
+  if (!currentCarrier) st.ball.carrierId = st[atkSide].lineup.find((p) => p.pos === "ATA" && !p.sentOff)?.id ?? st[atkSide].lineup.find((p) => p.pos !== "GOL" && !p.sentOff)?.id;
   const atk = st[atkSide];
   const def = st[defSide];
   const dir = atkSide === "home" ? 1 : -1;
@@ -209,6 +211,7 @@ export function step(prev: MatchState): MatchState {
   const lose = rng(st) < 0.2 - edge * 0.08 + (def.pressing - 1) * 0.045;
   if (lose) {
     st.ball.side = defSide;
+    st.ball.carrierId = def.lineup.find((p) => p.pos === "ATA" && !p.sentOff)?.id ?? def.lineup.find((p) => p.pos !== "GOL" && !p.sentOff)?.id;
     if (rng(st) < 0.12) {
       st.stats[defSide].fouls += 1;
       const offender = pick(st, def.lineup.filter((p) => !p.sentOff && p.pos !== "GOL"));
@@ -225,6 +228,7 @@ export function step(prev: MatchState): MatchState {
         push(st, { minute: st.minute, side: defSide, type: "foul", text: `Falta de ${offender.name}. Jogo parado.` });
       }
       st.ball.side = atkSide;
+      st.ball.carrierId = atk.lineup.find((p) => p.pos === "ATA" && !p.sentOff)?.id ?? atk.lineup.find((p) => p.pos !== "GOL" && !p.sentOff)?.id;
       const boxFoul = atkSide === "home" ? st.ball.x > 84 : st.ball.x < 16;
       if (boxFoul && rng(st) < 0.08) takePenalty(st, atkSide);
     }
@@ -255,10 +259,10 @@ export function step(prev: MatchState): MatchState {
       st.stats[atkSide].onTarget += 1; gk.form += 0.3;
       push(st, { minute: st.minute, side: atkSide, type: "save", text: `${shooter.name} finaliza e ${gk.name} faz grande defesa!` });
       if (rng(st) < 0.45) { st.stats[atkSide].corners += 1; push(st, { minute: st.minute, side: atkSide, type: "corner", text: `Escanteio para o ${atk.short}.` }); }
-      else st.ball = { x: atkSide === "home" ? 88 : 12, y: 50, side: defSide };
+      else st.ball = { x: atkSide === "home" ? 88 : 12, y: 50, side: defSide, carrierId: gk.id };
     } else {
       push(st, { minute: st.minute, side: atkSide, type: "miss", text: `${shooter.name} arrisca... ${pick(st, ["por cima do gol!", "rente à trave!", "pela linha de fundo."])}` });
-      st.ball = { x: atkSide === "home" ? 92 : 8, y: 50, side: defSide };
+      st.ball = { x: atkSide === "home" ? 92 : 8, y: 50, side: defSide, carrierId: def.lineup.find((p) => p.pos !== "GOL" && !p.sentOff)?.id };
     }
   }
 
@@ -284,7 +288,7 @@ export function step(prev: MatchState): MatchState {
     if (st.half === 1 && st.minute === 45 + st.addedTime) {
       push(st, { minute: 45, type: "halftime", text: `Fim do primeiro tempo: ${st.home.short} ${st.score.home} x ${st.score.away} ${st.away.short}` });
       st.half = 2; st.minute = 45; st.addedTime = 2 + Math.floor(rng(st) * 4);
-      st.ball = { x: 50, y: 50, side: "away" };
+      st.ball = { x: 50, y: 50, side: "away", carrierId: st.away.lineup.find((p) => p.pos === "ATA")?.id ?? st.away.lineup[1]?.id };
       st.paused = true;
       for (const t of [st.home, st.away]) for (const p of t.lineup) p.energy = Math.min(100, p.energy + 12 + (t.halftimeEnergyBonus ?? 0));
     } else if (st.half === 1 && st.minute === 44) {
@@ -367,7 +371,12 @@ export function playerPositions(st: MatchState, side: Side) {
     let x = sx;
     let y = sy;
 
-    if (p.pos === "GOL" || i === 0) {
+    // The player in possession stays directly beside the ball; the ball renderer
+    // uses this same player position so it can no longer drift independently.
+    if (p.id === st.ball.carrierId && hasBall) {
+      x = ballX;
+      y = ballY;
+    } else if (p.pos === "GOL" || i === 0) {
       // Goalkeeper shuffles across the goal mouth and edges forward only when safe.
       x += Math.max(0, ballX - 50) * 0.055;
       y += (ballY - 50) * 0.28;
