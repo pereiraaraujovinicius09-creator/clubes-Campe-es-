@@ -3,7 +3,7 @@ import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSqua
 import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import "@/components/match-new/match.css";
-import { advanceMatch, buildClub, buildSquad, createWorld, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
+import { advanceMatch, buildClub, buildSquad, createWorld, moveMatchPlayer, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
 
 type Props={
@@ -30,6 +30,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const [started,setStarted]=useState(false);
  const [selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null);
  const [subOut,setSubOut]=useState<string|null>(null);
+ const [tacticalSelected,setTacticalSelected]=useState<string|null>(null);
  const [restored,setRestored]=useState(false);
  const finished=useRef(false);
  const selectedPlayer=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):null;
@@ -90,11 +91,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
       <div><label>POSTURA</label><div className="ccn-options">{moods.map(m=><button key={m} className={world.clubs[managedSide].mentality===m?"active":""} onClick={()=>changeMood(m)}>{m}</button>)}</div></div>
       <div><label>PRESSÃO</label><div className="ccn-options">{["BAIXA","MÉDIA","ALTA"].map((m,i)=><button key={m} className={world.clubs[managedSide].pressing===i?"active":""} onClick={()=>changePress(i)}>{m}</button>)}</div></div>
     </div>}
-    {tab==="elenco"&&<><div className="ccn-squads">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4>{world.clubs[side].starters.map(p=><div className="ccn-player-row" key={p.id}><span>{p.number}</span><b>{p.name}</b><small>{p.role}</small><i><em style={{width:p.energy+"%"}}/></i><strong>{p.rating}</strong></div>)}</div>)}</div>
+    {tab==="elenco"&&<><div className="ccn-tactical-editor"><div className="ccn-editor-head"><b>QUADRO TÁTICO · {world.clubs[managedSide].formation}</b><span>Arraste os atletas ou toque em um jogador e depois no campo para reposicionar.</span></div><div className="ccn-editor-pitch" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const id=e.dataTransfer.getData("cc-player");if(!id)return;const rect=e.currentTarget.getBoundingClientRect();const x=((e.clientX-rect.left)/rect.width)*100;const y=((e.clientY-rect.top)/rect.height)*100;const active=world.clubs[managedSide].starters.find(p=>p.id===id);const reserve=world.clubs[managedSide].bench.find(p=>p.id===id);if(active)setWorld(w=>moveMatchPlayer(w,managedSide,id,x,y));else if(reserve&&subOut)setWorld(w=>substituteMatch(w,managedSide,subOut,id));setSubOut(null);setTacticalSelected(null);}}>{world.clubs[managedSide].starters.map(p=>{const pos=world.positions[managedSide][p.id];const x=pos?(managedSide==="home"?pos.x:100-pos.x):50;const y=pos?.y??50;return <button key={p.id} draggable className={"ccn-editor-athlete"+(tacticalSelected===p.id?" selected":"")} style={{left:x+"%",top:y+"%"}} onDragStart={e=>e.dataTransfer.setData("cc-player",p.id)} onClick={()=>{if(subOut){setWorld(w=>substituteMatch(w,managedSide,p.id,subOut));setSubOut(null);setTacticalSelected(null);}else if(tacticalSelected&&tacticalSelected!==p.id){const pos=world.positions[managedSide][p.id];if(pos)setWorld(w=>moveMatchPlayer(w,managedSide,tacticalSelected,managedSide==="home"?pos.x:100-pos.x,pos.y));setTacticalSelected(null);}else setTacticalSelected(p.id);}}><b>{p.number}</b><small>{p.name.split(" ").slice(-1)[0]}</small></button>})}</div><div className="ccn-editor-bench"><b>BANCO · toque em um reserva e depois no titular que vai sair</b><div>{world.clubs[managedSide].bench.map(p=><button key={p.id} draggable onDragStart={e=>e.dataTransfer.setData("cc-player",p.id)} className={subOut===p.id?"selected":""} onClick={()=>setSubOut(subOut===p.id?null:p.id)}><strong>{p.number}</strong>{p.name}<small>{p.role} · {p.rating}</small></button>)}</div></div></div><div className="ccn-squads">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4>{world.clubs[side].starters.map(p=><div className="ccn-player-row" key={p.id}><span>{p.number}</span><b>{p.name}</b><small>{p.role}</small><i><em style={{width:p.energy+"%"}}/></i><strong>{p.rating}</strong></div>)}</div>)}</div>
       <div className="ccn-sub-box"><h4>SUBSTITUIÇÕES · {world.clubs[managedSide].substitutions} RESTANTES</h4>
-       <p>Escolha quem sai e depois selecione um reserva da mesma posição.</p>
+       <p>Você também pode fazer a troca pelo quadro tático acima. Escolha quem sai e depois o reserva que entra.</p>
        <div className="ccn-sub-list">{world.clubs[managedSide].starters.filter(p=>!p.red).map(p=><button key={p.id} className={subOut===p.id?"active":""} disabled={world.finished||world.clubs[managedSide].substitutions===0} onClick={()=>setSubOut(subOut===p.id?null:p.id)}>{p.name} · {p.role}</button>)}</div>
-       {subOut&&<div className="ccn-sub-list ccn-bench">{world.clubs[managedSide].bench.filter(p=>p.role===world.clubs[managedSide].starters.find(a=>a.id===subOut)?.role).map(p=><button key={p.id} onClick={()=>{setWorld(w=>substituteMatch(w,managedSide,subOut,p.id));setSubOut(null);}}>{p.name} · {p.rating}</button>)}</div>}
+       {subOut&&<div className="ccn-sub-list ccn-bench">{world.clubs[managedSide].bench.map(p=><button key={p.id} onClick={()=>{setWorld(w=>substituteMatch(w,managedSide,subOut,p.id));setSubOut(null);}}>{p.name} · {p.rating}</button>)}</div>}
       </div></>}
     {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
    </section>
