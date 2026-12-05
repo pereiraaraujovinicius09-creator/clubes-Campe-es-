@@ -280,12 +280,43 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
   });
   let pack: DataPackImport | null = null;
   let sourceRoot: Record<string, unknown> | null = null;
+  const mergeSquads = (target: Record<string, Player[]>, incoming: Record<string, Player[]>) => {
+    for (const [clubId, players] of Object.entries(incoming)) {
+      const current = target[clubId] ?? [];
+      const seen = new Set(current.map(player => player.id));
+      target[clubId] = [...current, ...players.filter(player => !seen.has(player.id))];
+    }
+  };
+  const mergeList = (target: unknown[] | undefined, incoming: unknown[]) => {
+    const values = [...(target ?? [])];
+    const seen = new Set(values.map(value => JSON.stringify(value)));
+    for (const value of incoming) { const key = JSON.stringify(value); if (!seen.has(key)) { values.push(value); seen.add(key); } }
+    return values;
+  };
+  const roots: Record<string, unknown>[] = [];
   for (const entry of preferred) {
     try {
       const text = await entry.blob.text();
-      const candidate = packFromText(text, "datapack.json");
-      pack = candidate; sourceRoot = JSON.parse(text) as Record<string, unknown>; break;
-    } catch { /* Try the next JSON in the archive. */ }
+      const raw = JSON.parse(text) as Record<string, unknown>;
+      const nested = raw.data ?? raw.database ?? raw.world ?? raw.gameData ?? raw.game;
+      const normalizedRoot = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...raw, ...(nested as Record<string, unknown>) } : raw;
+      roots.push(normalizedRoot);
+      try {
+        const candidate = packFromText(text, entry.name);
+        if (!pack) pack = candidate;
+        else mergeSquads(pack.squads, candidate.squads);
+        if (candidate.countries?.length) pack.countries = mergeList(pack.countries, candidate.countries);
+        if (candidate.competitions?.length) pack.competitions = mergeList(pack.competitions, candidate.competitions);
+        if (candidate.clubs?.length) pack.clubs = mergeList(pack.clubs, candidate.clubs);
+      } catch { /* Metadata-only JSON files are still merged below. */ }
+    } catch { /* Ignore non-JSON or malformed entries and continue through the archive. */ }
+  }
+  if (roots.length) sourceRoot = Object.assign({}, ...roots);
+  if (pack && csvEntries.length) {
+    for (const entry of csvEntries) {
+      try { const csvPack = packFromText(await entry.blob.text(), entry.name); mergeSquads(pack.squads, csvPack.squads); }
+      catch { /* Ignore unrelated CSV files. */ }
+    }
   }
   if (!pack && csvEntries.length) {
     const csv = csvEntries.find(entry => /(^|\/)(players|jogadores|elenco|squad)\.csv$/i.test(entry.name)) ?? csvEntries[0]!;
