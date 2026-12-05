@@ -127,3 +127,18 @@ export function migrateLegacySave(userId: string | null = null, allowAccountImpo
     return id;
   } catch { return null; }
 }
+
+/** Reset all locally stored career saves for the new DataPack world. Bux/account keys are intentionally untouched. */
+export function resetAllCareerSlotsForWorldImport(): number {
+  let removed = 0;
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((key): key is string => !!key);
+    for (const key of keys) {
+      if (key.startsWith(SLOT_PREFIX) || key.startsWith(ACTIVE_PREFIX) || key.startsWith(LEGACY_SLOT_PREFIX) || key === "ccw-career-v2") {
+        localStorage.removeItem(key);
+        removed++;
+      }
+    }
+  } catch { /* never touch unrelated account data */ }
+  return removed;
+}
