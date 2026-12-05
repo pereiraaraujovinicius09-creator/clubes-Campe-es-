@@ -88,7 +88,7 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
           {club && locked(club.id) && unlockItem && (
             <p className="g-mini">
               {club.name} está bloqueado. Desbloqueie por <b>{unlockItem.amount} Bux</b> (moeda fictícia do jogo).{" "}
-              {!userId ? "Entre na sua conta para usar Bux." : account ? `Seu saldo: ${account.balance} Bux.` : "Carregando seu saldo…"}{" "}
+              {!userId ? "Entre na sua conta para usar Bux." : account ? `Seu saldo: ${isOwner ? "∞" : account.balance} Bux.` : "Carregando seu saldo…"}{" "}
               {userId && account && <Button variant="ghost" className="g-btn g-btn-sm" disabled={unlocking || account.balance < unlockItem.amount} onClick={unlock}>{unlocking ? "DESBLOQUEANDO…" : `DESBLOQUEAR · ${unlockItem.amount} Bux`}</Button>}
             </p>
           )}
