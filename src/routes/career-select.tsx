@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog } from "@/lib/game/datapack";
+import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, getDataPackLogo } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -42,6 +42,7 @@ function CareerSelect() {
   const [selectedCountry, setSelectedCountry] = useState("");
   const [selectedDivision, setSelectedDivision] = useState("");
   const [selectedClubId, setSelectedClubId] = useState("");
+  const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
   const [buxAccount, setBuxAccount] = useState<BuxAccount | null>(null);
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
@@ -54,6 +55,21 @@ function CareerSelect() {
   const countryClubs = clubDirectory.filter((entry) => entry.country === selectedCountry);
   const divisionNames = [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const divisionClubs = countryClubs.filter((entry) => entry.division === selectedDivision);
+  useEffect(() => {
+    let cancelled = false;
+    const created: string[] = [];
+    setClubLogoUrls({});
+    const visible = dataPackClubDirectory().filter((entry) => entry.country === selectedCountry && entry.division === selectedDivision);
+    Promise.all(visible.map(async (entry) => {
+      const blob = await getDataPackLogo(entry.id);
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      if (cancelled) URL.revokeObjectURL(url);
+      else { created.push(url); setClubLogoUrls((current) => ({ ...current, [entry.id]: url })); }
+    })).catch(() => undefined);
+    return () => { cancelled = true; created.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [selectedCountry, selectedDivision]);
+
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
@@ -254,7 +270,7 @@ function CareerSelect() {
                     const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
                     const price = buxItem(clubUnlockId(club.id))?.amount;
                     return <button type="button" key={club.id} disabled={!unlocked} className={`cs-club-picker-card ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => setSelectedClubId(club.id)}>
-                      <span className="cs-club-picker-crest" style={{background:club.color,color:club.color2}}>{club.short.slice(0,3)}</span>
+                      {clubLogoUrls[club.id] ? <img className="cs-club-picker-crest cs-club-picker-logo" src={clubLogoUrls[club.id]} alt={`Escudo do ${club.name}`} /> : <span className="cs-club-picker-crest" style={{background:club.color,color:club.color2}}>{club.short.slice(0,3)}</span>}
                       <span className="cs-club-picker-info"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
                       {selectedClubId === club.id ? <span className="cs-club-picker-check">✓</span> : null}
                     </button>;
