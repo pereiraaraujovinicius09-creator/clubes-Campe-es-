@@ -37,6 +37,7 @@ export type CareerV2 = {
   transferredOut: string[];
   formation: "4-3-3" | "4-4-2" | "3-5-2" | "5-3-2";
   lineupIds?: string[];
+  lineupPositions?: Record<string,{x:number;y:number}>;
   debt: number;
   stadium: { capacity: number; ticketPrice: number; level: number; building?: { until: string; seats: number } };
   sponsors: Sponsor[];
