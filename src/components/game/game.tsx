@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
+import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
@@ -126,7 +127,7 @@ export function Game({ slotId, userId }: Props) {
     setCareer(c); setBusy(false);
   };
 
-  if (loading) return <div className="g-loading"><div className="g-spinner" /></div>;
+  if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <Onboarding onStart={start} busy={busy} userId={userId} />;
 
