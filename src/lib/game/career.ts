@@ -341,6 +341,28 @@ export function ensureFields(c: CareerV2): CareerV2 {
   return next;
 }
 
+/** Consome um Boost e recupera a energia de todo o elenco. */
+export function useTeamBoost(c: CareerV2): { career: CareerV2; error?: string } {
+  const stock = c.consumables ?? { boost: 2, medicalKit: 2 };
+  if (stock.boost <= 0) return { career: c, error: "Você não tem Boost disponível." };
+  const next = structuredClone(c);
+  next.consumables = { ...stock, boost: stock.boost - 1 };
+  next.squad = next.squad.map(p => ({ ...p, energy: 100 }));
+  return { career: next };
+}
+
+/** Consome um Kit Médico e recupera todos os jogadores lesionados. */
+export function useMedicalKit(c: CareerV2): { career: CareerV2; error?: string } {
+  const stock = c.consumables ?? { boost: 2, medicalKit: 2 };
+  const injured = c.squad.filter(p => p.injured);
+  if (stock.medicalKit <= 0) return { career: c, error: "Você não tem Kit Médico disponível." };
+  if (!injured.length) return { career: c, error: "Nenhum jogador está lesionado." };
+  const next = structuredClone(c);
+  next.consumables = { ...stock, medicalKit: stock.medicalKit - 1 };
+  next.squad = next.squad.map(p => p.injured ? { ...p, injured: false } : p);
+  return { career: next };
+}
+
 /** Keeps the "real" badge only where the brand matches the IBOPE Repucom 2025 map. */
 function labelSponsor(clubId: string, s: Sponsor): Sponsor {
   const map = SPONSOR_MAP_2025[clubId];
