@@ -19,10 +19,10 @@ const rich = (days = 10): BuxWallet => {
 describe('Bux · clubes: preços por força', () => {
   const paid = CLUBS.filter(c => !FREE_CLUBS.includes(c.id));
   it('os 4 mais fracos são grátis e os outros 16 são pagos', () => {
-    expect(FREE_CLUBS).toHaveLength(4); expect(paid).toHaveLength(CLUBS.length - 4);
+    expect(FREE_CLUBS).toHaveLength(3); expect(paid).toHaveLength(CLUBS.length - 3);
     const weakest = Math.max(...CLUBS.filter(c => FREE_CLUBS.includes(c.id)).map(c => c.rating));
     for (const c of paid) expect(c.rating).toBeGreaterThanOrEqual(weakest);
-    expect(FREE_CLUBS).toEqual(expect.arrayContaining(['juventude', 'sport']));
+    expect(FREE_CLUBS).toEqual(expect.arrayContaining(['chapecoense', 'remo', 'internacional']));
   });
   it('preço vai de 5 (mais fraco pago) a 100 (mais forte) e nunca cai com a força', () => {
     const prices = paid.map(c => ({ r: c.rating, p: clubPrice(c.rating) }));
@@ -37,7 +37,7 @@ describe('Bux · clubes: preços por força', () => {
     for (const id of FREE_CLUBS) expect(BUX_CATALOG.some(i => i.id === clubUnlockId(id))).toBe(false);
   });
   it('clube grátis está sempre disponível; pago só depois da compra', () => {
-    expect(isClubAvailable([], 'sport')).toBe(true); expect(isClubAvailable([], 'flamengo')).toBe(false);
+    expect(isClubAvailable([], 'chapecoense')).toBe(true); expect(isClubAvailable([], 'flamengo')).toBe(false);
     expect(isClubAvailable(['club_flamengo'], 'flamengo')).toBe(true);
   });
 });
