@@ -10,7 +10,7 @@ type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
  homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;
  managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
- onFinish:(score:{home:number;away:number;goals:MatchGoal[]})=>void;onClose:()=>void;
+ onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[]})=>void;onClose:()=>void;
 };
 const formations:MatchFormation[]=["4-3-3","4-4-2","3-5-2","5-3-2"];
 const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
@@ -46,7 +46,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   return()=>window.clearInterval(timer);
  },[world.running,world.finished,speed]);
  useEffect(()=>{
-  if(world.finished&&!finished.current){finished.current=true;onFinish({home:world.score.home,away:world.score.away,goals:world.goals});}
+  if(world.finished&&!finished.current){finished.current=true;onFinish({home:world.score.home,away:world.score.away,goals:world.goals,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0}))});}
  },[world.finished,onFinish]);
  useEffect(()=>{
   const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}if(e.key>="1"&&e.key<="3")setSpeed(Number(e.key));};
