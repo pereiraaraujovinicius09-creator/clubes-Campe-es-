@@ -137,39 +137,46 @@ export function Game({ slotId, userId }: Props) {
   };
 
   return (
-    <div className="g-app">
+    <div className="g-app g-shell">
       <header className="g-top">
-        <Crest club={club} size={40} />
+        <Crest club={club} size={42} />
         <div className="g-top-info"><b>{club.name}</b><span>{career.manager} · {fmtDate(career.date, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
+        <div className="g-top-season"><span>TEMPORADA</span><b>{career.season}</b></div>
         <div className="g-cash"><Wallet /> {money(career.balance)}</div>
       </header>
 
-      <div className="flex items-center justify-end gap-2 px-4 py-1 text-xs text-muted-foreground" role="status" aria-live="polite">
-        {saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}
-        <span>{saveState === "saving" ? "Salvando…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Carreira salva na nuvem" : "Carreira salva neste aparelho"}</span>
-        {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
-      </div>
-      <main className="g-main">
-        <div className="g-page-heading"><div><h1>{({ inicio: 'Central do técnico', calendario: 'Calendário', tabela: 'Competições', elenco: 'Elenco', mercado: 'Transferências', clube: 'Gestão do clube', tatica: 'Tática', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} · Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
-        {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
-        {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
-        {tab === "tabela" && <SeasonTab career={career} update={update} />}
-        {tab === "elenco" && <SquadTab career={career} update={update} />}
-        {tab === "mercado" && <WorldMarket career={career} update={update} />}
-        {tab === "clube" && <ClubTab career={career} update={update} userId={userId} />}
-        {tab === "tatica" && <TacticsTab career={career} update={update} />}
-        {tab === "equipe" && <StaffTab career={career} update={update} />}
-        {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
-      </main>
+      <div className="g-workspace">
+        <nav className="g-nav g-side-nav" aria-label="Navegação da carreira">
+          <div className="g-nav-brand"><span className="g-nav-brand-icon"><Trophy /></span><div><b>CLUBE CAMPEÃO</b><small>CARREIRA · {career.season}</small></div></div>
+          <div className="g-nav-section">CENTRAL DO CLUBE</div>
+          {([["inicio", Home, "Visão geral"], ["elenco", Shirt, "Meu elenco"], ["calendario", CalendarDays, "Calendário"], ["tatica", Swords, "Tática"], ["mercado", ArrowLeftRight, "Mercado"], ["tabela", ListOrdered, "Competições"], ["clube", Building2, "Gestão do clube"], ["equipe", Briefcase, "Comissão técnica"], ["bux", Coins, "Central Bux"]] as const).map(([k, Icon, l]) => (
+            <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+              <Icon /> <span>{l}</span>{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
+            </Button>
+          ))}
+          <div className="g-nav-footer"><span className="g-nav-status-dot" /> CARREIRA SALVA {userId ? "NA NUVEM" : "NO APARELHO"}</div>
+        </nav>
 
-      <nav className="g-nav" aria-label="Navegação da carreira">
-        <div className="g-nav-brand"><Trophy /><div><b>CLUBE CAMPEÃO</b><small>WORLD · CARREIRA</small></div></div>
-        {([["inicio", Home, "Início"], ["elenco", Shirt, "Elenco"], ["calendario", CalendarDays, "Jogos"], ["tatica", Swords, "Tática"], ["mercado", ArrowLeftRight, "Mercado"], ["tabela", ListOrdered, "Tabela"], ["clube", Building2, "Clube"], ["equipe", Briefcase, "Equipe"], ["bux", Coins, "Bux"]] as const).map(([k, Icon, l]) => (
-          <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
-            <Icon />{l}{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
-          </Button>
-        ))}
-      </nav>
+        <div className="g-stage">
+          <div className="g-save-status" role="status" aria-live="polite">
+            <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
+            <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
+            {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
+          </div>
+          <main className="g-main">
+            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
+            {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
+            {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
+            {tab === "tabela" && <SeasonTab career={career} update={update} />}
+            {tab === "elenco" && <SquadTab career={career} update={update} />}
+            {tab === "mercado" && <WorldMarket career={career} update={update} />}
+            {tab === "clube" && <ClubTab career={career} update={update} userId={userId} />}
+            {tab === "tatica" && <TacticsTab career={career} update={update} />}
+            {tab === "equipe" && <StaffTab career={career} update={update} />}
+            {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
+          </main>
+        </div>
+      </div>
 
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals) => {
         update(completeRound(career, hg, ag, goals));
@@ -225,7 +232,8 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const winRate = played ? Math.round((wins / played) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   return (
-    <div className="g-stack g-home-grid">
+    <div className="g-dashboard-grid">
+      <div className="g-dashboard-main">
       {nf ? (
         <section className="g-hero g-match-feature">
           <img className="g-match-photo" src={stadiumPhoto} alt="Estádio ilustrativo de futebol sob os refletores" width={1280} height={720} />
@@ -250,6 +258,8 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
         <section className="g-hero"><h2 className="g-title">{seasonFinished(career) ? "TEMPORADA ENCERRADA" : "AGUARDANDO OUTROS CLUBES"}</h2><p className="g-hero-sub">Série {divisionOf(career)} · {pos}º lugar · {row?.pts ?? 0} pontos.</p>{seasonFinished(career) ? <Button className="g-btn" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button> : <Button onClick={onAdvance}><FastForward /> AVANÇAR DIA</Button>}</section>
       )}
 
+      </div>
+      <aside className="g-dashboard-rail">
       <div className="g-tiles">
         <Button variant="ghost" className="g-tile" onClick={() => goto("tabela")}><span>Posição</span><b>{pos}º</b><small>{row?.pts ?? 0} pts · {row?.p ?? 0} jogos</small></Button>
         <Button variant="ghost" className="g-tile" onClick={() => goto("elenco")}><span>Força</span><b>{teamRating(career.squad, career.formation)}</b><small>{career.squad.length} jogadores</small></Button>
@@ -282,6 +292,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
           ))}
         </ul>
       </section>
+      </aside>
     </div>
   );
 }
