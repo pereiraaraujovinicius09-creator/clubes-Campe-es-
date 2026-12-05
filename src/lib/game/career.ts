@@ -197,9 +197,10 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const club = worldCatalog.find(x => x.id === clubId) ?? clubById(clubId);
   const selectedLeague = importedCompetitions.find(comp => comp.type === "league" && comp.teamIds.includes(clubId));
   const hasCareerLeague = !!selectedLeague;
-  const selectedDirectoryEntry = hasCareerLeague ? null : dataPackClubDirectory().find(entry => entry.id === clubId);
+  const fallbackDirectory = hasCareerLeague ? [] : dataPackClubDirectory();
+  const selectedDirectoryEntry = fallbackDirectory.find(entry => entry.id === clubId);
   const fallbackLeagueIds = selectedDirectoryEntry
-    ? dataPackClubDirectory().filter(entry => entry.country === selectedDirectoryEntry.country && entry.division === selectedDirectoryEntry.division).map(entry => entry.id)
+    ? fallbackDirectory.filter(entry => entry.country === selectedDirectoryEntry.country && entry.division === selectedDirectoryEntry.division).map(entry => entry.id)
     : CLUBS.map(entry => entry.id);
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
