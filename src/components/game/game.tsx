@@ -238,7 +238,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs) }}
     away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as) }}
     homeSquad={order(hs,isHome ? career.formation : '4-4-2',isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? '4-4-2' : career.formation,!isHome?career.lineupIds:undefined)}
-    homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} managedSide={isHome ? 'home' : 'away'}
+    homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} homePositions={isHome?career.lineupPositions:undefined} awayPositions={!isHome?career.lineupPositions:undefined} managedSide={isHome ? 'home' : 'away'}
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
