@@ -35,8 +35,8 @@ function AuthPage() {
     setBusy(true); setMsg(null);
     try {
       if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) setMsg("E-mail ou senha incorretos. Se você já jogava antes da mudança, use “Criar conta” com o mesmo e-mail para definir uma nova senha.");
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) setMsg("E-mail ou senha incorretos. Confira os dados ou use “Esqueci a senha” para recuperar seu acesso.");
       } else if (mode === "signup") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
         if (error) setMsg(error.message);
