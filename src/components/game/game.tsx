@@ -375,7 +375,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
-        <SquadBoard players={xi} formation={career.formation} onPlayer={(p) => { if(movePlayerId){ const ids=xi.map(x=>x.id); const a=ids.indexOf(movePlayerId); const b=ids.indexOf(p.id); if(a>=0&&b>=0){ [ids[a],ids[b]]=[ids[b],ids[a]]; update({...career,lineupIds:ids}); } setMovePlayerId(null); } else setSel(p); }} onSwap={(outId,inId) => { const ids=xi.map(p=>p.id); const from=ids.indexOf(inId); const to=ids.indexOf(outId); if(from>=0) ids[from]=outId; if(to>=0) ids[to]=inId; update({...career,lineupIds:ids}); }} />
+        <TacticalEditor title={clubById(career.clubId).name+" · "+career.formation} players={xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,energy:p.energy,injured:p.injured}))} bench={career.squad.filter(p=>!xi.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,energy:p.energy,injured:p.injured}))} positions={career.lineupPositions} onMove={(id,point)=>update({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a],pb=pos[b];if(pb)pos[a]=pb;else delete pos[a];if(pa)pos[b]=pa;else delete pos[b];update({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>update({...career,lineupIds:xi.map(p=>p.id===outId?inId:p.id)})}/>
       </section>
       <section className="g-card">
         <ul className="g-players">
