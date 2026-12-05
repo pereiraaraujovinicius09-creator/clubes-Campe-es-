@@ -1518,3 +1518,74 @@ html, body { background: radial-gradient(90% 45% at 50% -12%, oklch(0.28 0.065 2
   .g-dashboard-rail .g-tiles { gap: 5px; }
   .g-dashboard-rail .g-tile { padding-inline: 6px; }
 }
+
+/* Segunda camada do redesign: cada departamento ganha identidade própria */
+.g-market-screen, .g-tactics-screen, .g-club-screen, .g-season-screen, .g-staff-screen { gap: 18px; }
+.g-market-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:19px 21px; border:1px solid oklch(0.82 0.14 85 / .22); border-radius:17px; background:linear-gradient(110deg, oklch(0.24 0.045 255), oklch(0.17 0.025 258)); }
+.g-market-heading .g-title { margin:4px 0 3px; font:850 clamp(22px,2.5vw,30px)/1 var(--font-display); color:var(--foreground); }
+.g-market-heading .g-mini { margin:6px 0 0; }
+.g-market-live { display:flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid oklch(0.72 0.15 150 / .32); border-radius:999px; color:oklch(0.78 0.15 150); background:oklch(0.72 0.15 150 / .08); font-size:9px; font-weight:900; letter-spacing:.1em; white-space:nowrap; }
+.g-market-live i { width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 10px currentColor; }
+.g-market-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.g-market-metrics > div { min-width:0; display:flex; flex-direction:column; gap:5px; padding:15px; border:1px solid var(--line); border-radius:15px; background:linear-gradient(145deg, oklch(0.21 0.03 258), oklch(0.16 0.025 258)); }
+.g-market-metrics span { color:var(--muted); font-size:9px; font-weight:900; letter-spacing:.1em; }
+.g-market-metrics b { color:var(--foreground); font:850 clamp(18px,2vw,26px)/1.1 var(--font-display); overflow-wrap:anywhere; }
+.g-market-metrics small { color:var(--muted); font-size:10px; }
+.g-market-tabs { width:max-content; max-width:100%; display:flex; flex-wrap:wrap; }
+.g-market-tabs button { min-height:39px; padding-inline:15px; }
+.g-market-search { padding:17px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg, oklch(0.205 0.03 258), oklch(0.16 0.025 258)); }
+.g-market-screen .fcm-filters { display:flex; flex-wrap:wrap; gap:10px; }
+.g-market-screen .fcm-filters label { flex:1; min-width:140px; }
+.g-market-table { overflow-x:auto; border:1px solid var(--line); border-radius:15px; background:oklch(0.15 0.025 258 / .65); }
+.g-market-screen .fcm-head, .g-market-screen .fcm-row { min-width:690px; }
+.g-market-screen .fcm-row { min-height:58px; border-bottom:1px solid oklch(1 0 0 / .055); }
+.g-market-screen .fcm-row:hover { background:oklch(0.82 0.14 85 / .07); }
+.g-market-screen .g-sheet { border:1px solid oklch(0.82 0.14 85 / .25); border-radius:20px; }
+.g-tactics-screen > .g-card:first-child { padding:22px; background:radial-gradient(35rem 15rem at 100% 0%, oklch(0.82 0.14 85 / .1), transparent 70%), linear-gradient(145deg, oklch(0.22 0.035 255), oklch(0.16 0.025 258)); }
+.g-tactics-screen > .g-card:first-child .g-h { font-size:19px; }
+.g-tactics-screen > .g-seg { width:max-content; max-width:100%; }
+.g-tactics-screen > .g-card:not(:first-child) { position:relative; padding:20px; }
+.g-tactics-screen > .g-card:not(:first-child) .g-h { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.g-tactics-screen > .g-card .g-seg { margin-top:12px; }
+.g-tactics-screen .g-row3 { position:sticky; bottom:10px; z-index:5; padding:10px; border:1px solid oklch(0.82 0.14 85 / .2); border-radius:15px; background:oklch(0.15 0.028 258 / .94); backdrop-filter:blur(16px); }
+.g-club-screen > .g-seg { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; padding:6px; border:1px solid var(--line); border-radius:15px; background:oklch(0.13 0.02 258); }
+.g-club-screen > .g-seg button { min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border-radius:10px; font-size:10px; }
+.g-club-screen > .g-seg button svg { width:18px; height:18px; }
+.g-club-screen > .g-stack > .g-card, .g-club-screen > .g-card { padding:20px; }
+.g-club-screen .g-big-money { font:900 clamp(28px,4vw,42px)/1 var(--font-display); letter-spacing:-.03em; }
+.g-club-screen .g-facts { gap:10px; }
+.g-season-screen > section { padding:20px; border:1px solid var(--line); border-radius:17px; background:linear-gradient(145deg, oklch(0.205 0.03 258), oklch(0.16 0.025 258)); }
+.g-season-screen > section > .g-h { margin-bottom:15px; font:850 20px var(--font-display); }
+.g-season-screen .g-table { margin-top:12px; }
+.g-season-screen .g-tr { grid-template-columns:34px minmax(130px,1fr) repeat(6,minmax(27px,.35fr)); gap:5px; }
+.g-season-screen .g-club-cell { min-width:0; }
+.g-season-screen .g-club-cell b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.g-season-screen .g-round-nav { display:flex; align-items:center; justify-content:space-between; margin:10px 0; }
+.g-season-screen .g-news { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:12px; }
+.g-season-screen .g-news li { min-width:0; padding:13px; border:1px solid var(--line); border-radius:12px; background:oklch(1 0 0 / .025); }
+.g-staff-screen > .g-card:first-child { padding:22px; background:radial-gradient(30rem 14rem at 100% 0%, oklch(0.82 0.14 85 / .09), transparent 70%), linear-gradient(145deg, oklch(0.22 0.035 255), oklch(0.16 0.025 258)); }
+.g-staff-screen > .g-card:first-child .g-facts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.g-staff-screen > .g-card:not(:first-child) { padding:20px; }
+.g-staff-screen .g-players li { padding:12px; border:1px solid var(--line); border-radius:14px; background:oklch(1 0 0 / .025); }
+.g-staff-screen .g-attrs { gap:12px; }
+@media(max-width:900px) {
+ .g-market-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .g-club-screen > .g-seg { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+ .g-market-heading { align-items:flex-start; padding:15px; }
+ .g-market-live { padding:7px 9px; font-size:8px; }
+ .g-market-metrics { gap:7px; }
+ .g-market-metrics > div { padding:11px; }
+ .g-market-metrics span { font-size:8px; }
+ .g-market-metrics b { font-size:19px; }
+ .g-market-tabs { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .g-market-tabs button { padding-inline:7px; }
+ .g-club-screen > .g-seg { grid-template-columns:repeat(4,minmax(0,1fr)); }
+ .g-club-screen > .g-seg button { min-height:55px; font-size:9px; }
+ .g-season-screen > section { padding:12px; }
+ .g-season-screen .g-tr { grid-template-columns:25px minmax(100px,1fr) repeat(6,24px); gap:3px; font-size:10px; }
+ .g-season-screen .g-news { grid-template-columns:1fr; }
+ .g-staff-screen > .g-card:first-child .g-facts { grid-template-columns:1fr; }
+ .g-tactics-screen > .g-seg { width:100%; }
+}
