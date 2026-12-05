@@ -104,7 +104,7 @@ function packFromText(text: string, fileName: string): DataPackImport {
   } else throw new Error("Formato não suportado. Envie .zip, .json ou .csv.");
   const total = Object.values(squads).reduce((sum, players) => sum + players.length, 0);
   if (!total) throw new Error("Nenhum jogador válido encontrado. Confira se cada jogador tem nome e clube (clubId).");
-  const list = (...keys: string[]) => { for (const key of keys) { const value = (rootData as Record<string, unknown> | null)?.[key]; if (Array.isArray(value)) return value; if (value && typeof value === "object") return Object.entries(value as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : { id, name: String(entry ?? id) }); } return []; };
+  const list = (...keys: string[]) => { const values: unknown[] = []; for (const key of keys) { const value = (rootData as Record<string, unknown> | null)?.[key]; if (Array.isArray(value)) values.push(...value); else if (value && typeof value === "object") values.push(...Object.entries(value as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : { id, name: String(entry ?? id) })); } return [...new Map(values.map(value => [JSON.stringify(value), value])).values()]; };
   return { version: 1, importedAt: new Date().toISOString(), name: fileName, squads,
     countries: list("countries","countriesList","countryList","paises","nations","nationalities"),
     competitions: list("competitions","competitionList","tournaments","tournamentList","leagues","leagueList","cups","competicoes","campeonatos","ligas","copas"),
@@ -349,10 +349,10 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
   }
   pack.logoCount = Object.keys(logos).length;
   if (sourceRoot) {
-    const pick = (...keys: string[]) => { for (const key of keys) if (Array.isArray(sourceRoot![key])) return sourceRoot![key] as unknown[]; return []; };
-    pack.countries = pick("countries","countriesList","paises","nations");
-    pack.competitions = pick("competitions","tournaments","leagues","cups","competicoes","campeonatos","ligas","copas");
-    pack.clubs = pick("clubs","clubes","teams","times");
+    const pick = (...keys: string[]) => { const values: unknown[] = []; for (const key of keys) { const value = sourceRoot![key]; if (Array.isArray(value)) values.push(...value); else if (value && typeof value === "object") values.push(...Object.entries(value as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : { id, name: String(entry ?? id) })); } return [...new Map(values.map(value => [JSON.stringify(value), value])).values()]; };
+    pack.countries = pick("countries","countriesList","countryList","paises","nations","nationalities");
+    pack.competitions = pick("competitions","competitionList","tournaments","tournamentList","leagues","leagueList","cups","competicoes","campeonatos","ligas","copas");
+    pack.clubs = pick("clubs","clubList","allClubs","clubes","teams","teamsList","times","nationalTeams","national_teams");
     pack.metadata = Object.fromEntries(Object.entries(sourceRoot).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key)));
   }
   return { pack, logos };
