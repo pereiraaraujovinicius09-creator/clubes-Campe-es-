@@ -1,4 +1,5 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
+import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits } from "./player-traits";
 import { processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
@@ -174,6 +175,8 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
   if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
+  const packed = brasil2026Squad(clubId);
+  if (packed.length) return packed.map(ensureTraits).filter(p => !career.transferredIn.includes(p.id));
   const c = clubById(clubId);
   return generateSquad(clubId, c.rating).filter((p) => !career.transferredIn.includes(p.id));
 }
@@ -184,10 +187,11 @@ export function aiRating(career: CareerV2, clubId: string) {
 // ---------- create ----------
 export function createCareer(manager: string, clubId: string, apiSquad?: Player[]): CareerV2 {
   const club = clubById(clubId);
-  const squad = apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating);
+  const packedSquad = brasil2026Squad(clubId);
+  const squad = packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
-    squad, fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
+    squad, otherSquads: Object.fromEntries(CLUBS.filter(c => c.id !== clubId).map(c => [c.id, brasil2026Squad(c.id)]).filter(([, players]) => (players as Player[]).length > 0)), fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
     debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
   };
