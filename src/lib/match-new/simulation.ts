@@ -83,7 +83,7 @@ function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
  w.ball.side=s;w.ball.ownerId=p?.id??null;w.ball.targetId=null;w.ball.lastPasserId=null;w.ball.mode="held";w.ball.vx=0;w.ball.vy=0;w.ball.vz=0;
 }
 function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete){
- const club=w.clubs[s];const fromPos=w.positions[s][from.id];const candidates=club.starters.filter(p=>p.id!==from.id&&!p.red&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];const forward=(s==="home"?q.x-fromPos.x:fromPos.x-q.x);const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);return {p,q,score:p.vision+forward*.8-d*.55+(p.role==="ATA"?7:p.role==="MEI"?5:0)};}).filter(v=>v.q&&v.score>5).sort((a,b)=>b.score-a.score);
+ const club=w.clubs[s];const fromPos=w.positions[s][from.id];if(!fromPos)return false;const candidates=club.starters.filter(p=>p.id!==from.id&&!p.red&&p.role!=="GOL").flatMap(p=>{const q=w.positions[s][p.id];if(!q)return [];const forward=(s==="home"?q.x-fromPos.x:fromPos.x-q.x);const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);return [{p,q,score:p.vision+forward*.8-d*.55+(p.role==="ATA"?7:p.role==="MEI"?5:0)}];}).filter(v=>v.score>5).sort((a,b)=>b.score-a.score);
  const pick=candidates[0];if(!pick)return false;
  w.stats[s].passes++;w.ball.mode="pass";w.ball.ownerId=null;w.ball.targetId=pick.p.id;w.ball.lastPasserId=from.id;w.ball.vx=(pick.q.x-w.ball.x)*.16;w.ball.vy=(pick.q.y-w.ball.y)*.16;log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);return true;
 }
