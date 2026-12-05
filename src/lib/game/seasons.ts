@@ -42,11 +42,9 @@ export function initializeSeason(c: CareerV2): CareerV2 {
     competitionFixtures[comp.id] = fixtures;
   }
   next.seasonState = { schema: 1, clubs: [...worldClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: importedCompetitions, competitionFixtures };
+  // Elencos dos demais clubes são carregados sob demanda por aiSquad().
+  // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
-  for (const club of next.seasonState.clubs) {
-    if (club.id === c.clubId || next.otherSquads[club.id]) continue;
-    next.otherSquads[club.id] = aiSquad(next, club.id).map(p => ({ ...p, contractUntil: addDays(c.date, 730) }));
-  }
   // Imported leagues become real playable calendars; the built-in calendar remains the fallback.
   next.fixtures = careerHasImportedLeague ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
   if (!importedCups.length) {
