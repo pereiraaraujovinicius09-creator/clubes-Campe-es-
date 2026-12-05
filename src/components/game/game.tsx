@@ -393,6 +393,8 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
         <div className="g-facts">
           <div><span>Valor</span><b>{player.value ? money(player.value) : "Livre"}</b></div>
           <div><span>Salário/mês</span><b>{money(player.wage)}</b></div>
+          <div><span>Energia</span><b>{Math.round(player.energy ?? 100)}%</b></div>
+          <div><span>Condição física</span><b>{player.injured ? `Lesionado · ${player.injuryDays ?? 1} dias` : "Disponível"}</b></div>
           {t && (
             <>
               <div><span>Personalidade</span><b style={{ color: PERSONALITY_COLOR[t.personality] }}>{PERSONALITY_LABEL[t.personality]}</b></div>
