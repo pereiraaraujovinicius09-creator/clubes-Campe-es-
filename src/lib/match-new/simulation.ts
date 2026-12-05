@@ -127,7 +127,7 @@ function tickBall(w:MatchWorld){
  const b=w.ball;const s=b.side;
  if(b.mode==="pass"&&b.targetId){
   const target=w.positions[s][b.targetId];if(!target){b.mode="loose";b.targetId=null;return;}
-  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId);if(receiver){w.stats[s].completedPasses++;changeOwner(w,s,receiver);}return;}const speed=clamp(.23+distance*.045,.8,4.5);
+  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId);if(receiver){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;}return;}const speed=clamp(.23+distance*.045,.8,4.5);
   b.x+=dx/distance*speed;b.y+=dy/distance*speed;
   const interceptor=closest(w,opposite(s),b.x,b.y);if(interceptor&&interceptor.d<2.6&&rng(w)<.16){w.stats[opposite(s)].tackles++;log(w,"tackle",`${interceptor.p.name} intercepta o passe!`,opposite(s));changeOwner(w,opposite(s),interceptor.p);return;}
   return;
