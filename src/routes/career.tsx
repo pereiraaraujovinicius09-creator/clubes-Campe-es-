@@ -12,12 +12,13 @@ export const Route = createFileRoute("/career")({
 });
 
 function CareerPage() {
-  const { user, ready, signOut } = useAuth();
+  const { user, ready, error, signOut } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     if (ready && !getActiveSlot(user?.id ?? null)) navigate({ to: "/career-select" });
   }, [ready, navigate, user?.id]);
   if (!ready) return <div className="g-loading"><div className="g-spinner" /></div>;
+  if (error) return <div className="g-loading"><div className="g-stack"><p>{error}</p><Button onClick={() => window.location.reload()}><span>Tentar novamente</span></Button></div></div>;
   const slot = getActiveSlot(user?.id ?? null);
   if (!slot) return null;
   return <>
