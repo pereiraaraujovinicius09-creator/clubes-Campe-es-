@@ -1,13 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, FastForward, Repeat2, Swords, BarChart3, MessageSquare, X, Trophy, ChevronDown, SkipForward, Star, LockKeyhole } from "lucide-react";
 import {
-  createMatch, createTeam, makeSquad, playerPositions, setTactics, step, substitute,
+  createMatch, createTeam, makeSquad, setTactics, substitute,
   type Formation, type MatchPlayer, type MatchState, type Mentality, type MatchGoal, type Side,
 } from "@/lib/match/engine";
 
 import { Button } from "@/components/ui/button";
 import { clearLive, loadLive, saveLive } from "@/lib/match/live-lock";
 import { PhaserPitch } from "@/components/match/phaser-pitch";
+import { playerPositionsV2 as playerPositions, stepMatchV2 as step } from "@/lib/match/engine-v2";
 
 type SquadIn = { id: string; name: string; pos: "GOL" | "DEF" | "MEI" | "ATA"; rating: number };
 const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5, traits: (p as any).traits }));
