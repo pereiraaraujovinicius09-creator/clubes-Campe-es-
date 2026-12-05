@@ -16,7 +16,7 @@ export type BuxItem = { id: string; kind: BuxKind; name: string; amount: number;
 /** Teto de Bux que as metas podem render por dia (dia do Brasil). */
 export const BUX_DAILY_CAP = 20;
 export const BUX_TIMEZONE = "America/Sao_Paulo";
-export const FREE_CLUB_COUNT = 4;
+export const FREE_CLUB_COUNT = 3;
 export const brDay = (d: Date = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: BUX_TIMEZONE });
 
 // ---------- clubes: os 4 mais fracos são grátis; os demais custam de 5 a 100 Bux conforme a força ----------
