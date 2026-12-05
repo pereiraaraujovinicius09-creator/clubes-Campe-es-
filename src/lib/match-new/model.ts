@@ -6,7 +6,7 @@ export type MatchAthlete = {
   id: string; name: string; role: PlayerRole; number: number; rating: number;
   pace: number; passing: number; shooting: number; tackling: number; vision: number;
   stamina: number; morale: number; energy: number; yellow: boolean; red: boolean;
-  injured: boolean; goals: number; assists: number; ratingMatch: number;
+  injured: boolean; injuryDays?: number; goals: number; assists: number; ratingMatch: number;
   traits?: unknown;
 };
 export type MatchClub = {
@@ -35,4 +35,4 @@ export type MatchWorld = {
   pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
 export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number };
-export type SquadInput = { id:string; name:string; pos:PlayerRole; rating:number; traits?:unknown };
+export type SquadInput = { id:string; name:string; pos:PlayerRole; rating:number; energy?:number; injured?:boolean; injuryDays?:number; traits?:unknown };
