@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/auth")({
@@ -22,14 +21,14 @@ type Mode = "signin" | "signup" | "forgot";
 
 function AuthPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => { if (user) navigate({ to: "/" }); }, [user, navigate]);
+  useEffect(() => { if (ready && user) navigate({ to: "/" }); }, [ready, user, navigate]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -46,19 +45,31 @@ function AuthPage() {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         setMsg(error ? error.message : "Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.");
       }
+    } catch {
+      setMsg("Falha de conexão. Verifique sua internet e tente novamente.");
     } finally { setBusy(false); }
   };
 
-  const social = async (provider: "google" | "lovable") => {
-    const r = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
-    if (r.error) setMsg("Não foi possível entrar agora. Tente novamente.");
+  const social = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+      if (error) setMsg("Não foi possível entrar com Google. Confira se esse acesso está habilitado e tente novamente.");
+    } catch {
+      setMsg("Não foi possível conectar agora. Confira sua internet e tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <main className="auth-shell">
       <form className="auth-card" onSubmit={submit}>
-        <h1 className="auth-title">{mode === "signup" ? "Criar conta" : mode === "forgot" ? "Recuperar senha" : "Entrar"}</h1>
-        <p className="auth-sub">Salve sua carreira e continue de onde parou.</p>
+        <a className="auth-brand" href="/" aria-label="Voltar ao início"><span>CC</span><b>CLUBE CAMPEÃO <i>WORLD</i></b></a>
+        <span className="auth-kicker">SUA JORNADA CONTINUA AQUI</span>
+        <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
+        <p className="auth-sub">{mode === "signup" ? "Crie seu acesso para manter suas carreiras e recompensas protegidas." : mode === "forgot" ? "Informe seu e-mail para receber o link de redefinição." : "Entre para sincronizar seu progresso e continuar de onde parou."}</p>
         <input className="auth-input" type="email" required placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         {mode !== "forgot" && (
           <input className="auth-input" type="password" required minLength={6} placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
@@ -70,11 +81,10 @@ function AuthPage() {
         {mode !== "forgot" && (
           <>
             <div className="auth-divider">ou</div>
-            <button type="button" className="auth-btn-ghost" onClick={() => social("google")}>Continuar com Google</button>
-            <button type="button" className="auth-btn-ghost" onClick={() => social("lovable")}>Continue with Lovable</button>
+            <button type="button" className="auth-btn-ghost" disabled={busy} onClick={social}>Continuar com Google</button>
           </>
         )}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <div className="auth-switch-row">
           <button type="button" className="auth-link" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setMsg(null); }}>
             {mode === "signup" ? "Já tenho conta" : "Criar conta"}
           </button>
