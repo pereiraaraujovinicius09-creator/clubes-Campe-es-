@@ -130,7 +130,7 @@ export function makeFixtures(seed: string): Fixture[] {
     arr.splice(1, 0, arr.pop()!);
   }
   const all = [...rounds, ...rounds.map((g) => g.map(([a, b]) => [b, a] as [string, string]))];
-  const start = new Date("2025-03-29T00:00:00Z");
+  const start = new Date("2026-01-18T00:00:00Z");
   return all.flatMap((games, rd) => {
     const d = new Date(start);
     d.setUTCDate(start.getUTCDate() + Math.floor(rd * 3.5));
