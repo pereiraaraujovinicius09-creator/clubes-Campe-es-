@@ -205,7 +205,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   // Sem divisão identificada, não transformar um país inteiro do DataPack em uma liga gigante.
   const fallbackIds = sameDivision.length >= 2
     ? sameDivision.map(entry => entry.id)
-    : CLUBS.map(entry => entry.id);
+    : worldCatalog.map(entry => entry.id);
   const fallbackLeagueIds = [clubId, ...fallbackIds.filter(id => id !== clubId)].slice(0, 24);
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
