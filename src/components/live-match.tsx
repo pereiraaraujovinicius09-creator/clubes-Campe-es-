@@ -7,6 +7,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { clearLive, loadLive, saveLive } from "@/lib/match/live-lock";
+import { PhaserPitch } from "@/components/match/phaser-pitch";
 
 type SquadIn = { id: string; name: string; pos: "GOL" | "DEF" | "MEI" | "ATA"; rating: number };
 const toMatch = (list: SquadIn[]): MatchPlayer[] => list.map((p, i) => ({ id: p.id, name: p.name, pos: p.pos, rating: p.rating, number: i === 0 ? 1 : i + 1, energy: 100, yellow: false, sentOff: false, goals: 0, form: 6.5, traits: (p as any).traits }));
@@ -178,9 +179,13 @@ export function LiveMatch({ home, away, roster, seed, storageKey = seed, homeSqu
             <div className="lm-box lm-box-l" /><div className="lm-box lm-box-r" />
             <div className="lm-six lm-six-l" /><div className="lm-six lm-six-r" />
             <div className="lm-goal lm-goal-l" /><div className="lm-goal lm-goal-r" />
-            {homePos.map(({ p, x, y }) => <PitchDot key={p.id} id={p.id} side="home" number={p.number} name={p.name} short={home.short} x={x} y={y} off={p.sentOff} onInspect={inspect} />)}
-            {awayPos.map(({ p, x, y }) => <PitchDot key={p.id} id={p.id} side="away" number={p.number} name={p.name} short={away.short} x={x} y={y} off={p.sentOff} onInspect={inspect} />)}
-            <div className="lm-ball" style={{ left: `${match.ball.x}%`, top: `${match.ball.y}%` }} />
+            <PhaserPitch
+              home={homePos.map(({ p, x, y }) => ({ id: p.id, number: p.number, x, y, off: p.sentOff }))}
+              away={awayPos.map(({ p, x, y }) => ({ id: p.id, number: p.number, x, y, off: p.sentOff }))}
+              ball={match.ball}
+              homeColor={home.color}
+              awayColor={away.color}
+            />
             {flash && (
               <div className={`lm-flash ${flash.type === "goal" ? "lm-flash-goal" : "lm-flash-card"}`}>
                 <strong>{flash.type === "goal" ? "GOL!" : flash.text}</strong>
