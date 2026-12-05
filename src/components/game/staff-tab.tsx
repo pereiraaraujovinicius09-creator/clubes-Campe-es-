@@ -30,7 +30,7 @@ export function StaffTab({ career, update }: Props) {
   const Icon = ROLE_ICON;
 
   return (
-    <div className="g-stack">
+    <div className="g-stack g-staff-screen">
       <section className="g-card">
         <h3 className="g-h"><Briefcase /> COMISSÃO TÉCNICA E FUNCIONÁRIOS</h3>
         <div className="g-facts">
