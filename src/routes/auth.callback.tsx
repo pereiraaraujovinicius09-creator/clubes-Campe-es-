@@ -13,7 +13,7 @@ export const Route = createFileRoute('/auth/callback')({
   ] }),
   component: AuthCallback,
 });
-function AuthCallback() {
+export function AuthCallback() {
   const { ready, user, error, recovery } = useAuth();
   const navigate = useNavigate();
   useEffect(() => { if (ready && user && !error) void navigate({ to: recovery ? '/reset-password' : '/', replace: true }); }, [ready, user, error, recovery, navigate]);
