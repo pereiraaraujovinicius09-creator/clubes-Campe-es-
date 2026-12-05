@@ -172,7 +172,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";
     const rawTeams = firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
-    const teamIds = (Array.isArray(rawTeams) ? rawTeams : []).map((entry) => {
+    const teamEntries = Array.isArray(rawTeams) ? rawTeams : rawTeams && typeof rawTeams === "object" ? Object.entries(rawTeams as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : id) : [];\n    const teamIds = teamEntries.map((entry) => {
       const value = asRecord(entry);
       const raw = value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry;
       const text = asText(raw);
@@ -311,7 +311,7 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
       } catch { /* Metadata-only JSON files are still merged below. */ }
     } catch { /* Ignore non-JSON or malformed entries and continue through the archive. */ }
   }
-  if (roots.length) sourceRoot = Object.assign({}, ...roots);
+  if (roots.length) sourceRoot = roots.reduce((combined, root) => { for (const [key, value] of Object.entries(root)) { if (Array.isArray(value) && Array.isArray(combined[key])) combined[key] = [...(combined[key] as unknown[]), ...value]; else combined[key] = value; } return combined; }, {} as Record<string, unknown>);
   if (pack && csvEntries.length) {
     for (const entry of csvEntries) {
       try { const csvPack = packFromText(await entry.blob.text(), entry.name); mergeSquads(pack.squads, csvPack.squads); }
