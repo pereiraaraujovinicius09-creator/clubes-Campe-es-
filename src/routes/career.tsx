@@ -14,10 +14,10 @@ function CareerPage() {
   const { user, ready } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
-    if (ready && !getActiveSlot()) navigate({ to: "/career-select" });
-  }, [ready, navigate]);
+    if (ready && !getActiveSlot(user?.id ?? null)) navigate({ to: "/career-select" });
+  }, [ready, navigate, user?.id]);
   if (!ready) return <div className="g-loading"><div className="g-spinner" /></div>;
-  const slot = getActiveSlot();
+  const slot = getActiveSlot(user?.id ?? null);
   if (!slot) return null;
   return <>
     <Game key={user?.id ?? "guest"} slotId={slot} userId={user?.id ?? null} />
