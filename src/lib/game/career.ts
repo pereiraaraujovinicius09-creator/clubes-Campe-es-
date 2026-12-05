@@ -1,4 +1,5 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
+import { dataPackSquad } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits } from "./player-traits";
@@ -178,6 +179,8 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
   if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
+  const imported = dataPackSquad(clubId);
+  if (imported.length) return imported.map(ensureTraits);
   const packed = brasil2026Squad(clubId);
   if (packed.length) return packed.map(ensureTraits).filter(p => !career.transferredIn.includes(p.id));
   const c = clubById(clubId);
@@ -190,8 +193,9 @@ export function aiRating(career: CareerV2, clubId: string) {
 // ---------- create ----------
 export function createCareer(manager: string, clubId: string, apiSquad?: Player[]): CareerV2 {
   const club = clubById(clubId);
+  const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
-  const rawSquad = packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating));
+  const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
   const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
