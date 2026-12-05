@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { dataPackClubCatalog, dataPackClubDirectory } from "@/lib/game/datapack";
+import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -49,7 +49,8 @@ function CareerSelect() {
   const clubCatalog = dataPackClubCatalog();
   const dataPackClubIds = new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id));
   const clubDirectory = dataPackClubDirectory();
-  const countryNames = [...new Set(clubDirectory.map((entry) => entry.country))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const countryCatalog = dataPackCountryCatalog();
+  const countryNames = countryCatalog.map((entry) => entry.name);
   const countryClubs = clubDirectory.filter((entry) => entry.country === selectedCountry);
   const divisionNames = [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const divisionClubs = countryClubs.filter((entry) => entry.division === selectedDivision);
@@ -228,13 +229,15 @@ function CareerSelect() {
               <div className="cs-country-grid">
                 {countryNames.map((country) => {
                   const count = clubDirectory.filter((entry) => entry.country === country).length;
-                  const flag = country === "Brasil" ? "🇧🇷" : country === "Inglaterra" ? "🏴" : "🌍";
+                  const code = countryCatalog.find((entry) => entry.name === country)?.code;
+                  const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
                   return <button type="button" key={country} className={`cs-country-card ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedDivision(""); setSelectedClubId(""); }}>
                     <span className="cs-country-flag">{flag}</span><span className="cs-country-name">{country}</span><small>{count} clubes</small>
                   </button>;
                 })}
               </div>
               {selectedCountry && <>
+                {divisionNames.length === 0 && <p className="cs-form-hint">Esse país está no DataPack, mas ainda não há clubes vinculados a ele.</p>}
                 <div className="cs-picker-section-title"><span>02</span> DIVISÕES DE {selectedCountry.toLocaleUpperCase("pt-BR")}</div>
                 <div className="cs-division-list">
                   {divisionNames.map((division) => <button type="button" key={division} className={`cs-division-chip ${selectedDivision === division ? "is-active" : ""}`} onClick={() => { setSelectedDivision(division); setSelectedClubId(""); }}>
