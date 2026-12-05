@@ -64,7 +64,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Jogador já está emprestado.' };
   if (c.negotiations?.some(x => x.playerId === p.id && ['pending', 'counter', 'accepted'].includes(x.status))) return { career: c, error: 'Já existe uma negociação aberta.' };
-  if (terms.fee > c.balance) return { career: c, error: 'Saldo insuficiente.' };
+  if (terms.fee + (terms.signingBonus ?? 0) > c.balance) return { career: c, error: 'Saldo insuficiente para a proposta e as luvas.' };
   const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage);
   if (overBudget) return { career: c, error: overBudget };
   const next = structuredClone(c);
@@ -92,7 +92,8 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const signed = { ...p, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
   putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
-  cash(next, to, -terms.fee); cash(next, from, terms.fee);\n  if (terms.signingBonus) book(next, 'luvas', `Luvas · ${p.name}`, -terms.signingBonus);
+  cash(next, to, -terms.fee); cash(next, from, terms.fee);
+  if (terms.signingBonus) book(next, 'luvas', `Luvas · ${p.name}`, -terms.signingBonus);
   if (terms.kind === 'loan') {
     next.loans ??= [];
     next.loans.push({ playerId: p.id, owner: from, borrower: to, until, originalWage: p.wage, originalContract: p.contractUntil });
@@ -105,7 +106,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   return { career: next };
 }
 
-export function acceptNegotiation(c: CareerV2, id: string) {
+export function acceptNegotiation(c: CareerV2, id: string, agreedTerms?: DealTerms) {
   const deal = c.negotiations?.find(x => x.id === id);
   if (!deal || !['accepted', 'counter'].includes(deal.status) || deal.expires < c.date) return { career: c, error: 'Proposta indisponível ou vencida.' };
   const result = transferPlayer(c, deal.playerId, deal.fromClub, c.clubId, { ...deal, ...(agreedTerms ?? {}) });
