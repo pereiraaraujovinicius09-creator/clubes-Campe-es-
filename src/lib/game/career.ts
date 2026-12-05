@@ -1,5 +1,5 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
-import { dataPackSquad, dataPackClubCatalog } from "./datapack";
+import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits } from "./player-traits";
