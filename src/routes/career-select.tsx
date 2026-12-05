@@ -55,7 +55,7 @@ function CareerSelect() {
   useEffect(() => {
     if (!ready) return;
     if (user?.id && isOwner) migrateLegacySlots(user.id, true);
-    const legacyId = migrateLegacySave(user?.id ?? null);
+    const legacyId = migrateLegacySave(user?.id ?? null, isOwner);
     setSlots(listSlots(user?.id ?? null));
     if (legacyId) toast.success("Sua carreira anterior foi importada para um slot.");
   }, [ready, user?.id, isOwner]);
