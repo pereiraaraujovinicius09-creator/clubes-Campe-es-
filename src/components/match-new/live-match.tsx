@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { NewPitch } from "@/components/match-new/pitch";
+import { advanceMatch, buildClub, buildSquad, createWorld, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
+import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
+
+type Props={
+ home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
+ homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;
+ managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
+ onFinish:(score:{home:number;away:number;goals:MatchGoal[]})=>void;onClose:()=>void;
+};
+const formations:MatchFormation[]=["4-3-3","4-4-2","3-5-2","5-3-2"];
+const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
+type Tab="lances"|"tática"|"elenco"|"dados";
+const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");
+
+export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,homeFormation,awayFormation,managedSide="home",boost,onFinish,onClose}:Props){
+ const initial=useMemo(()=>{
+  const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??[]),homeFormation??"4-3-3",boost);
+  const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
+  return createWorld(h,a,seed,managedSide);
+ },[]);
+ const [world,setWorld]=useState<MatchWorld>(initial);
+ const [tab,setTab]=useState<Tab>("lances");
+ const [speed,setSpeed]=useState(1);
+ const [selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null);
+ const [restored,setRestored]=useState(false);
+ const finished=useRef(false);
+ const selectedPlayer=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):null;
+ const key="cc-match-v3:"+storageKey;
+
+ useEffect(()=>{
+  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){parsed.running=false;setWorld(parsed);}}}catch{}
+  setRestored(true);
+ },[key]);
+ useEffect(()=>{if(restored&&!world.finished){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
+ useEffect(()=>{
+  if(!world.running||world.finished)return;
+  const timer=window.setInterval(()=>setWorld(w=>advanceMatch(w)),100/speed);
+  return()=>window.clearInterval(timer);
+ },[world.running,world.finished,speed]);
+ useEffect(()=>{
+  if(world.finished&&!finished.current){finished.current=true;onFinish({home:world.score.home,away:world.score.away,goals:world.goals});}
+ },[world.finished,onFinish]);
+ useEffect(()=>{
+  const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}if(e.key>="1"&&e.key<="3")setSpeed(Number(e.key));};
+  window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
+ },[]);
+ const play=()=>setWorld(w=>({...w,running:!w.running&&!w.finished}));
+ const fast=useCallback(()=>setWorld(w=>{let next={...w,running:true} as MatchWorld;for(let i=0;i<2000&&!next.finished&&next.running;i++)next=advanceMatch(next);return next;}),[]);
+ const changeMood=(v:MatchMood)=>setWorld(w=>setMatchTactic(w,managedSide,{mentality:v}));
+ const changeFormation=(v:MatchFormation)=>setWorld(w=>setMatchTactic(w,managedSide,{formation:v}));
+ const changePress=(v:number)=>setWorld(w=>setMatchTactic(w,managedSide,{pressing:v}));
+ const close=()=>{if(world.running)return;if(world.finished)localStorage.removeItem(key);onClose();};
+ const total=world.stats.home.possession+world.stats.away.possession||1;
+ const poss=Math.round(world.stats.home.possession/total*100);
+ const time=world.minute>90?90:world.minute;
+ if(!restored)return null;
+ return <div className="ccn-overlay">
+  <div className="ccn-shell">
+   <div className="ccn-brand"><b>CLUBE CAMPEÃO <span>· MATCH CENTER</span></b><span>{world.finished?"APITO FINAL":"TRANSMISSÃO AO VIVO"}</span></div>
+   <header className="ccn-score">
+    <button className="ccn-close" onClick={close} disabled={world.running} aria-label="Fechar"><X size={18}/></button>
+    <div className="ccn-club"><i style={{background:home.color}}/>{home.name}</div>
+    <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"FIM":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"PRÉ-JOGO":fmt(time)+"′"}</span></div>
+    <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
+   </header>
+   <div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
+   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})}/>
+   {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
+   <div className="ccn-control-row">
+    <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":world.minute===45?"RETOMAR":"COMEÇAR"}</Button>
+    <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
+    <Button variant="outline" onClick={fast} disabled={world.finished}>SIMULAR</Button>
+    <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
+   </div>
+   <nav className="ccn-tabs">
+    {([["lances",MessageSquare,"LANCES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
+   </nav>
+   <section className="ccn-panel">
+    {tab==="lances"&&<ol className="ccn-feed">{world.events.map(e=><li key={e.id}><time>{e.minute}′</time><span>{e.text}</span></li>)}</ol>}
+    {tab==="tática"&&<div className="ccn-tactics">
+      <div><label>FORMAÇÃO</label><div className="ccn-options">{formations.map(f=><button key={f} className={world.clubs[managedSide].formation===f?"active":""} onClick={()=>changeFormation(f)}>{f}</button>)}</div></div>
+      <div><label>POSTURA</label><div className="ccn-options">{moods.map(m=><button key={m} className={world.clubs[managedSide].mentality===m?"active":""} onClick={()=>changeMood(m)}>{m}</button>)}</div></div>
+      <div><label>PRESSÃO</label><div className="ccn-options">{["BAIXA","MÉDIA","ALTA"].map((m,i)=><button key={m} className={world.clubs[managedSide].pressing===i?"active":""} onClick={()=>changePress(i)}>{m}</button>)}</div></div>
+    </div>}
+    {tab==="elenco"&&<div className="ccn-squads">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4>{world.clubs[side].starters.map(p=><div className="ccn-player-row" key={p.id}><span>{p.number}</span><b>{p.name}</b><small>{p.role}</small><i><em style={{width:p.energy+"%"}}/></i><strong>{p.rating}</strong></div>)}</div>)}</div>}
+    {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
+   </section>
+   {world.finished&&<div className="ccn-result"><Trophy/><b>PARTIDA ENCERRADA</b><strong>{home.short} {world.score.home} x {world.score.away} {away.short}</strong><Button onClick={close}>VOLTAR À CARREIRA</Button></div>}
+  </div>
+ </div>;
+}
