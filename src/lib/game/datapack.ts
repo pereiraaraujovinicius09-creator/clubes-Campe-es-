@@ -4,7 +4,7 @@ import { CLUBS } from "./clubs";
 export const DATAPACK_STORAGE_KEY = "ccw-datapack-v1";
 const ASSET_DB = "ccw-datapack-assets";
 const ASSET_STORE = "logos";
-export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]>; logoCount?: number };
+export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]>; logoCount?: number; countries?: unknown[]; competitions?: unknown[]; clubs?: unknown[]; metadata?: Record<string, unknown> };
 export type ParsedDataPackFile = { pack: DataPackImport; logos: Record<string, Blob> };
 
 const normalizePos = (value: unknown): Pos => {
@@ -100,7 +100,13 @@ function packFromText(text: string, fileName: string): DataPackImport {
   } else throw new Error("Formato não suportado. Envie .zip, .json ou .csv.");
   const total = Object.values(squads).reduce((sum, players) => sum + players.length, 0);
   if (!total) throw new Error("Nenhum jogador válido encontrado. Confira se cada jogador tem nome e clube (clubId).");
-  return { version: 1, importedAt: new Date().toISOString(), name: fileName, squads };
+  const list = (...keys: string[]) => { for (const key of keys) { const value = (rootData as Record<string, unknown> | null)?.[key]; if (Array.isArray(value)) return value; } return []; };
+  return { version: 1, importedAt: new Date().toISOString(), name: fileName, squads,
+    countries: list("countries","countriesList","paises","nations"),
+    competitions: list("competitions","tournaments","leagues","cups","competicoes","campeonatos","ligas","copas"),
+    clubs: list("clubs","clubes","teams","times"),
+    metadata: rootData && typeof rootData === "object" ? Object.fromEntries(Object.entries(rootData as Record<string, unknown>).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key))) : undefined
+  };
 }
 
 function openAssetDb(): Promise<IDBDatabase> {
@@ -235,6 +241,13 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
     if (id && !logos[id]) logos[id] = entry.blob;
   }
   pack.logoCount = Object.keys(logos).length;
+  if (sourceRoot) {
+    const pick = (...keys: string[]) => { for (const key of keys) if (Array.isArray(sourceRoot![key])) return sourceRoot![key] as unknown[]; return []; };
+    pack.countries = pick("countries","countriesList","paises","nations");
+    pack.competitions = pick("competitions","tournaments","leagues","cups","competicoes","campeonatos","ligas","copas");
+    pack.clubs = pick("clubs","clubes","teams","times");
+    pack.metadata = Object.fromEntries(Object.entries(sourceRoot).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key)));
+  }
   return { pack, logos };
 }
 
