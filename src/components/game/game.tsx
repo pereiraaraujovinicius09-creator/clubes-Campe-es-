@@ -151,7 +151,7 @@ export function Game({ slotId, userId }: Props) {
       } else {
         toast.success("Progresso salvo! Você saiu da carreira.");
       }
-      setActiveSlot(null);
+      setActiveSlot(null, userId);
       window.location.replace("/career-select");
     } catch {
       setLeaving(false);
