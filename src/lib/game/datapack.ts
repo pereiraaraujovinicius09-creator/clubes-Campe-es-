@@ -205,49 +205,58 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
     const code = asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase();
     if (name) countryNames.set(normalizedName(name), { name, code: /^[A-Z]{2}$/.test(code) ? code : undefined });
   }
-  const clubIdsFromCompetition = (row: Record<string, unknown>): string[] => {
-    const raw = firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
-    const entries = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? Object.entries(raw as Record<string, unknown>).map(([id, v]) => v && typeof v === "object" ? { id, ...(v as Record<string, unknown>) } : id) : [];
-    return entries.map(v => { const r = asRecord(v); return asText(r ? firstValue(r, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : v); }).filter(Boolean);
-  };
+  // Indexa clubes e participantes uma única vez. Evita procurar em todos os
+  // clubes/competições para cada clube durante a abertura da tela.
+  const rawById = new Map<string, Record<string, unknown>>();
+  const rawByName = new Map<string, Record<string, unknown>>();
+  for (const row of rawClubs) {
+    const id = asText(firstValue(row, ["clubId","club_id","teamId","team_id","id","slug","name","nome"]));
+    const name = asText(firstValue(row, ["name","clubName","teamName","nome","clube","team"]));
+    if (id) rawById.set(canonicalClubId(id), row);
+    if (name) rawByName.set(normalizedName(name), row);
+  }
+  const competitionByClub = new Map<string, Record<string, unknown>>();
+  const participantKeys = ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"];
+  for (const row of competitions) {
+    const raw = firstValue(row, participantKeys, []);
+    const entries = Array.isArray(raw) ? raw : raw && typeof raw === "object"
+      ? Object.entries(raw as Record<string, unknown>).map(([id, value]) => value && typeof value === "object" ? { id, ...(value as Record<string, unknown>) } : id)
+      : [];
+    for (const entry of entries) {
+      const value = asRecord(entry);
+      const id = asText(value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry);
+      if (!id) continue;
+      const key = canonicalClubId(id);
+      if (key && !competitionByClub.has(key)) competitionByClub.set(key, row);
+      const nameKey = normalizedName(id);
+      if (nameKey && !competitionByClub.has(nameKey)) competitionByClub.set(nameKey, row);
+    }
+  }
   const result: DataPackClubDirectoryEntry[] = [];
   for (const club of catalog) {
-    const raw = rawClubs.find(row => {
-      const id = asText(firstValue(row, ["clubId","club_id","teamId","team_id","id","slug","name","nome"]));
-      const name = asText(firstValue(row, ["name","clubName","teamName","nome","clube","team"]));
-      return canonicalClubId(id || name) === club.id || normalizedName(name) === normalizedName(club.name);
-    });
+    const raw = rawById.get(club.id) ?? rawByName.get(normalizedName(club.name));
     const rawCountry = raw ? firstValue(raw, ["countryName","country","nationName","nation","pais","país","countryId","country_id","nationality"]) : undefined;
     let country = nestedKey(rawCountry);
     let countryCode = "";
     if (rawCountry && typeof rawCountry === "object") {
-      const obj = asRecord(rawCountry)!;
-      countryCode = asText(firstValue(obj, ["code","iso2","isoCode","alpha2"])).toUpperCase();
+      const obj = asRecord(rawCountry);
+      if (obj) countryCode = asText(firstValue(obj, ["code","iso2","isoCode","alpha2"])).toUpperCase();
     }
-    if (!country) {
-      const comp = competitions.find(row => clubIdsFromCompetition(row).some(id => canonicalClubId(id) === club.id || normalizedName(id) === normalizedName(club.name)));
-      country = comp ? nestedKey(firstValue(comp, ["countryName","country","nation","pais","countryId"])) : "";
-    }
+    const comp = competitionByClub.get(club.id) ?? competitionByClub.get(normalizedName(club.name));
+    if (!country && comp) country = nestedKey(firstValue(comp, ["countryName","country","nation","pais","countryId"]));
     if (!country && CLUBS.some(base => base.id === club.id)) country = "Brasil";
     const countryMeta = countryNames.get(normalizedName(country));
     if (countryMeta) { country = countryMeta.name; countryCode ||= countryMeta.code ?? ""; }
     if (!country) country = "Outros países";
-    let division = raw ? asText(firstValue(raw, ["divisionName","division","leagueName","league","competitionName","competition","tierName","levelName","divisao","liga","campeonato"])) : "";
-    if (division && typeof (raw as Record<string, unknown> | null)?.division === "object") division = nestedKey((raw as Record<string, unknown>).division);
-    if (!division) {
-      const comp = competitions.find(row => clubIdsFromCompetition(row).some(id => canonicalClubId(id) === club.id || normalizedName(id) === normalizedName(club.name))
-        && (!country || !asText(firstValue(row, ["countryName","country","nation","pais"])) || normalizedName(nestedKey(firstValue(row, ["countryName","country","nation","pais"]))) === normalizedName(country)));
-      if (comp) division = asText(firstValue(comp, ["name","title","competitionName","leagueName","cupName","nome"]));
-    }
+    let division = raw ? nestedKey(firstValue(raw, ["divisionName","division","leagueName","league","competitionName","competition","tierName","levelName","divisao","liga","campeonato"])) : "";
+    if (!division && comp) division = asText(firstValue(comp, ["name","title","competitionName","leagueName","cupName","nome"]));
     if (!division) division = "Outros clubes";
     result.push({ id: club.id, name: club.name, country, countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : undefined, division, club });
   }
-  // Países importados sem clubes também aparecem na navegação, com estado vazio.
   return result;
 }
 
-
-export function dataPackCountryCatalog(): Array<{ name: string; code?: string }> {
+export function dataPackCountryCatalog(directory?: DataPackClubDirectoryEntry[]): Array<{ name: string; code?: string }> {
   const pack = loadDataPack();
   const values: Array<{ name: string; code?: string }> = [];
   for (const item of pack?.countries ?? []) {
@@ -256,7 +265,7 @@ export function dataPackCountryCatalog(): Array<{ name: string; code?: string }>
     const code = row ? asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase() : "";
     if (name) values.push({ name, code: /^[A-Z]{2}$/.test(code) ? code : undefined });
   }
-  for (const entry of dataPackClubDirectory()) values.push({ name: entry.country, code: entry.countryCode });
+  for (const entry of directory ?? dataPackClubDirectory()) values.push({ name: entry.country, code: entry.countryCode });
   const unique = new Map<string, { name: string; code?: string }>();
   for (const value of values) if (value.name && !unique.has(normalizedName(value.name))) unique.set(normalizedName(value.name), value);
   return [...unique.values()].sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
