@@ -8,7 +8,7 @@ import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
-import { createSlot, deleteSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
+import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
 import { initializeSeason } from "@/lib/game/seasons";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +39,7 @@ function CareerSelect() {
   const [buxReload, setBuxReload] = useState(0);
   const isOwner = user?.app_metadata?.role === "owner" || user?.app_metadata?.is_owner === true;
 
-  const refresh = () => setSlots(listSlots());
+  const refresh = () => setSlots(listSlots(user?.id ?? null));
 
   useEffect(() => {
     if (!user?.id) { setBuxAccount(null); setBuxLoadError(false); return; }
@@ -53,10 +53,12 @@ function CareerSelect() {
 
   // Migração e leitura acontecem após a montagem, nunca durante o render.
   useEffect(() => {
-    const legacyId = migrateLegacySave();
-    setSlots(listSlots());
+    if (!ready) return;
+    if (user?.id && isOwner) migrateLegacySlots(user.id, true);
+    const legacyId = migrateLegacySave(user?.id ?? null);
+    setSlots(listSlots(user?.id ?? null));
     if (legacyId) toast.success("Sua carreira anterior foi importada para um slot.");
-  }, []);
+  }, [ready, user?.id, isOwner]);
 
   const startCareer = (manager: string, clubId: string) => {
     if (!isOwner && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
@@ -66,7 +68,7 @@ function CareerSelect() {
     setBusy(true);
     try {
       const c = initializeSeason(createCareer(manager, clubId));
-      createSlot(manager, clubId, c);
+      createSlot(manager, clubId, c, user?.id ?? null);
       // Vai direto para o jogo da carreira recém-criada.
       window.location.href = "/career";
     } catch {
@@ -76,7 +78,7 @@ function CareerSelect() {
   };
 
   const handleDelete = (id: string) => {
-    deleteSlot(id);
+    deleteSlot(id, user?.id ?? null);
     setOpenDelete(null);
     refresh();
     toast.success("Carreira excluída.");
@@ -84,7 +86,7 @@ function CareerSelect() {
 
   const handleRename = (id: string) => {
     if (!renameName.trim()) return toast.error("Informe um nome válido para a carreira.");
-    renameSlot(id, renameName);
+    renameSlot(id, renameName, user?.id ?? null);
     setOpenRename(null);
     setRenameName("");
     refresh();
@@ -124,7 +126,7 @@ function CareerSelect() {
       </header>
 
       <main className="cs-main">
-        <div className="cs-back-home"><Button type="button" variant="outline" onClick={() => { setActiveSlot(null); window.location.replace("/"); }}><ArrowLeft size={16} /> VOLTAR AO INÍCIO</Button></div>
+        <div className="cs-back-home"><Button type="button" variant="outline" onClick={() => { setActiveSlot(null, user?.id ?? null); window.location.replace("/"); }}><ArrowLeft size={16} /> VOLTAR AO INÍCIO</Button></div>
         <section className="cs-hero">
           <div className="cs-hero-text">
             <h2 className="cs-hero-title">SUA CARREIRA</h2>
@@ -167,7 +169,7 @@ function CareerSelect() {
                     </div>
                     <div className="cs-card-actions">
                       <Button className="cs-btn-continue" onClick={() => {
-                        setActiveSlot(s.id);
+                        setActiveSlot(s.id, user?.id ?? null);
                         window.location.href = `/career`;
                       }}>
                         <Play size={16} /> CONTINUAR
