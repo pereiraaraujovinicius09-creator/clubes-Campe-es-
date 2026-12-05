@@ -1,4 +1,5 @@
 import { CLUBS, clubById, type Club } from './clubs';
+import { dataPackClubCatalog, dataPackCompetitionCatalog } from './datapack';
 import { addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
@@ -6,34 +7,53 @@ import { brDay, trackSeason } from './bux';
 
 export type Goal = { clubId: string; playerId: string; player: string; assistId?: string; assist?: string; minute: number };
 export type SeasonArchive = { year: string; divisions: Record<string, string[]>; fixtures: Fixture[]; cup: Fixture[]; tables: Record<string, Row[]>; relegated: string[]; promoted: string[]; cupWinner?: string; leaders: Leader[] };
-export type SeasonState = { schema: 1; divisions: Record<string, string[]>; clubs: Club[]; cup: Fixture[]; history: SeasonArchive[]; reference?: SeasonReference };
+export type SeasonState = { schema: 1; divisions: Record<string, string[]>; clubs: Club[]; cup: Fixture[]; history: SeasonArchive[]; competitionMeta?: import('./datapack').DataPackCompetition[]; competitionFixtures?: Record<string, Fixture[]>; reference?: SeasonReference };
 export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt: string | null; fixtures: { id: number; date: string; home: number; away: number; hg: number | null; ag: number | null; round: string }[]; standings: { rank: number; team: { name: string }; points: number; all: { played: number } }[]; scorers: { name: string; club: string; goals: number | null; assists: number | null }[]; assists: { name: string; club: string; goals: number | null; assists: number | null }[]; unavailable: string[] };
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
 export const careerClub = (c: CareerV2, id: string) => c.seasonState?.clubs.find(x => x.id === id) ?? clubById(id);
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
-export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => c.fixtures.filter(f => (f.division ?? 'A') === division);
+export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition === 'league' && (f.division ?? 'A') === division);
 export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division]);
-export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? []].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
-export const seasonFinished = (c: CareerV2) => allFixtures(c).every(f => f.hg != null && f.ag != null) && !!c.seasonState?.cup.some(f => f.round === 4 && f.winner);
+export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
+export const seasonFinished = (c: CareerV2) => { const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner); }); };
 
 /** Additive and idempotent: existing fixtures, players and results are never replaced. */
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) return c;
   const next = structuredClone(c);
+  const worldClubs = dataPackClubCatalog();
+  const importedCompetitions = dataPackCompetitionCatalog();
   const reserves = Array.from({ length: 20 }, (_, i) => clubById(`sim-b-${i + 1}`));
   const b = reserves.map(x => x.id);
   const first = c.fixtures.map(f => f.date).sort()[0] ?? `${c.season}-03-29`;
-  next.seasonState = { schema: 1, clubs: [...CLUBS, ...reserves], divisions: { A: CLUBS.map(x => x.id), B: b }, cup: [], history: [] };
+  const validIds = new Set(worldClubs.map(x => x.id));
+  const importedLeagues = importedCompetitions.filter(comp => comp.type === 'league').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
+  const importedCups = importedCompetitions.filter(comp => comp.type === 'cup').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
+  const divisions: Record<string, string[]> = importedLeagues.length
+    ? Object.fromEntries(importedLeagues.map(comp => [comp.id, comp.teamIds]))
+    : { A: worldClubs.map(x => x.id), B: b };
+  if (importedLeagues.length && !Object.values(divisions).some(ids => ids.includes(c.clubId))) divisions.A = worldClubs.map(x => x.id);
+  const competitionFixtures: Record<string, Fixture[]> = {};
+  const scheduleStart = c.date > first ? addDays(c.date, 2) : first;
+  for (const comp of importedLeagues) competitionFixtures[comp.id] = roundRobin(comp.teamIds, c.season, comp.id, scheduleStart);
+  for (const comp of importedCups) {
+    const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
+    const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id }));
+    competitionFixtures[comp.id] = fixtures;
+  }
+  next.seasonState = { schema: 1, clubs: [...worldClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: importedCompetitions, competitionFixtures };
   next.otherSquads ??= {};
   for (const club of next.seasonState.clubs) {
     if (club.id === c.clubId || next.otherSquads[club.id]) continue;
     next.otherSquads[club.id] = aiSquad(next, club.id).map(p => ({ ...p, contractUntil: addDays(c.date, 730) }));
   }
-  // The new second division starts at the current career date: no retroactive financial/result rewrite.
-  next.fixtures = [...c.fixtures, ...roundRobin(b, c.season, 'B', c.date > first ? addDays(c.date, 2) : first)];
-  const entrants = [...CLUBS].sort((a, b) => b.rating - a.rating).slice(0, 16).map(x => x.id);
-  if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
-  next.seasonState.cup = cupRound(entrants, 1, addDays(c.date, 4), c.season);
+  // Imported leagues become real playable calendars; the built-in calendar remains the fallback.
+  next.fixtures = importedLeagues.length ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
+  if (!importedCups.length) {
+    const entrants = [...worldClubs].sort((a, b) => b.rating - a.rating).slice(0, 16).map(x => x.id);
+    if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
+    next.seasonState.cup = cupRound(entrants, 1, addDays(c.date, 4), c.season);
+  }
   return next;
 }
 
@@ -57,13 +77,19 @@ function cupRound(ids: string[], round: number, date: string, year: string): Fix
   return Array.from({ length: Math.floor(ids.length / 2) }, (_, i) => ({ round, home: ids[i * 2] ?? '', away: ids[i * 2 + 1] ?? '', date, competition: 'cup', scheduleSource: 'simulated', id: `${year}-cup-${round}-${i}` }));
 }
 export function progressCup(c: CareerV2) {
-  const cup = c.seasonState?.cup;
-  if (!cup?.length) return;
-  const latest = Math.max(...cup.map(f => f.round));
-  const games = cup.filter(f => f.round === latest);
-  if (latest >= 4 || games.some(f => !f.winner)) return;
-  const winners = games.flatMap(f => f.winner ? [f.winner] : []);
-  cup.push(...cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, 28), c.season));
+  const state = c.seasonState;
+  if (!state) return;
+  const cups = [state.cup, ...Object.values(state.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))];
+  for (const cup of cups) {
+    if (!cup.length) continue;
+    const latest = Math.max(...cup.map(f => f.round));
+    const games = cup.filter(f => f.round === latest);
+    if (games.length <= 1 || games.some(f => !f.winner)) continue;
+    const winners = games.flatMap(f => f.winner ? [f.winner] : []);
+    const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, 28), c.season);
+    const competitionId = games[0]?.competitionId;
+    cup.push(...nextRound.map(f => ({ ...f, competitionId })));
+  }
 }
 
 export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[]) {
