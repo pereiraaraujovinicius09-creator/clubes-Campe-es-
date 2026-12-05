@@ -1,6 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from '@/integrations/lovable';
+import { authReturnUrl } from '@/lib/auth-navigation';
+import { Button } from '@/components/ui/button';
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/auth")({
@@ -14,21 +17,26 @@ export const Route = createFileRoute("/auth")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: AuthPage,
+  component: AuthLayout,
 });
 
 type Mode = "signin" | "signup" | "forgot";
 
-function AuthPage() {
+function AuthLayout() {
+  const pathname = useLocation({ select: location => location.pathname });
+  return <>{pathname === '/auth' && <AuthPage />}<Outlet /></>;
+}
+
+export function AuthPage() {
   const navigate = useNavigate();
-  const { user, ready } = useAuth();
+  const { user, ready, error: sessionError, recovery } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  useEffect(() => { if (ready && user) navigate({ to: "/" }); }, [ready, user, navigate]);
+  useEffect(() => { if (ready && user) void navigate({ to: recovery ? '/reset-password' : '/', replace: true }); }, [ready, user, recovery, navigate]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -38,11 +46,11 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) setMsg("E-mail ou senha incorretos. Confira os dados ou use “Esqueci a senha” para recuperar seu acesso.");
       } else if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: authReturnUrl(window.location.origin) } });
         if (error) setMsg(error.message);
-        else if (!data.session) setMsg("Enviamos um link de confirmação para seu e-mail. Confirme para entrar — sua carreira anterior será recuperada automaticamente.");
+        else if (!data.session) setMsg("Confira seu e-mail e confirme o cadastro pelo link enviado antes de entrar.");
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authReturnUrl(window.location.origin, true) });
         setMsg(error ? error.message : "Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.");
       }
     } catch {
@@ -50,11 +58,11 @@ function AuthPage() {
     } finally { setBusy(false); }
   };
 
-  const social = async () => {
+  const social = async (provider: 'google' | 'lovable') => {
     setBusy(true);
     setMsg(null);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+      const { error } = await lovable.auth.signInWithOAuth(provider, { redirect_uri: authReturnUrl(window.location.origin) });
       if (error) setMsg("Não foi possível entrar com Google. Confira se esse acesso está habilitado e tente novamente.");
     } catch {
       setMsg("Não foi possível conectar agora. Confira sua internet e tente novamente.");
@@ -74,14 +82,15 @@ function AuthPage() {
         {mode !== "forgot" && (
           <input className="auth-input" type="password" required minLength={6} placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
         )}
-        <button className="auth-btn" disabled={busy} type="submit">
+        <Button className="auth-btn" disabled={busy || !ready} type="submit">
           {busy ? "Aguarde…" : mode === "signup" ? "Criar conta" : mode === "forgot" ? "Enviar link" : "Entrar"}
-        </button>
-        {msg && <p className="auth-msg">{msg}</p>}
+        </Button>
+        {(msg || sessionError) && <p className="auth-msg" role="alert">{msg || sessionError}</p>}
         {mode !== "forgot" && (
           <>
             <div className="auth-divider">ou</div>
-            <button type="button" className="auth-btn-ghost" disabled={busy} onClick={social}>Continuar com Google</button>
+            <Button type="button" variant="outline" className="auth-btn-ghost" disabled={busy || !ready} onClick={() => social('google')}>Continuar com Google</Button>
+            <Button type="button" variant="outline" className="auth-btn-ghost" disabled={busy || !ready} onClick={() => social('lovable')}>Entrar com Lovable</Button>
           </>
         )}
         <div className="auth-switch-row">

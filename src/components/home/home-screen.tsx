@@ -4,7 +4,7 @@ import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Gamepad2, LockKeyh
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress } from "@/lib/game/bux";
+import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAccount } from "@/lib/game/bux";
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
@@ -13,7 +13,7 @@ type HubTab = "inicio" | "carreira" | "bux" | "desafios";
 
 export function HomeScreen() {
   const navigate = useNavigate();
-  const { user, ready } = useAuth();
+  const { user, ready, signOut } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
   const [slots, setSlots] = useState(() => listSlots(null));
   const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot(null) ?? listSlots(null)[0]?.id ?? null);
@@ -91,7 +91,7 @@ export function HomeScreen() {
         </button>
         <div className="hub-top-actions">
           <button className="hub-wallet" onClick={() => setTab("bux")}><Coins size={19} /><span>{account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</span><Plus size={17} /></button>
-          <button className="hub-account" onClick={() => user ? supabase.auth.signOut() : navigate({ to: "/auth" })}>
+          <button className="hub-account" onClick={() => user ? signOut().catch(() => toast.error("Não foi possível sair da conta. Tente novamente.")) : navigate({ to: "/auth" })}>
             <span className="hub-avatar"><UserRound size={24} /></span>
             <span className="hub-account-copy"><b>{user?.email?.split("@")[0] ?? "Visitante"}</b><small>{user ? "Conta conectada" : "Entre para salvar seus Bux"}</small></span>
             {user ? <LogOut size={17} /> : <ArrowRight size={17} />}

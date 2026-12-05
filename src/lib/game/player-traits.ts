@@ -137,7 +137,7 @@ export function performanceFactor(p: { traits?: PlayerTraits; rating?: number; p
 
 /** Variação de moral por resultado de partida. */
 export function moraleDelta(result: 'win' | 'draw' | 'loss', personality: PlayerPersonality): number {
-  if (result === 'win') return personality === 'LÍDER' ? 10 : personality === 'VENCEDORA' ? 8 : 6;
+  if (result === 'win') return personality === 'LÍDER' ? 10 : ['VENCEDORA'].includes(personality) ? 8 : 6;
   if (result === 'draw') return personality === 'COMBATIVO' ? 2 : 0;
   return personality === 'INSTÁVEL' ? -12 : personality === 'VETERANO' ? -4 : -8;
 }

@@ -10,7 +10,7 @@ const account = (balance: number, claimedToday: string[] = [], earnedToday = 0):
 const progress = (p: Partial<NonNullable<CareerV2['buxDaily']>>) => ({ ...emptyProgress(DAY), ...p });
 const noop = () => {};
 const clean = (html: string) => html.replace(/<!-- -->/g, ''); // o React separa pedaços de texto com marcadores invisíveis
-const view = (p: Partial<Parameters<typeof BuxShopView>[0]> = {}) => clean(renderToString(<BuxShopView career={career()} day={DAY} account={account(20)} guest={false} loadError={false} busy={null} onBuy={noop} onClaim={noop} onRetry={noop} {...p} />));
+const view = (p: Partial<Parameters<typeof BuxShopView>[0]> = {}) => clean(renderToString(<BuxShopView career={career()} day={DAY} account={account(20)} guest={false} loadError={false} busy={null} onBuy={noop} onClaim={noop} onRetry={noop} onUseBoost={noop} onUseMedicalKit={noop} {...p} />));
 const row = (html: string, name: string) => html.split('<li').find((s) => s.includes(name)) ?? '';
 
 describe('Loja Bux · tela', () => {

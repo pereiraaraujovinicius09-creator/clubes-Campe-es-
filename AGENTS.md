@@ -33,3 +33,6 @@ use the editor.
 - Keep live-match recovery in the browser-only live-lock module, scoped by account, manager, club and fixture; this avoids mixing saves and preserves deterministic simulation state across reloads.
 - Restore live snapshots after hydration and keep career result recording in the existing completion flow; this prevents hydration mismatches and duplicate fixture rewards.
 - Keep OVR tiers in a shared presentation helper and use the askingFee helper for market quotes and negotiations; this keeps badges and contract discounts consistent.
+- Own one auth subscription in AuthProvider, validate identities with getUser after SDK initialization, and never mutate career/account records as a sign-in side effect; this prevents session races and unwanted legacy transfers.
+- Use the generated Lovable broker for managed social login and public same-origin callbacks for every auth return; this supports editor previews and published origins without provider secrets in app code.
+- Cancel queries, clear in-memory caches, sign out the current session, then replace navigation with /auth; keep all career/Bux storage intact to preserve saved progress.

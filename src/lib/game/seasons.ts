@@ -137,7 +137,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     const change = p.age < 24 ? 1 + Math.floor(r() * 3) : p.age >= 31 ? -1 - Math.floor(r() * 2) : Math.floor(r() * 3) - 1;
     const rating = Math.max(45, Math.min(95, p.rating + change));
     const traits = p.traits ? { ...p.traits, experience: Math.min(95, (p.traits.experience ?? 50) + 5) } : undefined;
-    return { ...p, age, rating, value: playerValue(rating, age), traits, ...(id !== c.clubId ? { wage: playerWage(rating) } : {}) };
+    return { ...p, age, rating, value: playerValue(rating, age), ...(traits ? { traits } : {}), ...(id !== c.clubId ? { wage: playerWage(rating) } : {}) };
   });
   next.squad = evolve(next.squad, c.clubId);
   for (const [id, players] of Object.entries(next.otherSquads ?? {})) {

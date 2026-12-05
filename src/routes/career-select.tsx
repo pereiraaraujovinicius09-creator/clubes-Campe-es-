@@ -18,6 +18,10 @@ export const Route = createFileRoute("/career-select")({
     meta: [
       { title: "Clube Campeão World | Carreiras" },
       { name: "description", content: "Escolha ou crie sua carreira no Clube Campeão World." },
+      { property: "og:title", content: "Carreiras | Clube Campeão World" },
+      { property: "og:description", content: "Escolha sua jornada como técnico." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CareerSelect,
@@ -26,7 +30,7 @@ export const Route = createFileRoute("/career-select")({
 export type CareerStart = { manager: string; clubId: string };
 
 function CareerSelect() {
-  const { user, ready } = useAuth();
+  const { user, ready, signOut } = useAuth();
   const [accountBusy, setAccountBusy] = useState(false);
   const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
   const [openDelete, setOpenDelete] = useState<string | null>(null);
@@ -37,7 +41,7 @@ function CareerSelect() {
   const [buxAccount, setBuxAccount] = useState<BuxAccount | null>(null);
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
-  const isOwner = user?.app_metadata?.role === "owner" || user?.app_metadata?.is_owner === true;
+  const isOwner = user?.app_metadata?.["role"] === "owner" || user?.app_metadata?.["is_owner"] === true;
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
@@ -109,10 +113,9 @@ function CareerSelect() {
               <span className="cs-account-email"><UserRound size={15} /> {user.email}</span>
               <Button variant="ghost" className="cs-btn-account" disabled={accountBusy} onClick={async () => {
                 setAccountBusy(true);
-                const { error } = await supabase.auth.signOut();
-                setAccountBusy(false);
-                if (error) toast.error("Não foi possível sair da conta. Tente novamente.");
-                else { toast.success("Você saiu da sua conta."); window.location.href = "/"; }
+                try { await signOut(); }
+                catch { toast.error("Não foi possível sair da conta. Tente novamente."); }
+                finally { setAccountBusy(false); }
               }}>
                 <LogOut size={16} /> {accountBusy ? "SAINDO..." : "SAIR DA CONTA"}
               </Button>
@@ -199,8 +202,8 @@ function CareerSelect() {
             <p className="cs-panel-sub">Escolha seu clube e assine seu primeiro contrato.</p>
             <form className="cs-form" onSubmit={(e) => {
               e.preventDefault();
-              const manager = (e.target.elements.namedItem("manager") as HTMLInputElement).value.trim();
-              const clubId = (e.target.elements.namedItem("club") as HTMLSelectElement).value;
+              const manager = (e.currentTarget.elements.namedItem("manager") as HTMLInputElement).value.trim();
+              const clubId = (e.currentTarget.elements.namedItem("club") as HTMLSelectElement).value;
               if (!manager) return toast.error("Informe o nome do técnico.");
               if (!clubId) return toast.error("Escolha um clube.");
               startCareer(manager, clubId);
@@ -239,7 +242,7 @@ function CareerSelect() {
             <h3 className="cs-panel-title">RENOMEAR CARREIRA</h3>
             <form className="cs-form" onSubmit={(e) => {
               e.preventDefault();
-              handleRename(openRename!);
+              handleRename(openRename);
             }}>
               <label className="cs-field-label">Novo nome</label>
               <Input name="name" defaultValue={renameName} onChange={(e) => setRenameName(e.target.value)} className="cs-input" required autoFocus />
@@ -261,7 +264,7 @@ function CareerSelect() {
             <p className="cs-panel-sub">Esta ação não pode ser desfeita. Todo o elenco, finanças e histórico desta carreira serão apagados.</p>
             <div className="cs-form-actions">
               <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setOpenDelete(null)}>CANCELAR</Button>
-              <Button className="cs-btn-danger" onClick={() => handleDelete(openDelete!)}>EXCLUIR DE FORMA</Button>
+              <Button className="cs-btn-danger" onClick={() => handleDelete(openDelete)}>EXCLUIR DE FORMA</Button>
             </div>
           </div>
         </div>

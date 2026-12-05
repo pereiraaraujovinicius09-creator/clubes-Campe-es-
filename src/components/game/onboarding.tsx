@@ -31,7 +31,7 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
     if (!userId) return;
     let off = false;
     supabase.auth.getUser().then(({ data }) => {
-      if (!off) setIsOwner(data.user?.app_metadata?.role === "owner" || data.user?.app_metadata?.is_owner === true);
+      if (!off) setIsOwner(data.user?.app_metadata?.["role"] === "owner" || data.user?.app_metadata?.["is_owner"] === true);
     });
     return () => { off = true; };
   }, [userId]);

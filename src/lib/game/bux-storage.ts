@@ -29,26 +29,6 @@ export const buxPurchase = (client: BuxClient, itemId: string, key: string) => a
 export const buxClaimGoal = (client: BuxClient, goalId: string, day: string) => act(client, "bux_claim_reward", goalId, goalKey(goalId, day));
 
 export async function loadBuxAccount(client: BuxClient, userId: string, day: string): Promise<BuxAccount> {
-  // Prefer one atomic server snapshot: avoids a partial "não foi possível carregar" when
-  // one of the four independent PostgREST reads fails. Older deployments keep the fallback.
-  try {
-    const { data, error } = await client.rpc("bux_account_snapshot", {});
-    const snapshot = data as Partial<BuxAccount> | null;
-    if (!error && snapshot && typeof snapshot.balance === "number"
-      && Array.isArray(snapshot.unlocked) && Array.isArray(snapshot.claimedToday)
-      && typeof snapshot.earnedToday === "number" && Array.isArray(snapshot.recent)) {
-      return {
-        balance: snapshot.balance,
-        unlocked: snapshot.unlocked,
-        claimedToday: snapshot.claimedToday,
-        earnedToday: snapshot.earnedToday,
-        recent: snapshot.recent,
-      };
-    }
-  } catch {
-    // Fall through to the compatible read path.
-  }
-
   const [wallet, unlocks, recent, today] = await Promise.all([
     client.from("bux_wallets").select("balance").eq("user_id", userId).maybeSingle(),
     client.from("bux_unlocks").select("item_id").eq("user_id", userId),

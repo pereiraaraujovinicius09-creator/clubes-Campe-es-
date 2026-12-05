@@ -1,7 +1,7 @@
 import type { MatchWorld } from "@/lib/match-new/model";
 
 /** Stable identity for a fixture; kept separate from the versioned match save key. */
-export function liveSeed(season: number | string, competition: string, round: number, home: string, away: string): string {
+export function liveSeed(season: number | string, competition: string | undefined, round: number, home: string, away: string): string {
   return [season, competition, round, home, away].join(":");
 }
 export function liveStorageKey(seed: string, scope: string): string {

@@ -14,7 +14,7 @@ import {
 } from "./storage";
 import {
   getSlot, saveSlot, deleteSlot, listSlots, createSlot, renameSlot,
-  setActiveSlot, getActiveSlot, migrateLegacySave,
+  setActiveSlot, getActiveSlot, migrateLegacySave, type CareerSlot,
 } from "./career-slots";
 
 const GUEST_LEGACY_KEY = "ccw-career-v2";
@@ -62,5 +62,5 @@ export function retrySlotSave(slotId: string | null, userId: string | null, c: C
   return Promise.resolve(slotId);
 }
 
-export { deleteSlot, renameSlot, createSlot, getSlot, listSlots, setActiveSlot, getActiveSlot, migrateLegacySave, GUEST_LEGACY_KEY };
+export { deleteSlot, renameSlot, createSlot, getSlot, listSlots, setActiveSlot, getActiveSlot, migrateLegacySave, type CareerSlot, GUEST_LEGACY_KEY };
 export type { CareerSlot, SaveStatus };

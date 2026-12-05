@@ -8,6 +8,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Entre no universo Clube Campeão World: carreiras, desafios diários e recompensas Bux." },
       { property: "og:title", content: "Clube Campeão World" },
       { property: "og:description", content: "Carreiras, desafios e recompensas em um só lugar." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HomeScreen,

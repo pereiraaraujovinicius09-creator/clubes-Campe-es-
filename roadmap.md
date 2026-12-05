@@ -44,3 +44,8 @@
 - [ ] Apply FC-style valuations, potential bonuses, expiring-contract discounts, OVR badges and sortable market filters.
 - [ ] Persist and resume started matches, prevent leaving/restarting them, and preserve in-match formation changes and the stadium image.
 - [ ] Verify valuation and persistence rules, complete a resumed match, and check mobile/desktop layouts.
+
+# Published authentication repair
+- [ ] Investigate login, signup, confirmation/OAuth callbacks, persistent sessions, logout and redirects in preview versus production.
+- [ ] Fix code issues without changing users, credentials, wallets, careers, saves, schema or stored data.
+- [ ] Verify authentication tests and current build; identify any external configuration blocker with exact setup steps.

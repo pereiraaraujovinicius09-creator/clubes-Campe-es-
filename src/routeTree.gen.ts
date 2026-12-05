@@ -11,9 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as CareerSelectRouteImport } from './routes/career-select'
 import { Route as CareerRouteImport } from './routes/career'
+import { Route as CareerSelectRouteImport } from './routes/career-select'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ApiFootballMarketRouteImport } from './routes/api/football/market'
 import { Route as ApiFootballPlayersRouteImport } from './routes/api/football/players'
 import { Route as ApiFootballSeasonRouteImport } from './routes/api/football/season'
@@ -29,11 +30,6 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CareerRoute = CareerRouteImport.update({
   id: '/career',
   path: '/career',
@@ -43,6 +39,16 @@ const CareerSelectRoute = CareerSelectRouteImport.update({
   id: '/career-select',
   path: '/career-select',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/callback',
+  path: '/callback',
+  getParentRoute: () => AuthRoute,
 } as any)
 const ApiFootballMarketRoute = ApiFootballMarketRouteImport.update({
   id: '/api/football/market',
@@ -67,10 +73,11 @@ const ApiFootballSquadRoute = ApiFootballSquadRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
+  '/auth': typeof AuthRouteWithChildren
   '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
   '/api/football/season': typeof ApiFootballSeasonRoute
@@ -78,10 +85,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
+  '/auth': typeof AuthRouteWithChildren
   '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
   '/api/football/season': typeof ApiFootballSeasonRoute
@@ -90,10 +98,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/auth': typeof AuthRoute
-  '/reset-password': typeof ResetPasswordRoute
+  '/auth': typeof AuthRouteWithChildren
   '/career': typeof CareerRoute
   '/career-select': typeof CareerSelectRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/api/football/market': typeof ApiFootballMarketRoute
   '/api/football/players': typeof ApiFootballPlayersRoute
   '/api/football/season': typeof ApiFootballSeasonRoute
@@ -104,9 +113,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/reset-password'
     | '/career'
     | '/career-select'
+    | '/reset-password'
+    | '/auth/callback'
     | '/api/football/market'
     | '/api/football/players'
     | '/api/football/season'
@@ -115,9 +125,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
-    | '/reset-password'
     | '/career'
     | '/career-select'
+    | '/reset-password'
+    | '/auth/callback'
     | '/api/football/market'
     | '/api/football/players'
     | '/api/football/season'
@@ -126,9 +137,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/auth'
-    | '/reset-password'
     | '/career'
     | '/career-select'
+    | '/reset-password'
+    | '/auth/callback'
     | '/api/football/market'
     | '/api/football/players'
     | '/api/football/season'
@@ -137,10 +149,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthRoute: typeof AuthRoute
-  ResetPasswordRoute: typeof ResetPasswordRoute
+  AuthRoute: typeof AuthRouteWithChildren
   CareerRoute: typeof CareerRoute
   CareerSelectRoute: typeof CareerSelectRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiFootballMarketRoute: typeof ApiFootballMarketRoute
   ApiFootballPlayersRoute: typeof ApiFootballPlayersRoute
   ApiFootballSeasonRoute: typeof ApiFootballSeasonRoute
@@ -163,13 +175,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/career': {
       id: '/career'
       path: '/career'
@@ -183,6 +188,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/career-select'
       preLoaderRoute: typeof CareerSelectRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof AuthRoute
     }
     '/api/football/market': {
       id: '/api/football/market'
@@ -215,12 +234,22 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthRouteChildren {
+  AuthCallbackRoute: typeof AuthCallbackRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthCallbackRoute: AuthCallbackRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthRoute: AuthRoute,
-  ResetPasswordRoute: ResetPasswordRoute,
+  AuthRoute: AuthRouteWithChildren,
   CareerRoute: CareerRoute,
   CareerSelectRoute: CareerSelectRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiFootballMarketRoute: ApiFootballMarketRoute,
   ApiFootballPlayersRoute: ApiFootballPlayersRoute,
   ApiFootballSeasonRoute: ApiFootballSeasonRoute,
