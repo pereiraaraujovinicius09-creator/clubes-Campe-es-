@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
+import "@/components/match-new/match.css";
 import { advanceMatch, buildClub, buildSquad, createWorld, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
 
@@ -16,9 +17,10 @@ const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
 type Tab="lances"|"tática"|"elenco"|"dados";
 const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");
 
-export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,homeFormation,awayFormation,managedSide="home",boost,onFinish,onClose}:Props){
+export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,managedSide="home",boost,onFinish,onClose}:Props){
  const initial=useMemo(()=>{
-  const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??[]),homeFormation??"4-3-3",boost);
+  const legacyRoster=(roster??[]).map((p,i)=>({id:seed+"-roster-"+i,name:p.name,pos:(p.pos??"ATA") as SquadInput["pos"],rating:home.rating}));
+  const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??legacyRoster),homeFormation??"4-3-3",boost);
   const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
   return createWorld(h,a,seed,managedSide);
  },[]);
