@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
+import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
+import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
 import { initializeSeason } from "@/lib/game/seasons";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,8 +34,22 @@ function CareerSelect() {
   const [renameName, setRenameName] = useState("");
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [buxAccount, setBuxAccount] = useState<BuxAccount | null>(null);
+  const [buxLoadError, setBuxLoadError] = useState(false);
+  const [buxReload, setBuxReload] = useState(0);
+  const isOwner = user?.app_metadata?.role === "owner" || user?.app_metadata?.is_owner === true;
 
   const refresh = () => setSlots(listSlots());
+
+  useEffect(() => {
+    if (!user?.id) { setBuxAccount(null); setBuxLoadError(false); return; }
+    let cancelled = false;
+    setBuxLoadError(false);
+    loadBuxAccount(supabase, user.id, brDay())
+      .then((account) => { if (!cancelled) setBuxAccount(account); })
+      .catch(() => { if (!cancelled) setBuxLoadError(true); });
+    return () => { cancelled = true; };
+  }, [user?.id, buxReload]);
 
   // Migração e leitura acontecem após a montagem, nunca durante o render.
   useEffect(() => {
@@ -185,14 +201,21 @@ function CareerSelect() {
             }}>
               <label className="cs-field-label">Nome do técnico</label>
               <Input name="manager" defaultValue="" placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" required />
-              <label className="cs-field-label">Escolha o clube</label>
-              <select name="club" className="cs-input">
+              <label className="cs-field-label">Escolha seu clube · 3 opções gratuitas</label>
+              <select name="club" className="cs-input" defaultValue="">
                 <option value="">Selecione um clube</option>
-                {[...CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} · Série A</option>
-                ))}
+                {[...CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => {
+                  const free = FREE_CLUBS.includes(c.id);
+                  const unlocked = isOwner || isClubAvailable(buxAccount?.unlocked ?? [], c.id);
+                  const price = buxItem(clubUnlockId(c.id))?.amount;
+                  return <option key={c.id} value={c.id} disabled={!unlocked}>{c.name} · {free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</option>;
+                })}
               </select>
-              <p className="cs-form-hint">Sua escolha é definitiva nesta carreira. Você não poderá trocar de clube depois.</p>
+              <p className="cs-form-hint">
+                {isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis. " : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "Entre na sua conta para acumular e usar Bucks."}
+                {buxLoadError && <button type="button" className="ml-2 underline" onClick={() => setBuxReload((n) => n + 1)}>Tentar novamente</button>}
+                {" "}Os três clubes mais fracos da Série A ficam gratuitos para começar; os demais podem ser desbloqueados na Central Bux. Sua escolha é definitiva nesta carreira.
+              </p>
               <div className="cs-form-actions">
                 <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setCreating(false)}>CANCELAR</Button>
                 <Button className="cs-btn-create" disabled={busy}>{busy ? "CRIANDO..." : "ASSINAR CONTRATO"} <ChevronRight size={18} /></Button>
