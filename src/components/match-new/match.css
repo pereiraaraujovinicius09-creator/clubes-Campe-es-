@@ -22,3 +22,19 @@
 .ccn-sub-box{grid-column:1/-1;border-top:1px solid #34435a;margin-top:10px;padding-top:12px}.ccn-sub-box h4{color:#e4c36f;margin:0 0 5px;font-size:12px}.ccn-sub-box p{color:#99a9be;font-size:11px;margin:0 0 9px}.ccn-sub-list{display:flex;flex-wrap:wrap;gap:6px}.ccn-sub-list button{background:#1b2a40;border:1px solid #354860;color:#dbe4ef;border-radius:7px;padding:7px 9px;font-size:11px}.ccn-sub-list button.active{border-color:#d4af58;background:#473b22;color:#ffe39a}.ccn-sub-list button:disabled{opacity:.4}.ccn-bench{margin-top:10px;padding-top:10px;border-top:1px dashed #43536a}
 
 @keyframes ccn-run{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(.25px) rotate(3deg)}}.ccn-running-legs{transform-box:fill-box;transform-origin:center;animation:ccn-run .36s ease-in-out infinite}
+
+/* Placar de transmissão — identidade própria do Clube Campeão */
+.ccn-broadcast-score{grid-template-columns:86px minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,2vw,22px);align-items:stretch;padding:10px 42px 10px 12px;border-radius:11px;background:linear-gradient(100deg,#111c2b,#17263a 48%,#111c2b);border:1px solid #35465e;box-shadow:0 8px 24px #0004}
+.ccn-broadcast-score .ccn-score-clock{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:7px 5px;border-radius:7px;background:#d7b45f;color:#111827;text-align:center}
+.ccn-broadcast-score .ccn-score-clock span{font-size:8px;font-weight:950;letter-spacing:.1em}
+.ccn-broadcast-score .ccn-score-clock b{font-size:20px;line-height:1.1;font-weight:950;font-variant-numeric:tabular-nums}
+.ccn-broadcast-score .ccn-score-clock small{font-size:7px;font-weight:900;opacity:.75}
+.ccn-broadcast-score .ccn-club{min-width:0;justify-content:flex-end;padding:0 5px;font-size:clamp(11px,1.8vw,16px);letter-spacing:.015em}
+.ccn-broadcast-score .ccn-club:first-of-type{justify-content:flex-start}
+.ccn-broadcast-score .ccn-club i{flex:0 0 7px;width:7px;height:25px;border-radius:2px}
+.ccn-broadcast-score .ccn-away{justify-content:flex-start;text-align:left}
+.ccn-broadcast-score .ccn-score-mid{min-width:92px;align-content:center;padding:0 12px;border-left:1px solid #ffffff18;border-right:1px solid #ffffff18}
+.ccn-broadcast-score .ccn-score-mid strong{font-size:clamp(28px,4vw,39px);letter-spacing:.06em}
+.ccn-broadcast-score .ccn-score-mid span{font-size:8px;font-weight:950}
+.ccn-broadcast-score .ccn-close{left:auto;right:9px;top:5px}
+@media(max-width:650px){.ccn-broadcast-score{grid-template-columns:57px minmax(0,1fr) auto minmax(0,1fr);gap:4px;padding:7px 25px 7px 7px}.ccn-broadcast-score .ccn-score-clock{padding:5px 2px}.ccn-broadcast-score .ccn-score-clock span{font-size:6px}.ccn-broadcast-score .ccn-score-clock b{font-size:15px}.ccn-broadcast-score .ccn-score-clock small{font-size:6px}.ccn-broadcast-score .ccn-club{font-size:9px;gap:4px;padding:0 2px}.ccn-broadcast-score .ccn-club i{flex-basis:5px;width:5px;height:18px}.ccn-broadcast-score .ccn-score-mid{min-width:64px;padding:0 5px}.ccn-broadcast-score .ccn-score-mid strong{font-size:23px}.ccn-broadcast-score .ccn-score-mid span{font-size:6px}}
