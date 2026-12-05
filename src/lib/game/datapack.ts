@@ -73,13 +73,13 @@ function packFromText(text: string, fileName: string): DataPackImport {
     const parsed: unknown = JSON.parse(text);
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
-    const source = root.squads ?? root.clubs ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores;
+    const source = root.squads ?? root.rosters ?? root.clubs ?? root.teams ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores;
     if (Array.isArray(source)) {
       const rows: Record<string, unknown>[] = [];
       for (const entry of source) {
         if (!entry || typeof entry !== "object") continue;
         const club = entry as Record<string, unknown>;
-        const players = club.players ?? club.squad ?? club.jogadores ?? club.elenco;
+        const players = club.players ?? club.squad ?? club.roster ?? club.jogadores ?? club.elenco;
         if (Array.isArray(players)) {
           const clubId = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
           for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
@@ -90,7 +90,7 @@ function packFromText(text: string, fileName: string): DataPackImport {
       const rows: Record<string, unknown>[] = [];
       for (const [clubId, value] of Object.entries(source as Record<string, unknown>)) {
         const players = Array.isArray(value) ? value : value && typeof value === "object"
-          ? ((value as Record<string, unknown>).players ?? (value as Record<string, unknown>).squad ?? (value as Record<string, unknown>).jogadores) : [];
+          ? ((value as Record<string, unknown>).players ?? (value as Record<string, unknown>).squad ?? (value as Record<string, unknown>).roster ?? (value as Record<string, unknown>).jogadores) : [];
         if (Array.isArray(players)) for (const player of players) {
           if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
         }
