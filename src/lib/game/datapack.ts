@@ -124,6 +124,7 @@ export async function saveDataPackAssets(logos: Record<string, Blob>) {
   });
   db.close();
 }
+export async function clearDataPackAssets() { await saveDataPackAssets({}); }
 export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
   try {
     const db = await openAssetDb();
@@ -137,9 +138,9 @@ export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
 }
 
 function findClubForLogo(path: string): string | null {
-  const base = normalizedName(path.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "");
-  if (!base) return null;
-  const club = CLUBS.find(item => [item.id, item.name, item.short].some(name => normalizedName(name) === base));
+  const parts = path.split("/").map(part => normalizedName(part.replace(/\.[^.]+$/, ""))).filter(Boolean);
+  if (!parts.length) return null;
+  const club = CLUBS.find(item => [item.id, item.name, item.short].some(name => parts.includes(normalizedName(name))));
   return club?.id ?? null;
 }
 async function readZip(file: File): Promise<Array<{ name: string; blob: Blob }>> {
@@ -191,7 +192,7 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
   if (ext !== "zip") return { pack: packFromText(await file.text(), file.name), logos: {} };
   const entries = await readZip(file);
   const jsonEntries = entries.filter(entry => /\.json$/i.test(entry.name));
-  if (!jsonEntries.length) throw new Error("Não encontrei nenhum JSON dentro do ZIP. Inclua um arquivo de dados com os elencos.");
+  const csvEntries = entries.filter(entry => /\.csv$/i.test(entry.name));
   const preferred = jsonEntries.sort((a, b) => {
     const rank = (name: string) => /(^|\/)(datapack|data|clubs|teams|elencos|clubes)\.json$/i.test(name) ? 0 : 1;
     return rank(a.name) - rank(b.name);
@@ -205,9 +206,8 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
       pack = candidate; sourceRoot = JSON.parse(text) as Record<string, unknown>; break;
     } catch { /* Try the next JSON in the archive. */ }
   }
-  if (!pack || !sourceRoot) throw new Error("Não achei um JSON de elencos válido dentro do ZIP.");
-  const logos: Record<string, Blob> = {};
-  const manifest = sourceRoot.logos && typeof sourceRoot.logos === "object" ? sourceRoot.logos as Record<string, unknown> : {};
+  if (!pack && csvEntries.length) {\n    const csv = csvEntries.find(entry => /(^|\/)(players|jogadores|elenco|squad)\.csv$/i.test(entry.name)) ?? csvEntries[0]!;\n    pack = packFromText(await csv.blob.text(), csv.name);\n  }\n  if (!pack) throw new Error("Não achei um datapack.json, outro JSON de elencos ou um CSV válido dentro do ZIP.");\n  const logos: Record<string, Blob> = {};
+  const manifest: Record<string, unknown> = sourceRoot?.logos && typeof sourceRoot.logos === "object" ? { ...(sourceRoot.logos as Record<string, unknown>) } : {};\n  const clubEntries = sourceRoot?.clubs ?? sourceRoot?.clubes ?? sourceRoot?.teams ?? sourceRoot?.elencos;\n  if (Array.isArray(clubEntries)) for (const item of clubEntries) {\n    if (!item || typeof item !== "object") continue;\n    const club = item as Record<string, unknown>;\n    const id = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;\n    const logo = club.logo ?? club.crest ?? club.escudo ?? club.badge;\n    if (id && typeof logo === "string") manifest[String(id)] = logo;\n  }
   for (const [club, path] of Object.entries(manifest)) {
     if (typeof path !== "string") continue;
     const entry = entries.find(item => item.name === path || item.name.endsWith("/" + path));
@@ -228,9 +228,7 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
-export function saveDataPack(pack: DataPackImport) {
-  localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack));
-}
+export function saveDataPack(pack: DataPackImport) {\n  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack)); }\n  catch { throw new Error("Esse DataPack tem dados demais para o armazenamento local do navegador. Divida o elenco em pacotes menores e tente novamente."); }\n}
 export function loadDataPack(): DataPackImport | null {
   try {
     const raw = localStorage.getItem(DATAPACK_STORAGE_KEY);
