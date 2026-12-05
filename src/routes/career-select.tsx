@@ -50,14 +50,24 @@ function CareerSelect() {
   const [selectedDivision, setSelectedDivision] = useState("");
   const [selectedClubId, setSelectedClubId] = useState("");
   const [clubLogoUrls, setClubLogoUrls] = useState<Record<string, string>>({});
+  const [dataPackVersion, setDataPackVersion] = useState(0);
   const [buxAccount, setBuxAccount] = useState<BuxAccount | null>(null);
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
   const isOwner = user?.app_metadata?.["role"] === "owner" || user?.app_metadata?.["is_owner"] === true;
-  const clubCatalog = useMemo(() => dataPackClubCatalog(), []);
+
+  // A raiz carrega o DataPack em segundo plano. Se esta rota montar antes
+  // da leitura do IndexedDB, atualizamos os catálogos quando os dados chegarem.
+  useEffect(() => {
+    const refreshDataPackCatalog = () => setDataPackVersion((version) => version + 1);
+    window.addEventListener("ccw-datapack-ready", refreshDataPackCatalog);
+    return () => window.removeEventListener("ccw-datapack-ready", refreshDataPackCatalog);
+  }, []);
+
+  const clubCatalog = useMemo(() => dataPackClubCatalog(), [dataPackVersion]);
   const dataPackClubIds = useMemo(() => new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id)), [clubCatalog]);
-  const clubDirectory = useMemo(() => dataPackClubDirectory(), []);
-  const countryCatalog = useMemo(() => dataPackCountryCatalog(clubDirectory), [clubDirectory]);
+  const clubDirectory = useMemo(() => dataPackClubDirectory(), [dataPackVersion]);
+  const countryCatalog = useMemo(() => dataPackCountryCatalog(clubDirectory), [clubDirectory, dataPackVersion]);
   const countryNames = useMemo(() => countryCatalog.map((entry) => entry.name), [countryCatalog]);
   const countryClubs = useMemo(() => clubDirectory.filter((entry) => entry.country === selectedCountry), [clubDirectory, selectedCountry]);
   const filteredCountryClubs = useMemo(() => countryClubs.filter((entry) => {
