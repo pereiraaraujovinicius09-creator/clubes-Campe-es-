@@ -1,5 +1,5 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
-import { dataPackSquad } from "./datapack";
+import { dataPackSquad, dataPackClubCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits } from "./player-traits";
@@ -118,7 +118,7 @@ export function squadFromApi(clubId: string, rating: number, api: { id: number |
 
 // ---------- calendar ----------
 export function makeFixtures(seed: string): Fixture[] {
-  const ids = CLUBS.map((c) => c.id);
+  const ids = dataPackClubCatalog().map((c) => c.id);
   const r = seeded(seed);
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [ids[i], ids[j]] = [ids[j]!, ids[i]!]; }
   const n = ids.length;
@@ -192,14 +192,14 @@ export function aiRating(career: CareerV2, clubId: string) {
 
 // ---------- create ----------
 export function createCareer(manager: string, clubId: string, apiSquad?: Player[]): CareerV2 {
-  const club = clubById(clubId);
+  const club = dataPackClubCatalog().find(x => x.id === clubId) ?? clubById(clubId);
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
   const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
-    squad, otherSquads: Object.fromEntries(CLUBS.filter(c => c.id !== clubId).map(c => [c.id, brasil2026Squad(c.id)]).filter(([, players]) => (players as Player[]).length > 0)), fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
+    squad, otherSquads: Object.fromEntries(dataPackClubCatalog().filter(c => c.id !== clubId).map(c => [c.id, dataPackSquad(c.id).length ? dataPackSquad(c.id) : brasil2026Squad(c.id)]).filter(([, players]) => (players as Player[]).length > 0)), fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
     debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
   };
