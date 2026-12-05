@@ -15,25 +15,28 @@ export function HomeScreen() {
   const navigate = useNavigate();
   const { user, ready } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
-  const [slots, setSlots] = useState(() => listSlots());
-  const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot() ?? listSlots()[0]?.id ?? null);
+  const [slots, setSlots] = useState(() => listSlots(null));
+  const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot(null) ?? listSlots(null)[0]?.id ?? null);
   const [account, setAccount] = useState<BuxAccount | null>(null);
   const [loadingBux, setLoadingBux] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const day = brDay();
-  const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId) : null, [activeId, slots]);
+  const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId, user?.id ?? null) : null, [activeId, slots, user?.id]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
 
   useEffect(() => {
+    if (!ready) return;
     const refreshSlots = () => {
-      const next = listSlots();
+      const next = listSlots(user?.id ?? null);
+      const active = getActiveSlot(user?.id ?? null);
       setSlots(next);
       setActiveId((current) => current && next.some((slot) => slot.id === current)
         ? current
-        : getActiveSlot() ?? next[0]?.id ?? null);
+        : active && next.some((slot) => slot.id === active) ? active : next[0]?.id ?? null);
     };
+    refreshSlots();
     window.addEventListener("focus", refreshSlots);
     window.addEventListener("pageshow", refreshSlots);
     window.addEventListener("storage", refreshSlots);
@@ -42,7 +45,7 @@ export function HomeScreen() {
       window.removeEventListener("pageshow", refreshSlots);
       window.removeEventListener("storage", refreshSlots);
     };
-  }, []);
+  }, [ready, user?.id]);
 
   useEffect(() => {
     if (!user?.id) { setAccount(null); return; }
@@ -57,7 +60,7 @@ export function HomeScreen() {
 
   const openCareer = (id?: string) => {
     const target = id ?? currentSlot?.id;
-    if (target) setActiveSlot(target);
+    if (target) setActiveSlot(target, user?.id ?? null);
     navigate({ to: target ? "/career" : "/career-select" });
   };
   const claim = async (goalId: string) => {
