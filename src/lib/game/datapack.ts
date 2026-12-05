@@ -241,16 +241,29 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
+type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?];
 export function saveDataPack(pack: DataPackImport) {
-  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack)); }
-  catch { throw new Error("Esse DataPack tem dados demais para o armazenamento local do navegador. Divida o elenco em pacotes menores e tente novamente."); }
+  const compact = {
+    version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
+    squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
+      clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real] as CompactPlayer),
+    ])),
+  };
+  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(compact)); }
+  catch { throw new Error("O elenco é grande demais para o armazenamento local deste navegador. Reduza a quantidade de jogadores por pacote e tente novamente; os escudos ficam guardados separadamente."); }
 }
 export function loadDataPack(): DataPackImport | null {
   try {
     const raw = localStorage.getItem(DATAPACK_STORAGE_KEY);
     if (!raw) return null;
-    const value = JSON.parse(raw) as DataPackImport;
-    return value?.version === 1 && value.squads && typeof value.squads === "object" ? value : null;
+    const value = JSON.parse(raw) as DataPackImport & { squads: Record<string, Player[] | CompactPlayer[]> };
+    if (value?.version !== 1 || !value.squads || typeof value.squads !== "object") return null;
+    const squads = Object.fromEntries(Object.entries(value.squads).map(([clubId, rows]) => [
+      clubId, rows.map(row => Array.isArray(row)
+        ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8] }
+        : row),
+    ]));
+    return { ...value, squads } as DataPackImport;
   } catch { return null; }
 }
 export function dataPackSquad(clubId: string): Player[] {
