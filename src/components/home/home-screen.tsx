@@ -22,8 +22,32 @@ export function HomeScreen() {
   const [loadingBux, setLoadingBux] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);\n  const [dataPack, setDataPack] = useState<DataPackImport | null>(null);\n  const [importingPack, setImportingPack] = useState(false);\n  const [packError, setPackError] = useState<string | null>(null);
-  const day = brDay();\n  useEffect(() => { setDataPack(loadDataPack()); }, []);\n\n  const importPackFile = async (file?: File) => {\n    if (!file) return;\n    setImportingPack(true); setPackError(null);\n    try {\n      if (file.size > 15 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 15 MB.");\n      const parsed = parseDataPack(await file.text(), file.name);\n      saveDataPack(parsed); setDataPack(parsed);\n      const clubsCount = Object.keys(parsed.squads).length;\n      const playersCount = Object.values(parsed.squads).reduce((sum, players) => sum + players.length, 0);\n      toast.success(`DataPack importado: ${playersCount} jogadores em ${clubsCount} clubes.`);\n    } catch (error) {\n      const message = error instanceof Error ? error.message : "Não foi possível importar esse arquivo.";\n      setPackError(message); toast.error(message);\n    } finally { setImportingPack(false); }\n  };\n  const removeDataPack = () => {\n    localStorage.removeItem(DATAPACK_STORAGE_KEY); setDataPack(null); setPackError(null);\n    toast.success("DataPack removido. As carreiras salvas continuam intactas.");\n  };
+  const [attempt, setAttempt] = useState(0);
+  const [dataPack, setDataPack] = useState<DataPackImport | null>(null);
+  const [importingPack, setImportingPack] = useState(false);
+  const [packError, setPackError] = useState<string | null>(null);
+  const day = brDay();
+  useEffect(() => { setDataPack(loadDataPack()); }, []);
+
+  const importPackFile = async (file?: File) => {
+    if (!file) return;
+    setImportingPack(true); setPackError(null);
+    try {
+      if (file.size > 15 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 15 MB.");
+      const parsed = parseDataPack(await file.text(), file.name);
+      saveDataPack(parsed); setDataPack(parsed);
+      const clubsCount = Object.keys(parsed.squads).length;
+      const playersCount = Object.values(parsed.squads).reduce((sum, players) => sum + players.length, 0);
+      toast.success(`DataPack importado: ${playersCount} jogadores em ${clubsCount} clubes.`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Não foi possível importar esse arquivo.";
+      setPackError(message); toast.error(message);
+    } finally { setImportingPack(false); }
+  };
+  const removeDataPack = () => {
+    localStorage.removeItem(DATAPACK_STORAGE_KEY); setDataPack(null); setPackError(null);
+    toast.success("DataPack removido. As carreiras salvas continuam intactas.");
+  };
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId, user?.id ?? null) : null, [activeId, slots, user?.id]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
 
