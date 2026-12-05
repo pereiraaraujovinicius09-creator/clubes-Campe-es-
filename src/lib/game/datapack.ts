@@ -103,11 +103,11 @@ function packFromText(text: string, fileName: string): DataPackImport {
   } else throw new Error("Formato não suportado. Envie .zip, .json ou .csv.");
   const total = Object.values(squads).reduce((sum, players) => sum + players.length, 0);
   if (!total) throw new Error("Nenhum jogador válido encontrado. Confira se cada jogador tem nome e clube (clubId).");
-  const list = (...keys: string[]) => { for (const key of keys) { const value = (rootData as Record<string, unknown> | null)?.[key]; if (Array.isArray(value)) return value; } return []; };
+  const list = (...keys: string[]) => { for (const key of keys) { const value = (rootData as Record<string, unknown> | null)?.[key]; if (Array.isArray(value)) return value; if (value && typeof value === "object") return Object.entries(value as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : { id, name: String(entry ?? id) }); } return []; };
   return { version: 1, importedAt: new Date().toISOString(), name: fileName, squads,
-    countries: list("countries","countriesList","paises","nations"),
-    competitions: list("competitions","tournaments","leagues","cups","competicoes","campeonatos","ligas","copas"),
-    clubs: list("clubs","clubes","teams","times"),
+    countries: list("countries","countriesList","countryList","paises","nations","nationalities"),
+    competitions: list("competitions","competitionList","tournaments","tournamentList","leagues","leagueList","cups","competicoes","campeonatos","ligas","copas"),
+    clubs: list("clubs","clubList","allClubs","clubes","teams","teamsList","times","nationalTeams","national_teams"),
     metadata: rootData && typeof rootData === "object" ? Object.fromEntries(Object.entries(rootData as Record<string, unknown>).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key))) : undefined
   };
 }
@@ -220,7 +220,7 @@ export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
 function findClubForLogo(path: string): string | null {
   const parts = path.split("/").map(part => normalizedName(part.replace(/\.[^.]+$/, ""))).filter(Boolean);
   if (!parts.length) return null;
-  const club = CLUBS.find(item => [item.id, item.name, item.short].some(name => parts.includes(normalizedName(name))));
+  const club = dataPackClubCatalog().find(item => [item.id, item.name, item.short].some(name => parts.includes(normalizedName(name))));
   return club?.id ?? null;
 }
 async function readZip(file: File): Promise<Array<{ name: string; blob: Blob }>> {
