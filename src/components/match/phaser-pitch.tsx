@@ -32,6 +32,8 @@ export function PhaserPitch(props: Props) {
       class PitchScene extends Phaser.Scene {
         private graphics?: Phaser.GameObjects.Graphics;
         private labels: Phaser.GameObjects.Text[] = [];
+        private positions = new Map<string, { x: number; y: number }>();
+        private ballPosition: { x: number; y: number } | null = null;
 
         constructor() {
           super("ClubChampionPitch");
@@ -51,7 +53,7 @@ export function PhaserPitch(props: Props) {
           );
         }
 
-        update() {
+        update(_time: number, delta: number) {
           if (!this.graphics) return;
           const frame = frameRef.current;
           const width = this.scale.width;
@@ -59,10 +61,22 @@ export function PhaserPitch(props: Props) {
           const g = this.graphics;
           g.clear();
 
+          // Ease each marker toward the latest simulation position instead of snapping
+          // every 260 ms. This keeps the match simulation authoritative while Phaser
+          // renders the movement continuously between simulation ticks.
+          const blend = 1 - Math.exp(-Math.min(delta, 50) / 105);
+          const activeIds = new Set<string>();
           const drawTeam = (players: PlayerPoint[], color: string, offset: number) => {
             players.forEach((player, index) => {
-              const x = width * player.x / 100;
-              const y = height * player.y / 100;
+              activeIds.add(player.id);
+              const targetX = width * player.x / 100;
+              const targetY = height * player.y / 100;
+              const current = this.positions.get(player.id) ?? { x: targetX, y: targetY };
+              current.x += (targetX - current.x) * blend;
+              current.y += (targetY - current.y) * blend;
+              this.positions.set(player.id, current);
+              const x = current.x;
+              const y = current.y;
               const alpha = player.off ? 0.28 : 1;
               g.fillStyle(Phaser.Display.Color.HexStringToColor(color || "#d4af37").color, alpha);
               g.fillCircle(x, y, 12);
@@ -79,9 +93,16 @@ export function PhaserPitch(props: Props) {
 
           drawTeam(frame.home, frame.homeColor, 0);
           drawTeam(frame.away, frame.awayColor, 11);
+          for (const id of this.positions.keys()) {
+            if (!activeIds.has(id)) this.positions.delete(id);
+          }
 
-          const bx = width * frame.ball.x / 100;
-          const by = height * frame.ball.y / 100;
+          const targetBall = { x: width * frame.ball.x / 100, y: height * frame.ball.y / 100 };
+          this.ballPosition ??= { ...targetBall };
+          this.ballPosition.x += (targetBall.x - this.ballPosition.x) * (1 - Math.exp(-Math.min(delta, 50) / 75));
+          this.ballPosition.y += (targetBall.y - this.ballPosition.y) * (1 - Math.exp(-Math.min(delta, 50) / 75));
+          const bx = this.ballPosition.x;
+          const by = this.ballPosition.y;
           g.fillStyle(0xffffff, 1);
           g.lineStyle(1.5, 0x172033, 1);
           g.fillCircle(bx, by, 6);
