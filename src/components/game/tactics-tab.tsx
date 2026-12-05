@@ -34,7 +34,7 @@ export function TacticsTab({ career, update }: Props) {
   const xi = career.squad.filter((p, i) => i < 11);
 
   return (
-    <div className="g-stack">
+    <div className="g-stack g-tactics-screen">
       <section className="g-card">
         <h3 className="g-h"><Swords /> SISTEMA TÁTICO</h3>
         <p className="g-mini">Defina a identidade do time: postura, marcação, saída de bola, linhas e estilo de jogo. Instruções individuais por jogador.</p>
