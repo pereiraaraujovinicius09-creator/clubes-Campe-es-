@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Gamepad2, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, UserRound } from "lucide-react";
+import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Database, FileJson, Gamepad2, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +8,9 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
+import { dataPackSquad, loadDataPack, parseDataPack, saveDataPack, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
 
-type HubTab = "inicio" | "carreira" | "bux" | "desafios";
+type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
 export function HomeScreen() {
   const navigate = useNavigate();
@@ -21,8 +22,8 @@ export function HomeScreen() {
   const [loadingBux, setLoadingBux] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const day = brDay();
+  const [attempt, setAttempt] = useState(0);\n  const [dataPack, setDataPack] = useState<DataPackImport | null>(null);\n  const [importingPack, setImportingPack] = useState(false);\n  const [packError, setPackError] = useState<string | null>(null);
+  const day = brDay();\n  useEffect(() => { setDataPack(loadDataPack()); }, []);\n\n  const importPackFile = async (file?: File) => {\n    if (!file) return;\n    setImportingPack(true); setPackError(null);\n    try {\n      if (file.size > 15 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 15 MB.");\n      const parsed = parseDataPack(await file.text(), file.name);\n      saveDataPack(parsed); setDataPack(parsed);\n      const clubsCount = Object.keys(parsed.squads).length;\n      const playersCount = Object.values(parsed.squads).reduce((sum, players) => sum + players.length, 0);\n      toast.success(`DataPack importado: ${playersCount} jogadores em ${clubsCount} clubes.`);\n    } catch (error) {\n      const message = error instanceof Error ? error.message : "Não foi possível importar esse arquivo.";\n      setPackError(message); toast.error(message);\n    } finally { setImportingPack(false); }\n  };\n  const removeDataPack = () => {\n    localStorage.removeItem(DATAPACK_STORAGE_KEY); setDataPack(null); setPackError(null);\n    toast.success("DataPack removido. As carreiras salvas continuam intactas.");\n  };
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId, user?.id ?? null) : null, [activeId, slots, user?.id]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
 
@@ -79,7 +80,7 @@ export function HomeScreen() {
     { id: "inicio" as const, label: "Início", icon: Gamepad2 },
     { id: "carreira" as const, label: "Carreira", icon: Trophy },
     { id: "bux" as const, label: "Loja (Bux)", icon: ShoppingCart },
-    { id: "desafios" as const, label: "Desafios diários", icon: CheckSquare },
+    { id: "desafios" as const, label: "Desafios diários", icon: CheckSquare },\n    { id: "datapack" as const, label: "DataPack", icon: Database },
   ];
 
   return (
@@ -168,7 +169,7 @@ export function HomeScreen() {
             </>}
           </section>}
 
-          {tab === "desafios" && <section className="hub-panel hub-subpage hub-challenges-page">
+          {tab === "datapack" && <section className="hub-panel hub-subpage">\n            <div className="hub-panel-head"><div><span>ELENCOS E DADOS PERSONALIZADOS</span><h2><Database size={23} /> DataPack</h2></div><div className="hub-balance"><small>FORMATO</small><b>JSON / CSV</b></div></div>\n            <p className="hub-note">Importe um arquivo com os elencos do seu jogo. Os dados serão usados nas próximas carreiras criadas; suas carreiras atuais não serão alteradas.</p>\n            <label className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/20 bg-white/[0.03] p-6 text-center transition hover:border-primary/70 hover:bg-white/[0.06]">\n              <span className="rounded-full bg-primary/15 p-4 text-primary"><Upload size={28} /></span>\n              <b>{importingPack ? "LENDO ARQUIVO..." : "TOQUE PARA ESCOLHER SEU DATAPACK"}</b>\n              <span className="text-sm text-muted-foreground">Arquivos .json ou .csv · até 15 MB</span>\n              <input type="file" accept=".json,.csv,application/json,text/csv" className="sr-only" disabled={importingPack} onChange={(event) => { void importPackFile(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />\n            </label>\n            {packError && <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{packError}</p>}\n            {dataPack ? <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">\n              <div className="flex items-center gap-3"><FileJson className="text-primary" size={24} /><div className="min-w-0 flex-1"><b className="block truncate">{dataPack.name}</b><small className="text-muted-foreground">Importado em {new Date(dataPack.importedAt).toLocaleString("pt-BR")}</small></div><span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-400">ATIVO</span></div>\n              <div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">CLUBES</small><b className="block text-2xl">{Object.keys(dataPack.squads).length}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">JOGADORES</small><b className="block text-2xl">{Object.values(dataPack.squads).reduce((sum, players) => sum + players.length, 0)}</b></div></div>\n              <p className="mt-3 text-xs text-muted-foreground">Os clubes precisam estar identificados pelo ID usado no jogo para que o elenco seja aplicado automaticamente.</p>\n              <button className="mt-4 text-sm font-semibold text-destructive hover:underline" onClick={removeDataPack}>REMOVER DATAPACK</button>\n            </div> : <div className="hub-empty mt-5"><Database /><b>Nenhum DataPack importado</b><span>Depois de importar, o arquivo ficará salvo neste aparelho.</span></div>}\n          </section>}\n\n          {tab === "desafios" && <section className="hub-panel hub-subpage hub-challenges-page">
             <div className="hub-panel-head"><div><span>RENOVA TODO DIA À MEIA-NOITE</span><h2><Target size={23} /> Desafios diários</h2></div><div className="hub-balance"><small>GANHOS DE HOJE</small><b>{account?.earnedToday ?? 0}/{BUX_DAILY_CAP} BUX</b></div></div>
             <p className="hub-note">Complete objetivos no modo carreira e volte aqui para resgatar suas recompensas.</p>
             {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para salvar seus Bux</b><span>Faça login para resgatar e guardar suas recompensas.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : <>
