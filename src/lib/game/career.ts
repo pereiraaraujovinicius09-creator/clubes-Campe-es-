@@ -186,13 +186,13 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const club = clubById(clubId);
   const squad = apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating);
   const base: CareerV2 = {
-    version: 2, manager, clubId, season: "2025", date: "2025-03-24", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
-    squad, fixtures: makeFixtures(`${clubId}:${manager}:2025`), market: [], offers: [], news: [],
+    version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
+    squad, fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
-    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2025-03-24" })), ledger: [],
+    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
   };
   base.finance = createFinance(base);
-  base.market = refreshMarket(base, "2025-03-24");
+  base.market = refreshMarket(base, "2026-01-05");
   base.news = [{ id: "welcome", date: base.date, kind: "info", title: `${manager} é o novo técnico do ${club.name}!`, body: `A diretoria espera brigar na parte de cima da tabela. Orçamento disponível: ${money(club.budget)}.` }];
   return base;
 }
