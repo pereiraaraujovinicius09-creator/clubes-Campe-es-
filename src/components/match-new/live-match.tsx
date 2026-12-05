@@ -27,6 +27,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
  const [speed,setSpeed]=useState(1);
+ const [started,setStarted]=useState(false);
  const [selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null);
  const [subOut,setSubOut]=useState<string|null>(null);
  const [restored,setRestored]=useState(false);
@@ -35,7 +36,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const key="cc-match-v3:"+storageKey;
 
  useEffect(()=>{
-  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){parsed.running=false;setWorld(parsed);}}}catch{}
+  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){parsed.running=false;setWorld(parsed);setStarted(parsed.elapsed>0);}}}catch{}
   setRestored(true);
  },[key]);
  useEffect(()=>{if(restored&&!world.finished){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
@@ -51,12 +52,12 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}if(e.key>="1"&&e.key<="3")setSpeed(Number(e.key));};
   window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[]);
- const play=()=>setWorld(w=>({...w,running:!w.running&&!w.finished}));
- const fast=useCallback(()=>setWorld(w=>{let next={...w,running:true} as MatchWorld;for(let i=0;i<2000&&!next.finished&&next.running;i++)next=advanceMatch(next);return next;}),[]);
+ const play=()=>{setStarted(true);setWorld(w=>({...w,running:!w.running&&!w.finished}));};
+ const fast=useCallback(()=>{setStarted(true);setWorld(w=>{let next={...w,running:true} as MatchWorld;for(let i=0;i<2000&&!next.finished&&next.running;i++)next=advanceMatch(next);return next;});},[]);
  const changeMood=(v:MatchMood)=>setWorld(w=>setMatchTactic(w,managedSide,{mentality:v}));
  const changeFormation=(v:MatchFormation)=>setWorld(w=>setMatchTactic(w,managedSide,{formation:v}));
  const changePress=(v:number)=>setWorld(w=>setMatchTactic(w,managedSide,{pressing:v}));
- const close=()=>{if(world.running)return;if(world.finished)localStorage.removeItem(key);onClose();};
+ const close=()=>{if(world.running||(started&&!world.finished))return;if(world.finished)localStorage.removeItem(key);onClose();};
  const total=world.stats.home.possession+world.stats.away.possession||1;
  const poss=Math.round(world.stats.home.possession/total*100);
  const time=world.minute>90?90:world.minute;
@@ -65,7 +66,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   <div className="ccn-shell">
    <div className="ccn-brand"><b>CLUBE CAMPEÃO <span>· MATCH CENTER</span></b><span>{world.finished?"APITO FINAL":"TRANSMISSÃO AO VIVO"}</span></div>
    <header className="ccn-score">
-    <button className="ccn-close" onClick={close} disabled={world.running} aria-label="Fechar"><X size={18}/></button>
+    <button className="ccn-close" onClick={close} disabled={world.running||(started&&!world.finished)} aria-label="Fechar"><X size={18}/></button>
     <div className="ccn-club"><i style={{background:home.color}}/>{home.name}</div>
     <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"FIM":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"PRÉ-JOGO":fmt(time)+"′"}</span></div>
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
