@@ -246,6 +246,22 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   return result;
 }
 
+
+export function dataPackCountryCatalog(): Array<{ name: string; code?: string }> {
+  const pack = loadDataPack();
+  const values: Array<{ name: string; code?: string }> = [];
+  for (const item of pack?.countries ?? []) {
+    const row = asRecord(item);
+    const name = row ? asText(firstValue(row, ["name","countryName","nome","country","nationality","pais","label"])) : asText(item);
+    const code = row ? asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase() : "";
+    if (name) values.push({ name, code: /^[A-Z]{2}$/.test(code) ? code : undefined });
+  }
+  for (const entry of dataPackClubDirectory()) values.push({ name: entry.country, code: entry.countryCode });
+  const unique = new Map<string, { name: string; code?: string }>();
+  for (const value of values) if (value.name && !unique.has(normalizedName(value.name))) unique.set(normalizedName(value.name), value);
+  return [...unique.values()].sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
 function openAssetDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(ASSET_DB, 1);
