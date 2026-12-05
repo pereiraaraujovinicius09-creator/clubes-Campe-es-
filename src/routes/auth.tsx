@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
 
 type Mode = "signin" | "signup" | "forgot";
 
-function AuthLayout() {
+export function AuthLayout() {
   const pathname = useLocation({ select: location => location.pathname });
   return <>{pathname === '/auth' && <AuthPage />}<Outlet /></>;
 }
