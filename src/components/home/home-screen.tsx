@@ -8,7 +8,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot, resetAllCareerSlotsForWorldImport } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
-import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, DATAPACK_STORAGE_KEY, dataPackCompetitionCatalog, type DataPackImport } from "@/lib/game/datapack";
+import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, clearDataPack, DATAPACK_MAX_BYTES, dataPackCompetitionCatalog, type DataPackImport } from "@/lib/game/datapack";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
@@ -42,9 +42,9 @@ export function HomeScreen() {
     if (!file) return;
     setImportingPack(true); setPackError(null);
     try {
-      if (file.size > 500 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 500 MB.");
+      if (file.size > DATAPACK_MAX_BYTES) throw new Error("O arquivo deve ter no máximo 1 GB.");
       const result = await parseDataPackFile(file);
-      saveDataPack(result.pack);
+      await saveDataPack(result.pack);
       await saveDataPackAssets(result.logos);
       setDataPack(result.pack);
       const clubsCount = Object.keys(result.pack.squads).length;
@@ -213,7 +213,7 @@ export function HomeScreen() {
             <label className="relative flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-white/20 bg-white/[0.03] p-6 text-center transition hover:border-primary/70 hover:bg-white/[0.06]">
               <span className="rounded-full bg-primary/15 p-4 text-primary"><Upload size={28} /></span>
               <b>{importingPack ? "LENDO ARQUIVO..." : "TOQUE PARA ESCOLHER SEU DATAPACK"}</b>
-              <span className="text-sm text-muted-foreground">ZIP com elencos, países, competições e escudos, ou .json/.csv · até 500 MB</span>
+              <span className="text-sm text-muted-foreground">ZIP com elencos, países, competições e escudos, ou .json/.csv · até 1 GB</span>
               <span className="text-xs text-muted-foreground">Toque em qualquer parte desta área para abrir os arquivos.</span>
               <input type="file" accept="*/*" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" disabled={importingPack} aria-label="Escolher arquivo DataPack" onChange={(event) => { const selected = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (selected) void importPackFile(selected); }} />
             </label>
