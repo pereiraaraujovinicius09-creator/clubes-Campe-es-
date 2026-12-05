@@ -62,8 +62,8 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
   const sortedPlayers = [...players].filter(p => p.rating >= minOvr).sort((a, b) => sortBy === 'age' ? a.age - b.age : sortBy === 'value' ? b.value - a.value : sortBy === 'wage' ? b.wage - a.wage : b.rating - a.rating || b.value - a.value).slice(0, 200);
   const owned = selected?.clubId === career.clubId;
   const pending = career.negotiations?.filter(x => ['pending', 'counter', 'accepted'].includes(x.status)).length ?? 0;
-  return <div className="g-stack">
-    <header><h2 className="g-title">MERCADO MUNDIAL</h2><p className="g-mini">Valores, salários e negociações simulados em R$.</p></header>
+  return <div className="g-stack g-transfer-market">
+    <header className="tm-hero"><div><span className="tm-kicker">CENTRAL DE NEGOCIAÇÕES</span><h2>Mercado de <em>transferências</em></h2><p>Encontre reforços, negocie contratos e construa um elenco campeão.</p><div className="tm-hero-actions"><button type="button" onClick={() => setView("players")}>＋ Buscar jogadores</button><button type="button" onClick={() => setView("deals")}>↗ Minhas propostas <b>{pending}</b></button></div></div><div className="tm-window-mark"><span>JANELA</span><b>01</b><small>TRANSFERÊNCIAS</small></div><div className="tm-hero-foot">SCOUTING GLOBAL <i>•</i> NEGOCIAÇÕES SIMULADAS</div></header><div className="tm-stats"><article><span>JOGADORES NO MERCADO</span><b>{career.market.length}</b><small>Atletas disponíveis na base</small></article><article><span>ORÇAMENTO DO CLUBE</span><b>{money(career.balance)}</b><small>Saldo disponível para negócios</small></article><article><span>PROPOSTAS ATIVAS</span><b>{pending}</b><small>Negociações em andamento</small></article></div>
     <div className="g-seg g-market-tabs" role="tablist" aria-label="Mercado mundial">
       {([['players', 'Jogadores'], ['deals', `Propostas${pending ? ` (${pending})` : ''}`], ['contracts', 'Contratos'], ['history', 'Histórico']] as const).map(([v, label]) => <Button key={v} role="tab" aria-selected={view === v} variant={view === v ? 'default' : 'outline'} onClick={() => setView(v)}>{label}</Button>)}
     </div>
