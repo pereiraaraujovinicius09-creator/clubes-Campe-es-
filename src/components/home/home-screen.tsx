@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAccount } from "@/lib/game/bux";
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
-import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
+import { getActiveSlot, getSlot, listSlots, setActiveSlot, resetAllCareerSlotsForWorldImport } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
 import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
 
@@ -27,7 +27,16 @@ export function HomeScreen() {
   const [importingPack, setImportingPack] = useState(false);
   const [packError, setPackError] = useState<string | null>(null);
   const day = brDay();
-  useEffect(() => { setDataPack(loadDataPack()); }, []);
+  useEffect(() => {
+    const resetMarker = "ccw-world-reset-v1";
+    if (!localStorage.getItem(resetMarker)) {
+      resetAllCareerSlotsForWorldImport();
+      localStorage.setItem(resetMarker, "done");
+      setSlots([]);
+      setActiveId(null);
+    }
+    setDataPack(loadDataPack());
+  }, []);
 
   const importPackFile = async (file?: File) => {
     if (!file) return;
