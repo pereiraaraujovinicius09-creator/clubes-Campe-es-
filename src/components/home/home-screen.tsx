@@ -8,6 +8,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot, resetAllCareerSlotsForWorldImport } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
+import { ProgressLoading } from "@/components/ui/progress-loading";
 import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, clearDataPack, DATAPACK_MAX_BYTES, dataPackCompetitionCatalog, type DataPackImport } from "@/lib/game/datapack";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
@@ -114,7 +115,7 @@ export function HomeScreen() {
     setAttempt((n) => n + 1);
   };
 
-  if (!ready) return <div className="hub-loading"><div className="g-spinner" /></div>;
+  if (!ready) return <ProgressLoading title="INICIANDO CLUBE CAMPEÃO" description="Conectando sua sessão e preparando o painel..." />;
 
   const navItems = [
     { id: "inicio" as const, label: "Início", icon: Gamepad2 },
