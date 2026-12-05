@@ -177,10 +177,10 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 };
 
 export function aiSquad(career: CareerV2, clubId: string) {
-  const stored = career.otherSquads?.[clubId];
-  if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
   const imported = dataPackSquad(clubId);
   if (imported.length) return imported.map(ensureTraits);
+  const stored = career.otherSquads?.[clubId];
+  if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
   const packed = brasil2026Squad(clubId);
   if (packed.length) return packed.map(ensureTraits).filter(p => !career.transferredIn.includes(p.id));
   const c = clubById(clubId);
