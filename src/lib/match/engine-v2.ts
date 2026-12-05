@@ -160,9 +160,17 @@ function tryShot(st: MatchState, side: Side, carrier: MatchPlayer) {
     st.stats[side].onTarget += 1;
     keeper.form += 0.45;
     emit(st, "save", `${keeper.name} espalma a finalização de ${carrier.name}!`, defendingSide);
-    st.ball.x = side === "home" ? 88 : 12;
-    st.ball.y = clamp(st.ball.y + (random(st) - 0.5) * 18, 12, 88);
-    possessionChange(st, defendingSide, keeper);
+    if (random(st) < 0.34) {
+      st.stats[side].corners += 1;
+      emit(st, "corner", `Escanteio para o ${st[side].short}.`, side);
+      st.ball.x = side === "home" ? 94 : 6;
+      st.ball.y = st.ball.y < 50 ? 7 : 93;
+      possessionChange(st, side, st[side].lineup.find(p => p.pos === "ATA" && !p.sentOff));
+    } else {
+      st.ball.x = side === "home" ? 88 : 12;
+      st.ball.y = clamp(st.ball.y + (random(st) - 0.5) * 18, 12, 88);
+      possessionChange(st, defendingSide, keeper);
+    }
   } else {
     emit(st, "miss", `${carrier.name} arrisca de longe, mas manda para fora.`, side);
     st.ball.x = side === "home" ? 94 : 6;
@@ -170,6 +178,40 @@ function tryShot(st: MatchState, side: Side, carrier: MatchPlayer) {
     possessionChange(st, defendingSide, defending.lineup.find(p => p.pos === "GOL" && !p.sentOff));
   }
   return true;
+}
+
+
+function manageOpponent(st: MatchState) {
+  const side: Side = other(st.managedSide);
+  const team = st[side];
+  const deficit = st.score[side] - st.score[st.managedSide];
+  const desired = deficit < 0 ? "ofensiva" : deficit > 0 ? "defensiva" : "equilibrada";
+  if (team.mentality !== desired) {
+    team.mentality = desired;
+    emit(st, "tactic", `${team.short} muda para postura ${desired}.`, side);
+  }
+  if (team.subsLeft <= 0 || !team.bench.length) return;
+  const tired = [...team.lineup]
+    .filter(p => p.pos !== "GOL" && !p.sentOff)
+    .sort((a, b) => Number(!!b.injured) - Number(!!a.injured) || a.energy - b.energy)[0];
+  if (!tired || (!tired.injured && tired.energy > 64)) return;
+  const benchIndex = team.bench.findIndex(p => p.pos === tired.pos);
+  const incoming = team.bench.splice(benchIndex >= 0 ? benchIndex : 0, 1)[0];
+  if (!incoming) return;
+  team.lineup = team.lineup.map(p => p.id === tired.id ? incoming : p);
+  team.subsLeft -= 1;
+  emit(st, "sub", `Substituição ${team.short}: sai ${tired.name}, entra ${incoming.name}.`, side);
+}
+
+function maybeInjuryV2(st: MatchState) {
+  if (random(st) > 0.00022) return;
+  const side: Side = random(st) < 0.5 ? "home" : "away";
+  const pool = st[side].lineup.filter(p => !p.sentOff && !p.injured && p.pos !== "GOL");
+  if (!pool.length) return;
+  const player = pool[Math.floor(random(st) * pool.length)]!;
+  player.injured = true;
+  player.form -= 0.4;
+  emit(st, "injury", `${player.name} sente um problema físico e pode precisar ser substituído.`, side);
 }
 
 /** One simulation tick. Rendering is deliberately separate from football decisions. */
@@ -258,6 +300,12 @@ export function stepMatchV2(previous: MatchState): MatchState {
     for (const p of team.lineup) {
       if (!p.sentOff) p.energy = Math.max(15, p.energy - (0.08 + team.pressing * 0.035) * (p.pos === "GOL" ? 0.25 : 1) * (team.energyDrainMult ?? 1));
     }
+  }
+
+  // Rare injuries and opponent management remain part of the full match loop.
+  maybeInjuryV2(st);
+  if (st.second === 0 && ((st.minute > 55 && st.minute % 10 === 0) || st[other(st.managedSide)].lineup.some(p => p.injured))) {
+    manageOpponent(st);
   }
 
   // Clock and match breaks remain compatible with the existing career flow.
