@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
+import { dataPackClubCatalog } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -42,6 +43,8 @@ function CareerSelect() {
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
   const isOwner = user?.app_metadata?.["role"] === "owner" || user?.app_metadata?.["is_owner"] === true;
+  const clubCatalog = dataPackClubCatalog();
+  const dataPackClubIds = new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id));
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
@@ -65,7 +68,7 @@ function CareerSelect() {
   }, [ready, user?.id, isOwner]);
 
   const startCareer = (manager: string, clubId: string) => {
-    if (!isOwner && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
+    if (!isOwner && !dataPackClubIds.has(clubId) && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
       toast.error("Esse clube está bloqueado. Desbloqueie-o na Central Bux ou escolha uma das três opções gratuitas.");
       return;
     }
@@ -217,7 +220,7 @@ function CareerSelect() {
                   const free = FREE_CLUBS.includes(c.id);
                   const unlocked = isOwner || isClubAvailable(buxAccount?.unlocked ?? [], c.id);
                   const price = buxItem(clubUnlockId(c.id))?.amount;
-                  return <option key={c.id} value={c.id} disabled={!unlocked}>{c.name} · {free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</option>;
+                  return <option key={c.id} value={c.id} disabled={!unlocked}>{c.name}{fromDataPack ? " · DATAPACK" : ` · ${free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}`}</option>;
                 })}
               </select>
               <p className="cs-form-hint">
