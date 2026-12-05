@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from '@/integrations/lovable';
 import { authReturnUrl } from '@/lib/auth-navigation';
 import { Button } from '@/components/ui/button';
 import { useAuth } from "@/hooks/useAuth";
@@ -58,11 +57,14 @@ export function AuthPage() {
     } finally { setBusy(false); }
   };
 
-  const social = async (provider: 'google' | 'lovable') => {
+  const social = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      const { error } = await lovable.auth.signInWithOAuth(provider, { redirect_uri: authReturnUrl(window.location.origin) });
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: authReturnUrl(window.location.origin) },
+      });
       if (error) setMsg("Não foi possível entrar com Google. Confira se esse acesso está habilitado e tente novamente.");
     } catch {
       setMsg("Não foi possível conectar agora. Confira sua internet e tente novamente.");
@@ -89,8 +91,7 @@ export function AuthPage() {
         {mode !== "forgot" && (
           <>
             <div className="auth-divider">ou</div>
-            <Button type="button" variant="outline" className="auth-btn-ghost" disabled={busy || !ready} onClick={() => social('google')}>Continuar com Google</Button>
-            <Button type="button" variant="outline" className="auth-btn-ghost" disabled={busy || !ready} onClick={() => social('lovable')}>Entrar com Lovable</Button>
+            <Button type="button" variant="outline" className="auth-btn-ghost" disabled={busy || !ready} onClick={() => social()}>Continuar com Google</Button>
           </>
         )}
         <div className="auth-switch-row">
