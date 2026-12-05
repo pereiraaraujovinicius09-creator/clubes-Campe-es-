@@ -64,6 +64,10 @@ export function PhaserPitch(props: Props) {
               const tx = width * player.x / 100;
               const ty = height * player.y / 100;
               const current = this.positions.get(player.id) ?? { x: tx, y: ty };
+              const movement = Math.hypot(tx - current.x, ty - current.y);
+              const phase = this.time.now / 90 + index * 0.82;
+              const stride = Math.min(2.4, movement * 0.18);
+              const step = Math.sin(phase) * stride;
               current.x += (tx - current.x) * blend;
               current.y += (ty - current.y) * blend;
               this.positions.set(player.id, current);
@@ -114,6 +118,13 @@ export function PhaserPitch(props: Props) {
                 new Phaser.Geom.Point(x + w * 0.2, y - h * 0.2),
                 new Phaser.Geom.Point(x - w * 0.2, y - h * 0.2),
               ], true);
+              // Subtle animated stride: players visibly run as their tactical target changes.
+              g.lineStyle(Math.max(1.4, w * 0.12), 0x101827, alpha);
+              g.lineBetween(x - w * 0.12, y + h * 0.34, x - w * 0.22 + step, y + h * 0.72);
+              g.lineBetween(x + w * 0.12, y + h * 0.34, x + w * 0.22 - step, y + h * 0.72);
+              g.fillStyle(0xe5b98b, alpha);
+              g.fillCircle(x, y - h * 0.43, w * 0.19);
+
               const label = this.labels[offset + index];
               if (label) {
                 label.setText(String(player.number));
