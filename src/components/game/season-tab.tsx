@@ -19,7 +19,7 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
   const stats = useMemo(() => leaders([...league, ...cup]), [fixtures, cup, division]);
   const maxRound = Math.max(1, ...league.map(f => f.round));
   const games = calendar ? [...fixtures, ...cup].filter(f => f.home === career.clubId || f.away === career.clubId).sort((a,b) => a.date.localeCompare(b.date)) : league.filter(f => f.round === round);
-  return <div className="g-stack">
+  return <div className="g-stack g-season-screen">
     <section>
       <h3 className="g-h"><Trophy /> TEMPORADA {past?.year ?? career.season}</h3>
       <div className="flex flex-wrap items-center gap-2 mb-3">
