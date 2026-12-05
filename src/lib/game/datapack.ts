@@ -254,12 +254,12 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
-type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?];
+type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?];
 export function saveDataPack(pack: DataPackImport) {
   const compact = {
     version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
     squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
-      clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real] as CompactPlayer),
+      clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality] as CompactPlayer),
     ])),
   };
   try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(compact)); }
@@ -273,7 +273,7 @@ export function loadDataPack(): DataPackImport | null {
     if (value?.version !== 1 || !value.squads || typeof value.squads !== "object") return null;
     const squads = Object.fromEntries(Object.entries(value.squads).map(([clubId, rows]) => [
       clubId, rows.map(row => Array.isArray(row)
-        ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8] }
+        ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9] }
         : row),
     ]));
     return { ...value, squads } as DataPackImport;
