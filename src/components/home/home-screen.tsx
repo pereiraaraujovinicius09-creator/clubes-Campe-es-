@@ -56,7 +56,7 @@ export function HomeScreen() {
     } finally { setImportingPack(false); }
   };
   const removeDataPack = async () => {
-    localStorage.removeItem(DATAPACK_STORAGE_KEY);
+    await clearDataPack();
     await clearDataPackAssets();
     setDataPack(null); setPackError(null);
     toast.success("DataPack removido. As carreiras salvas continuam intactas.");
