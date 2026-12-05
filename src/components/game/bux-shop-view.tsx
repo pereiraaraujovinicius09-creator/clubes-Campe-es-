@@ -19,6 +19,14 @@ export function BuxShopView({ career, day, account, guest, loadError, busy, onBu
           : <p className="g-mini"><b>Saldo: {account.balance.toLocaleString("pt-BR")} Bux</b></p>}
         <p className="g-mini">{BUX_NOTICE}</p>
       </section>
+      <section className="g-card">
+        <h3 className="g-h"><Zap /> ITENS DO CLUBE</h3>
+        <ul className="g-offers">
+          <li><span className="g-logo-co"><Zap /></span><div><b>Boost de energia</b><small>Recupera a energia de todo o elenco para 100% · <strong>{career.consumables?.boost ?? 2} disponíveis</strong></small></div><div className="g-offer-act"><button className="g-btn g-btn-sm" disabled={(career.consumables?.boost ?? 2) <= 0 || busy !== null} onClick={onUseBoost}>USAR BOOST</button></div></li>
+          <li><span className="g-logo-co"><HeartPulse /></span><div><b>Kit Médico</b><small>Recupera todos os jogadores lesionados · <strong>{career.consumables?.medicalKit ?? 2} disponíveis</strong></small></div><div className="g-offer-act"><button className="g-btn g-btn-sm" disabled={(career.consumables?.medicalKit ?? 2) <= 0 || !career.squad.some(p => p.injured) || busy !== null} onClick={onUseMedicalKit}>USAR KIT</button></div></li>
+        </ul>
+        <p className="g-mini">Cada carreira começa com 2 Boosts e 2 Kits Médicos. Cada uso consome uma unidade.</p>
+      </section>
       {account && (
         <section className="g-card">
           <h3 className="g-h"><Target /> METAS DE HOJE · {account.earnedToday}/{BUX_DAILY_CAP} Bux</h3>
