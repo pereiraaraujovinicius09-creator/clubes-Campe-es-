@@ -28,6 +28,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   const first = c.fixtures.map(f => f.date).sort()[0] ?? `${c.season}-03-29`;
   const validIds = new Set(worldClubs.map(x => x.id));
   const importedLeagues = importedCompetitions.filter(comp => comp.type === 'league').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
+  const careerHasImportedLeague = importedLeagues.some(comp => comp.teamIds.includes(c.clubId));
   const importedCups = importedCompetitions.filter(comp => comp.type === 'cup' || comp.type === 'international').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
   const divisions: Record<string, string[]> = importedLeagues.length
     ? Object.fromEntries(importedLeagues.map(comp => [comp.id, comp.teamIds]))
