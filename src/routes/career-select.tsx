@@ -216,9 +216,10 @@ function CareerSelect() {
               <label className="cs-field-label">Escolha seu clube · 3 opções gratuitas</label>
               <select name="club" className="cs-input" defaultValue="">
                 <option value="">Selecione um clube</option>
-                {[...CLUBS].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => {
+                {[...clubCatalog].sort((a, b) => b.rating - a.rating || a.budget - b.budget || a.id.localeCompare(b.id)).map((c) => {
                   const free = FREE_CLUBS.includes(c.id);
-                  const unlocked = isOwner || isClubAvailable(buxAccount?.unlocked ?? [], c.id);
+                  const fromDataPack = dataPackClubIds.has(c.id);
+                  const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], c.id);
                   const price = buxItem(clubUnlockId(c.id))?.amount;
                   return <option key={c.id} value={c.id} disabled={!unlocked}>{c.name}{fromDataPack ? " · DATAPACK" : ` · ${free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}`}</option>;
                 })}
