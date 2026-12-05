@@ -327,3 +327,9 @@
 .g-days-until-match span{color:#9ba8ba;font-size:9px;font-weight:800;letter-spacing:.08em}
 .g-days-until-match b{color:#e8c46d;font-size:16px;font-weight:950}
 @media(max-width:480px){.g-next-match-actions .g-btn{flex:1}.g-days-until-match{min-width:94px;padding:9px 8px}}
+
+/* Gerenciamento de elenco: interação de escalação */
+.g-lineup-hint{margin:0 0 12px;color:#aebbd0;font-size:11px;line-height:1.5}
+.g-squad-board-editable .g-board-player{cursor:grab;touch-action:manipulation;transition:transform .16s,filter .16s}
+.g-squad-board-editable .g-board-player:active{cursor:grabbing;transform:scale(1.08);filter:brightness(1.2)}
+.g-squad-board-editable .g-board-player b{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
