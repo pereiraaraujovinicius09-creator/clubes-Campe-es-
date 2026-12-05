@@ -150,7 +150,7 @@ export function Game({ slotId, userId }: Props) {
         toast.success("Progresso salvo! Você saiu da carreira.");
       }
       setActiveSlot(null);
-      window.location.href = "/career-select";
+      window.location.replace("/career-select");
     } catch {
       setLeaving(false);
       toast.error("Não foi possível confirmar o salvamento. Tente novamente antes de sair.");
