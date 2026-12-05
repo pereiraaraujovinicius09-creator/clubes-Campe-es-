@@ -280,6 +280,9 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const goalsAgainst = clubFixtures.reduce((sum, f) => sum + (f.home === career.clubId ? f.ag! : f.hg!), 0);
   const winRate = played ? Math.round((wins / played) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
+  if (showPreMatch && nf) {
+    return <MatchPreGame career={career} fixture={nf} onBack={() => setShowPreMatch(false)} onPlay={onPlay} onSimulate={onSimulate} />;
+  }
   return (
     <div className="g-dashboard-grid">
       <div className="g-dashboard-main">
