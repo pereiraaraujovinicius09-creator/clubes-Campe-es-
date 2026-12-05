@@ -29,14 +29,21 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   const validIds = new Set(worldClubs.map(x => x.id));
   // Só precisamos gerar calendário para as competições das quais o clube escolhido participa.
   // Gerar todas as ligas e copas do DataPack aqui pode criar milhões de partidas e travar celulares.
+  // Um DataPack pode trazer participantes duplicados ou competições gigantes.
+  // Limita a temporada para manter a criação rápida também em celulares.
+  const limitParticipants = (ids: string[], max: number) => {
+    const unique = [...new Set(ids.filter(id => validIds.has(id)))];
+    if (!unique.includes(c.clubId)) return unique.slice(0, max);
+    return [c.clubId, ...unique.filter(id => id !== c.clubId)].slice(0, max);
+  };
   const importedLeagues = importedCompetitions
     .filter(comp => comp.type === 'league' && comp.teamIds.includes(c.clubId))
-    .map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) }))
+    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, 24) }))
     .filter(comp => comp.teamIds.length >= 2);
   const careerHasImportedLeague = importedLeagues.length > 0;
   const importedCups = importedCompetitions
     .filter(comp => (comp.type === 'cup' || comp.type === 'international') && comp.teamIds.includes(c.clubId))
-    .map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) }))
+    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, 32) }))
     .filter(comp => comp.teamIds.length >= 2);
   const divisions: Record<string, string[]> = importedLeagues.length
     ? Object.fromEntries(importedLeagues.map(comp => [comp.id, comp.teamIds]))
@@ -50,7 +57,9 @@ export function initializeSeason(c: CareerV2): CareerV2 {
     const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     competitionFixtures[comp.id] = fixtures;
   }
-  next.seasonState = { schema: 1, clubs: [...worldClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: importedCompetitions, competitionFixtures };
+  const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
+  const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
+  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues, ...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
