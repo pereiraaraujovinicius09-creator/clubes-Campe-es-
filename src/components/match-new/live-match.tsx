@@ -65,10 +65,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  return <div className="ccn-overlay">
   <div className="ccn-shell">
    <div className="ccn-brand"><b>CLUBE CAMPEÃO <span>· MATCH CENTER</span></b><span>{world.finished?"APITO FINAL":"TRANSMISSÃO AO VIVO"}</span></div>
-   <header className="ccn-score">
+   <header className="ccn-score ccn-broadcast-score">
     <button className="ccn-close" onClick={close} disabled={world.running||(started&&!world.finished)} aria-label="Fechar"><X size={18}/></button>
+    <div className="ccn-score-clock"><span>{world.finished?"FIM DE JOGO":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"PRÉ-JOGO":"AO VIVO"}</span><b>{world.minute===0?"00:00":fmt(time)+":00"}</b><small>{world.half===1?"1º TEMPO":"2º TEMPO"}{world.added>0?" · +"+world.added:""}</small></div>
     <div className="ccn-club"><i style={{background:home.color}}/>{home.name}</div>
-    <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"FIM":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"PRÉ-JOGO":fmt(time)+"′"}</span></div>
+    <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"APITO FINAL":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"AGUARDANDO INÍCIO":fmt(time)+"′"}</span></div>
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
    <div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
