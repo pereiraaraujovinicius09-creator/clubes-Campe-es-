@@ -79,7 +79,14 @@ function movePlayers(w:MatchWorld){
  });
 }
 function closest(w:MatchWorld,s:MatchSide,x:number,y:number,exclude?:string){
- return w.clubs[s].starters.filter(p=>!p.red&&p.id!==exclude&&p.role!=="GOL").map(p=>({p,pos:w.positions[s][p.id],d:Math.hypot((w.positions[s][p.id]?.x??50)-x,((w.positions[s][p.id]?.y??50)-y)*.82)})).sort((a,b)=>a.d-b.d)[0];
+ let best:{p:MatchAthlete;pos:{x:number;y:number;tx:number;ty:number;facing:number}|undefined;d:number}|undefined;
+ let bestDistance=Infinity;
+ for(const p of w.clubs[s].starters){
+  if(p.red||p.id===exclude||p.role==="GOL")continue;
+  const pos=w.positions[s][p.id];const dx=(pos?.x??50)-x;const dy=((pos?.y??50)-y)*.82;const d=Math.hypot(dx,dy);
+  if(d<bestDistance){bestDistance=d;best={p,pos,d};}
+ }
+ return best;
 }
 function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
  w.ball.side=s;
