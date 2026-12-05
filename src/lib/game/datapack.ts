@@ -19,6 +19,7 @@ const numberValue = (value: unknown, fallback: number) => {
   return Number.isFinite(n) ? n : fallback;
 };
 const keyOf = (value: unknown) => String(value ?? "").trim();
+const nestedKey = (value: unknown) => { if (value && typeof value === "object") { const row = value as Record<string, unknown>; return keyOf(row.name ?? row.nome ?? row.code ?? row.isoCode ?? row.id ?? row.slug); } return keyOf(value); };
 const normalizedName = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 const canonicalClubId = (value: unknown) => {
   const raw = keyOf(value);
@@ -52,14 +53,14 @@ function normalizeRows(rows: Record<string, unknown>[]) {
     if (!clubId || !name) continue;
     const id = keyOf(row.id ?? row.playerId ?? row.playerid ?? row.player_id) || clubId + "-dp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const age = Math.max(15, Math.min(60, numberValue(row.age ?? row.idade, 24)));
-    const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall, 60)));
+    const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall ?? row.overallRating ?? row.general ?? row.ability, 60)));
     const player: Player = {
       id, name, clubId, pos: normalizePos(row.pos ?? row.position ?? row.posicao),
       age, rating,
       value: Math.max(0, numberValue(row.value ?? row.valor, Math.round(rating * 100000))),
       wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
       real: true,
-      nationality: keyOf(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code) || undefined,
+      nationality: nestedKey(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code ?? row.nationalityCode ?? row.nation) || undefined,
     };
     (squads[clubId] ??= []).push(player);
   }
@@ -76,13 +77,13 @@ function packFromText(text: string, fileName: string): DataPackImport {
     rootData = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
-    const source = root.squads ?? root.rosters ?? root.clubs ?? root.teams ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores;
+    const source = root.squads ?? root.rosters ?? root.clubs ?? root.teams ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores ?? root.squadsByClub ?? root.playersByTeam;
     if (Array.isArray(source)) {
       const rows: Record<string, unknown>[] = [];
       for (const entry of source) {
         if (!entry || typeof entry !== "object") continue;
         const club = entry as Record<string, unknown>;
-        const players = club.players ?? club.squad ?? club.roster ?? club.jogadores ?? club.elenco;
+        const players = club.players ?? club.squad ?? club.roster ?? club.jogadores ?? club.elenco ?? club.athletes ?? club.squadPlayers;
         if (Array.isArray(players)) {
           const clubId = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
           for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
