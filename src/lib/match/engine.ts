@@ -203,9 +203,10 @@ export function step(prev: MatchState): MatchState {
   st.stats[atkSide].possession += 1;
   st.momentum = Math.max(-100, Math.min(100, st.momentum * 0.94 + (atkSide === "home" ? 6 : -6) * (1 + edge)));
 
-  // Ball progression
-  const progress = (8 + rng(st) * 16) * (1 + edge);
-  const lose = rng(st) < 0.24 - edge * 0.2 + (def.pressing - 1) * 0.06;
+  // Ball progression: controlled, short advances. The ball no longer races
+  // across the pitch in a single simulation tick; possession changes create transitions.
+  const progress = (2.2 + rng(st) * 2.6) * (1 + edge * 0.12);
+  const lose = rng(st) < 0.2 - edge * 0.08 + (def.pressing - 1) * 0.045;
   if (lose) {
     st.ball.side = defSide;
     if (rng(st) < 0.12) {
@@ -223,14 +224,14 @@ export function step(prev: MatchState): MatchState {
       } else if (rng(st) < 0.3) {
         push(st, { minute: st.minute, side: defSide, type: "foul", text: `Falta de ${offender.name}. Jogo parado.` });
       }
-      st.ball.side = atkSide; // free kick keeps possession
+      st.ball.side = atkSide;
       const boxFoul = atkSide === "home" ? st.ball.x > 84 : st.ball.x < 16;
       if (boxFoul && rng(st) < 0.08) takePenalty(st, atkSide);
     }
   } else {
     st.ball.x = Math.max(4, Math.min(96, st.ball.x + progress * dir));
   }
-  st.ball.y = Math.max(8, Math.min(92, st.ball.y + (rng(st) - 0.5) * 34));
+  st.ball.y = Math.max(8, Math.min(92, st.ball.y + (rng(st) - 0.5) * 12));
 
   // Chance in the final third
   const inFinal = atkSide === "home" ? st.ball.x > 74 : st.ball.x < 26;
