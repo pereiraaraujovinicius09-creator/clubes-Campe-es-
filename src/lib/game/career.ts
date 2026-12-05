@@ -203,9 +203,10 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
     ? fallbackDirectory.filter(entry => entry.country === selectedDirectoryEntry.country && entry.division === selectedDirectoryEntry.division)
     : [];
   // Sem divisão identificada, não transformar um país inteiro do DataPack em uma liga gigante.
-  const fallbackLeagueIds = sameDivision.length >= 2
+  const fallbackIds = sameDivision.length >= 2
     ? sameDivision.map(entry => entry.id)
     : CLUBS.map(entry => entry.id);
+  const fallbackLeagueIds = [clubId, ...fallbackIds.filter(id => id !== clubId)].slice(0, 24);
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
