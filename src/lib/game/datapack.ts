@@ -112,6 +112,77 @@ function packFromText(text: string, fileName: string): DataPackImport {
   };
 }
 
+
+export type DataPackCompetition = { id: string; name: string; type: "league" | "cup" | "international" | "national"; country?: string; season?: string; teamIds: string[]; raw: Record<string, unknown> };
+const asRecord = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+const firstValue = (row: Record<string, unknown>, keys: string[], fallback: unknown = undefined) => {
+  for (const key of keys) if (row[key] != null && row[key] !== "") return row[key];
+  return fallback;
+};
+const asText = (value: unknown, fallback = "") => typeof value === "string" || typeof value === "number" ? String(value).trim() : fallback;
+const asNumber = (value: unknown, fallback: number) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+
+/** Converts the different club/team field names used by football DataPacks into the game's club model. */
+export function dataPackClubCatalog() {
+  const pack = loadDataPack();
+  const imported: Array<Record<string, unknown>> = Array.isArray(pack?.clubs) ? pack!.clubs.map(asRecord).filter((x): x is Record<string, unknown> => !!x) : [];
+  const byId = new Map<string, import("./clubs").Club>();
+  for (const row of imported) {
+    const rawId = firstValue(row, ["clubId","club_id","teamId","team_id","id","slug","name","nome"]);
+    const name = asText(firstValue(row, ["name","clubName","teamName","nome","clube","team"]), asText(rawId));
+    if (!name) continue;
+    const id = canonicalClubId(rawId ?? name);
+    if (!id) continue;
+    const known = CLUBS.find(x => x.id === id);
+    byId.set(id, {
+      ...(known ?? { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 }),
+      id, name,
+      short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
+      city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
+      stadium: asText(firstValue(row, ["stadium","stadiumName","estadio"]), known?.stadium ?? "Estádio"),
+      rating: Math.max(40, Math.min(99, asNumber(firstValue(row, ["rating","overall","ovr","forca","strength"]), known?.rating ?? 65))),
+      budget: Math.max(0, asNumber(firstValue(row, ["budget","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
+      capacity: Math.max(1000, asNumber(firstValue(row, ["capacity","stadiumCapacity","capacidade"]), known?.capacity ?? 15000)),
+      debt: Math.max(0, asNumber(firstValue(row, ["debt","divida"]), known?.debt ?? 0)),
+    });
+  }
+  for (const id of Object.keys(pack?.squads ?? {})) {
+    if (byId.has(id)) continue;
+    const known = CLUBS.find(x => x.id === id);
+    const name = known?.name ?? id.split("-").map(x => x.charAt(0).toUpperCase()+x.slice(1)).join(" ");
+    byId.set(id, known ?? { id, name, short: name.slice(0,3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: Math.round((pack?.squads[id] ?? []).reduce((s,p)=>s+p.rating,0)/Math.max(1,(pack?.squads[id] ?? []).length)) || 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 });
+  }
+  return byId.size ? [...CLUBS.filter(x => !byId.has(x.id)), ...byId.values()] : CLUBS;
+}
+
+/** Reads league/cup participants even when a DataPack uses team, club, participant or entry terminology. */
+export function dataPackCompetitionCatalog(): DataPackCompetition[] {
+  const pack = loadDataPack();
+  const rows = Array.isArray(pack?.competitions) ? pack!.competitions : [];
+  const clubs = dataPackClubCatalog();
+  return rows.map((item, index) => {
+    const row = asRecord(item);
+    if (!row) return null;
+    const name = asText(firstValue(row, ["name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
+    const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
+    const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
+    const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
+    const type: DataPackCompetition["type"] = /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
+      : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
+      : "league";
+    const rawTeams = firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
+    const teamIds = (Array.isArray(rawTeams) ? rawTeams : []).map((entry) => {
+      const value = asRecord(entry);
+      const raw = value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry;
+      const text = asText(raw);
+      if (!text) return "";
+      const found = clubs.find(club => club.id === text || normalizedName(club.name) === normalizedName(text) || normalizedName(club.short) === normalizedName(text));
+      return found?.id ?? canonicalClubId(text);
+    }).filter((x): x is string => !!x);
+    return { id, name, type, country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
+  }).filter((x): x is DataPackCompetition => !!x && x.teamIds.length >= 2);
+}
+
 function openAssetDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(ASSET_DB, 1);
