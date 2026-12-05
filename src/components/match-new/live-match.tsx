@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
@@ -42,7 +42,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  useEffect(()=>{if(restored&&(!world.running||world.elapsed%18===0)){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
  useEffect(()=>{
   if(!world.running||world.finished)return;
-  const timer=window.setInterval(()=>setWorld(w=>advanceMatch(w)),100/speed);
+  const timer=window.setInterval(()=>setWorld(w=>{let next=w;for(let i=0;i<2*speed&&!next.finished;i++)next=advanceMatch(next);return next;}),120);
   return()=>window.clearInterval(timer);
  },[world.running,world.finished,speed]);
  useEffect(()=>{
@@ -53,7 +53,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[]);
  const play=()=>{setStarted(true);setWorld(w=>({...w,running:!w.running&&!w.finished}));};
- const fast=useCallback(()=>{setStarted(true);setWorld(w=>{let next={...w,running:true} as MatchWorld;for(let i=0;i<2000&&!next.finished&&next.running;i++)next=advanceMatch(next);return next;});},[]);
+
  const changeMood=(v:MatchMood)=>setWorld(w=>setMatchTactic(w,managedSide,{mentality:v}));
  const changeFormation=(v:MatchFormation)=>setWorld(w=>setMatchTactic(w,managedSide,{formation:v}));
  const changePress=(v:number)=>setWorld(w=>setMatchTactic(w,managedSide,{pressing:v}));
