@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "sonner";
 import { AuthProvider } from '@/components/auth-provider';
@@ -135,23 +135,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const [dataPackStorageReady, setDataPackStorageReady] = useState(false);
   useEffect(() => {
     let active = true;
-    // O IndexedDB pode ficar pendente em alguns navegadores/celulares.
-    // Ele nunca deve impedir a abertura do jogo: se demorar, seguimos com
-    // o catálogo básico e usamos o DataPack assim que o cache ficar pronto.
-    const initialization = initializeDataPackStorage().catch((error) => {
-      console.error("DataPack storage initialization failed:", error);
-    });
-    const fallback = new Promise<void>((resolve) => window.setTimeout(resolve, 5000));
-    void Promise.race([initialization, fallback]).finally(() => {
-      if (active) setDataPackStorageReady(true);
-    });
+    // O DataPack pode ser grande e levar tempo para expandir na memória.
+    // A inicialização roda em segundo plano e nunca bloqueia a primeira tela.
+    void initializeDataPackStorage()
+      .then(() => {
+        if (active) window.dispatchEvent(new Event("ccw-datapack-ready"));
+      })
+      .catch((error) => {
+        console.error("DataPack storage initialization failed:", error);
+        if (active) window.dispatchEvent(new Event("ccw-datapack-ready"));
+      });
     return () => { active = false; };
   }, []);
-
-  if (!dataPackStorageReady) return <div className="hub-loading"><div className="g-spinner" /></div>;
 
   return (
     <QueryClientProvider client={queryClient}>
