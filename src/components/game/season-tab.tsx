@@ -10,6 +10,7 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
   const [division, setDivision] = useState(divisionOf(career));
   const [round, setRound] = useState(1);
   const [archive, setArchive] = useState('atual');
+  const [calendarMonth, setCalendarMonth] = useState(career.date.slice(0, 7));
   const state = career.seasonState;
   const past = state?.history.find(h => h.year === archive);
   const fixtures = past?.fixtures ?? career.fixtures;
@@ -19,6 +20,13 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
   const stats = useMemo(() => leaders([...league, ...cup]), [fixtures, cup, division]);
   const maxRound = Math.max(1, ...league.map(f => f.round));
   const games = calendar ? [...fixtures, ...cup].filter(f => f.home === career.clubId || f.away === career.clubId).sort((a,b) => a.date.localeCompare(b.date)) : league.filter(f => f.round === round);
+  const monthStart = new Date(calendarMonth + '-01T00:00:00Z');
+  const monthName = monthStart.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const monthOffset = monthStart.getUTCDay();
+  const monthCount = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0)).getUTCDate();
+  const calendarCells = [...Array(monthOffset).fill(null), ...Array.from({ length: monthCount }, (_, i) => i + 1)];
+  const monthGames = games.filter(f => f.date.startsWith(calendarMonth));
+  const moveMonth = (amount: number) => { const d = new Date(calendarMonth + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + amount); setCalendarMonth(d.toISOString().slice(0, 7)); };
   return <div className="g-stack g-season-screen">
     <section>
       <h3 className="g-h"><Trophy /> TEMPORADA {past?.year ?? career.season}</h3>
@@ -46,7 +54,14 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
       </>}
       {view === 'jogos' && <>
         {!calendar && <div className="g-round-nav"><Button variant="outline" size="icon" aria-label="Rodada anterior" disabled={round <= 1} onClick={() => setRound(round - 1)}>‹</Button><b>RODADA {round}/{maxRound}</b><Button variant="outline" size="icon" aria-label="Próxima rodada" disabled={round >= maxRound} onClick={() => setRound(round + 1)}>›</Button></div>}
-        <FixtureList career={career} fixtures={games} />
+        {calendar ? <div className="cc-calendar">
+          <header className="cc-calendar-head"><Button size="icon" variant="outline" onClick={() => moveMonth(-1)} aria-label="Mês anterior">‹</Button><b>{monthName}</b><Button size="icon" variant="outline" onClick={() => moveMonth(1)} aria-label="Próximo mês">›</Button></header>
+          <div className="cc-calendar-grid">{['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(d => <span className="cc-calendar-weekday" key={d}>{d}</span>)}
+            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <div key={date || 'blank-' + i} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <div className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round}</small><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></div>)}</div>; })}
+          </div>
+          <p className="g-mini">Calendário da carreira · {monthGames.length} compromisso(s) neste mês.</p>
+          <FixtureList career={career} fixtures={monthGames} />
+        </div> : <FixtureList career={career} fixtures={games} />}
       </>}
       {(view === 'gols' || view === 'assist') && <>
         <ul className="g-news">{[...stats].sort((a,b) => view === 'assist' ? b.assists - a.assists : b.goals - a.goals).filter(p => view === 'assist' ? p.assists > 0 : p.goals > 0).slice(0, 30).map((p,i) => <li key={p.playerId}><b>{i + 1}. {p.player} · {view === 'assist' ? p.assists : p.goals}</b><p>{careerClub(career,p.clubId).name} · {p.goals} gols · {p.assists} assistências</p></li>)}</ul>
