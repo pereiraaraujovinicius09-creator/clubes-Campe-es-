@@ -382,14 +382,14 @@ function initialSponsors(clubId: string): Sponsor[] {
   const sleeve = pick();
   const masterName = map?.master ?? pick().name;
   const list: Sponsor[] = [
-    { id: "sp-master", company: masterName, slot: "Máster", weekly: Math.round(2_400_000 * scale / 1000) * 1000, until: "2025-12-31", bonusWin: Math.round(60_000 * scale / 1000) * 1000, startedAt: "2025-01-01" },
-    { id: "sp-kit", company: map?.kit ?? KIT_BRANDS[Math.floor(r() * KIT_BRANDS.length)]!, slot: "Material esportivo", weekly: Math.round(1_300_000 * scale / 1000) * 1000, until: "2026-12-31", startedAt: "2025-01-01" },
-    { id: "sp-sleeve", company: sleeve.name, slot: "Manga", weekly: Math.round(180_000 * scale / 1000) * 1000, until: "2025-09-30", startedAt: "2025-01-01" },
+    { id: "sp-master", company: masterName, slot: "Máster", weekly: Math.round(1_500_000 * scale / 1000) * 1000, until: "2026-12-31", bonusWin: Math.round(45_000 * scale / 1000) * 1000, startedAt: "2025-01-01" },
+    { id: "sp-kit", company: map?.kit ?? KIT_BRANDS[Math.floor(r() * KIT_BRANDS.length)]!, slot: "Material esportivo", weekly: Math.round(750_000 * scale / 1000) * 1000, until: "2027-12-31", startedAt: "2025-01-01" },
+    { id: "sp-sleeve", company: sleeve.name, slot: "Manga", weekly: Math.round(120_000 * scale / 1000) * 1000, until: "2026-06-30", startedAt: "2025-01-01" },
   ];
   return list.map(s => labelSponsor(clubId, s));
 }
 
-export const SLOT_BASE: Record<SponsorSlot, number> = { "Máster": 2_400_000, "Material esportivo": 1_300_000, "Manga": 180_000, "Costas": 300_000, "Naming rights": 900_000 };
+export const SLOT_BASE: Record<SponsorSlot, number> = { "Máster": 1_500_000, "Material esportivo": 750_000, "Manga": 120_000, "Costas": 220_000, "Naming rights": 500_000 };
 
 function pickSector(r: () => number) {
   const entries = Object.entries(SECTOR_WEIGHTS_2025);
@@ -411,7 +411,7 @@ function addSponsorOffer(c: CareerV2, r: () => number) {
   if (c.sponsors.some((s) => s.company === company) || c.sponsorOffers.some((o) => o.company === company)) return;
   const weekly = Math.round((SLOT_BASE[slot] * Math.max(0.25, prestige) * (0.8 + r() * 0.5)) / 1000) * 1000;
   const bonusWin = slot === "Máster" || slot === "Naming rights" ? Math.round(weekly * 0.03 / 1000) * 1000 : 0;
-  const o: SponsorOffer = { id: `so-${c.date}-${slot}`, company, slot, sector, weekly, bonusWin, weeks: [20, 40, 52][Math.floor(r() * 3)]!, expires: addDays(c.date, 5) };
+  const o: SponsorOffer = { id: `so-${c.date}-${slot}`, company, slot, sector, weekly, bonusWin, weeks: [52, 104, 156][Math.floor(r() * 3)]!, expires: addDays(c.date, 7) };
   c.sponsorOffers.unshift(o);
   c.news.unshift({ id: o.id, date: c.date, kind: "offer", title: `${company} quer patrocinar o clube`, body: `${slot}: ${money(weekly)}/semana por ${o.weeks} semanas${taken.has(slot) ? " (substitui o contrato atual)" : ""}. Proposta simulada. Veja em Clube › Patrocínio.` });
 }
