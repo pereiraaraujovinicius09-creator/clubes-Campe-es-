@@ -82,9 +82,49 @@ function closest(w:MatchWorld,s:MatchSide,x:number,y:number,exclude?:string){
  return w.clubs[s].starters.filter(p=>!p.red&&p.id!==exclude&&p.role!=="GOL").map(p=>({p,pos:w.positions[s][p.id],d:Math.hypot((w.positions[s][p.id]?.x??50)-x,((w.positions[s][p.id]?.y??50)-y)*.82)})).sort((a,b)=>a.d-b.d)[0];
 }
 function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
- w.ball.side=s;w.ball.ownerId=p?.id??null;w.ball.targetId=null;w.ball.lastPasserId=null;w.ball.mode="held";w.ball.vx=0;w.ballconst candidates=club.starters.filter(p=>p.id!==from.id&&!p.red&&p.role!=="GOL").flatMap(p=>{const q=w.positions[s][p.id];if(!q)return [];const forward=s==="home"?q.x-fromPos.x:fromPos.x-q.x;const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);const marker=closest(w,opposite(s),q.x,q.y);const pressure=marker?Math.max(0,10-marker.d):0;const lane=closest(w,opposite(s),(fromPos.x+q.x)/2,(fromPos.y+q.y)/2);const blocked=lane&&lane.d<3.5?13:0;const rangePenalty=Math.max(0,d-24)*.9;return [{p,q,score:p.vision*.55+forward*.72-d*.38-pressure*2.2-blocked-rangePenalty+(p.role==="ATA"?5:p.role==="MEI"?8:0)}];}).filter(v=>v.score>8).sort((a,b)=>b.score-a.score);ot(q.x-fromPos.x,q.y-fromPos.y);return [{p,q,score:p.vision+forward*.8-d*.55+(p.role==="ATA"?7:p.role==="MEI"?5:0)}];}).filter(v=>v.score>5).sort((a,b)=>b.score-a.score);
- const pick=candidates[0];if(!pick)return false;
- w.stats[s].passes++;w.ball.mode="pass";w.ball.ownerId=null;w.ball.targetId=pick.p.id;w.ball.lastPasserId=from.id;w.ball.vx=(pick.q.x-w.ball.x)*.16;w.ball.vy=(pick.q.y-w.ball.y)*.16;log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);return true;
+ w.ball.side=s;
+ w.ball.ownerId=p?.id??null;
+ w.ball.targetId=null;
+ w.ball.lastPasserId=null;
+ w.ball.mode="held";
+ w.ball.vx=0;w.ball.vy=0;w.ball.vz=0;
+ if(p){
+  const pos=w.positions[s][p.id];
+  if(pos){w.ball.x=pos.x+(s==="home"?1.2:-1.2);w.ball.y=pos.y+1.4;}
+ }
+}
+function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
+ const club=w.clubs[s];
+ const fromPos=w.positions[s][from.id];
+ if(!fromPos)return false;
+ const candidates=club.starters
+  .filter(p=>p.id!==from.id&&!p.red&&p.role!=="GOL")
+  .flatMap(p=>{
+   const q=w.positions[s][p.id];
+   if(!q)return [];
+   const forward=s==="home"?q.x-fromPos.x:fromPos.x-q.x;
+   const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);
+   const marker=closest(w,opposite(s),q.x,q.y);
+   const pressure=marker?Math.max(0,10-marker.d):0;
+   const lane=closest(w,opposite(s),(fromPos.x+q.x)/2,(fromPos.y+q.y)/2);
+   const blocked=lane&&lane.d<3.5?13:0;
+   const rangePenalty=Math.max(0,d-24)*.9;
+   const score=p.vision*.55+forward*.72-d*.38-pressure*2.2-blocked-rangePenalty+(p.role==="ATA"?5:p.role==="MEI"?8:0);
+   return [{p,q,score}];
+  })
+  .filter(v=>v.score>8)
+  .sort((a,b)=>b.score-a.score);
+ const pick=candidates[0];
+ if(!pick)return false;
+ w.stats[s].passes++;
+ w.ball.mode="pass";
+ w.ball.ownerId=null;
+ w.ball.targetId=pick.p.id;
+ w.ball.lastPasserId=from.id;
+ w.ball.vx=(pick.q.x-w.ball.x)*.16;
+ w.ball.vy=(pick.q.y-w.ball.y)*.16;
+ log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);
+ return true;
 }
 function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete){
  const def=opposite(s);const keeper=w.clubs[def].starters.find(a=>a.role==="GOL")!;const d=s==="home"?100-w.ball.x:w.ball.x;
