@@ -16,7 +16,7 @@ export function BuxShopView({ career, day, account, guest, loadError, busy, onBu
         {guest ? <p className="g-mini">Entre na sua conta para guardar e usar Bux.</p>
           : loadError ? <><p className="g-mini">Não foi possível carregar o seu saldo.</p><button className="g-btn g-btn-sm" onClick={onRetry}>TENTAR DE NOVO</button></>
           : !account ? <p className="g-mini">Carregando…</p>
-          : <p className="g-mini"><b>Saldo: {account.balance.toLocaleString("pt-BR")} Bux</b></p>}
+          : <p className="g-mini"><b>Saldo: {account.balance >= 9999999999 ? "∞" : account.balance.toLocaleString("pt-BR")} Bux</b></p>}
         <p className="g-mini">{BUX_NOTICE}</p>
       </section>
       <section className="g-card">
