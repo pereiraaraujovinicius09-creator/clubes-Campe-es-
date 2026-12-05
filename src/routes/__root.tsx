@@ -135,6 +135,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [dataPackStorageReady, setDataPackStorageReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    initializeDataPackStorage().catch((error) => console.error("DataPack storage initialization failed:", error)).finally(() => { if (active) setDataPackStorageReady(true); });
+    return () => { active = false; };
+  }, []);
+
+  if (!dataPackStorageReady) return <div className="hub-loading"><div className="g-spinner" /></div>;
 
   return (
     <QueryClientProvider client={queryClient}>
