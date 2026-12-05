@@ -21,11 +21,20 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
   const [name, setName] = useState("");
   const [clubId, setClubId] = useState<string | null>(null);
   const club = CLUBS.find((c) => c.id === clubId);
-  // Os 4 clubes mais fracos são grátis; os demais ficam bloqueados até serem desbloqueados com Bux (moeda fictícia).
+  // Os 3 clubes mais fracos são grátis; os demais ficam bloqueados até serem desbloqueados com Bux (moeda fictícia).
   const [account, setAccount] = useState<BuxAccount | null>(null);
   const [reload, setReload] = useState(0);
   const [unlocking, setUnlocking] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const unlockKey = useRef(new Map<string, string>());
+  useEffect(() => {
+    if (!userId) return;
+    let off = false;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!off) setIsOwner(data.user?.app_metadata?.role === "owner" || data.user?.app_metadata?.is_owner === true);
+    });
+    return () => { off = true; };
+  }, [userId]);
   useEffect(() => {
     if (!userId) return;
     let off = false;
@@ -33,7 +42,7 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
     return () => { off = true; };
   }, [userId, reload]);
   const unlocked = account?.unlocked ?? [];
-  const locked = (id: string) => !isClubAvailable(unlocked, id);
+  const locked = (id: string) => !isOwner && !isClubAvailable(unlocked, id);
   const unlockItem = club ? buxItem(clubUnlockId(club.id)) : undefined;
   const unlock = async () => {
     if (!unlockItem) return;
@@ -65,7 +74,7 @@ export function Onboarding({ onStart, busy, userId = null }: { onStart: (manager
       {step === 2 && (
         <section className="g-onb-wide">
           <h1 className="g-title">ESCOLHA SEU CLUBE</h1>
-          <p className="g-sub">Brasileirão Série A 2025 · {CLUBS.length} clubes</p>
+          <p className="g-sub">Brasileirão Série A 2026 · {CLUBS.length} clubes</p>
           <div className="g-club-grid">
             {CLUBS.map((c) => (
               <Button variant="ghost" key={c.id} className={`g-club ${clubId === c.id ? "g-club-on" : ""}`} onClick={() => setClubId(c.id)}>
