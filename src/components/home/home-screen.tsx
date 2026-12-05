@@ -33,7 +33,7 @@ export function HomeScreen() {
     if (!file) return;
     setImportingPack(true); setPackError(null);
     try {
-      if (file.size > 250 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 250 MB.");
+      if (file.size > 500 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 500 MB.");
       const result = await parseDataPackFile(file);
       saveDataPack(result.pack);
       await saveDataPackAssets(result.logos);
