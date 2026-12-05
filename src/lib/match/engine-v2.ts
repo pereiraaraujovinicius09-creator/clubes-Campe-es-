@@ -26,7 +26,6 @@ function random(st: MatchState) {
 function emit(st: MatchState, type: MatchEvent["type"], text: string, side?: Side) {
   st.events = [{ minute: st.minute, type, text, ...(side ? { side } : {}) }, ...st.events].slice(0, 60);
 }
-function active(t: TeamState) { return t.lineup.filter(p => !p.sentOff); }
 function findCarrier(st: MatchState) {
   const team = st[st.ball.side];
   return team.lineup.find(p => p.id === st.ball.carrierId && !p.sentOff)
@@ -77,7 +76,7 @@ export function playerPositionsV2(st: MatchState, side: Side): PositionedPlayer[
         .map(v => ({ ...v, distance: Math.hypot(worldX(v.target.x, side) - st.ball.x, (v.target.y - st.ball.y) * 0.8) }))
         .sort((a, b) => a.distance - b.distance).slice(0, 2).map(v => v.p.id)
     : [];
-  return base.map(({ p, target: baseTarget, index }) => {
+  return base.map(({ p, target: baseTarget }) => {
     const target = { ...baseTarget };
     if (pressers.includes(p.id)) {
       const ballLocalX = localX(st.ball.x, side);
@@ -245,8 +244,12 @@ export function stepMatchV2(previous: MatchState): MatchState {
       }
     } else {
       delete flight.receiverId;
+      delete flight.lastPasserId;
       st.ball.carrierId = carrier.id;
     }
+  } else if (carrier.pos === "GOL") {
+    // Goalkeepers distribute instead of carrying the ball upfield.
+    resolvePass(st, side, carrier);
   } else {
     // Carrier advances with the ball; movement rate is influenced by stamina and role.
     const attackX = localX(st.ball.x, side);
