@@ -9,7 +9,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; energy?: number; injured?: boolean; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -18,6 +18,8 @@ export type CareerV2 = {
   version: 2;
   /** Bônus de Bux ativos nesta carreira (validade em datas do jogo). */
   buxBuffs?: import("./bux").ActiveBuff[];
+  /** Itens consumíveis pertencem ao save da carreira. */
+  consumables?: { boost: number; medicalKit: number };
   /** Progresso das metas diárias de Bux (dia real do Brasil). */
   buxDaily?: import("./bux").DailyProgress;
   manager: string;
@@ -184,7 +186,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const club = clubById(clubId);
   const squad = apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating);
   const base: CareerV2 = {
-    version: 2, manager, clubId, season: "2025", date: "2025-03-24", balance: club.budget,
+    version: 2, manager, clubId, season: "2025", date: "2025-03-24", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, fixtures: makeFixtures(`${clubId}:${manager}:2025`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
     debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2025-03-24" })), ledger: [],
@@ -325,6 +327,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
   const club = clubById(c.clubId);
   const next = initializeSeason({
     ...c,
+    consumables: c.consumables ?? { boost: 2, medicalKit: 2 },
     debt: c.debt ?? club.debt,
     stadium: c.stadium ?? { capacity: club.capacity, ticketPrice: 60, level: 1 },
     sponsors: (c.sponsors ?? initialSponsors(c.clubId)).map(s => labelSponsor(c.clubId, s)),
