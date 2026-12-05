@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 type PlayerPoint = { id: string; number: number; x: number; y: number; off: boolean };
-type BallPoint = { x: number; y: number };
+type BallPoint = { x: number; y: number; side?: "home" | "away"; carrierId?: string };
 type Props = {
   home: PlayerPoint[];
   away: PlayerPoint[];
@@ -131,7 +131,15 @@ export function PhaserPitch(props: Props) {
             if (!activeIds.has(id)) this.positions.delete(id);
           }
 
-          const target = { x: width * frame.ball.x / 100, y: height * frame.ball.y / 100 };
+          const carrier = frame.ball.carrierId
+            ? [...frame.home, ...frame.away].find((player) => player.id === frame.ball.carrierId)
+            : undefined;
+          const target = carrier
+            ? {
+                x: width * carrier.x / 100 + width * (frame.ball.side === "away" ? -0.012 : 0.012),
+                y: height * carrier.y / 100 + height * 0.018,
+              }
+            : { x: width * frame.ball.x / 100, y: height * frame.ball.y / 100 };
           this.ballPosition ??= { ...target };
           const ballBlend = 1 - Math.exp(-Math.min(delta, 40) / 95);
           this.ballPosition.x += (target.x - this.ballPosition.x) * ballBlend;
