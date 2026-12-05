@@ -138,7 +138,16 @@ function RootComponent() {
   const [dataPackStorageReady, setDataPackStorageReady] = useState(false);
   useEffect(() => {
     let active = true;
-    initializeDataPackStorage().catch((error) => console.error("DataPack storage initialization failed:", error)).finally(() => { if (active) setDataPackStorageReady(true); });
+    // O IndexedDB pode ficar pendente em alguns navegadores/celulares.
+    // Ele nunca deve impedir a abertura do jogo: se demorar, seguimos com
+    // o catálogo básico e usamos o DataPack assim que o cache ficar pronto.
+    const initialization = initializeDataPackStorage().catch((error) => {
+      console.error("DataPack storage initialization failed:", error);
+    });
+    const fallback = new Promise<void>((resolve) => window.setTimeout(resolve, 5000));
+    void Promise.race([initialization, fallback]).finally(() => {
+      if (active) setDataPackStorageReady(true);
+    });
     return () => { active = false; };
   }, []);
 
