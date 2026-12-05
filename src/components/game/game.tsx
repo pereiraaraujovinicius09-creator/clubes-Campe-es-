@@ -355,6 +355,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
   const manualXI = (career.lineupIds ?? []).map(id => career.squad.find(p => p.id === id)).filter((p): p is Player => !!p);
   const xi = manualXI.length === 11 ? manualXI : bestEleven(career.squad, career.formation);
   const [sel, setSel] = useState<Player | null>(null);
+  const [movePlayerId, setMovePlayerId] = useState<string | null>(null);
   const [view, setView] = useState<"pro" | "base">("pro");
   const sorted = [...career.squad].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.rating - a.rating);
   const toggle = (
@@ -369,11 +370,11 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
       {toggle}
       <section className="g-card">
         <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(xi, career.formation)}</h3>
-        <p className="g-lineup-hint">Monte seu time: arraste um jogador para trocar de posição ou abra o jogador e toque em COLOCAR NO TIME.</p>
+        <p className="g-lineup-hint">Monte seu time: arraste para trocar posições. No celular, abra um titular, toque em MOVER NO CAMPO e depois escolha quem vai trocar de posição.</p>
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
-        <SquadBoard players={xi} formation={career.formation} onPlayer={setSel} onSwap={(outId,inId) => { const ids=xi.map(p=>p.id); const from=ids.indexOf(inId); const to=ids.indexOf(outId); if(from>=0) ids[from]=outId; if(to>=0) ids[to]=inId; update({...career,lineupIds:ids}); }} />
+        <SquadBoard players={xi} formation={career.formation} onPlayer={(p) => { if(movePlayerId){ const ids=xi.map(x=>x.id); const a=ids.indexOf(movePlayerId); const b=ids.indexOf(p.id); if(a>=0&&b>=0){ [ids[a],ids[b]]=[ids[b],ids[a]]; update({...career,lineupIds:ids}); } setMovePlayerId(null); } else setSel(p); }} onSwap={(outId,inId) => { const ids=xi.map(p=>p.id); const from=ids.indexOf(inId); const to=ids.indexOf(outId); if(from>=0) ids[from]=outId; if(to>=0) ids[to]=inId; update({...career,lineupIds:ids}); }} />
       </section>
       <section className="g-card">
         <ul className="g-players">
@@ -391,6 +392,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
       {sel && (
         <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
           <>
+          {xi.includes(sel) && <Button variant="outline" className="g-btn" onClick={() => { setMovePlayerId(sel.id); setSel(null); }}>MOVER NO CAMPO</Button>}
           <Button variant="outline" className="g-btn" disabled={xi.includes(sel)} onClick={() => { const same=xi.filter(p=>p.pos===sel.pos).sort((a,b)=>a.rating-b.rating); const outgoing=same[0]??[...xi].sort((a,b)=>a.rating-b.rating)[0]; if(!outgoing)return; update({...career,lineupIds:xi.map(p=>p.id===outgoing.id?sel.id:p.id)}); setSel(null); toast.success(sel.name+" entrou no time titular"); }}>COLOCAR NO TIME</Button>
           <Button variant="ghost" className="g-btn g-btn-danger" onClick={() => {
             const fee = Math.round(sel.value * 0.8);
