@@ -9,7 +9,7 @@ import {
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
-import { SquadBoard } from "./squad-board";
+import { TacticalEditor } from "./tactical-editor";
 import { simulateMatch } from "@/lib/career/simulation";
 import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, setActiveSlot, type SaveStatus } from "@/lib/game/career-slot-storage";
 import { LiveMatch } from "@/components/live-match";
@@ -258,7 +258,7 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate,updateCareer}:{ca
  return <section className="cc-pregame">
   <div className="cc-pregame-head"><button onClick={onBack}>← VOLTAR</button><span>PRÉ-JOGO · {fixture.competition==="cup"?"COPA":"CAMPEONATO"}</span><small>{fmtDate(fixture.date)}</small></div>
   <div className="cc-pregame-versus"><div><Crest club={home} size={58}/><b>{home.name}</b><small>{fixture.home===career.clubId?"MANDANTE":"VISITANTE"}</small></div><strong>VS</strong><div><Crest club={away} size={58}/><b>{away.name}</b><small>{fixture.away===career.clubId?"SEU CLUBE":"ADVERSÁRIO"}</small></div></div>
-  <div className="cc-pregame-lineups"><div className="cc-pregame-edit"><h3>ESCALAÇÃO · {home.name}</h3>{fixture.home===career.clubId?<><p>Arraste os titulares para trocar de posição no esquema. Escolha um reserva para colocá-lo no time.</p><SquadBoard players={homeXI} formation={career.formation} onPlayer={(p)=>{if(selectedReserve){updateCareer({...career,lineupIds:homeXI.map(x=>x.id===p.id?selectedReserve:x.id)});setSelectedReserve(null);}}} onSwap={(outId,inId)=>{const ids=homeXI.map(p=>p.id);const a=ids.indexOf(outId),b=ids.indexOf(inId);if(a>=0&&b>=0){[ids[a],ids[b]]=[ids[b],ids[a]];updateCareer({...career,lineupIds:ids});}}}/><div className="cc-pregame-bench">{career.squad.filter(p=>!homeXI.some(x=>x.id===p.id)).map(p=><button key={p.id} className={selectedReserve===p.id?"active":""} onClick={()=>setSelectedReserve(selectedReserve===p.id?null:p.id)}>{p.name} · {p.pos} · {p.rating}</button>)}</div></>:<Lineup players={homeXI} clubName={home.name}/>}</div><Lineup players={awayXI} clubName={away.name}/></div>
+  <div className="cc-pregame-lineups"><div className="cc-pregame-edit"><h3>ESCALAÇÃO · {home.name}</h3>{fixture.home===career.clubId?<><p>Arraste os titulares para trocar de posição no esquema. Escolha um reserva para colocá-lo no time.</p><TacticalEditor title={home.name+" · "+career.formation} players={homeXI.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,energy:p.energy,injured:p.injured}))} bench={career.squad.filter(p=>!homeXI.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,energy:p.energy,injured:p.injured}))} positions={career.lineupPositions} onMove={(id,point)=>updateCareer({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a],pb=pos[b];if(pb)pos[a]=pb;else delete pos[a];if(pa)pos[b]=pa;else delete pos[b];updateCareer({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>updateCareer({...career,lineupIds:homeXI.map(p=>p.id===outId?inId:p.id)})}/></>:<Lineup players={homeXI} clubName={home.name}/>}</div><Lineup players={awayXI} clubName={away.name}/></div>
   <div className="cc-pregame-actions"><Button className="g-btn g-btn-play" onClick={onPlay}><Play/> JOGAR</Button><Button variant="outline" onClick={onSimulate}><FastForward/> SIMULAR 10X</Button></div>
  </section>;
 }
