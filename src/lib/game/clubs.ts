@@ -42,7 +42,8 @@ export function clubById(id: string): Club {
   const club = CLUBS.find(c => c.id === id);
   if (club) return club;
   if (/^sim-b-\d+$/.test(id)) return { id, name: `Clube simulado ${id.slice(6)}`, short: `B${id.slice(6)}`, city: 'Simulação', stadium: 'Estádio simulado', color: '#16864a', color2: '#ffffff', rating: 65, budget: 10_000_000, apiId: -Number(id.slice(6)), capacity: 12000, debt: 0 };
-  const name = id.split("-").filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ") || id;\n  return { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n, ch) => n + ch.charCodeAt(0), 0)), capacity: 15000, debt: 0 };
+  const name = id.split("-").filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ") || id;
+  return { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n, ch) => n + ch.charCodeAt(0), 0)), capacity: 15000, debt: 0 };
 }
 
 // Real Brazilian companies used for sponsorship negotiations (deal values are simulated in-game).
