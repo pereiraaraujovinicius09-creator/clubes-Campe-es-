@@ -104,6 +104,7 @@ function CareerSelect() {
       </header>
 
       <main className="cs-main">
+        <div className="cs-back-home"><Button type="button" variant="outline" onClick={() => { setActiveSlot(null); window.location.replace("/"); }}><ArrowLeft size={16} /> VOLTAR AO INÍCIO</Button></div>
         <section className="cs-hero">
           <div className="cs-hero-text">
             <h2 className="cs-hero-title">SUA CARREIRA</h2>
