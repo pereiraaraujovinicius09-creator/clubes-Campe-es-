@@ -113,8 +113,9 @@ export function migrateLegacySlots(userId: string, isOwner: boolean): number {
   return copied;
 }
 /** Migra o save legado único para a conta indicada, sem sobrescrever slots. */
-export function migrateLegacySave(userId: string | null = null): string | null {
+export function migrateLegacySave(userId: string | null = null, allowAccountImport = false): string | null {
   try {
+    if (userId && !allowAccountImport) return null;
     if (listSlots(userId).length > 0) return null;
     const legacy = localStorage.getItem("ccw-career-v2");
     if (!legacy) return null;
