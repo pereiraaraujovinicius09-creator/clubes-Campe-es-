@@ -30,7 +30,7 @@ export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):Matc
  return roles.map((role,i)=>{
    const idx=input.findIndex((p,k)=>!used.has(k)&&posRole(p.pos)===role);
    if(idx>=0)used.add(idx);
-   const fallback=first[hash(seed+":"+i)%first.length]+" "+last[hash(seed+":"+i+":surname")%last.length];
+   const fallback=first[hash(seed+":"+i)%first.length]!+" "+last[hash(seed+":"+i+":surname")%last.length]!;
    const item=idx>=0?input[idx]:undefined;
    const id=item?.id??seed+"-new-"+i;
    return buildAthlete(id,item?.name??fallback,item?posRole(item.pos):role,item?.rating??clamp(rating-4+(hash(id)%9)-(i>10?3:0),35,99),i===0?1:i+1,item?.traits);
