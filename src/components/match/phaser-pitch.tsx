@@ -77,6 +77,13 @@ export function PhaserPitch(props: Props) {
               // Ground shadow + visible shirt-shaped player marker.
               g.fillStyle(0x07111f, 0.34 * alpha);
               g.fillEllipse(x + 1, y + h * 0.48, w * 1.25, h * 0.38);
+              // Solid base disc keeps every player readable even on small phone previews.
+              g.fillStyle(0x07111f, 0.28 * alpha);
+              g.fillCircle(x, y, w * 0.68);
+              g.fillStyle(kit, alpha);
+              g.fillCircle(x, y, w * 0.58);
+              g.lineStyle(1.5, 0xffffff, alpha);
+              g.strokeCircle(x, y, w * 0.58);
               g.fillStyle(kit, alpha);
               g.fillPoints([
                 new Phaser.Geom.Point(x - w * 0.34, y - h * 0.34),
