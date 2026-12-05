@@ -78,7 +78,6 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
    <div className="ccn-control-row">
     <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":world.minute===45?"RETOMAR":"COMEÇAR"}</Button>
     <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
-    <Button variant="outline" onClick={fast} disabled={world.finished}>SIMULAR</Button>
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
    </div>
    <nav className="ccn-tabs">
