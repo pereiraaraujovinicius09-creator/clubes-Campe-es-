@@ -1,0 +1,149 @@
+import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, MatchLog, MatchMood, MatchNumbers, MatchSide, MatchWorld, PlayerRole, SquadInput } from "./model";
+
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+const opposite=(s:MatchSide):MatchSide=>s==="home"?"away":"home";
+const emptyStats=():MatchNumbers=>({shots:0,target:0,possession:0,passes:0,completedPasses:0,tackles:0,fouls:0,corners:0,xg:0});
+const first=["Lucas","Gabriel","Matheus","Rafael","Thiago","Bruno","Diego","Caio","Igor","Vitor","Pedro","André","Renan","Danilo","Felipe","Hugo","Marcos","João"];
+const last=["Silva","Santos","Souza","Oliveira","Pereira","Lima","Costa","Ribeiro","Almeida","Rocha","Martins","Barbosa","Araújo","Teixeira"];
+const formations:Record<MatchFormation,[number,number][]> = {
+ "4-3-3":[[7,50],[24,12],[20,37],[20,63],[24,88],[42,28],[39,50],[42,72],[67,17],[72,50],[67,83]],
+ "4-4-2":[[7,50],[24,12],[20,37],[20,63],[24,88],[45,12],[42,38],[42,62],[45,88],[68,38],[68,62]],
+ "3-5-2":[[7,50],[22,27],[20,50],[22,73],[43,8],[40,29],[38,50],[40,71],[43,92],[69,38],[69,62]],
+ "5-3-2":[[7,50],[25,8],[21,28],[19,50],[21,72],[25,92],[43,30],[40,50],[43,70],[68,39],[68,61]]
+};
+function rng(w:MatchWorld){w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0;return w.seed/4294967296;}
+function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
+function log(w:MatchWorld,kind:MatchLog["kind"],text:string,side?:MatchSide){w.events.unshift({id:w.nextEvent++,minute:w.minute,kind,text,...(side?{side}:{})});w.events=w.events.slice(0,80);}
+function posRole(s?:string):PlayerRole{const v=(s??"").toLowerCase();if(v.includes("gol")||v.includes("goal"))return"GOL";if(["def","zag","ld","le"].some(x=>v.includes(x)))return"DEF";if(["mei","mid","vol","mc"].some(x=>v.includes(x)))return"MEI";return"ATA";}
+function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown):MatchAthlete{
+ const r=hash(id);const roll=(n:number)=>((Math.imul(r+n,1103515245)+12345)>>>0)%17-8;
+ const pace=clamp(rating+roll(1)+(role==="ATA"?6:role==="DEF"?-3:0),35,99);
+ const passing=clamp(rating+roll(2)+(role==="MEI"?7:0),35,99);
+ const shooting=clamp(rating+roll(3)+(role==="ATA"?8:role==="DEF"?-12:0),25,99);
+ const tackling=clamp(rating+roll(4)+(role==="DEF"?8:0),25,99);
+ const vision=clamp(rating+roll(5)+(role==="MEI"?8:0),30,99);
+ return {id,name,role,number,rating,pace,passing,shooting,tackling,vision,stamina:clamp(78+roll(6),50,99),morale:70,energy:100,yellow:false,red:false,injured:false,goals:0,assists:0,ratingMatch:6.5,traits};
+}
+export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):MatchAthlete[]{
+ const roles:PlayerRole[]=["GOL","DEF","DEF","DEF","DEF","MEI","MEI","MEI","ATA","ATA","ATA","GOL","DEF","DEF","MEI","MEI","ATA","ATA"];
+ const used=new Set<number>();
+ return roles.map((role,i)=>{
+   const idx=input.findIndex((p,k)=>!used.has(k)&&posRole(p.pos)===role);
+   if(idx>=0)used.add(idx);
+   const fallback=first[hash(seed+":"+i)%first.length]+" "+last[hash(seed+":"+i+":surname")%last.length];
+   const item=idx>=0?input[idx]:undefined;
+   const id=item?.id??seed+"-new-"+i;
+   return buildAthlete(id,item?.name??fallback,item?posRole(item.pos):role,item?.rating??clamp(rating-4+(hash(id)%9)-(i>10?3:0),35,99),i===0?1:i+1,item?.traits);
+ });
+}
+export function buildClub(input:ClubInput,squad:MatchAthlete[],formation:MatchFormation,boost?:{energyDrainMult:number;halftimeEnergyBonus:number}):MatchClub{
+ return {name:input.name,short:input.short,color:input.color,color2:input.color2??input.color,rating:input.rating,formation,mentality:"equilibrada",pressing:1,starters:squad.slice(0,11),bench:squad.slice(11),substitutions:5,energyDrainMult:boost?.energyDrainMult??1,halftimeEnergyBonus:boost?.halftimeEnergyBonus??0};
+}
+function emptyPositions(club:MatchClub,side:MatchSide){
+ const map:MatchWorld["positions"][MatchSide]={};
+ club.starters.forEach((p,i)=>{const [lx,y]=formations[club.formation][i]??[50,50];const x=side==="home"?lx:100-lx;map[p.id]={x,y,tx:x,ty:y,facing:side==="home"?1:-1};});
+ return map;
+}
+export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:MatchSide):MatchWorld{
+ const seedNum=hash(seed)||1;const carrier=home.starters.find(p=>p.role==="ATA")??home.starters[1];
+ const w:MatchWorld={seed:seedNum,elapsed:0,minute:0,half:1,added:0,running:false,finished:false,score:{home:0,away:0},ball:{x:50,y:50,z:0,side:"home",ownerId:carrier?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0},clubs:{home,away},positions:{home:emptyPositions(home,"home"),away:emptyPositions(away,"away")},stats:{home:emptyStats(),away:emptyStats()},events:[],goals:[],momentum:0,managed,nextEvent:1};
+ log(w,"kickoff",`Bola rolando! ${home.name} x ${away.name}`);return w;
+}
+const local=(x:number,s:MatchSide)=>s==="home"?x:100-x;
+const world=(x:number,s:MatchSide)=>s==="home"?x:100-x;
+function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number):{x:number;y:number}{
+ const club=w.clubs[s];const [bx,by]=formations[club.formation][i]??[50,50];const attackX=local(w.ball.x,s);const has= w.ball.side===s;let x=bx,y=by;
+ if(p.role==="GOL"){x=7+clamp(attackX-65,0,20)*.12;y=50+(w.ball.y-50)*.22;}
+ else if(p.role==="DEF"){x=bx+(attackX-48)*(has?.16:.09)+(has?4:-4);y=by+(w.ball.y-by)*.16;}
+ else if(p.role==="MEI"){x=bx+(attackX-48)*.25+(has?7:-4);y=by+(w.ball.y-by)*.25;}
+ else {x=bx+(attackX-48)*.18+(has?12:-8);y=by+(w.ball.y-by)*.2;}
+ if(!has&&p.role!=="GOL")x-=club.pressing*1.5;
+ return {x:world(clamp(x,3,97),s),y:clamp(y,5,95)};
+}
+function movePlayers(w:MatchWorld){
+ (["home","away"] as MatchSide[]).forEach(s=>{
+  const club=w.clubs[s];const defenders=club.starters.filter(p=>!p.red);
+  defenders.forEach((p,i)=>{
+   const target=targetFor(w,s,p,i);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
+   current.tx=target.x;current.ty=target.y;
+   const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
+   const speed=(carrier?.018:.11)*(0.65+p.pace/190)*(0.7+p.energy/330);
+   current.x+=(current.tx-current.x)*speed;current.y+=(current.ty-current.y)*speed;
+   if(Math.abs(current.tx-current.x)>.15)current.facing=Math.sign(current.tx-current.x);
+   w.positions[s][p.id]=current;
+  });
+ });
+}
+function closest(w:MatchWorld,s:MatchSide,x:number,y:number,exclude?:string){
+ return w.clubs[s].starters.filter(p=>!p.red&&p.id!==exclude&&p.role!=="GOL").map(p=>({p,pos:w.positions[s][p.id],d:Math.hypot((w.positions[s][p.id]?.x??50)-x,((w.positions[s][p.id]?.y??50)-y)*.82)})).sort((a,b)=>a.d-b.d)[0];
+}
+function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
+ w.ball.side=s;w.ball.ownerId=p?.id??null;w.ball.targetId=null;w.ball.lastPasserId=null;w.ball.mode="held";w.ball.vx=0;w.ball.vy=0;w.ball.vz=0;
+}
+function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete){
+ const club=w.clubs[s];const fromPos=w.positions[s][from.id];const candidates=club.starters.filter(p=>p.id!==from.id&&!p.red&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];const forward=(s==="home"?q.x-fromPos.x:fromPos.x-q.x);const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);return {p,q,score:p.vision+forward*.8-d*.55+(p.role==="ATA"?7:p.role==="MEI"?5:0)};}).filter(v=>v.q&&v.score>5).sort((a,b)=>b.score-a.score);
+ const pick=candidates[0];if(!pick)return false;
+ w.stats[s].passes++;w.ball.mode="pass";w.ball.ownerId=null;w.ball.targetId=pick.p.id;w.ball.lastPasserId=from.id;w.ball.vx=(pick.q.x-w.ball.x)*.16;w.ball.vy=(pick.q.y-w.ball.y)*.16;log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);return true;
+}
+function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete){
+ const def=opposite(s);const keeper=w.clubs[def].starters.find(a=>a.role==="GOL")!;const d=s==="home"?100-w.ball.x:w.ball.x;const quality=clamp(.12+(p.shooting-keeper.rating)/230+(24-d)*.009,0.04,.58);
+ w.stats[s].shots++;w.stats[s].xg+=quality;w.ball.mode="shot";w.ball.ownerId=null;w.ball.targetId=null;w.ball.vx=(s==="home"?1:-1)*3.6;w.ball.vy=(50-w.ball.y)*.035;w.ball.vz=1.8;
+ log(w,"shot",`${p.name} prepara a finalização!`,s);
+ const roll=rng(w);
+ if(roll<quality*.52){
+  w.stats[s].target++;w.score[s]++;p.goals++;p.ratingMatch+=.8;const assist=w.ball.lastPasserId? w.clubs[s].starters.find(a=>a.id===w.ball.lastPasserId):undefined;if(assist&&assist.id!==p.id){assist.assists++;w.goals.push({side:s,playerId:p.id,player:p.name,assistId:assist.id,assist:assist.name,minute:w.minute});}else w.goals.push({side:s,playerId:p.id,player:p.name,minute:w.minute});
+  log(w,"goal",`GOOOOL! ${p.name} marca! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`,s);
+  w.ball={x:50,y:50,z:0,side:def,ownerId:w.clubs[def].starters.find(a=>a.role==="ATA")?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};w.momentum=s==="home"?85:-85;
+ }else if(roll<quality*.52+.34){
+  w.stats[s].target++;keeper.ratingMatch+=.4;log(w,"save",`${keeper.name} faz a defesa!`,def);w.ball.x=s==="home"?91:9;w.ball.y=clamp(w.ball.y+(rng(w)-.5)*20,12,88);changeOwner(w,def,keeper);
+ }else{log(w,"miss",`${p.name} manda para fora.`,s);w.ball.x=s==="home"?96:4;changeOwner(w,def,keeper);}
+}
+function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
+ const x=local(w.ball.x,s);const pressure=closest(w,opposite(s),w.ball.x,w.ball.y);
+ const marked=pressure&&pressure.d<9;
+ if(x>77&&rng(w)<.09+p.shooting/800){shoot(w,s,p);return;}
+ if(marked&&rng(w)<.24+p.passing/500){passBall(w,s,p);return;}
+ if(x>48&&p.role==="ATA"&&rng(w)<.035)passBall(w,s,p);
+}
+function tickBall(w:MatchWorld){
+ const b=w.ball;const s=b.side;
+ if(b.mode==="pass"&&b.targetId){
+  const target=w.positions[s][b.targetId];if(!target){b.mode="loose";b.targetId=null;return;}
+  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);const speed=clamp(.23+distance*.045,.8,4.5);
+  b.x+=dx/distance*speed;b.y+=dy/distance*speed;
+  const interceptor=closest(w,opposite(s),b.x,b.y);if(interceptor&&interceptor.d<2.6&&rng(w)<.16){w.stats[opposite(s)].tackles++;log(w,"tackle",`${interceptor.p.name} intercepta o passe!`,opposite(s));changeOwner(w,opposite(s),interceptor.p);return;}
+  if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId);if(receiver){w.stats[s].completedPasses++;changeOwner(w,s,receiver);}}
+  return;
+ }
+ if(b.mode==="shot"){b.x+=b.vx;b.y+=b.vy;b.z=Math.max(0,b.z+b.vz);b.vz-=.22;if(b.x<0||b.x>100||b.z===0){b.mode="loose";b.z=0;}return;}
+ if(b.ownerId){
+  const carrier=w.clubs[s].starters.find(p=>p.id===b.ownerId);const pos=carrier?w.positions[s][carrier.id]:undefined;if(!carrier||!pos){changeOwner(w,s,null);return;}
+  b.x=pos.x+(s==="home"?1.2:-1.2);b.y=pos.y+1.4;b.z=.4;
+  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<5.2&&rng(w)<.025+challenger.p.tackling/1200){w.stats[def].tackles++;if(rng(w)<.13){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
+  decideWithBall(w,s,carrier);return;
+ }
+ const loose=closest(w,s,b.x,b.y);if(loose&&loose.d<3){changeOwner(w,s,loose.p);}
+}
+function manageCpu(w:MatchWorld,s:MatchSide){
+ const c=w.clubs[s];const diff=w.score[s]-w.score[opposite(s)];const mood:MatchMood=diff<0?"ofensiva":diff>0?"defensiva":"equilibrada";if(s!==w.managed&&c.mentality!==mood){c.mentality=mood;log(w,"tactic",`${c.name} muda para postura ${mood}.`,s);}
+ if(s===w.managed||c.substitutions<=0||!c.bench.length)return;
+ const tired=[...c.starters].filter(p=>p.role!=="GOL"&&!p.red).sort((a,b)=>a.energy-b.energy)[0];if(!tired||tired.energy>47)return;
+ const i=c.bench.findIndex(p=>p.role===tired.role);const incoming=c.bench.splice(i<0?0:i,1)[0];if(!incoming)return;
+ c.starters=c.starters.map(p=>p.id===tired.id?incoming:p);c.substitutions--;log(w,"sub",`Substituição: ${incoming.name} entra no lugar de ${tired.name}.`,s);
+}
+export function advanceMatch(previous:MatchWorld):MatchWorld{
+ if(!previous.running||previous.finished)return previous;const w=structuredClone(previous) as MatchWorld;w.elapsed++;w.minute=Math.floor(w.elapsed/18);
+ movePlayers(w);tickBall(w);
+ (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.012+w.clubs[s].pressing*.003)*w.clubs[s].energyDrainMult);});});
+ w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
+ if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
+ if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
+ if(w.half===2&&w.elapsed>=1620){w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
+ return w;
+}
+export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
+ const next=structuredClone(w);Object.assign(next.clubs[s],patch);log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
+}
+export function substituteMatch(w:MatchWorld,s:MatchSide,outId:string,inId:string):MatchWorld{
+ const next=structuredClone(w);const c=next.clubs[s];if(c.substitutions<=0)return w;const outgoing=c.starters.find(p=>p.id===outId);const incoming=c.bench.find(p=>p.id===inId);if(!outgoing||!incoming)return w;c.starters=c.starters.map(p=>p.id===outId?incoming:p);c.bench=c.bench.filter(p=>p.id!==inId);c.bench.push(outgoing);c.substitutions--;if(next.ball.ownerId===outId)changeOwner(next,s,incoming);log(next,"sub",`${incoming.name} entra no lugar de ${outgoing.name}.`,s);return next;
+}
