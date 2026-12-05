@@ -13,6 +13,7 @@ export type MatchClub = {
   name: string; short: string; color: string; color2: string; rating: number;
   formation: MatchFormation; mentality: MatchMood; pressing: number;
   starters: MatchAthlete[]; bench: MatchAthlete[]; substitutions: number;
+  anchors: Record<string,{x:number;y:number}>;
   energyDrainMult: number; halftimeEnergyBonus: number;
 };
 export type MatchBall = {
