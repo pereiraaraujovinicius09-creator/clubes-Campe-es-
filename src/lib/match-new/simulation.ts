@@ -69,7 +69,7 @@ function movePlayers(w:MatchWorld){
    const target=targetFor(w,s,p,i);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
-   const speed=.11*(0.65+p.pace/190)*(0.7+p.energy/330);
+   const speed=.11*(0.65+p.pace/190)*(0.7+p.energy/330)*(p.injured?.55:1);
    current.x+=(current.tx-current.x)*speed;current.y+=(current.ty-current.y)*speed;
    if(Math.abs(current.tx-current.x)>.15)current.facing=Math.sign(current.tx-current.x);
    w.positions[s][p.id]=current;
@@ -147,7 +147,7 @@ function tickBall(w:MatchWorld){
 function manageCpu(w:MatchWorld,s:MatchSide){
  const c=w.clubs[s];const diff=w.score[s]-w.score[opposite(s)];const mood:MatchMood=diff<0?"ofensiva":diff>0?"defensiva":"equilibrada";if(s!==w.managed&&c.mentality!==mood){c.mentality=mood;log(w,"tactic",`${c.name} muda para postura ${mood}.`,s);}
  if(s===w.managed||c.substitutions<=0||!c.bench.length)return;
- const tired=[...c.starters].filter(p=>p.role!=="GOL"&&!p.red).sort((a,b)=>a.energy-b.energy)[0];if(!tired||tired.energy>47)return;
+ const tired=[...c.starters].filter(p=>p.role!=="GOL"&&!p.red).sort((a,b)=>Number(b.injured)-Number(a.injured)||a.energy-b.energy)[0];if(!tired||(!tired.injured&&tired.energy>47))return;
  const i=c.bench.findIndex(p=>p.role===tired.role);const incoming=c.bench.splice(i<0?0:i,1)[0];if(!incoming)return;
  c.starters=c.starters.map(p=>p.id===tired.id?incoming:p);c.substitutions--;log(w,"sub",`Substituição: ${incoming.name} entra no lugar de ${tired.name}.`,s);
 }
@@ -156,7 +156,7 @@ export function advanceMatch(previous:MatchWorld):MatchWorld{
  movePlayers(w);tickBall(w);
  (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.012+w.clubs[s].pressing*.003)*w.clubs[s].energyDrainMult);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
- if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
+ if(w.elapsed%90===0&&rng(w)<.008){const side:MatchSide=rng(w)<.5?"home":"away";const pool=w.clubs[side].starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(pool.length){const hurt=pool[Math.floor(rng(w)*pool.length)]!;hurt.injured=true;log(w,"injury",`${hurt.name} sente um problema físico e pode precisar sair.`,side);}}\n if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620){w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
  return w;
