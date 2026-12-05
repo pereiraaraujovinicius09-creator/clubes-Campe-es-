@@ -1,4 +1,5 @@
 import { CLUBS } from './clubs';
+import { dataPackClubCatalog } from './datapack';
 import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Player } from './career';
 import { book, budgetError, trackTransferCash } from './finance';
 
@@ -8,17 +9,17 @@ export type Negotiation = DealTerms & { id: string; playerId: string; fromClub: 
 export type Loan = { playerId: string; owner: string; borrower: string; until: string; originalWage: number; originalContract?: string | undefined };
 export type TransferRecord = { id: string; date: string; player: string; playerId: string; from: string; to: string; kind: 'buy' | 'loan' | 'return' | 'renew' | 'release'; fee: number; wage: number; until?: string | undefined; ai: boolean };
 
-export const marketClubName = (c: CareerV2, id: string) => CLUBS.find(x => x.id === id)?.name ?? c.worldClubs?.find(x => x.id === id)?.name ?? (id === 'livre' ? 'Sem clube' : id);
+export const marketClubName = (c: CareerV2, id: string) => dataPackClubCatalog().find(x => x.id === id)?.name ?? c.worldClubs?.find(x => x.id === id)?.name ?? (id === 'livre' ? 'Sem clube' : id);
 export const playerIdentity = (p: Player) => p.apiId ? `api:${p.apiId}` : p.id.includes('-api-') ? `api:${p.id.split('-api-')[1]}` : p.id;
 const same = (a: Player, b: Player) => playerIdentity(a) === playerIdentity(b);
-export const clubSquad = (c: CareerV2, id: string): Player[] => id === c.clubId ? c.squad : c.otherSquads?.[id] ?? (CLUBS.some(x => x.id === id) ? aiSquad(c, id) : []);
+export const clubSquad = (c: CareerV2, id: string): Player[] => id === c.clubId ? c.squad : c.otherSquads?.[id] ?? (dataPackClubCatalog().some(x => x.id === id) ? aiSquad(c, id) : []);
 function putSquad(c: CareerV2, id: string, squad: Player[]) {
   if (id === c.clubId) c.squad = squad; else { c.otherSquads ??= {}; c.otherSquads[id] = squad; }
 }
 function budget(c: CareerV2, id: string) {
   if (id === c.clubId) return c.balance;
   c.aiBalances ??= {};
-  return c.aiBalances[id] ??= CLUBS.find(x => x.id === id)?.budget ?? 100_000_000; // game budget, never an official club valuation
+  return c.aiBalances[id] ??= dataPackClubCatalog().find(x => x.id === id)?.budget ?? 100_000_000; // game budget, never an official club valuation
 }
 function cash(c: CareerV2, id: string, amount: number) {
   if (id === 'livre') return;
@@ -161,7 +162,7 @@ export function processMarketDay(c: CareerV2) {
   }
   const r = seeded(`ai-market:${c.date}`);
   if (r() > 0.35) return;
-  const ids = [...new Set([...CLUBS.map(x => x.id), ...Object.keys(c.otherSquads ?? {})])].filter(x => x !== c.clubId);
+  const ids = [...new Set([...dataPackClubCatalog().map(x => x.id), ...Object.keys(c.otherSquads ?? {})])].filter(x => x !== c.clubId);
   const from = ids[Math.floor(r() * ids.length)], to = ids[Math.floor(r() * ids.length)];
   if (!from || !to || from === to) return;
   const available = clubSquad(c, from).filter(p => !c.loans?.some(x => x.playerId === p.id));
