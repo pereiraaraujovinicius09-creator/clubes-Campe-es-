@@ -111,7 +111,9 @@ function chooseReceiver(st: MatchState, side: Side, carrier: MatchPlayer): Match
 function possessionChange(st: MatchState, side: Side, player?: MatchPlayer) {
   delete (st.ball as MatchState["ball"] & { receiverId?: string; lastPasserId?: string }).lastPasserId;
   st.ball.side = side;
-  st.ball.carrierId = player?.id ?? findCarrier(st)?.id;
+  const nextCarrierId = player?.id ?? findCarrier(st)?.id;
+  if (nextCarrierId) st.ball.carrierId = nextCarrierId;
+  else delete st.ball.carrierId;
   delete (st.ball as MatchState["ball"] & { receiverId?: string }).receiverId;
 }
 
@@ -122,7 +124,7 @@ function resolvePass(st: MatchState, side: Side, carrier: MatchPlayer) {
   const target = positions.find(v => v.p.id === receiver.id);
   if (!target) return false;
   const flight = st.ball as MatchState["ball"] & { receiverId?: string; lastPasserId?: string };
-  flight.carrierId = undefined;
+  delete flight.carrierId;
   flight.receiverId = receiver.id;
   flight.lastPasserId = carrier.id;
   emit(st, "chance", `${carrier.name} toca para ${receiver.name}.`, side);
@@ -261,13 +263,13 @@ export function stepMatchV2(previous: MatchState): MatchState {
   let carrier = findCarrier(st);
   if (!carrier) return previous;
   if (!flight.receiverId) st.ball.carrierId = carrier.id;
-  else st.ball.carrierId = undefined;
+  else delete st.ball.carrierId;
 
   // A pass in flight is updated toward its receiver in world coordinates.
   if (flight.receiverId) {
     const receiver = attack.lineup.find(p => p.id === flight.receiverId && !p.sentOff);
     const target = receiver ? playerPositionsV2(st, side).find(v => v.p.id === receiver.id) : undefined;
-    if (target) {
+    if (receiver && target) {
       const dx = target.x - st.ball.x;
       const dy = target.y - st.ball.y;
       st.ball.x += dx * 0.42;
@@ -357,7 +359,8 @@ export function stepMatchV2(previous: MatchState): MatchState {
     if (st.half === 1 && st.minute >= 45 + st.addedTime) {
       emit(st, "halftime", `Fim do primeiro tempo: ${st.home.short} ${st.score.home} x ${st.score.away} ${st.away.short}`);
       st.half = 2; st.minute = 45; st.addedTime = 2 + Math.floor(random(st) * 4);
-      st.ball = { x: 50, y: 50, side: "away", carrierId: st.away.lineup.find(p => p.pos === "ATA" && !p.sentOff)?.id };
+      const kickoffCarrier = st.away.lineup.find(p => p.pos === "ATA" && !p.sentOff)?.id;
+      st.ball = { x: 50, y: 50, side: "away", ...(kickoffCarrier ? { carrierId: kickoffCarrier } : {}) };
       st.paused = true;
       for (const team of [st.home, st.away]) for (const p of team.lineup) p.energy = Math.min(100, p.energy + 12 + (team.halftimeEnergyBonus ?? 0));
     } else if (st.half === 1 && st.minute === 44) {
