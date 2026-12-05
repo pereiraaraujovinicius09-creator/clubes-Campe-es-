@@ -132,34 +132,58 @@ const asNumber = (value: unknown, fallback: number) => Number.isFinite(Number(va
 /** Converts the different club/team field names used by football DataPacks into the game's club model. */
 export function dataPackClubCatalog() {
   const pack = loadDataPack();
-  const imported: Array<Record<string, unknown>> = Array.isArray(pack?.clubs) ? pack!.clubs.map(asRecord).filter((x): x is Record<string, unknown> => !!x) : [];
+  if (!pack) return CLUBS;
+
+  const imported: Array<Record<string, unknown>> = Array.isArray(pack.clubs)
+    ? pack.clubs.map(asRecord).filter((x): x is Record<string, unknown> => !!x)
+    : [];
   const byId = new Map<string, import("./clubs").Club>();
+
+  const makePackClub = (id: string, name: string, row: Record<string, unknown> = {}) => {
+    const known = CLUBS.find(x => x.id === id);
+    const stadiumValue = firstValue(row, ["stadium","stadiumName","stadium_name","ground","venue","estadio","nomeEstadio"]);
+    const stadiumObject = asRecord(stadiumValue);
+    const stadium = stadiumObject
+      ? asText(firstValue(stadiumObject, ["name","nome","title"]), "Estádio não informado")
+      : asText(stadiumValue, "Estádio não informado");
+    const capacityValue = firstValue(row, ["capacity","stadiumCapacity","stadium_capacity","seats","attendance","capacidade","capacidadeEstadio"])
+      ?? (stadiumObject ? firstValue(stadiumObject, ["capacity","seats","capacidade"]) : undefined);
+    const debtValue = firstValue(row, ["debt","debtValue","totalDebt","financialDebt","divida","dividaTotal","dividaFinanceira"]);
+    return {
+      ...(known ?? { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio não informado", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 }),
+      id, name,
+      short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
+      city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
+      // Never carry the built-in club's stadium/debt into a DataPack club with the same name.
+      stadium,
+      rating: Math.max(40, Math.min(99, asNumber(firstValue(row, ["rating","overall","ovr","forca","strength"]), known?.rating ?? 65))),
+      budget: Math.max(0, asNumber(firstValue(row, ["budget","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
+      capacity: Math.max(1000, asNumber(capacityValue, 15000)),
+      debt: Math.max(0, asNumber(debtValue, 0)),
+    };
+  };
+
   for (const row of imported) {
     const rawId = firstValue(row, ["clubId","club_id","teamId","team_id","id","slug","name","nome"]);
     const name = asText(firstValue(row, ["name","clubName","teamName","nome","clube","team"]), asText(rawId));
     if (!name) continue;
     const id = canonicalClubId(rawId ?? name);
     if (!id) continue;
-    const known = CLUBS.find(x => x.id === id);
-    byId.set(id, {
-      ...(known ?? { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 }),
-      id, name,
-      short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
-      city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
-      stadium: asText(firstValue(row, ["stadium","stadiumName","estadio"]), known?.stadium ?? "Estádio"),
-      rating: Math.max(40, Math.min(99, asNumber(firstValue(row, ["rating","overall","ovr","forca","strength"]), known?.rating ?? 65))),
-      budget: Math.max(0, asNumber(firstValue(row, ["budget","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
-      capacity: Math.max(1000, asNumber(firstValue(row, ["capacity","stadiumCapacity","capacidade"]), known?.capacity ?? 15000)),
-      debt: Math.max(0, asNumber(firstValue(row, ["debt","divida"]), known?.debt ?? 0)),
-    });
+    byId.set(id, makePackClub(id, name, row));
   }
-  for (const id of Object.keys(pack?.squads ?? {})) {
+
+  // When the pack contains squads but no separate club catalog, its squad keys
+  // are the authoritative list of playable clubs.
+  for (const id of Object.keys(pack.squads ?? {})) {
     if (byId.has(id)) continue;
     const known = CLUBS.find(x => x.id === id);
     const name = known?.name ?? id.split("-").map(x => x.charAt(0).toUpperCase()+x.slice(1)).join(" ");
-    byId.set(id, known ?? { id, name, short: name.slice(0,3).toUpperCase(), city: "", stadium: "Estádio", color: "#222222", color2: "#ffffff", rating: Math.round((pack?.squads[id] ?? []).reduce((s,p)=>s+p.rating,0)/Math.max(1,(pack?.squads[id] ?? []).length)) || 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 });
+    const average = Math.round((pack.squads[id] ?? []).reduce((sum, player) => sum + player.rating, 0) / Math.max(1, (pack.squads[id] ?? []).length)) || 65;
+    byId.set(id, makePackClub(id, name, { rating: average }));
   }
-  return byId.size ? [...CLUBS.filter(x => !byId.has(x.id)), ...byId.values()] : CLUBS;
+
+  // With an active DataPack, show only clubs actually supplied by that pack.
+  return [...byId.values()];
 }
 
 /** Reads league/cup participants even when a DataPack uses team, club, participant or entry terminology. */
