@@ -23,7 +23,7 @@ const normalizedName = (value: string) => value.toLowerCase().normalize("NFD").r
 const canonicalClubId = (value: unknown) => {
   const raw = keyOf(value);
   const normalized = normalizedName(raw);
-  return CLUBS.find(club => club.id.toLowerCase() === raw.toLowerCase() || [club.name, club.short].some(name => normalizedName(name) === normalized))?.id ?? raw;
+  return CLUBS.find(club => club.id.toLowerCase() === raw.toLowerCase() || [club.name, club.short].some(name => normalizedName(name) === normalized))?.id ?? raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 };
 
 function rowsFromCsv(text: string): Record<string, unknown>[] {
@@ -59,6 +59,7 @@ function normalizeRows(rows: Record<string, unknown>[]) {
       value: Math.max(0, numberValue(row.value ?? row.valor, Math.round(rating * 100000))),
       wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
       real: true,
+      nationality: keyOf(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code) || undefined,
     };
     (squads[clubId] ??= []).push(player);
   }
@@ -68,9 +69,11 @@ function normalizeRows(rows: Record<string, unknown>[]) {
 function packFromText(text: string, fileName: string): DataPackImport {
   const extension = fileName.toLowerCase().split(".").pop();
   let squads: Record<string, Player[]>;
+  let rootData: Record<string, unknown> | null = null;
   if (extension === "csv") squads = normalizeRows(rowsFromCsv(text));
   else if (extension === "json") {
     const parsed: unknown = JSON.parse(text);
+    rootData = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
     const source = root.squads ?? root.rosters ?? root.clubs ?? root.teams ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores;
@@ -258,6 +261,7 @@ type CompactPlayer = [string, string, Pos, number, number, number, number, strin
 export function saveDataPack(pack: DataPackImport) {
   const compact = {
     version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
+    countries: pack.countries, competitions: pack.competitions, clubs: pack.clubs, metadata: pack.metadata,
     squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
       clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality] as CompactPlayer),
     ])),
