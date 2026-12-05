@@ -206,8 +206,21 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
       pack = candidate; sourceRoot = JSON.parse(text) as Record<string, unknown>; break;
     } catch { /* Try the next JSON in the archive. */ }
   }
-  if (!pack && csvEntries.length) {\n    const csv = csvEntries.find(entry => /(^|\/)(players|jogadores|elenco|squad)\.csv$/i.test(entry.name)) ?? csvEntries[0]!;\n    pack = packFromText(await csv.blob.text(), csv.name);\n  }\n  if (!pack) throw new Error("Não achei um datapack.json, outro JSON de elencos ou um CSV válido dentro do ZIP.");\n  const logos: Record<string, Blob> = {};
-  const manifest: Record<string, unknown> = sourceRoot?.logos && typeof sourceRoot.logos === "object" ? { ...(sourceRoot.logos as Record<string, unknown>) } : {};\n  const clubEntries = sourceRoot?.clubs ?? sourceRoot?.clubes ?? sourceRoot?.teams ?? sourceRoot?.elencos;\n  if (Array.isArray(clubEntries)) for (const item of clubEntries) {\n    if (!item || typeof item !== "object") continue;\n    const club = item as Record<string, unknown>;\n    const id = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;\n    const logo = club.logo ?? club.crest ?? club.escudo ?? club.badge;\n    if (id && typeof logo === "string") manifest[String(id)] = logo;\n  }
+  if (!pack && csvEntries.length) {
+    const csv = csvEntries.find(entry => /(^|\/)(players|jogadores|elenco|squad)\.csv$/i.test(entry.name)) ?? csvEntries[0]!;
+    pack = packFromText(await csv.blob.text(), csv.name);
+  }
+  if (!pack) throw new Error("Não achei um datapack.json, outro JSON de elencos ou um CSV válido dentro do ZIP.");
+  const logos: Record<string, Blob> = {};
+  const manifest: Record<string, unknown> = sourceRoot?.logos && typeof sourceRoot.logos === "object" ? { ...(sourceRoot.logos as Record<string, unknown>) } : {};
+  const clubEntries = sourceRoot?.clubs ?? sourceRoot?.clubes ?? sourceRoot?.teams ?? sourceRoot?.elencos;
+  if (Array.isArray(clubEntries)) for (const item of clubEntries) {
+    if (!item || typeof item !== "object") continue;
+    const club = item as Record<string, unknown>;
+    const id = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
+    const logo = club.logo ?? club.crest ?? club.escudo ?? club.badge;
+    if (id && typeof logo === "string") manifest[String(id)] = logo;
+  }
   for (const [club, path] of Object.entries(manifest)) {
     if (typeof path !== "string") continue;
     const entry = entries.find(item => item.name === path || item.name.endsWith("/" + path));
@@ -228,7 +241,10 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
-export function saveDataPack(pack: DataPackImport) {\n  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack)); }\n  catch { throw new Error("Esse DataPack tem dados demais para o armazenamento local do navegador. Divida o elenco em pacotes menores e tente novamente."); }\n}
+export function saveDataPack(pack: DataPackImport) {
+  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack)); }
+  catch { throw new Error("Esse DataPack tem dados demais para o armazenamento local do navegador. Divida o elenco em pacotes menores e tente novamente."); }
+}
 export function loadDataPack(): DataPackImport | null {
   try {
     const raw = localStorage.getItem(DATAPACK_STORAGE_KEY);
