@@ -16,7 +16,12 @@ const numberValue = (value: unknown, fallback: number) => {
   return Number.isFinite(n) ? n : fallback;
 };
 const keyOf = (value: unknown) => String(value ?? "").trim();
-const canonicalClubId = (value: unknown) => {\n  const raw = keyOf(value);\n  const normalized = raw.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "");\n  return CLUBS.find(club => club.id.toLowerCase() === raw.toLowerCase() || [club.name, club.short].some(name => name.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "") === normalized))?.id ?? raw;\n};
+const normalizedName = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const canonicalClubId = (value: unknown) => {
+  const raw = keyOf(value);
+  const normalized = normalizedName(raw);
+  return CLUBS.find(club => club.id.toLowerCase() === raw.toLowerCase() || [club.name, club.short].some(name => normalizedName(name) === normalized))?.id ?? raw;
+};
 
 function rowsFromCsv(text: string): Record<string, unknown>[] {
   const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(line => line.trim());
@@ -32,7 +37,7 @@ function rowsFromCsv(text: string): Record<string, unknown>[] {
     }
     cells.push(value.trim()); return cells;
   };
-  const headers = parseLine(lines[0]!).map(h => h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ _-]/g, ""));
+  const headers = parseLine(lines[0]!).map(h => normalizedName(h));
   return lines.slice(1).map(line => Object.fromEntries(parseLine(line).map((v, i) => [headers[i] ?? String(i), v])));
 }
 
@@ -42,7 +47,7 @@ function normalizeRows(rows: Record<string, unknown>[]) {
     const clubId = canonicalClubId(row.clubId ?? row.club_id ?? row.clubeId ?? row.clube_id ?? row.club ?? row.clube);
     const name = keyOf(row.name ?? row.nome ?? row.player ?? row.jogador);
     if (!clubId || !name) continue;
-    const id = keyOf(row.id ?? row.playerId ?? row.player_id) || `${clubId}-dp-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const id = keyOf(row.id ?? row.playerId ?? row.player_id) || \`\${clubId}-dp-\${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}\`;
     const age = Math.max(15, Math.min(60, numberValue(row.age ?? row.idade, 24)));
     const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall, 60)));
     const player: Player = {
@@ -67,8 +72,19 @@ export function parseDataPack(text: string, fileName: string): DataPackImport {
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
     const source = root.squads ?? root.clubs ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores;
-    if (Array.isArray(source)) {\n      const rows: Record<string, unknown>[] = [];\n      for (const entry of source) {\n        if (!entry || typeof entry !== "object") continue;\n        const club = entry as Record<string, unknown>;\n        const players = club.players ?? club.squad ?? club.jogadores ?? club.elenco;\n        if (Array.isArray(players)) {\n          const clubId = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;\n          for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });\n        } else rows.push(club);\n      }\n      squads = normalizeRows(rows);\n    }
-    else if (source && typeof source === "object") {
+    if (Array.isArray(source)) {
+      const rows: Record<string, unknown>[] = [];
+      for (const entry of source) {
+        if (!entry || typeof entry !== "object") continue;
+        const club = entry as Record<string, unknown>;
+        const players = club.players ?? club.squad ?? club.jogadores ?? club.elenco;
+        if (Array.isArray(players)) {
+          const clubId = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
+          for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
+        } else rows.push(club);
+      }
+      squads = normalizeRows(rows);
+    } else if (source && typeof source === "object") {
       const rows: Record<string, unknown>[] = [];
       for (const [clubId, value] of Object.entries(source as Record<string, unknown>)) {
         const players = Array.isArray(value) ? value : value && typeof value === "object"
