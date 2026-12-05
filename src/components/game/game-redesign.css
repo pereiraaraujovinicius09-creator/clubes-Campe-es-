@@ -273,3 +273,12 @@
 .cc-calendar-match strong{font-size:10px}
 .cc-calendar-match span{font-weight:800}
 @media(max-width:520px){.cc-calendar-grid{gap:3px}.cc-calendar-day{min-height:68px;padding:4px 2px;border-radius:6px}.cc-calendar-match{padding:3px 2px;font-size:9px}.cc-calendar-match strong{font-size:9px}.cc-calendar-weekday{font-size:9px}}
+
+/* Calendário com seleção de dia */
+.cc-calendar-day{width:100%;text-align:left;color:inherit;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+.cc-calendar-day:disabled{cursor:default;opacity:.3}
+.cc-calendar-day:not(:disabled):hover{border-color:rgba(228,185,87,.55);background:rgba(228,185,87,.08)}
+.cc-calendar-day.is-selected{border-color:#e4b957;box-shadow:inset 0 0 0 1px rgba(228,185,87,.38),0 4px 15px #0002;background:rgba(228,185,87,.12)}
+.cc-calendar-day-title{margin:5px 0 -5px;color:#e4c579;font-size:10px;font-weight:950;letter-spacing:.14em}
+.cc-calendar-match{display:grid}
+@media(max-width:520px){.cc-calendar-day{min-height:65px}.cc-calendar-match{font-size:8px}.cc-calendar-match small{font-size:7px}}
