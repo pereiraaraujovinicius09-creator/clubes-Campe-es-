@@ -27,7 +27,7 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
   const monthCount = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0)).getUTCDate();
   const calendarCells = [...Array(monthOffset).fill(null), ...Array.from({ length: monthCount }, (_, i) => i + 1)];
   const monthGames = games.filter(f => f.date.startsWith(calendarMonth));
-  const moveMonth = (amount: number) => { const d = new Date(calendarMonth + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + amount); setCalendarMonth(d.toISOString().slice(0, 7)); };
+  const moveMonth = (amount: number) => { const d = new Date(calendarMonth + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + amount); const next = d.toISOString().slice(0, 7); setCalendarMonth(next); setSelectedCalendarDate(next + '-01'); };
   return <div className="g-stack g-season-screen">
     <section>
       <h3 className="g-h"><Trophy /> TEMPORADA {past?.year ?? career.season}</h3>
