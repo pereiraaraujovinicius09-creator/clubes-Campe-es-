@@ -23,7 +23,10 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   const legacyRoster=(roster??[]).map((p,i)=>({id:seed+"-roster-"+i,name:p.name,pos:(p.pos??"ATA") as SquadInput["pos"],rating:home.rating}));
   const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??legacyRoster),homeFormation??"4-3-3",boost);
   const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
-  const world=createWorld(h,a,seed,managedSide);\n  Object.assign(world.clubs.home.anchors,homePositions??{});Object.assign(world.clubs.away.anchors,awayPositions??{});\n  (["home","away"] as MatchSide[]).forEach(side=>world.clubs[side].starters.forEach(p=>{const a=world.clubs[side].anchors[p.id];if(a){const x=side==="home"?a.x:100-a.x;world.positions[side][p.id]={x,y:a.y,tx:x,ty:a.y,facing:side==="home"?1:-1};}}));\n  return world;
+  const world=createWorld(h,a,seed,managedSide);
+  Object.assign(world.clubs.home.anchors,homePositions??{});Object.assign(world.clubs.away.anchors,awayPositions??{});
+  (["home","away"] as MatchSide[]).forEach(side=>world.clubs[side].starters.forEach(p=>{const a=world.clubs[side].anchors[p.id];if(a){const x=side==="home"?a.x:100-a.x;world.positions[side][p.id]={x,y:a.y,tx:x,ty:a.y,facing:side==="home"?1:-1};}}));
+  return world;
  },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
