@@ -1,5 +1,11 @@
 import type { Player, Pos } from "../career";
-import { playerValue, playerWage } from "../career";
+
+const dataPlayerValue = (rating: number, age: number) => {
+ const base = 60_000 * Math.exp(0.2 * (rating - 50));
+ const ageMod = age <= 19 ? 1.6 : age <= 23 ? 1.35 : age <= 27 ? 1.1 : age <= 29 ? 0.9 : age <= 31 ? 0.65 : age <= 33 ? 0.4 : 0.22;
+ return Math.max(50_000, Math.round((base * ageMod) / 50_000) * 50_000);
+};
+const dataPlayerWage = (rating: number) => Math.round(Math.pow(Math.max(rating - 50, 1), 2.2) * 90 / 1000) * 1000;
 
 type Row = [string, number | null, string, string, number];
 type Team = { id: string; name: string; average: number; rows: Row[] };
@@ -61,7 +67,7 @@ export const BRASILEIRAO_2026 = Object.fromEntries(teams.map(team => [team.id, {
  players: team.rows.map(([name,age,pos,foot,rating], index): Player => {
   const years=age ?? 24;
   const id=`br26-${team.id}-${index+1}`;
-  return {id,name,clubId:team.id,pos:position(pos),age:years,ageUnknown:age===null,rating,value:playerValue(rating,years),wage:playerWage(rating),real:true,energy:100};
+  return {id,name,clubId:team.id,pos:position(pos),age:years,ageUnknown:age===null,rating,value:dataPlayerValue(rating,years),wage:dataPlayerWage(rating),real:true,energy:100};
  })
 }])) as Record<string,{name:string;average:number;players:Player[]}>;
 export const brasil2026Squad = (clubId:string): Player[] => BRASILEIRAO_2026[clubId]?.players.map(p=>({...p})) ?? [];
