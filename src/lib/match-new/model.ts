@@ -32,6 +32,7 @@ export type MatchWorld = {
   positions: Record<MatchSide, Record<string, {x:number;y:number;tx:number;ty:number;facing:number}>>;
   stats: Record<MatchSide, MatchNumbers>; events: MatchLog[]; goals: MatchGoal[];
   momentum: number; managed: MatchSide; nextEvent: number;
+  pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
 export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number };
 export type SquadInput = { id:string; name:string; pos:PlayerRole; rating:number; traits?:unknown };
