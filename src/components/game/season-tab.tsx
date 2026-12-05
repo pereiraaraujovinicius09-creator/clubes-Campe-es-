@@ -11,6 +11,7 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
   const [round, setRound] = useState(1);
   const [archive, setArchive] = useState('atual');
   const [calendarMonth, setCalendarMonth] = useState(career.date.slice(0, 7));
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(career.date);
   const state = career.seasonState;
   const past = state?.history.find(h => h.year === archive);
   const fixtures = past?.fixtures ?? career.fixtures;
@@ -57,10 +58,11 @@ export function SeasonTab({ career, calendar = false }: { career: CareerV2; upda
         {calendar ? <div className="cc-calendar">
           <header className="cc-calendar-head"><Button size="icon" variant="outline" onClick={() => moveMonth(-1)} aria-label="Mês anterior">‹</Button><b>{monthName}</b><Button size="icon" variant="outline" onClick={() => moveMonth(1)} aria-label="Próximo mês">›</Button></header>
           <div className="cc-calendar-grid">{['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(d => <span className="cc-calendar-weekday" key={d}>{d}</span>)}
-            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <div key={date || 'blank-' + i} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <div className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round}</small><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></div>)}</div>; })}
+            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <button type="button" key={date || 'blank-' + i} disabled={!day} onClick={() => day && setSelectedCalendarDate(date)} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (date === selectedCalendarDate ? 'is-selected ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <span className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round}</small><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></span>)}</button>; })}
           </div>
-          <p className="g-mini">Calendário da carreira · {monthGames.length} compromisso(s) neste mês.</p>
-          <FixtureList career={career} fixtures={monthGames} />
+          <p className="g-mini">Calendário da carreira · {monthGames.length} compromisso(s) neste mês. Dia selecionado: {selectedCalendarDate}.</p>
+          <h4 className="cc-calendar-day-title">COMPROMISSOS DO DIA</h4>
+          {monthGames.some(f => f.date === selectedCalendarDate) ? <FixtureList career={career} fixtures={monthGames.filter(f => f.date === selectedCalendarDate)} /> : <p className="g-mini">Nenhuma partida marcada para este dia.</p>}
         </div> : <FixtureList career={career} fixtures={games} />}
       </>}
       {(view === 'gols' || view === 'assist') && <>
