@@ -64,11 +64,11 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
   const pending = career.negotiations?.filter(x => ['pending', 'counter', 'accepted'].includes(x.status)).length ?? 0;
   return <div className="g-stack">
     <header><h2 className="g-title">MERCADO MUNDIAL</h2><p className="g-mini">Valores, salários e negociações simulados em R$.</p></header>
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mercado mundial">
+    <div className="g-seg g-market-tabs" role="tablist" aria-label="Mercado mundial">
       {([['players', 'Jogadores'], ['deals', `Propostas${pending ? ` (${pending})` : ''}`], ['contracts', 'Contratos'], ['history', 'Histórico']] as const).map(([v, label]) => <Button key={v} role="tab" aria-selected={view === v} variant={view === v ? 'default' : 'outline'} onClick={() => setView(v)}>{label}</Button>)}
     </div>
     {view === 'players' && <>
-      <form onSubmit={findClubs} className="grid gap-2">
+      <form onSubmit={findClubs} className="g-market-search grid gap-2">
         <label htmlFor="world-club" className="text-sm font-bold">Buscar clube</label>
         <div className="flex gap-2"><Input id="world-club" value={search} onChange={e => setSearch(e.target.value)} minLength={3} maxLength={60} placeholder="Ex.: Barcelona, Arsenal, Santos" required /><Button size="icon" type="submit" disabled={busy} title="Buscar clube" aria-label="Buscar clube">{busy ? <RefreshCw className="animate-spin" /> : <Search />}</Button></div>
         <p className="g-mini">Elencos de referência; podem diferir da temporada da carreira.</p>
@@ -82,7 +82,7 @@ export function WorldMarket({ career, update }: { career: CareerV2; update: (c: 
       <div className="flex flex-wrap gap-2">{(['all', 'GOL', 'DEF', 'MEI', 'ATA'] as const).map(x => <Button size="sm" variant={pos === x ? 'default' : 'outline'} key={x} onClick={() => setPos(x)}>{x === 'all' ? 'Todos' : x}</Button>)}</div>
       <p className="g-mini">{sortedPlayers.length} jogadores · Caixa {money(career.balance)}</p>
       <div className="fcm-filters"><label>OVR mínimo<select aria-label="OVR mínimo" value={minOvr} onChange={e => setMinOvr(Number(e.target.value))}>{[0, 65, 70, 75, 80, 85].map(v => <option key={v} value={v}>{v === 0 ? 'Todos' : `${v}+`}</option>)}</select></label><label>Ordenar por<select aria-label="Ordenar jogadores" value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}><option value="ovr">OVR</option><option value="age">Idade</option><option value="value">Valor</option><option value="wage">Salário</option></select></label></div>
-      <div className="fcm-table" role="region" aria-label="Lista de transferências">
+      <div className="fcm-table g-market-table" role="region" aria-label="Lista de transferências">
         <div className="fcm-head"><Button variant="ghost" className={`fcm-sort ${sortBy === 'ovr' ? 'on' : ''}`} onClick={() => setSortBy('ovr')} aria-label="Ordenar por OVR">OVR</Button><span>POS</span><span>Jogador</span>{([['age', 'Idade'], ['value', 'Valor'], ['wage', 'Salário']] as const).map(([k, label]) => <Button key={k} variant="ghost" className={`fcm-sort ${sortBy === k ? 'on' : ''}`} onClick={() => setSortBy(k)} aria-label={`Ordenar por ${label}`}>{label}{sortBy === k ? ' ▾' : ''}</Button>)}</div>
         {sortedPlayers.map(p => <Button key={p.id} variant="ghost" className="fcm-row" onClick={() => choose(p)}>
           <span className={`fcm-ovr fcm-${ovrTier(p.rating)}`}>{p.rating}</span>
