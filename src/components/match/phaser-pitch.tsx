@@ -26,7 +26,7 @@ export function PhaserPitch(props: Props) {
     let cancelled = false;
 
     const start = async () => {
-      const Phaser = await import("phaser");
+      const Phaser = (await import("phaser")).default;
       if (cancelled || !hostRef.current) return;
 
       class PitchScene extends Phaser.Scene {
