@@ -368,7 +368,8 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
     <div className="g-stack">
       {toggle}
       <section className="g-card">
-        <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(career.squad, career.formation)}</h3>
+        <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(xi, career.formation)}</h3>
+        <p className="g-lineup-hint">Monte seu time: arraste um jogador para trocar de posição ou abra o jogador e toque em COLOCAR NO TIME.</p>
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
@@ -389,12 +390,15 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
       </section>
       {sel && (
         <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
+          <>
+          <Button variant="outline" className="g-btn" disabled={xi.includes(sel)} onClick={() => { const same=xi.filter(p=>p.pos===sel.pos).sort((a,b)=>a.rating-b.rating); const outgoing=same[0]??[...xi].sort((a,b)=>a.rating-b.rating)[0]; if(!outgoing)return; update({...career,lineupIds:xi.map(p=>p.id===outgoing.id?sel.id:p.id)}); setSel(null); toast.success(sel.name+" entrou no time titular"); }}>COLOCAR NO TIME</Button>
           <Button variant="ghost" className="g-btn g-btn-danger" onClick={() => {
             const fee = Math.round(sel.value * 0.8);
             if (!confirm(`Vender ${sel.name} por ${money(fee)} agora? (propostas de clubes costumam pagar mais)`)) return;
             const r = sellPlayer(career, sel.id, fee);
             if (r.error) toast.error(r.error); else { update(r.career); toast.success(`${sel.name} vendido por ${money(fee)}`); setSel(null); }
           }}>VENDER JÁ · {money(Math.round(sel.value * 0.8))}</Button>
+          </>
         } />
       )}
     </div>
