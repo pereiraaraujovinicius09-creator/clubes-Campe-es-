@@ -58,7 +58,7 @@ export function subscribeSlotSave(slotId: string | null, userId: string | null, 
 export function retrySlotSave(slotId: string | null, userId: string | null, c: CareerV2 | null) {
   if (!slotId || !c) return Promise.resolve();
   if (userId) return cloudRetryCareerSave(userId).then(() => slotId).catch(() => slotId);
-  try { saveSlot(slotId, c); } catch {}
+  try { saveSlot(slotId, c, userId); } catch {}
   return Promise.resolve(slotId);
 }
 
