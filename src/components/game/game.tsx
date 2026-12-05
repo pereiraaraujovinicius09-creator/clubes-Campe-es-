@@ -230,14 +230,14 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   if (!nf) return null;
   const isHome = nf.home === career.clubId;
   const home = careerClub(career, nf.home), away = careerClub(career, nf.away);
-  const order = (sq: Player[], formation: CareerV2['formation']) => { const xi = bestEleven(sq, formation); return [...xi, ...sq.filter(p => !xi.includes(p)).sort((a,b) => b.rating-a.rating).slice(0,7)]; };
+  const order = (sq: Player[], formation: CareerV2['formation'], manualIds?: string[]) => { const manual = (manualIds ?? []).map(id => sq.find(p => p.id === id)).filter((p): p is Player => !!p); const xi = manual.length === 11 ? manual : bestEleven(sq, formation); return [...xi, ...sq.filter(p => !xi.includes(p)).sort((a,b) => b.rating-a.rating).slice(0,7)]; };
   const hs = isHome ? career.squad : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : career.squad;
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
   return <LiveMatch
     home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs) }}
     away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as) }}
-    homeSquad={order(hs,isHome ? career.formation : '4-4-2')} awaySquad={order(as,isHome ? '4-4-2' : career.formation)}
+    homeSquad={order(hs,isHome ? career.formation : '4-4-2',isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? '4-4-2' : career.formation,!isHome?career.lineupIds:undefined)}
     homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} managedSide={isHome ? 'home' : 'away'}
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
@@ -251,8 +251,8 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate}:{career:CareerV2
  const home=careerClub(career,fixture.home),away=careerClub(career,fixture.away);
  const homeSquad=fixture.home===career.clubId?career.squad:aiSquad(career,fixture.home);
  const awaySquad=fixture.away===career.clubId?career.squad:aiSquad(career,fixture.away);
- const homeXI=bestEleven(homeSquad,fixture.home===career.clubId?career.formation:"4-4-2");
- const awayXI=bestEleven(awaySquad,fixture.away===career.clubId?career.formation:"4-4-2");
+ const homeManual=fixture.home===career.clubId?(career.lineupIds??[]):[]; const homeXI=homeManual.length===11?homeManual.map(id=>homeSquad.find(p=>p.id===id)).filter((p):p is Player=>!!p):bestEleven(homeSquad,fixture.home===career.clubId?career.formation:"4-4-2");
+ const awayManual=fixture.away===career.clubId?(career.lineupIds??[]):[]; const awayXI=awayManual.length===11?awayManual.map(id=>awaySquad.find(p=>p.id===id)).filter((p):p is Player=>!!p):bestEleven(awaySquad,fixture.away===career.clubId?career.formation:"4-4-2");
  const Lineup=({players,clubName}:{players:Player[];clubName:string})=><div className="cc-pregame-team"><h3>{clubName}</h3>{players.map((p,i)=><div key={p.id}><span>{i+1}</span><b>{p.name}</b><small>{p.pos}</small><strong>{p.rating}</strong></div>)}</div>;
  return <section className="cc-pregame">
   <div className="cc-pregame-head"><button onClick={onBack}>← VOLTAR</button><span>PRÉ-JOGO · {fixture.competition==="cup"?"COPA":"CAMPEONATO"}</span><small>{fmtDate(fixture.date)}</small></div>
@@ -352,7 +352,8 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
 const POS_ORDER: Pos[] = ["GOL", "DEF", "MEI", "ATA"];
 
 function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) => void }) {
-  const xi = bestEleven(career.squad, career.formation);
+  const manualXI = (career.lineupIds ?? []).map(id => career.squad.find(p => p.id === id)).filter((p): p is Player => !!p);
+  const xi = manualXI.length === 11 ? manualXI : bestEleven(career.squad, career.formation);
   const [sel, setSel] = useState<Player | null>(null);
   const [view, setView] = useState<"pro" | "base">("pro");
   const sorted = [...career.squad].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.rating - a.rating);
@@ -371,13 +372,13 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
-        <SquadBoard players={xi} formation={career.formation} onPlayer={setSel} />
+        <SquadBoard players={xi} formation={career.formation} onPlayer={setSel} onSwap={(outId,inId) => { const ids=xi.map(p=>p.id); const from=ids.indexOf(inId); const to=ids.indexOf(outId); if(from>=0) ids[from]=outId; if(to>=0) ids[to]=inId; update({...career,lineupIds:ids}); }} />
       </section>
       <section className="g-card">
         <ul className="g-players">
           {sorted.map((p) => (
             <li key={p.id}>
-              <Button variant="ghost" onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
+              <Button variant="ghost" draggable onDragStart={(e) => e.dataTransfer.setData("text/player-id",p.id)} onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
                 <span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span>
                 <b>{p.name}{p.academy && <em className="g-tag-base">BASE</em>}</b><small>{p.age}a</small>
                 <span className={`g-ovr fcm-${ovrTier(p.rating)}`}>{p.rating}</span>
