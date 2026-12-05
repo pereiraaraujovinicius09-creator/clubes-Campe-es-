@@ -2,6 +2,12 @@ import type { Player, Pos } from "./career";
 import { CLUBS } from "./clubs";
 
 export const DATAPACK_STORAGE_KEY = "ccw-datapack-v1";
+const PACK_DB = "ccw-datapack-storage";
+const PACK_STORE = "packs";
+const PACK_KEY = "active";
+export const DATAPACK_MAX_BYTES = 1024 * 1024 * 1024;
+let cachedDataPack: DataPackImport | null = null;
+let dataPackReady = false;
 const ASSET_DB = "ccw-datapack-assets";
 const ASSET_STORE = "logos";
 export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]>; logoCount?: number; countries?: unknown[]; competitions?: unknown[]; clubs?: unknown[]; metadata?: Record<string, unknown> };
@@ -362,30 +368,114 @@ export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
 type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?];
-export function saveDataPack(pack: DataPackImport) {
-  const compact = {
+type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?];
+type StoredDataPack = Omit<DataPackImport, "squads"> & { squads: Record<string, CompactPlayer[]> };
+
+function openPackDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(PACK_DB, 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(PACK_STORE)) request.result.createObjectStore(PACK_STORE); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Não foi possível abrir o armazenamento do DataPack."));
+  });
+}
+function compactPack(pack: DataPackImport): StoredDataPack {
+  return {
     version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
     countries: pack.countries, competitions: pack.competitions, clubs: pack.clubs, metadata: pack.metadata,
     squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
       clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality] as CompactPlayer),
     ])),
   };
-  try { localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(compact)); }
-  catch { throw new Error("O elenco é grande demais para o armazenamento local deste navegador. Reduza a quantidade de jogadores por pacote e tente novamente; os escudos ficam guardados separadamente."); }
+}
+function expandPack(value: StoredDataPack): DataPackImport {
+  const squads = Object.fromEntries(Object.entries(value.squads ?? {}).map(([clubId, rows]) => [
+    clubId, rows.map(row => ({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9] })),
+  ]));
+  return { ...value, squads } as DataPackImport;
+}
+export async function initializeDataPackStorage(): Promise<void> {
+  if (dataPackReady || typeof indexedDB === "undefined") { dataPackReady = true; return; }
+  const db = await openPackDb();
+  try {
+    const stored = await new Promise<StoredDataPack | null>((resolve, reject) => {
+      const request = db.transaction(PACK_STORE, "readonly").objectStore(PACK_STORE).get(PACK_KEY);
+      request.onsuccess = () => resolve((request.result as StoredDataPack | undefined) ?? null);
+      request.onerror = () => reject(request.error);
+    });
+    if (stored) cachedDataPack = expandPack(stored);
+    else {
+      // Migrate older installs from localStorage without losing their imported pack.
+      try {
+        const legacy = localStorage.getItem(DATAPACK_STORAGE_KEY);
+        if (legacy) {
+          const parsed = JSON.parse(legacy) as DataPackImport & { squads: Record<string, Player[] | CompactPlayer[]> };
+          if (parsed?.version === 1 && parsed.squads) {
+            const expanded = { ...parsed, squads: Object.fromEntries(Object.entries(parsed.squads).map(([id, rows]) => [id, rows.map(row => Array.isArray(row) ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9] } : row)])) } as DataPackImport;
+            const compact = compactPack(expanded);
+            await new Promise<void>((resolve, reject) => {
+              const tx = db.transaction(PACK_STORE, "readwrite");
+              tx.objectStore(PACK_STORE).put(compact, PACK_KEY);
+              tx.oncomplete = () => resolve();
+              tx.onerror = () => reject(tx.error ?? new Error("Falha ao migrar o DataPack antigo."));
+              tx.onabort = () => reject(tx.error ?? new Error("Migração do DataPack cancelada."));
+            });
+            cachedDataPack = expanded;
+            localStorage.removeItem(DATAPACK_STORAGE_KEY);
+          }
+        }
+      } catch (error) { console.warn("Não foi possível migrar o DataPack antigo:", error); }
+    }
+  } finally { db.close(); dataPackReady = true; }
+}
+export async function saveDataPack(pack: DataPackImport): Promise<void> {
+  if (typeof indexedDB === "undefined") throw new Error("Este navegador não oferece armazenamento IndexedDB.");
+  const compact = compactPack(pack);
+  const bytes = new Blob([JSON.stringify(compact)]).size;
+  if (bytes > DATAPACK_MAX_BYTES) throw new Error("O DataPack descompactado ultrapassa o limite de 1 GB.");
+  try {
+    if (navigator.storage?.persist) await navigator.storage.persist();
+    const estimate = await navigator.storage?.estimate?.();
+    if (estimate?.quota != null && estimate?.usage != null) {
+      const available = estimate.quota - estimate.usage;
+      if (bytes > available) throw new Error("O espaço livre do navegador é insuficiente para guardar este DataPack. Libere armazenamento no aparelho e tente novamente.");
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("insuficiente")) throw error;
+    // Storage estimation/persistence may be unavailable; IndexedDB remains the source of truth.
+  }
+  const db = await openPackDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PACK_STORE, "readwrite");
+      tx.objectStore(PACK_STORE).put(compact, PACK_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Não foi possível gravar o DataPack."));
+      tx.onabort = () => reject(tx.error ?? new Error("Armazenamento cheio ou gravação cancelada."));
+    });
+    cachedDataPack = pack;
+    dataPackReady = true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (/quota|storage|space|full/i.test(message)) throw new Error("O navegador não tem espaço disponível para armazenar esse DataPack de até 1 GB.");
+    throw error;
+  } finally { db.close(); }
 }
 export function loadDataPack(): DataPackImport | null {
+  return cachedDataPack;
+}
+export async function clearDataPack(): Promise<void> {
+  const db = await openPackDb();
   try {
-    const raw = localStorage.getItem(DATAPACK_STORAGE_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as DataPackImport & { squads: Record<string, Player[] | CompactPlayer[]> };
-    if (value?.version !== 1 || !value.squads || typeof value.squads !== "object") return null;
-    const squads = Object.fromEntries(Object.entries(value.squads).map(([clubId, rows]) => [
-      clubId, rows.map(row => Array.isArray(row)
-        ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9] }
-        : row),
-    ]));
-    return { ...value, squads } as DataPackImport;
-  } catch { return null; }
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PACK_STORE, "readwrite");
+      tx.objectStore(PACK_STORE).delete(PACK_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("Não foi possível remover o DataPack."));
+    });
+    cachedDataPack = null;
+    try { localStorage.removeItem(DATAPACK_STORAGE_KEY); } catch { /* Ignore legacy storage errors. */ }
+  } finally { db.close(); }
 }
 export function dataPackSquad(clubId: string): Player[] {
   return loadDataPack()?.squads?.[clubId] ?? [];
