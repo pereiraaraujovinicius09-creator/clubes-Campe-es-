@@ -26,7 +26,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "inicio" | "calendario" | "tabela" | "elenco" | "mercado" | "clube" | "tatica" | "equipe" | "bux";
+type Tab = "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString({ ...opts, timeZone: "UTC" });
 
@@ -148,10 +148,16 @@ export function Game({ slotId, userId }: Props) {
       <div className="g-workspace">
         <nav className="g-nav g-side-nav" aria-label="Navegação da carreira">
           <div className="g-nav-brand"><span className="g-nav-brand-icon"><Trophy /></span><div><b>CLUBE CAMPEÃO</b><small>CARREIRA · {career.season}</small></div></div>
-          <div className="g-nav-section">CENTRAL DO CLUBE</div>
-          {([["inicio", Home, "Visão geral"], ["elenco", Shirt, "Meu elenco"], ["calendario", CalendarDays, "Calendário"], ["tatica", Swords, "Tática"], ["mercado", ArrowLeftRight, "Mercado"], ["tabela", ListOrdered, "Competições"], ["clube", Building2, "Gestão do clube"], ["equipe", Briefcase, "Comissão técnica"], ["bux", Coins, "Central Bux"]] as const).map(([k, Icon, l]) => (
+          <div className="g-nav-section">VISÃO DO CLUBE</div>
+          <Button variant="ghost" className={tab === "inicio" ? "on" : ""} onClick={() => setTab("inicio")}><Home /><span>Visão geral</span></Button>
+          <div className="g-nav-section">ELENCO & TÁTICA</div>
+          {([["elenco", Shirt, "Meu elenco"], ["equipe", Briefcase, "Comissão técnica"], ["tatica", Swords, "Tática"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
+          <div className="g-nav-section">TEMPORADA</div>
+          {([["calendario", CalendarDays, "Calendário"], ["tabela", ListOrdered, "Competições"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
+          <div className="g-nav-section">NEGÓCIOS DO CLUBE</div>
+          {([["mercado", ArrowLeftRight, "Mercado"], ["financas", Wallet, "Finanças"], ["clube", Building2, "Gestão do clube"], ["bux", Coins, "Central Bux"]] as const).map(([k, Icon, l]) => (
             <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
-              <Icon /> <span>{l}</span>{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
+              <Icon /><span>{l}</span>{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
             </Button>
           ))}
           <div className="g-nav-footer"><span className="g-nav-status-dot" /> CARREIRA SALVA {userId ? "NA NUVEM" : "NO APARELHO"}</div>
@@ -164,13 +170,14 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <main className="g-main">
-            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
+            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => update(completeRound(career, ...simulateUserFixture(career)))} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {tab === "clube" && <ClubTab career={career} update={update} userId={userId} />}
+            {tab === "clube" && <ClubTab career={career} update={update} userId={userId} initialSub="estadio" />}
+            {tab === "financas" && <ClubTab career={career} update={update} userId={userId} initialSub="financas" />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
             {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
