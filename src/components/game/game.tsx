@@ -194,7 +194,7 @@ export function Game({ slotId, userId }: Props) {
           </div>
           <main className="g-main">
             <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
-            {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => { const score = simulateUserFixture(career); const star = [...career.squad].sort((a,b) => b.rating-a.rating)[0]; if (nf && star) { update(completeRound(career, ...score)); setQuickResult({ home: careerClub(career,nf.home).name, away: careerClub(career,nf.away).name, hg: score[0], ag: score[1], star, rating: Math.min(9.8, Math.max(7.1, 7.1 + star.rating / 100 * 2.1)) }); } }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} />}
+            {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => { const score = simulateUserFixture(career); const star = [...career.squad].sort((a,b) => b.rating-a.rating)[0]; if (nf && star) { update(completeRound(career, ...score)); setQuickResult({ home: careerClub(career,nf.home).name, away: careerClub(career,nf.away).name, hg: score[0], ag: score[1], star, rating: Math.min(9.8, Math.max(7.1, 7.1 + star.rating / 100 * 2.1)) }); } }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
@@ -247,7 +247,8 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
 }
 
 
-function MatchPreGame({career,fixture,onBack,onPlay,onSimulate}:{career:CareerV2;fixture:NonNullable<ReturnType<typeof nextFixture>>;onBack:()=>void;onPlay:()=>void;onSimulate:()=>void}){
+function MatchPreGame({career,fixture,onBack,onPlay,onSimulate,updateCareer}:{career:CareerV2;fixture:NonNullable<ReturnType<typeof nextFixture>>;onBack:()=>void;onPlay:()=>void;onSimulate:()=>void;updateCareer:(c:CareerV2)=>void}){
+ const [selectedReserve,setSelectedReserve]=useState<string|null>(null);
  const home=careerClub(career,fixture.home),away=careerClub(career,fixture.away);
  const homeSquad=fixture.home===career.clubId?career.squad:aiSquad(career,fixture.home);
  const awaySquad=fixture.away===career.clubId?career.squad:aiSquad(career,fixture.away);
@@ -257,12 +258,12 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate}:{career:CareerV2
  return <section className="cc-pregame">
   <div className="cc-pregame-head"><button onClick={onBack}>← VOLTAR</button><span>PRÉ-JOGO · {fixture.competition==="cup"?"COPA":"CAMPEONATO"}</span><small>{fmtDate(fixture.date)}</small></div>
   <div className="cc-pregame-versus"><div><Crest club={home} size={58}/><b>{home.name}</b><small>{fixture.home===career.clubId?"MANDANTE":"VISITANTE"}</small></div><strong>VS</strong><div><Crest club={away} size={58}/><b>{away.name}</b><small>{fixture.away===career.clubId?"SEU CLUBE":"ADVERSÁRIO"}</small></div></div>
-  <div className="cc-pregame-lineups"><Lineup players={homeXI} clubName={home.name}/><Lineup players={awayXI} clubName={away.name}/></div>
+  <div className="cc-pregame-lineups"><div className="cc-pregame-edit"><h3>ESCALAÇÃO · {home.name}</h3>{fixture.home===career.clubId?<><p>Arraste os titulares para trocar de posição no esquema. Escolha um reserva para colocá-lo no time.</p><SquadBoard players={homeXI} formation={career.formation} onPlayer={(p)=>{if(selectedReserve){updateCareer({...career,lineupIds:homeXI.map(x=>x.id===p.id?selectedReserve:x.id)});setSelectedReserve(null);}}} onSwap={(outId,inId)=>{const ids=homeXI.map(p=>p.id);const a=ids.indexOf(outId),b=ids.indexOf(inId);if(a>=0&&b>=0){[ids[a],ids[b]]=[ids[b],ids[a]];updateCareer({...career,lineupIds:ids});}}}/><div className="cc-pregame-bench">{career.squad.filter(p=>!homeXI.some(x=>x.id===p.id)).map(p=><button key={p.id} className={selectedReserve===p.id?"active":""} onClick={()=>setSelectedReserve(selectedReserve===p.id?null:p.id)}>{p.name} · {p.pos} · {p.rating}</button>)}</div></>:<Lineup players={homeXI} clubName={home.name}/>}</div><Lineup players={awayXI} clubName={away.name}/></div>
   <div className="cc-pregame-actions"><Button className="g-btn g-btn-play" onClick={onPlay}><Play/> JOGAR</Button><Button variant="outline" onClick={onSimulate}><FastForward/> SIMULAR 10X</Button></div>
  </section>;
 }
 
-function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto }: { career: CareerV2; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
+function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto, updateCareer }: { career: CareerV2; updateCareer:(c:CareerV2)=>void; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
   const [showPreMatch, setShowPreMatch] = useState(false);
   const nf = nextFixture(career);
   const table = useMemo(() => seasonTable(career), [career.fixtures]);
@@ -281,7 +282,7 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
   const winRate = played ? Math.round((wins / played) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   if (showPreMatch && nf) {
-    return <MatchPreGame career={career} fixture={nf} onBack={() => setShowPreMatch(false)} onPlay={() => { setShowPreMatch(false); onPlay(); }} onSimulate={() => { setShowPreMatch(false); onSimulate(); }} />;
+    return <MatchPreGame career={career} fixture={nf} updateCareer={updateCareer} onBack={() => setShowPreMatch(false)} onPlay={() => { setShowPreMatch(false); onPlay(); }} onSimulate={() => { setShowPreMatch(false); onSimulate(); }} />;
   }
   return (
     <div className="g-dashboard-grid">
