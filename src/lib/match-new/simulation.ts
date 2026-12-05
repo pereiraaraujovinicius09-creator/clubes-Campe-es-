@@ -156,7 +156,8 @@ export function advanceMatch(previous:MatchWorld):MatchWorld{
  movePlayers(w);tickBall(w);
  (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.012+w.clubs[s].pressing*.003)*w.clubs[s].energyDrainMult);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
- if(w.elapsed%90===0&&rng(w)<.008){const side:MatchSide=rng(w)<.5?"home":"away";const pool=w.clubs[side].starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(pool.length){const hurt=pool[Math.floor(rng(w)*pool.length)]!;hurt.injured=true;log(w,"injury",`${hurt.name} sente um problema físico e pode precisar sair.`,side);}}\n if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
+ if(w.elapsed%90===0&&rng(w)<.008){const side:MatchSide=rng(w)<.5?"home":"away";const pool=w.clubs[side].starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(pool.length){const hurt=pool[Math.floor(rng(w)*pool.length)]!;hurt.injured=true;log(w,"injury",`${hurt.name} sente um problema físico e pode precisar sair.`,side);}}
+ if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620){w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
  return w;
