@@ -19,7 +19,7 @@ export const BUX_TIMEZONE = "America/Sao_Paulo";
 export const FREE_CLUB_COUNT = 3;
 export const brDay = (d: Date = new Date()) => d.toLocaleDateString("sv-SE", { timeZone: BUX_TIMEZONE });
 
-// ---------- clubes: os 4 mais fracos são grátis; os demais custam de 5 a 100 Bux conforme a força ----------
+// ---------- clubes: os 3 mais fracos são grátis; os demais custam de 5 a 100 Bux conforme a força ----------
 export const clubUnlockId = (clubId: string) => `club_${clubId.replace(/-/g, "_")}`;
 const byStrength = [...CLUBS].sort((a, b) => a.rating - b.rating || a.budget - b.budget || a.id.localeCompare(b.id));
 export const FREE_CLUBS = byStrength.slice(0, FREE_CLUB_COUNT).map((c) => c.id);
