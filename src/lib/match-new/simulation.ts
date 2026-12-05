@@ -67,7 +67,7 @@ function movePlayers(w:MatchWorld){
    const target=targetFor(w,s,p,i);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
-   const speed=(carrier ? .018 : .11)*(0.65+p.pace/190)*(0.7+p.energy/330);
+   const speed=.11*(0.65+p.pace/190)*(0.7+p.energy/330);
    current.x+=(current.tx-current.x)*speed;current.y+=(current.ty-current.y)*speed;
    if(Math.abs(current.tx-current.x)>.15)current.facing=Math.sign(current.tx-current.x);
    w.positions[s][p.id]=current;
