@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, Lock, X } from "lucide-react";
+import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, LogOut, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,8 @@ import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
 import { initializeSeason } from "@/lib/game/seasons";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/career-select")({
   head: () => ({
@@ -22,6 +24,8 @@ export const Route = createFileRoute("/career-select")({
 export type CareerStart = { manager: string; clubId: string };
 
 function CareerSelect() {
+  const { user, ready } = useAuth();
+  const [accountBusy, setAccountBusy] = useState(false);
   const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
   const [openDelete, setOpenDelete] = useState<string | null>(null);
   const [openRename, setOpenRename] = useState<string | null>(null);
@@ -78,9 +82,24 @@ function CareerSelect() {
           </div>
         </div>
         <div className="cs-user">
-          <Button variant="ghost" size="icon" className="cs-btn-account" title="Sair da conta">
-            <Lock size={18} />
-          </Button>
+          {ready && user ? (
+            <>
+              <span className="cs-account-email"><UserRound size={15} /> {user.email}</span>
+              <Button variant="ghost" className="cs-btn-account" disabled={accountBusy} onClick={async () => {
+                setAccountBusy(true);
+                const { error } = await supabase.auth.signOut();
+                setAccountBusy(false);
+                if (error) toast.error("Não foi possível sair da conta. Tente novamente.");
+                else { toast.success("Você saiu da sua conta."); window.location.href = "/"; }
+              }}>
+                <LogOut size={16} /> {accountBusy ? "SAINDO..." : "SAIR DA CONTA"}
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" className="cs-btn-account" onClick={() => { window.location.href = "/auth"; }}>
+              <UserRound size={16} /> ENTRAR NA CONTA
+            </Button>
+          )}
         </div>
       </header>
 
