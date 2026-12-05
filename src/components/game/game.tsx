@@ -164,7 +164,7 @@ export function Game({ slotId, userId }: Props) {
 
       <nav className="g-nav" aria-label="Navegação da carreira">
         <div className="g-nav-brand"><Trophy /><div><b>CLUBE CAMPEÃO</b><small>WORLD · CARREIRA</small></div></div>
-        {([["inicio", Home, "Início"], ["calendario", CalendarDays, "Jogos"], ["tabela", ListOrdered, "Tabela"], ["elenco", Shirt, "Elenco"], ["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Clube"], ["tatica", Swords, "Tática"], ["equipe", Briefcase, "Equipe"], ["bux", Coins, "Bux"]] as const).map(([k, Icon, l]) => (
+        {([["inicio", Home, "Início"], ["elenco", Shirt, "Elenco"], ["calendario", CalendarDays, "Jogos"], ["tatica", Swords, "Tática"], ["mercado", ArrowLeftRight, "Mercado"], ["tabela", ListOrdered, "Tabela"], ["clube", Building2, "Clube"], ["equipe", Briefcase, "Equipe"], ["bux", Coins, "Bux"]] as const).map(([k, Icon, l]) => (
           <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
             <Icon />{l}{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
           </Button>
