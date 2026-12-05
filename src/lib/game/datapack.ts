@@ -431,18 +431,11 @@ export async function initializeDataPackStorage(): Promise<void> {
 export async function saveDataPack(pack: DataPackImport): Promise<void> {
   if (typeof indexedDB === "undefined") throw new Error("Este navegador não oferece armazenamento IndexedDB.");
   const compact = compactPack(pack);
-  const bytes = new Blob([JSON.stringify(compact)]).size;
-  if (bytes > DATAPACK_MAX_BYTES) throw new Error("O DataPack descompactado ultrapassa o limite de 1 GB.");
   try {
+    // Ask the browser to preserve this game's IndexedDB data where supported.
     if (navigator.storage?.persist) await navigator.storage.persist();
-    const estimate = await navigator.storage?.estimate?.();
-    if (estimate?.quota != null && estimate?.usage != null) {
-      const available = estimate.quota - estimate.usage;
-      if (bytes > available) throw new Error("O espaço livre do navegador é insuficiente para guardar este DataPack. Libere armazenamento no aparelho e tente novamente.");
-    }
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("insuficiente")) throw error;
-    // Storage estimation/persistence may be unavailable; IndexedDB remains the source of truth.
+  } catch {
+    // Persistence permission is browser-controlled; continue and let IndexedDB report quota errors.
   }
   const db = await openPackDb();
   try {
