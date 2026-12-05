@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { brDay, startBuff, type BuxAccount, type BuxItem } from "@/lib/game/bux";
+import { useMedicalKit, useTeamBoost } from "@/lib/game/career";
 import { BUX_ERROR_TEXT, buxClaimGoal, buxPurchase, loadBuxAccount } from "@/lib/game/bux-storage";
 import type { CareerV2 } from "@/lib/game/career";
 import { BuxShopView } from "./bux-shop-view";
@@ -33,6 +34,8 @@ export function BuxShop({ career, update, userId }: { career: CareerV2; update: 
     update({ ...latest.current, buxBuffs: startBuff(latest.current.buxBuffs ?? [], item.id, latest.current.date) });
     toast.success(`${item.name} ativado`); setAttempt((n) => n + 1);
   };
+  const useBoost = () => { const r = useTeamBoost(latest.current); if (r.error) { toast.error(r.error); return; } update(r.career); toast.success("Boost usado! Energia de todo o elenco restaurada."); };
+  const useMedical = () => { const r = useMedicalKit(latest.current); if (r.error) { toast.error(r.error); return; } update(r.career); toast.success("Kit Médico usado! Todos os lesionados foram recuperados."); };
   const claim = async (goalId: string) => {
     setBusy(goalId);
     const r = await buxClaimGoal(supabase, goalId, day);
@@ -40,5 +43,5 @@ export function BuxShop({ career, update, userId }: { career: CareerV2; update: 
     if (!r.ok) { toast.error(BUX_ERROR_TEXT[r.error]); setAttempt((n) => n + 1); return; }
     toast.success(r.duplicate ? "Meta já resgatada hoje." : "Meta resgatada!"); setAttempt((n) => n + 1);
   };
-  return <BuxShopView career={career} day={day} account={account} guest={!userId} loadError={loadError} busy={busy} onBuy={buy} onClaim={claim} onRetry={() => setAttempt((n) => n + 1)} />;
+  return <BuxShopView career={career} day={day} account={account} guest={!userId} loadError={loadError} busy={busy} onBuy={buy} onClaim={claim} onRetry={() => setAttempt((n) => n + 1)} onUseBoost={useBoost} onUseMedicalKit={useMedical} />;
 }
