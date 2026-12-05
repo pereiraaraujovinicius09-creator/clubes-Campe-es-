@@ -35,10 +35,10 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   if (importedLeagues.length && !Object.values(divisions).some(ids => ids.includes(c.clubId))) divisions.A = worldClubs.map(x => x.id);
   const competitionFixtures: Record<string, Fixture[]> = {};
   const scheduleStart = c.date > first ? addDays(c.date, 2) : first;
-  for (const comp of importedLeagues) competitionFixtures[comp.id] = roundRobin(comp.teamIds, c.season, comp.id, scheduleStart);
+  for (const comp of importedLeagues) competitionFixtures[comp.id] = roundRobin(comp.teamIds, c.season, comp.id, scheduleStart).map(fixture => ({ ...fixture, competitionId: comp.id, competitionName: comp.name }));
   for (const comp of importedCups) {
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
-    const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id }));
+    const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     competitionFixtures[comp.id] = fixtures;
   }
   next.seasonState = { schema: 1, clubs: [...worldClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: importedCompetitions, competitionFixtures };
@@ -74,7 +74,17 @@ export function roundRobin(ids: string[], year: string, division: string, start 
   return [...half, ...half.map(pairs => pairs.map(([a, b]): [string, string] => [b, a]))].flatMap((pairs, rd) => pairs.map(([home, away]) => ({ round: rd + 1, home, away, date: addDays(start, rd * 7), division, competition: 'league', scheduleSource: 'simulated' })));
 }
 function cupRound(ids: string[], round: number, date: string, year: string): Fixture[] {
-  return Array.from({ length: Math.floor(ids.length / 2) }, (_, i) => ({ round, home: ids[i * 2] ?? '', away: ids[i * 2 + 1] ?? '', date, competition: 'cup', scheduleSource: 'simulated', id: `${year}-cup-${round}-${i}` }));
+  const size = Math.max(2, 2 ** Math.ceil(Math.log2(Math.max(2, ids.length))));
+  const slots = [...ids, ...Array.from({ length: Math.max(0, size - ids.length) }, () => 'BYE')];
+  const fixtures: Fixture[] = [];
+  for (let i = 0; i < size; i += 2) {
+    const home = slots[i], away = slots[i + 1];
+    if (!home || !away || (home === 'BYE' && away === 'BYE')) continue;
+    const bye = home === 'BYE' || away === 'BYE';
+    const winner = bye ? (home === 'BYE' ? away : home) : undefined;
+    fixtures.push({ round, home: home === 'BYE' ? away! : home, away: bye ? 'BYE' : away!, date, competition: 'cup', scheduleSource: 'simulated', id: `${year}-cup-${round}-${i / 2}`, ...(bye ? { hg: 1, ag: 0, winner } : {}) });
+  }
+  return fixtures;
 }
 export function progressCup(c: CareerV2) {
   const state = c.seasonState;
@@ -170,12 +180,15 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.cup = [];
     for (const comp of importedCups) {
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures![comp.id] = cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id }));
+      if (ids.length >= 2) state.competitionFixtures![comp.id] = cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     }
   } else {
-    const entrants = a.slice(0, 12).map(x => x.clubId).concat(b.slice(0, 4).map(x => x.clubId));
-    if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
-    state.cup = cupRound(entrants, 1, addDays(next.date, 9), next.season);
+    const careerLeague = importedLeagues.find(comp => comp.teamIds.includes(c.clubId)) ?? importedLeagues[0];
+    const importedEntrants = careerLeague?.teamIds ?? [];
+    const defaultEntrants = a.slice(0, 12).map(x => x.clubId).concat(b.slice(0, 4).map(x => x.clubId));
+    const entrants = [...new Set(importedLeagues.length ? importedEntrants : defaultEntrants)];
+    if (!entrants.includes(c.clubId)) entrants.push(c.clubId);
+    state.cup = cupRound(entrants.slice(0, 32), 1, addDays(next.date, 9), next.season);
   }
   const evolve = (players: Player[], id: string) => players.map(p => {
     const r = seeded(`development:${next.season}:${p.id}`);
