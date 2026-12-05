@@ -4,10 +4,10 @@ import type { CareerV2 } from "@/lib/game/career";
 
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 const BUFFS = ["energy_basic", "energy_pro", "medical_basic", "medical_pro"].map((id) => buxItem(id)).filter((x): x is BuxItem => !!x);
-type Props = { career: CareerV2; day: string; account: BuxAccount | null; guest: boolean; loadError: boolean; busy: string | null; onBuy: (item: BuxItem) => void; onClaim: (goalId: string) => void; onRetry: () => void };
+type Props = { career: CareerV2; day: string; account: BuxAccount | null; guest: boolean; loadError: boolean; busy: string | null; onBuy: (item: BuxItem) => void; onClaim: (goalId: string) => void; onRetry: () => void; onUseBoost: () => void; onUseMedicalKit: () => void };
 
 /** Parte visual da loja (sem acesso ao banco), para poder ser testada sozinha. */
-export function BuxShopView({ career, day, account, guest, loadError, busy, onBuy, onClaim, onRetry }: Props) {
+export function BuxShopView({ career, day, account, guest, loadError, busy, onBuy, onClaim, onRetry, onUseBoost, onUseMedicalKit }: Props) {
   const active = activeBuffs(career.buxBuffs ?? [], career.date);
   return (
     <>
