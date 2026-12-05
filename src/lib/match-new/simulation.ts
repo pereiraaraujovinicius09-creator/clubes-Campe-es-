@@ -58,6 +58,8 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number):{x:number;y
  else if(p.role==="MEI"){x=bx+(attackX-48)*.25+(has?7:-4);y=by+(w.ball.y-by)*.25;}
  else {x=bx+(attackX-48)*.18+(has?12:-8);y=by+(w.ball.y-by)*.2;}
  if(!has&&p.role!=="GOL")x-=club.pressing*1.5;
+ if(has&&club.mentality==="ofensiva"&&p.role!=="GOL")x+=5;
+ if(has&&club.mentality==="defensiva"&&p.role!=="GOL")x-=4;
  return {x:world(clamp(x,3,97),s),y:clamp(y,5,95)};
 }
 function movePlayers(w:MatchWorld){
@@ -117,6 +119,7 @@ function resolveShot(w:MatchWorld){
  delete w.pendingShot;
 }
 function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
+ if(p.role==="GOL"){passBall(w,s,p);return;}
  const x=local(w.ball.x,s);const pressure=closest(w,opposite(s),w.ball.x,w.ball.y);
  const marked=pressure&&pressure.d<9;
  if(x>77&&rng(w)<.09+p.shooting/800){shoot(w,s,p);return;}
@@ -136,7 +139,7 @@ function tickBall(w:MatchWorld){
  if(b.ownerId){
   const carrier=w.clubs[s].starters.find(p=>p.id===b.ownerId);const pos=carrier?w.positions[s][carrier.id]:undefined;if(!carrier||!pos){changeOwner(w,s,null);return;}
   b.x=pos.x+(s==="home"?1.2:-1.2);b.y=pos.y+1.4;b.z=.4;
-  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<5.2&&rng(w)<.025+challenger.p.tackling/1200){w.stats[def].tackles++;if(rng(w)<.13){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
+  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<5.2&&rng(w)<.045+challenger.p.tackling/850){w.stats[def].tackles++;const foul=rng(w)<.11;if(foul){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;if(rng(w)<.2){if(challenger.p.yellow){challenger.p.red=true;log(w,"red",`Segundo amarelo! ${challenger.p.name} é expulso.`,def);}else{challenger.p.yellow=true;log(w,"yellow",`Cartão amarelo para ${challenger.p.name}.`,def);}}}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
   decideWithBall(w,s,carrier);return;
  }
  const loose=closest(w,s,b.x,b.y);if(loose&&loose.d<3){changeOwner(w,s,loose.p);}
