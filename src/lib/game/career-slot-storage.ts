@@ -23,14 +23,14 @@ const GUEST_LEGACY_KEY = "ccw-career-v2";
 export function loadSlotCareer(slotId: string | null, userId: string | null): Promise<Loaded> {
   if (!slotId) {
     // Sem slot: se há save legado único, migra para um novo slot.
-    const migrated = migrateLegacySave();
+    const migrated = migrateLegacySave(userId);
     if (migrated) {
-      setActiveSlot(migrated);
+      setActiveSlot(migrated, userId);
       return loadSlotCareer(migrated, userId);
     }
     return Promise.resolve({ career: null, rowId: null });
   }
-  const career = getSlot(slotId);
+  const career = getSlot(slotId, userId);
   if (!career) return Promise.resolve({ career: null, rowId: null });
   return Promise.resolve({ career, rowId: slotId });
 }
@@ -38,7 +38,7 @@ export function loadSlotCareer(slotId: string | null, userId: string | null): Pr
 /** Salva a carreira no slot e, se houver usuário, também na nuvem. */
 export function saveSlotCareer(slotId: string | null, userId: string | null, c: CareerV2): Promise<string | null> {
   if (!slotId) return Promise.resolve(null);
-  try { saveSlot(slotId, c); } catch { /* sem armazenamento */ }
+  try { saveSlot(slotId, c, userId); } catch { /* sem armazenamento */ }
   if (userId) {
     return saveCloudCareer(userId, slotId, c).then(() => slotId).catch(() => slotId);
   }
