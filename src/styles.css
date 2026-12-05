@@ -1639,3 +1639,40 @@ html, body { background: radial-gradient(90% 45% at 50% -12%, oklch(0.28 0.065 2
   .g-exit-career { width:38px; height:38px; min-height:38px; padding:0; justify-content:center; border-radius:11px; }
   .g-exit-career span { display:none; }
 }
+
+
+/* Career country / division / club selector */
+.cs-create-form { gap: 13px; }
+.cs-picker-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:10px 0 2px; padding:17px; border:1px solid oklch(0.82 0.14 85 / .22); border-radius:15px; background:radial-gradient(24rem 12rem at 100% 0%, oklch(0.82 0.14 85 / .12), transparent 72%),linear-gradient(145deg,oklch(0.22 0.035 255),oklch(0.15 0.025 258)); }
+.cs-picker-kicker { color:var(--gold); font-size:9px; font-weight:900; letter-spacing:.16em; }
+.cs-picker-heading h4 { margin:5px 0 3px; color:var(--foreground); font:850 20px/1.1 var(--font-display); }
+.cs-picker-heading p { margin:0; color:var(--muted); font-size:11px; }
+.cs-picker-count { flex:0 0 auto; padding:7px 10px; border:1px solid var(--line); border-radius:999px; color:var(--gold); font-size:10px; font-weight:900; }
+.cs-picker-section-title { display:flex; align-items:center; gap:9px; margin:9px 0 0; color:var(--foreground); font-size:10px; font-weight:900; letter-spacing:.12em; }
+.cs-picker-section-title > span { display:grid; width:25px; height:25px; place-items:center; border-radius:8px; background:oklch(0.82 0.14 85 / .12); color:var(--gold); }
+.cs-country-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:190px; overflow:auto; padding:2px; }
+.cs-country-card { min-width:0; min-height:86px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; padding:10px; border:1px solid var(--line); border-radius:12px; background:oklch(1 0 0 / .025); color:var(--foreground); text-align:left; transition:.16s ease; }
+.cs-country-card:hover,.cs-country-card.is-active { border-color:oklch(0.82 0.14 85 / .7); background:oklch(0.82 0.14 85 / .09); }
+.cs-country-flag { font-size:22px; line-height:1.1; }
+.cs-country-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:850; }
+.cs-country-card small,.cs-division-chip small { color:var(--muted); font-size:9px; }
+.cs-division-list { display:flex; flex-wrap:wrap; gap:7px; }
+.cs-division-chip { min-height:40px; display:flex; align-items:center; gap:9px; padding:7px 11px; border:1px solid var(--line); border-radius:10px; background:oklch(1 0 0 / .025); color:var(--foreground); font-size:10px; font-weight:800; }
+.cs-division-chip:hover,.cs-division-chip.is-active { border-color:oklch(0.82 0.14 85 / .7); background:oklch(0.82 0.14 85 / .1); color:var(--gold); }
+.cs-club-picker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:270px; overflow:auto; padding:2px; }
+.cs-club-picker-card { min-width:0; min-height:65px; display:flex; align-items:center; gap:9px; padding:9px; border:1px solid var(--line); border-radius:12px; background:oklch(1 0 0 / .025); color:var(--foreground); text-align:left; }
+.cs-club-picker-card:hover,.cs-club-picker-card.is-active { border-color:oklch(0.82 0.14 85 / .72); background:oklch(0.82 0.14 85 / .09); }
+.cs-club-picker-card.is-locked { opacity:.48; cursor:not-allowed; }
+.cs-club-picker-crest { flex:0 0 40px; width:40px; height:40px; display:grid; place-items:center; border:1px solid #ffffff24; border-radius:11px; font-size:10px; font-weight:950; text-shadow:0 1px 2px #0006; }
+.cs-club-picker-info { min-width:0; display:grid; gap:4px; }
+.cs-club-picker-info b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+.cs-club-picker-info small { color:var(--muted); font-size:8px; font-weight:900; letter-spacing:.08em; }
+.cs-club-picker-check { margin-left:auto; color:var(--gold); font-size:19px; font-weight:900; }
+@media(max-width:520px) {
+ .cs-picker-heading { align-items:flex-start; padding:13px; }
+ .cs-picker-heading h4 { font-size:17px; }
+ .cs-picker-count { padding:6px 8px; font-size:9px; }
+ .cs-country-grid { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:170px; }
+ .cs-club-picker-grid { grid-template-columns:1fr; max-height:250px; }
+ .cs-division-chip { flex:1 1 auto; justify-content:space-between; }
+}
