@@ -281,7 +281,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const winRate = played ? Math.round((wins / played) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   if (showPreMatch && nf) {
-    return <MatchPreGame career={career} fixture={nf} onBack={() => setShowPreMatch(false)} onPlay={onPlay} onSimulate={onSimulate} />;
+    return <MatchPreGame career={career} fixture={nf} onBack={() => setShowPreMatch(false)} onPlay={() => { setShowPreMatch(false); onPlay(); }} onSimulate={() => { setShowPreMatch(false); onSimulate(); }} />;
   }
   return (
     <div className="g-dashboard-grid">
