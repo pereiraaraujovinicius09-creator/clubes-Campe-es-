@@ -192,14 +192,17 @@ export function aiRating(career: CareerV2, clubId: string) {
 
 // ---------- create ----------
 export function createCareer(manager: string, clubId: string, apiSquad?: Player[]): CareerV2 {
-  const club = dataPackClubCatalog().find(x => x.id === clubId) ?? clubById(clubId);
+  const worldCatalog = dataPackClubCatalog();
+  const importedCompetitions = dataPackCompetitionCatalog();
+  const club = worldCatalog.find(x => x.id === clubId) ?? clubById(clubId);
+  const hasCareerLeague = importedCompetitions.some(comp => comp.type === "league" && comp.teamIds.includes(clubId));
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
   const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
-    squad, otherSquads: Object.fromEntries(dataPackClubCatalog().filter(c => c.id !== clubId).map(c => [c.id, dataPackSquad(c.id).length ? dataPackSquad(c.id) : brasil2026Squad(c.id)]).filter(([, players]) => (players as Player[]).length > 0)), fixtures: makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
+    squad, otherSquads: {}, fixtures: hasCareerLeague ? [] : makeFixtures(`${clubId}:${manager}:2026`), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
     debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
   };
