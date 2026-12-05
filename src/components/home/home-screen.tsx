@@ -35,7 +35,10 @@ export function HomeScreen() {
       setSlots([]);
       setActiveId(null);
     }
-    setDataPack(loadDataPack());
+    const refreshDataPack = () => setDataPack(loadDataPack());
+    refreshDataPack();
+    window.addEventListener("ccw-datapack-ready", refreshDataPack);
+    return () => window.removeEventListener("ccw-datapack-ready", refreshDataPack);
   }, []);
 
   const importPackFile = async (file?: File) => {
