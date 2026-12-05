@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, LogOut, UserRound, X } from "lucide-react";
+import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, LogOut, UserRound, X, Search, LoaderCircle, Globe2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, getDataPackLogo } from "@/lib/game/datapack";
+import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -38,6 +38,11 @@ function CareerSelect() {
   const [openRename, setOpenRename] = useState<string | null>(null);
   const [renameName, setRenameName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState("");
+  const [managerName, setManagerName] = useState("");
+  const [loadedSquadCount, setLoadedSquadCount] = useState(0);
+  const [clubLogosLoading, setClubLogosLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState("");
   const [selectedDivision, setSelectedDivision] = useState("");
@@ -53,23 +58,54 @@ function CareerSelect() {
   const countryCatalog = useMemo(() => dataPackCountryCatalog(clubDirectory), [clubDirectory]);
   const countryNames = useMemo(() => countryCatalog.map((entry) => entry.name), [countryCatalog]);
   const countryClubs = useMemo(() => clubDirectory.filter((entry) => entry.country === selectedCountry), [clubDirectory, selectedCountry]);
-  const divisionNames = useMemo(() => [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR")), [countryClubs]);
-  const divisionClubs = useMemo(() => countryClubs.filter((entry) => entry.division === selectedDivision), [countryClubs, selectedDivision]);
+  const filteredCountryClubs = useMemo(() => countryClubs.filter((entry) => {
+    const q = pickerSearch.trim().toLocaleLowerCase("pt-BR");
+    return !q || entry.club.name.toLocaleLowerCase("pt-BR").includes(q) || entry.club.short.toLocaleLowerCase("pt-BR").includes(q);
+  }), [countryClubs, pickerSearch]);
   useEffect(() => {
     let cancelled = false;
     const created: string[] = [];
     setClubLogoUrls({});
-    const visible = clubDirectory.filter((entry) => entry.country === selectedCountry && entry.division === selectedDivision);
-    Promise.all(visible.map(async (entry) => {
-      const blob = await getDataPackLogo(entry.id);
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      if (cancelled) URL.revokeObjectURL(url);
-      else { created.push(url); setClubLogoUrls((current) => ({ ...current, [entry.id]: url })); }
-    })).catch(() => undefined);
+    if (!selectedCountry) { setClubLogosLoading(false); return; }
+    setClubLogosLoading(true);
+    const load = async () => {
+      const entries = countryClubs;
+      const found: Record<string, string> = {};
+      let cursor = 0;
+      const worker = async () => {
+        while (!cancelled) {
+          const index = cursor++;
+          if (index >= entries.length) return;
+          const entry = entries[index]!;
+          const blob = await getDataPackLogo(entry.id);
+          if (blob && !cancelled) {
+            const url = URL.createObjectURL(blob);
+            created.push(url);
+            found[entry.id] = url;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(8, entries.length) }, () => worker()));
+      if (!cancelled) { setClubLogoUrls(found); setClubLogosLoading(false); }
+    };
+    void load().catch(() => { if (!cancelled) setClubLogosLoading(false); });
     return () => { cancelled = true; created.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [selectedCountry, selectedDivision, clubDirectory]);
+  }, [selectedCountry, countryClubs]);
 
+  const openCreator = async () => {
+    setCreating(true);
+    setPickerLoading(true);
+    setPickerSearch("");
+    setSelectedCountry("");
+    setSelectedClubId("");
+    setManagerName("");
+    setLoadedSquadCount(0);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    let loaded = 0;
+    for (const club of clubCatalog) if (dataPackSquad(club.id).length) loaded++;
+    setLoadedSquadCount(loaded);
+    setPickerLoading(false);
+  };
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
@@ -92,13 +128,14 @@ function CareerSelect() {
     if (legacyId) toast.success("Sua carreira anterior foi importada para um slot.");
   }, [ready, user?.id, isOwner]);
 
-  const startCareer = (manager: string, clubId: string) => {
+  const startCareer = async (manager: string, clubId: string) => {
     if (!isOwner && !dataPackClubIds.has(clubId) && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
       toast.error("Esse clube está bloqueado. Desbloqueie-o na Central Bux ou escolha uma das três opções gratuitas.");
       return;
     }
     setBusy(true);
     try {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const c = initializeSeason(createCareer(manager, clubId));
       createSlot(manager, clubId, c, user?.id ?? null);
       // Vai direto para o jogo da carreira recém-criada.
@@ -168,7 +205,7 @@ function CareerSelect() {
             </p>
           </div>
           <div className="cs-hero-actions">
-            <Button className="cs-btn-new" onClick={() => setCreating(true)}><Plus /> NOVA CARREIRA</Button>
+            <Button className="cs-btn-new" onClick={openCreator}><Plus /> NOVA CARREIRA</Button>
           </div>
         </section>
 
@@ -177,7 +214,7 @@ function CareerSelect() {
           {slots.length === 0 ? (
             <div className="cs-empty">
               <p>Nenhuma carreira salva ainda.</p>
-              <Button className="cs-btn-empty" onClick={() => setCreating(true)}><Plus /> Criar primeira carreira</Button>
+              <Button className="cs-btn-empty" onClick={openCreator}><Plus /> Criar primeira carreira</Button>
             </div>
           ) : (
             <div className="cs-grid">
@@ -221,73 +258,72 @@ function CareerSelect() {
         </section>
       </main>
 
-      {/* Criação de carreira */}
+      {/* Criador de carreira em tela inteira */}
       {creating && (
-        <div className="cs-modal" onClick={() => setCreating(false)}>
-          <div className="cs-panel" onClick={(e) => e.stopPropagation()}>
-            <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setCreating(false)}><X size={20} /></Button>
-            <h3 className="cs-panel-title">NOVA CARREIRA</h3>
-            <p className="cs-panel-sub">Escolha seu clube e assine seu primeiro contrato.</p>
-            <form className="cs-form cs-create-form" onSubmit={(e) => {
-              e.preventDefault();
-              const manager = (e.currentTarget.elements.namedItem("manager") as HTMLInputElement).value.trim();
-              if (!manager) return toast.error("Informe o nome do técnico.");
-              if (!selectedClubId) return toast.error("Escolha um clube para continuar.");
-              startCareer(manager, selectedClubId);
-            }}>
-              <label className="cs-field-label">Nome do técnico</label>
-              <Input name="manager" defaultValue="" placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" required />
-              <div className="cs-picker-heading">
-                <div><span className="cs-picker-kicker">ESCOLHA SUA JORNADA</span><h4>Onde você quer começar?</h4><p>Selecione um país, uma divisão e depois seu clube.</p></div>
-                <span className="cs-picker-count">{clubDirectory.length} clubes</span>
+        <div className="cs-creator-screen">
+          {pickerLoading ? (
+            <div className="cs-creator-loading">
+              <div className="cs-loading-mark"><Trophy size={38} /></div>
+              <span className="cs-picker-kicker">CLUBE CAMPEÃO WORLD</span>
+              <h2>PREPARANDO O MUNDO DO FUTEBOL</h2>
+              <p>Carregando países, clubes e conferindo os elencos do DataPack…</p>
+              <div className="cs-loading-track"><span /></div>
+              <small>Organizando {clubCatalog.length.toLocaleString("pt-BR")} clubes · {loadedSquadCount.toLocaleString("pt-BR")} elencos encontrados</small>
+            </div>
+          ) : (
+            <>
+              <header className="cs-creator-topbar">
+                <div className="cs-creator-brand"><Trophy size={25} /><div><b>NOVA CARREIRA</b><small>ESCOLHA SEU CLUBE E COMECE A JORNADA</small></div></div>
+                <Button type="button" variant="ghost" className="cs-creator-exit" onClick={() => setCreating(false)}><X size={19} /> FECHAR</Button>
+              </header>
+              <div className="cs-creator-content">
+                <section className="cs-creator-countries">
+                  <div className="cs-creator-section-head"><span>01</span><div><h2>ESCOLHA O PAÍS</h2><p>Onde sua história vai começar?</p></div></div>
+                  <div className="cs-creator-country-list">
+                    {countryCatalog.map(({ name: country, code }) => {
+                      const count = clubDirectory.filter((entry) => entry.country === country).length;
+                      const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
+                      return <button type="button" key={country} className={`cs-creator-country ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedClubId(""); setPickerSearch(""); }}>
+                        <span>{flag}</span><b>{country}</b><small>{count} clubes</small>{selectedCountry === country && <Check size={17} />}
+                      </button>;
+                    })}
+                  </div>
+                </section>
+                <section className="cs-creator-clubs">
+                  <div className="cs-creator-section-head"><span>02</span><div><h2>{selectedCountry ? `CLUBES · ${selectedCountry.toLocaleUpperCase("pt-BR")}` : "ESCOLHA SEU TIME"}</h2><p>{selectedCountry ? "Deslize pela lista ou pesquise o clube." : "Selecione um país para visualizar os clubes disponíveis."}</p></div></div>
+                  {selectedCountry ? (
+                    <>
+                      <div className="cs-creator-search"><Search size={19} /><Input value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} placeholder="Buscar clube pelo nome..." className="cs-creator-search-input" /></div>
+                      {clubLogosLoading && <div className="cs-creator-logo-status"><LoaderCircle size={15} className="cs-spin" /> Carregando escudos dos clubes…</div>}
+                      <div className="cs-creator-club-list">
+                        {filteredCountryClubs.map(({ club }) => {
+                          const free = FREE_CLUBS.includes(club.id);
+                          const fromDataPack = dataPackClubIds.has(club.id);
+                          const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
+                          const price = buxItem(clubUnlockId(club.id))?.amount;
+                          return <button type="button" key={club.id} disabled={!unlocked} className={`cs-creator-club ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => setSelectedClubId(club.id)}>
+                            {clubLogoUrls[club.id] ? <img src={clubLogoUrls[club.id]} alt="" /> : <span className="cs-creator-club-fallback" style={{ background: club.color, color: club.color2 }}>{club.short.slice(0,3)}</span>}
+                            <span className="cs-creator-club-copy"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
+                            {selectedClubId === club.id && <Check className="cs-creator-selected-check" size={19} />}
+                          </button>;
+                        })}
+                        {filteredCountryClubs.length === 0 && <div className="cs-creator-empty">{countryClubs.length ? "Nenhum clube encontrado com essa busca." : "Ainda não há clubes vinculados a este país no DataPack."}</div>}
+                      </div>
+                    </>
+                  ) : <div className="cs-creator-placeholder"><Globe2 size={42} /><b>O mundo está esperando</b><span>Escolha um país ao lado para ver seus clubes.</span></div>}
+                </section>
+                <aside className="cs-creator-summary">
+                  <div className="cs-creator-section-head"><span>03</span><div><h2>SEU CONTRATO</h2><p>Defina o nome do técnico.</p></div></div>
+                  <label className="cs-field-label" htmlFor="career-manager-name">NOME DO TÉCNICO</label>
+                  <Input id="career-manager-name" value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" />
+                  <div className="cs-creator-picked"><small>CLUBE ESCOLHIDO</small><b>{clubCatalog.find((club) => club.id === selectedClubId)?.name ?? "Nenhum clube selecionado"}</b><span>{selectedCountry || "Selecione um país"}</span></div>
+                  <p className="cs-form-hint">{isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis." : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "Entre na sua conta para acumular e usar Bucks."}</p>
+                  <Button className="cs-creator-start" disabled={busy || !selectedClubId || !managerName.trim()} onClick={() => void startCareer(managerName.trim(), selectedClubId)}>{busy ? <><LoaderCircle className="cs-spin" size={18} /> PREPARANDO CARREIRA…</> : <>COMEÇAR CARREIRA <ChevronRight size={19} /></>}</Button>
+                  <Button type="button" variant="outline" className="cs-creator-cancel" onClick={() => setCreating(false)}>VOLTAR</Button>
+                </aside>
               </div>
-              <div className="cs-picker-section-title"><span>01</span> PAÍS</div>
-              <div className="cs-country-grid">
-                {countryNames.map((country) => {
-                  const count = clubDirectory.filter((entry) => entry.country === country).length;
-                  const code = countryCatalog.find((entry) => entry.name === country)?.code;
-                  const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
-                  return <button type="button" key={country} className={`cs-country-card ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedDivision(""); setSelectedClubId(""); }}>
-                    <span className="cs-country-flag">{flag}</span><span className="cs-country-name">{country}</span><small>{count} clubes</small>
-                  </button>;
-                })}
-              </div>
-              {selectedCountry && <>
-                {divisionNames.length === 0 && <p className="cs-form-hint">Esse país está no DataPack, mas ainda não há clubes vinculados a ele.</p>}
-                <div className="cs-picker-section-title"><span>02</span> DIVISÕES DE {selectedCountry.toLocaleUpperCase("pt-BR")}</div>
-                <div className="cs-division-list">
-                  {divisionNames.map((division) => <button type="button" key={division} className={`cs-division-chip ${selectedDivision === division ? "is-active" : ""}`} onClick={() => { setSelectedDivision(division); setSelectedClubId(""); }}>
-                    <span>{division}</span><small>{countryClubs.filter((entry) => entry.division === division).length} clubes</small>
-                  </button>)}
-                </div>
-              </>}
-              {selectedDivision && <>
-                <div className="cs-picker-section-title"><span>03</span> CLUBES · {selectedDivision.toLocaleUpperCase("pt-BR")}</div>
-                <div className="cs-club-picker-grid">
-                  {divisionClubs.map(({ club }) => {
-                    const free = FREE_CLUBS.includes(club.id);
-                    const fromDataPack = dataPackClubIds.has(club.id);
-                    const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
-                    const price = buxItem(clubUnlockId(club.id))?.amount;
-                    return <button type="button" key={club.id} disabled={!unlocked} className={`cs-club-picker-card ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => setSelectedClubId(club.id)}>
-                      {clubLogoUrls[club.id] ? <img className="cs-club-picker-crest cs-club-picker-logo" src={clubLogoUrls[club.id]} alt={`Escudo do ${club.name}`} /> : <span className="cs-club-picker-crest" style={{background:club.color,color:club.color2}}>{club.short.slice(0,3)}</span>}
-                      <span className="cs-club-picker-info"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
-                      {selectedClubId === club.id ? <span className="cs-club-picker-check">✓</span> : null}
-                    </button>;
-                  })}
-                </div>
-              </>}
-              <p className="cs-form-hint">
-                {isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis. " : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "Entre na sua conta para acumular e usar Bucks."}
-                {buxLoadError && <button type="button" className="ml-2 underline" onClick={() => setBuxReload((n) => n + 1)}>Tentar novamente</button>}
-                {" "}Os clubes do DataPack ficam disponíveis para seleção.
-              </p>
-              <div className="cs-form-actions">
-                <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setCreating(false)}>CANCELAR</Button>
-                <Button className="cs-btn-create" disabled={busy || !selectedClubId}>{busy ? "CRIANDO..." : selectedClubId ? `ASSINAR COM ${clubCatalog.find((club) => club.id === selectedClubId)?.name ?? "CLUBE"}` : "ESCOLHA UM CLUBE"} <ChevronRight size={18} /></Button>
-              </div>
-            </form>
-          </div>
+            </>
+          )}
         </div>
       )}
 
