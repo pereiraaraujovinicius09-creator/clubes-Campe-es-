@@ -207,8 +207,9 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
-      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals) => {
-        update(completeRound(career, hg, ag, goals));
+      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState) => {
+        const nextCareer = { ...career, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
+        update(completeRound(nextCareer, hg, ag, goals));
       }} onClose={() => setLive(null)} />}
     </div>
   );
@@ -221,7 +222,7 @@ function simulateUserFixture(career: CareerV2): [number, number] {
   const result = simulateMatch(teamRating(home) + 2, teamRating(away), `${career.season}:${nf.competition}:${nf.round}:${nf.home}:${nf.away}`);
   return [result.homeGoals, result.awayGoals];
 }
-function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[]) => void; onClose: () => void }) {
+function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[]) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
   if (!nf) return null;
@@ -239,7 +240,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
-    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away }))); }} onClose={onClose}
+    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad); }} onClose={onClose}
   />;
 }
 
