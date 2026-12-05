@@ -158,7 +158,7 @@ export function computeTable(fixtures: Fixture[], ids?: string[]): Row[] {
     else { h.d++; a.d++; h.pts++; a.pts++; h.form.push("E"); a.form.push("E"); }
   }
   return [...rows.values()].map((r) => ({ ...r, form: r.form.slice(-5) }))
-    .sort((x, y) => y.pts - x.pts || y.w - x.w || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || clubById(x.clubId).name.localeCompare(clubById(y.clubId).name));
+    .sort((x, y) => y.pts - x.pts || y.w - x.w || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || (dataPackClubCatalog().find(c => c.id === x.clubId)?.name ?? clubById(x.clubId).name).localeCompare(dataPackClubCatalog().find(c => c.id === y.clubId)?.name ?? clubById(y.clubId).name));
 }
 
 // ---------- strength ----------
