@@ -44,6 +44,8 @@ function CareerSelect() {
   const [loadedSquadCount, setLoadedSquadCount] = useState(0);
   const [clubLogosLoading, setClubLogosLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [clubPreparing, setClubPreparing] = useState(false);
+  const [preparedCareer, setPreparedCareer] = useState<ReturnType<typeof createCareer> | null>(null);
   const [selectedCountry, setSelectedCountry] = useState("");
   const [selectedDivision, setSelectedDivision] = useState("");
   const [selectedClubId, setSelectedClubId] = useState("");
@@ -98,6 +100,8 @@ function CareerSelect() {
     setPickerSearch("");
     setSelectedCountry("");
     setSelectedClubId("");
+    setPreparedCareer(null);
+    setClubPreparing(false);
     setManagerName("");
     setLoadedSquadCount(0);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -136,7 +140,11 @@ function CareerSelect() {
     setBusy(true);
     try {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      const c = initializeSeason(createCareer(manager, clubId));
+      const base = preparedCareer && selectedClubId === clubId ? structuredClone(preparedCareer) : createCareer(manager, clubId);
+      base.manager = manager;
+      const welcome = base.news.find(item => item.id === "welcome");
+      if (welcome) welcome.title = manager + " é o novo técnico do " + (clubCatalog.find(club => club.id === clubId)?.name ?? "clube") + "!";
+      const c = base.seasonState ? base : initializeSeason(base);
       createSlot(manager, clubId, c, user?.id ?? null);
       // Vai direto para o jogo da carreira recém-criada.
       window.location.href = "/career";
@@ -301,7 +309,25 @@ function CareerSelect() {
                           const fromDataPack = dataPackClubIds.has(club.id);
                           const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
                           const price = buxItem(clubUnlockId(club.id))?.amount;
-                          return <button type="button" key={club.id} disabled={!unlocked} className={`cs-creator-club ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => setSelectedClubId(club.id)}>
+                          return <button type="button" key={club.id} disabled={!unlocked} className={`cs-creator-club ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => {
+                              setSelectedClubId(club.id);
+                              setPreparedCareer(null);
+                              setClubPreparing(true);
+                              window.requestAnimationFrame(() => {
+                                window.setTimeout(() => {
+                                  try {
+                                    const prepared = initializeSeason(createCareer(managerName.trim() || "Técnico", club.id));
+                                    setPreparedCareer(prepared);
+                                  } catch (error) {
+                                    console.error("Falha ao preparar clube:", error);
+                                    toast.error("Não foi possível preparar esse clube. Tente outro.");
+                                    setSelectedClubId("");
+                                  } finally {
+                                    setClubPreparing(false);
+                                  }
+                                }, 40);
+                              });
+                            }}>
                             {clubLogoUrls[club.id] ? <img src={clubLogoUrls[club.id]} alt="" /> : <span className="cs-creator-club-fallback" style={{ background: club.color, color: club.color2 }}>{club.short.slice(0,3)}</span>}
                             <span className="cs-creator-club-copy"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
                             {selectedClubId === club.id && <Check className="cs-creator-selected-check" size={19} />}
@@ -324,6 +350,17 @@ function CareerSelect() {
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {creating && clubPreparing && (
+        <div className="cs-creator-loading cs-creator-loading-full" role="status" aria-live="polite">
+          <div className="cs-loading-mark"><Trophy size={42} /></div>
+          <span className="cs-picker-kicker">CLUBE CAMPEÃO WORLD</span>
+          <h2>PREPARANDO SEU CLUBE</h2>
+          <p>Carregando o elenco, organizando a temporada e otimizando os dados do time escolhido…</p>
+          <div className="cs-loading-track"><span /></div>
+          <small>{clubCatalog.find(club => club.id === selectedClubId)?.name ?? "Clube selecionado"}</small>
         </div>
       )}
 
