@@ -41,7 +41,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const key="cc-match-v3:"+storageKey;
 
  useEffect(()=>{
-  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){parsed.running=false;setWorld(parsed);setStarted(parsed.elapsed>0);}}}catch{}
+  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){(["home","away"] as MatchSide[]).forEach(side=>{parsed.clubs[side].anchors??={};parsed.clubs[side].starters.forEach(p=>{if(!parsed.clubs[side].anchors[p.id]){const pos=parsed.positions[side][p.id];parsed.clubs[side].anchors[p.id]={x:side==="home"?(pos?.x??50):100-(pos?.x??50),y:pos?.y??50};}});});parsed.running=false;setWorld(parsed);setStarted(parsed.elapsed>0);}}}catch{}
   setRestored(true);
  },[key]);
  useEffect(()=>{if(restored&&(!world.running||world.elapsed%18===0)){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
