@@ -10,7 +10,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -110,7 +110,7 @@ export function squadFromApi(clubId: string, rating: number, api: { id: number |
   return api.slice(0, 32).map((a) => {
     const age = a.age ?? 24;
     const rt = Math.round(rating - 7 + r() * 11 - (age < 20 ? 4 : 0));
-    const player: Player = { id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
+    const player: Player = { stamina: Math.max(50, Math.min(99, Math.round(65 + (rt - 60) * 0.55 + (r() * 18 - 9)))), id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
     return applyTraits(player, `traits-api:${clubId}:${a.id}`);
   });
 }
@@ -342,7 +342,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
     sponsors: (c.sponsors ?? initialSponsors(c.clubId)).map(s => labelSponsor(c.clubId, s)),
     sponsorOffers: c.sponsorOffers ?? [],
     ledger: c.ledger ?? [],
-    squad: c.squad.map(p => ensureTraits({ ...p, contractUntil: p.contractUntil ?? addDays(c.date, 730) })),
+    squad: c.squad.map(p => ensureTraits({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded('stamina:' + p.id)() * 18 - 9)))), energy: p.energy ?? 100, contractUntil: p.contractUntil ?? addDays(c.date, 730) })),
     negotiations: c.negotiations ?? [], loans: c.loans ?? [], transferHistory: c.transferHistory ?? [], worldClubs: c.worldClubs ?? [], aiBalances: c.aiBalances ?? {}, staff: c.staff ?? DEFAULT_STAFF.map(s => ({ ...s, hiredAt: c.date })),
   });
   academy(next); // older saves get an academy without touching anything else
