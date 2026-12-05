@@ -237,6 +237,9 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   if (nf && c.date >= nf.date) return { career: c, blocked: "Hoje é dia de jogo! Jogue a partida para continuar." };
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);
+  next.squad = next.squad.map(p => p.injured
+    ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1 }
+    : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
   simulateDue(next, next.date);
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);
