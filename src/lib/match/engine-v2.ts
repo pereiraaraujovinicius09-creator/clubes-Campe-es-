@@ -180,6 +180,42 @@ function tryShot(st: MatchState, side: Side, carrier: MatchPlayer) {
 }
 
 
+
+function takePenaltyV2(st: MatchState, side: Side) {
+  const defendingSide = other(side);
+  const team = st[side];
+  const defending = st[defendingSide];
+  const taker = [...team.lineup].filter(p => !p.sentOff && p.pos !== "GOL").sort((a,b) => b.rating - a.rating)[0];
+  const keeper = defending.lineup.find(p => p.pos === "GOL" && !p.sentOff);
+  if (!taker || !keeper) return;
+  st.stats[side].shots += 1;
+  st.stats[side].xg += 0.76;
+  emit(st, "penalty", `PÊNALTI para ${team.short}! ${taker.name} vai para a cobrança.`, side);
+  const chance = clamp(0.78 + (taker.rating - keeper.rating) / 300, 0.55, 0.9);
+  const roll = random(st);
+  if (roll < chance) {
+    st.stats[side].onTarget += 1;
+    st.score[side] += 1;
+    taker.goals += 1;
+    taker.form += 1;
+    st.goals.push({ side, playerId: taker.id, player: taker.name, minute: st.minute });
+    emit(st, "goal", `GOOOL! ${taker.name} converte a cobrança de pênalti!`, side);
+    st.flash = { type: "goal", side, text: taker.name, at: Date.now() };
+    st.momentum = side === "home" ? 82 : -82;
+    possessionChange(st, defendingSide, defending.lineup.find(p => p.pos === "ATA" && !p.sentOff));
+  } else if (roll < chance + 0.12) {
+    st.stats[side].onTarget += 1;
+    keeper.form += 0.8;
+    emit(st, "save", `${keeper.name} defende o pênalti de ${taker.name}!`, defendingSide);
+    possessionChange(st, defendingSide, keeper);
+  } else {
+    emit(st, "miss", `${taker.name} desperdiça a cobrança de pênalti.`, side);
+    possessionChange(st, defendingSide, keeper);
+  }
+  st.ball.x = 50;
+  st.ball.y = 50;
+}
+
 function manageOpponent(st: MatchState) {
   const side: Side = other(st.managedSide);
   const team = st[side];
@@ -283,7 +319,9 @@ export function stepMatchV2(previous: MatchState): MatchState {
         } else {
           emit(st, "chance", `${nearest.p.name} desarma ${carrier.name} e recupera a posse.`, defendingSide);
         }
-        possessionChange(st, defendingSide, nearest.p);
+        const inPenaltyArea = localX(st.ball.x, side) > 84;
+        if (foul && inPenaltyArea && random(st) < 0.18) takePenaltyV2(st, side);
+        else possessionChange(st, defendingSide, nearest.p);
       }
     }
 
