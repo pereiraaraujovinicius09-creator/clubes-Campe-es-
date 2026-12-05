@@ -259,7 +259,7 @@ export function stepMatchV2(previous: MatchState): MatchState {
   const defendingSide = other(side);
   const attack = st[side];
   const defense = st[defendingSide];
-  const flight = st.ball as MatchState["ball"] & { receiverId?: string };
+  const flight = st.ball as MatchState["ball"] & { receiverId?: string; lastPasserId?: string };
   let carrier = findCarrier(st);
   if (!carrier) return previous;
   if (!flight.receiverId) st.ball.carrierId = carrier.id;
