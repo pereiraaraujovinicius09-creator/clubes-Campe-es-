@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
-import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins } from "lucide-react";
+import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import {
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
 import { SquadBoard } from "./squad-board";
 import { simulateMatch } from "@/lib/career/simulation";
-import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, type SaveStatus } from "@/lib/game/career-slot-storage";
+import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, setActiveSlot, type SaveStatus } from "@/lib/game/career-slot-storage";
 import { LiveMatch } from "@/components/live-match";
 import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
 import { ovrTier } from "@/lib/game/ovr-tier";
@@ -37,6 +37,7 @@ export function Game({ slotId, userId }: Props) {
   const [career, setCareer] = useState<CareerV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
   const [live, setLive] = useState<CareerV2 | null>(null);
   const rowId = useRef<string | null>(slotId);
@@ -137,6 +138,25 @@ export function Game({ slotId, userId }: Props) {
     update(r.career);
   };
 
+  const exitCareer = async () => {
+    if (leaving) return;
+    setLeaving(true);
+    try {
+      await saveSlotCareer(slotId, userId, career);
+      const status = getSlotSaveStatus(slotId, userId);
+      if (userId && (status === "pending" || status === "error")) {
+        toast.info("Progresso salvo neste aparelho. A sincronização com a nuvem será retomada quando a conexão voltar.");
+      } else {
+        toast.success("Progresso salvo! Você saiu da carreira.");
+      }
+      setActiveSlot(null);
+      window.location.href = "/career-select";
+    } catch {
+      setLeaving(false);
+      toast.error("Não foi possível confirmar o salvamento. Tente novamente antes de sair.");
+    }
+  };
+
   return (
     <div className="g-app g-shell">
       <header className="g-top">
@@ -144,6 +164,7 @@ export function Game({ slotId, userId }: Props) {
         <div className="g-top-info"><b>{club.name}</b><span>{career.manager} · {fmtDate(career.date, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
         <div className="g-top-season"><span>TEMPORADA</span><b>{career.season}</b></div>
         <div className="g-cash"><Wallet /> {money(career.balance)}</div>
+        <Button className="g-exit-career" variant="outline" disabled={leaving} onClick={exitCareer}><LogOut size={16} /><span>{leaving ? "SALVANDO..." : "SALVAR E SAIR"}</span></Button>
       </header>
 
       <div className="g-workspace">
