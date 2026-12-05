@@ -28,7 +28,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   const first = c.fixtures.map(f => f.date).sort()[0] ?? `${c.season}-03-29`;
   const validIds = new Set(worldClubs.map(x => x.id));
   const importedLeagues = importedCompetitions.filter(comp => comp.type === 'league').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
-  const importedCups = importedCompetitions.filter(comp => comp.type === 'cup').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
+  const importedCups = importedCompetitions.filter(comp => comp.type === 'cup' || comp.type === 'international').map(comp => ({ ...comp, teamIds: comp.teamIds.filter(id => validIds.has(id)) })).filter(comp => comp.teamIds.length >= 2);
   const divisions: Record<string, string[]> = importedLeagues.length
     ? Object.fromEntries(importedLeagues.map(comp => [comp.id, comp.teamIds]))
     : { A: worldClubs.map(x => x.id), B: b };
@@ -48,7 +48,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
     next.otherSquads[club.id] = aiSquad(next, club.id).map(p => ({ ...p, contractUntil: addDays(c.date, 730) }));
   }
   // Imported leagues become real playable calendars; the built-in calendar remains the fallback.
-  next.fixtures = importedLeagues.length ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
+  next.fixtures = careerHasImportedLeague ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
   if (!importedCups.length) {
     const entrants = [...worldClubs].sort((a, b) => b.rating - a.rating).slice(0, 16).map(x => x.id);
     if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
@@ -153,10 +153,30 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;
   delete state.reference;
-  next.fixtures = Object.entries(state.divisions).flatMap(([division, ids]) => roundRobin(ids, next.season, division, addDays(next.date, 5)));
-  const entrants = a.slice(0, 12).map(x => x.clubId).concat(b.slice(0, 4).map(x => x.clubId));
-  if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
-  state.cup = cupRound(entrants, 1, addDays(next.date, 9), next.season);
+  const nextStart = addDays(next.date, 5);
+  if (importedLeagues.length) {
+    next.fixtures = [];
+    state.competitionFixtures = {};
+    for (const comp of importedLeagues) {
+      const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
+      if (ids.length >= 2) state.competitionFixtures[comp.id] = roundRobin(ids, next.season, comp.id, nextStart);
+    }
+  } else {
+    next.fixtures = Object.entries(state.divisions).flatMap(([division, ids]) => roundRobin(ids, next.season, division, nextStart));
+    state.competitionFixtures = {};
+  }
+  const importedCups = (state.competitionMeta ?? []).filter(comp => (comp.type === 'cup' || comp.type === 'international') && comp.teamIds.length >= 2);
+  if (importedCups.length) {
+    state.cup = [];
+    for (const comp of importedCups) {
+      const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
+      if (ids.length >= 2) state.competitionFixtures![comp.id] = cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id }));
+    }
+  } else {
+    const entrants = a.slice(0, 12).map(x => x.clubId).concat(b.slice(0, 4).map(x => x.clubId));
+    if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
+    state.cup = cupRound(entrants, 1, addDays(next.date, 9), next.season);
+  }
   const evolve = (players: Player[], id: string) => players.map(p => {
     const r = seeded(`development:${next.season}:${p.id}`);
     const age = p.age + 1;
