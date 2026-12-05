@@ -8,7 +8,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
-import { dataPackSquad, loadDataPack, parseDataPack, saveDataPack, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
+import { loadDataPack, parseDataPack, saveDataPack, DATAPACK_STORAGE_KEY, type DataPackImport } from "@/lib/game/datapack";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
