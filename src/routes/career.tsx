@@ -22,7 +22,7 @@ function CareerPage() {
   return <>
     <Game key={user?.id ?? "guest"} slotId={slot} userId={user?.id ?? null} />
     <div className="account-chip">
-      {user ? <button onClick={() => supabase.auth.signOut()}>Sair</button> : <a href="/auth" title="Entre para salvar na nuvem">Entrar</a>}
+      {user ? <button title="Desconectar da conta" onClick={() => supabase.auth.signOut()}>Desconectar</button> : <a href="/auth" title="Entre para salvar na nuvem">Conectar conta</a>}
     </div>
   </>;
 }
