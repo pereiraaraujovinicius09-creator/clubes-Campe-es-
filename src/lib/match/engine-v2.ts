@@ -70,8 +70,20 @@ function roleTarget(st: MatchState, side: Side, p: MatchPlayer, index: number): 
 
 export function playerPositionsV2(st: MatchState, side: Side): PositionedPlayer[] {
   const team = st[side];
-  return team.lineup.map((p, index) => {
-    const target = roleTarget(st, side, p, index);
+  const defending = st.ball.side !== side;
+  const base = team.lineup.map((p, index) => ({ p, target: roleTarget(st, side, p, index), index }));
+  const pressers = defending
+    ? base.filter(v => v.p.pos !== "GOL" && !v.p.sentOff)
+        .map(v => ({ ...v, distance: Math.hypot(worldX(v.target.x, side) - st.ball.x, (v.target.y - st.ball.y) * 0.8) }))
+        .sort((a, b) => a.distance - b.distance).slice(0, 2).map(v => v.p.id)
+    : [];
+  return base.map(({ p, target: baseTarget, index }) => {
+    const target = { ...baseTarget };
+    if (pressers.includes(p.id)) {
+      const ballLocalX = localX(st.ball.x, side);
+      target.x += (ballLocalX - target.x) * (p.pos === "MEI" ? 0.42 : 0.3);
+      target.y += (st.ball.y - target.y) * 0.38;
+    }
     let x = target.x;
     let y = target.y;
     if (st.ball.side === side && st.ball.carrierId === p.id) {
@@ -98,6 +110,7 @@ function chooseReceiver(st: MatchState, side: Side, carrier: MatchPlayer): Match
 }
 
 function possessionChange(st: MatchState, side: Side, player?: MatchPlayer) {
+  delete (st.ball as MatchState["ball"] & { receiverId?: string; lastPasserId?: string }).lastPasserId;
   st.ball.side = side;
   st.ball.carrierId = player?.id ?? findCarrier(st)?.id;
   delete (st.ball as MatchState["ball"] & { receiverId?: string }).receiverId;
@@ -109,9 +122,10 @@ function resolvePass(st: MatchState, side: Side, carrier: MatchPlayer) {
   const positions = playerPositionsV2(st, side);
   const target = positions.find(v => v.p.id === receiver.id);
   if (!target) return false;
-  const flight = st.ball as MatchState["ball"] & { receiverId?: string };
+  const flight = st.ball as MatchState["ball"] & { receiverId?: string; lastPasserId?: string };
   flight.carrierId = undefined;
   flight.receiverId = receiver.id;
+  flight.lastPasserId = carrier.id;
   emit(st, "chance", `${carrier.name} toca para ${receiver.name}.`, side);
   return true;
 }
@@ -134,7 +148,9 @@ function tryShot(st: MatchState, side: Side, carrier: MatchPlayer) {
     st.score[side] += 1;
     carrier.goals += 1;
     carrier.form += 1;
-    st.goals.push({ side, playerId: carrier.id, player: carrier.name, minute: st.minute });
+    const assistId = (st.ball as MatchState["ball"] & { lastPasserId?: string }).lastPasserId;
+    const assister = assistId ? st[side].lineup.find(p => p.id === assistId) : undefined;
+    st.goals.push({ side, playerId: carrier.id, player: carrier.name, minute: st.minute, ...(assister && assister.id !== carrier.id ? { assistId: assister.id, assist: assister.name } : {}) });
     emit(st, "goal", `GOOOL! ${carrier.name} finaliza e marca! ${st.home.short} ${st.score.home} x ${st.score.away} ${st.away.short}`, side);
     st.flash = { type: "goal", side, text: carrier.name, at: Date.now() };
     possessionChange(st, defendingSide, defending.lineup.find(p => p.pos === "ATA" && !p.sentOff));
@@ -205,7 +221,23 @@ export function stepMatchV2(previous: MatchState): MatchState {
       const tacklePower = (nearest.p.rating + defense.pressing * 5 + nearest.p.energy * 0.08) / 120 * performanceFactor(st, nearest.p, st.minute);
       const controlPower = (carrier.rating + carrier.energy * 0.08) / 120 * performanceFactor(st, carrier, st.minute);
       if (random(st) < clamp(0.12 + tacklePower - controlPower, 0.06, 0.34)) {
-        emit(st, "chance", `${nearest.p.name} desarma ${carrier.name} e recupera a posse.`, defendingSide);
+        const foul = random(st) < 0.12 + defense.pressing * 0.035;
+        if (foul) {
+          st.stats[defendingSide].fouls += 1;
+          emit(st, "foul", `${nearest.p.name} faz falta em ${carrier.name}. Jogo parado.`, defendingSide);
+          if (random(st) < 0.16 + defense.pressing * 0.045) {
+            if (nearest.p.yellow) {
+              nearest.p.sentOff = true;
+              emit(st, "red", `Segundo amarelo! ${nearest.p.name} está expulso.`, defendingSide);
+              st.flash = { type: "card", side: defendingSide, text: "CARTÃO VERMELHO", at: Date.now() };
+            } else {
+              nearest.p.yellow = true;
+              emit(st, "yellow", `Cartão amarelo para ${nearest.p.name}.`, defendingSide);
+            }
+          }
+        } else {
+          emit(st, "chance", `${nearest.p.name} desarma ${carrier.name} e recupera a posse.`, defendingSide);
+        }
         possessionChange(st, defendingSide, nearest.p);
       }
     }
