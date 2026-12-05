@@ -1676,3 +1676,5 @@ html, body { background: radial-gradient(90% 45% at 50% -12%, oklch(0.28 0.065 2
  .cs-club-picker-grid { grid-template-columns:1fr; max-height:250px; }
  .cs-division-chip { flex:1 1 auto; justify-content:space-between; }
 }
+
+.cs-club-picker-logo { object-fit:contain; padding:4px; background:#fff; border-color:#ffffff44; }
