@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, LogOut, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -47,19 +47,19 @@ function CareerSelect() {
   const [buxLoadError, setBuxLoadError] = useState(false);
   const [buxReload, setBuxReload] = useState(0);
   const isOwner = user?.app_metadata?.["role"] === "owner" || user?.app_metadata?.["is_owner"] === true;
-  const clubCatalog = dataPackClubCatalog();
-  const dataPackClubIds = new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id));
-  const clubDirectory = dataPackClubDirectory();
-  const countryCatalog = dataPackCountryCatalog();
-  const countryNames = countryCatalog.map((entry) => entry.name);
-  const countryClubs = clubDirectory.filter((entry) => entry.country === selectedCountry);
-  const divisionNames = [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const divisionClubs = countryClubs.filter((entry) => entry.division === selectedDivision);
+  const clubCatalog = useMemo(() => dataPackClubCatalog(), []);
+  const dataPackClubIds = useMemo(() => new Set(clubCatalog.filter((club) => !CLUBS.some((base) => base.id === club.id)).map((club) => club.id)), [clubCatalog]);
+  const clubDirectory = useMemo(() => dataPackClubDirectory(), []);
+  const countryCatalog = useMemo(() => dataPackCountryCatalog(clubDirectory), [clubDirectory]);
+  const countryNames = useMemo(() => countryCatalog.map((entry) => entry.name), [countryCatalog]);
+  const countryClubs = useMemo(() => clubDirectory.filter((entry) => entry.country === selectedCountry), [clubDirectory, selectedCountry]);
+  const divisionNames = useMemo(() => [...new Set(countryClubs.map((entry) => entry.division))].sort((a, b) => a.localeCompare(b, "pt-BR")), [countryClubs]);
+  const divisionClubs = useMemo(() => countryClubs.filter((entry) => entry.division === selectedDivision), [countryClubs, selectedDivision]);
   useEffect(() => {
     let cancelled = false;
     const created: string[] = [];
     setClubLogoUrls({});
-    const visible = dataPackClubDirectory().filter((entry) => entry.country === selectedCountry && entry.division === selectedDivision);
+    const visible = clubDirectory.filter((entry) => entry.country === selectedCountry && entry.division === selectedDivision);
     Promise.all(visible.map(async (entry) => {
       const blob = await getDataPackLogo(entry.id);
       if (!blob) return;
@@ -68,7 +68,7 @@ function CareerSelect() {
       else { created.push(url); setClubLogoUrls((current) => ({ ...current, [entry.id]: url })); }
     })).catch(() => undefined);
     return () => { cancelled = true; created.forEach((url) => URL.revokeObjectURL(url)); };
-  }, [selectedCountry, selectedDivision]);
+  }, [selectedCountry, selectedDivision, clubDirectory]);
 
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
