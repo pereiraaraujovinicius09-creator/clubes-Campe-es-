@@ -59,6 +59,10 @@ function CareerSelect() {
   }, []);
 
   const startCareer = (manager: string, clubId: string) => {
+    if (!isOwner && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
+      toast.error("Esse clube está bloqueado. Desbloqueie-o na Central Bux ou escolha uma das três opções gratuitas.");
+      return;
+    }
     setBusy(true);
     try {
       const c = initializeSeason(createCareer(manager, clubId));
