@@ -8,6 +8,13 @@ import { authCallbackError, clearAuthCallbackUrl } from '@/lib/auth-navigation';
 type AuthState = { session: Session | null; user: User | null; ready: boolean; error: string | null; recovery: boolean; signOut: () => Promise<void> };
 const AuthContext = createContext<AuthState | null>(null);
 
+function withAuthTimeout<T>(promise: Promise<T>, label: string, ms = 12000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label)), ms);
+    promise.then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+  });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -27,12 +34,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const current = ++revision;
       try {
         // getSession initializes the SDK and consumes OAuth/email callback URLs.
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = await withAuthTimeout(supabase.auth.getSession(), 'A conexão com o serviço de login demorou demais. Tente novamente.');
         if (disposed || current !== revision) return;
         if (error) { publish(null, null, 'Não foi possível recuperar a sessão. Tente novamente.'); return; }
         if (!data.session) { publish(null, null); return; }
         // Never derive account access from cached user metadata alone.
-        const verified = await supabase.auth.getUser();
+        const verified = await withAuthTimeout(supabase.auth.getUser(), 'Não foi possível validar sua conta. Verifique a conexão e tente novamente.');
         if (disposed || current !== revision) return;
         if (verified.error || !verified.data.user) { publish(null, null, 'Não foi possível validar sua sessão. Verifique a conexão ou entre novamente.'); return; }
         publish(data.session, verified.data.user);
@@ -62,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const tokenHash = url.searchParams.get('token_hash');
       const type = url.searchParams.get('type');
       if (tokenHash && (type === 'email' || type === 'signup' || type === 'recovery')) {
-        const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+        const result = await withAuthTimeout(supabase.auth.verifyOtp({ token_hash: tokenHash, type }), 'A confirmação da conta demorou demais. Tente novamente.');
         if (result.error) { publish(null, null, 'Este link expirou ou já foi utilizado. Solicite um novo link.'); clearAuthCallbackUrl(); return; }
         if (type === 'recovery') setState(previous => ({ ...previous, recovery: true }));
       }
