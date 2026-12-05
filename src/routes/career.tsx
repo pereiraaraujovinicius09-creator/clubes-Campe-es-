@@ -11,7 +11,7 @@ export const Route = createFileRoute("/career")({
   component: CareerPage,
 });
 
-function CareerPage() {
+export function CareerPage() {
   const { user, ready, error, signOut } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
