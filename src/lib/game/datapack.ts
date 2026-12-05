@@ -2,7 +2,10 @@ import type { Player, Pos } from "./career";
 import { CLUBS } from "./clubs";
 
 export const DATAPACK_STORAGE_KEY = "ccw-datapack-v1";
-export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]> };
+const ASSET_DB = "ccw-datapack-assets";
+const ASSET_STORE = "logos";
+export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]>; logoCount?: number };
+export type ParsedDataPackFile = { pack: DataPackImport; logos: Record<string, Blob> };
 
 const normalizePos = (value: unknown): Pos => {
   const p = String(value ?? "").trim().toLowerCase();
@@ -62,12 +65,11 @@ function normalizeRows(rows: Record<string, unknown>[]) {
   return squads;
 }
 
-export function parseDataPack(text: string, fileName: string): DataPackImport {
+function packFromText(text: string, fileName: string): DataPackImport {
   const extension = fileName.toLowerCase().split(".").pop();
   let squads: Record<string, Player[]>;
-  if (extension === "csv") {
-    squads = normalizeRows(rowsFromCsv(text));
-  } else if (extension === "json") {
+  if (extension === "csv") squads = normalizeRows(rowsFromCsv(text));
+  else if (extension === "json") {
     const parsed: unknown = JSON.parse(text);
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
@@ -95,12 +97,137 @@ export function parseDataPack(text: string, fileName: string): DataPackImport {
       }
       squads = normalizeRows(rows);
     } else throw new Error("Não encontrei elencos. Use 'squads' ou 'clubs' com os jogadores.");
-  } else throw new Error("Formato não suportado. Envie um arquivo .json ou .csv.");
+  } else throw new Error("Formato não suportado. Envie .zip, .json ou .csv.");
   const total = Object.values(squads).reduce((sum, players) => sum + players.length, 0);
   if (!total) throw new Error("Nenhum jogador válido encontrado. Confira se cada jogador tem nome e clube (clubId).");
   return { version: 1, importedAt: new Date().toISOString(), name: fileName, squads };
 }
 
+function openAssetDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(ASSET_DB, 1);
+    request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(ASSET_STORE)) request.result.createObjectStore(ASSET_STORE); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Não foi possível abrir o armazenamento de escudos."));
+  });
+}
+export async function saveDataPackAssets(logos: Record<string, Blob>) {
+  const db = await openAssetDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(ASSET_STORE, "readwrite");
+    const store = tx.objectStore(ASSET_STORE);
+    store.clear();
+    for (const [clubId, blob] of Object.entries(logos)) store.put(blob, clubId);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Falha ao salvar os escudos."));
+    tx.onabort = () => reject(tx.error ?? new Error("Importação dos escudos cancelada."));
+  });
+  db.close();
+}
+export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
+  try {
+    const db = await openAssetDb();
+    const blob = await new Promise<Blob | null>((resolve, reject) => {
+      const request = db.transaction(ASSET_STORE, "readonly").objectStore(ASSET_STORE).get(clubId);
+      request.onsuccess = () => resolve((request.result as Blob | undefined) ?? null);
+      request.onerror = () => reject(request.error);
+    });
+    db.close(); return blob;
+  } catch { return null; }
+}
+
+function findClubForLogo(path: string): string | null {
+  const base = normalizedName(path.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "");
+  if (!base) return null;
+  const club = CLUBS.find(item => [item.id, item.name, item.short].some(name => normalizedName(name) === base));
+  return club?.id ?? null;
+}
+async function readZip(file: File): Promise<Array<{ name: string; blob: Blob }>> {
+  const buffer = await file.arrayBuffer();
+  const view = new DataView(buffer);
+  const u16 = (offset: number) => view.getUint16(offset, true);
+  const u32 = (offset: number) => view.getUint32(offset, true);
+  let eocd = -1;
+  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
+    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("Esse ZIP está inválido ou usa um formato não reconhecido.");
+  const entries = u16(eocd + 10);
+  const directoryOffset = u32(eocd + 16);
+  if (entries === 0xffff || directoryOffset === 0xffffffff) throw new Error("ZIP64 ainda não é suportado. Divida o pacote em arquivos ZIP menores.");
+  const output: Array<{ name: string; blob: Blob }> = [];
+  let cursor = directoryOffset;
+  for (let index = 0; index < entries; index++) {
+    if (u32(cursor) !== 0x02014b50) throw new Error("Estrutura interna do ZIP inválida.");
+    const method = u16(cursor + 10);
+    const compressedSize = u32(cursor + 20);
+    const nameLength = u16(cursor + 28);
+    const extraLength = u16(cursor + 30);
+    const commentLength = u16(cursor + 32);
+    const localOffset = u32(cursor + 42);
+    const name = new TextDecoder().decode(new Uint8Array(buffer, cursor + 46, nameLength));
+    cursor += 46 + nameLength + extraLength + commentLength;
+    if (name.endsWith("/") || name.includes("../") || name.startsWith("/")) continue;
+    if (!/\.(json|csv|png|jpe?g|webp|svg)$/i.test(name)) continue;
+    if (u32(localOffset) !== 0x04034b50) continue;
+    const localNameLength = u16(localOffset + 26);
+    const localExtraLength = u16(localOffset + 28);
+    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = new Blob([buffer.slice(dataOffset, dataOffset + compressedSize)]);
+    let blob: Blob;
+    if (method === 0) blob = compressed;
+    else if (method === 8) {
+      if (typeof DecompressionStream === "undefined") throw new Error("Seu navegador não suporta descompactar esse ZIP. Atualize o Chrome e tente novamente.");
+      const stream = compressed.stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      blob = await new Response(stream).blob();
+    } else throw new Error("O ZIP usa compressão não suportada. Gere o arquivo com ZIP padrão.");
+    output.push({ name, blob });
+  }
+  return output;
+}
+
+export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile> {
+  const ext = file.name.toLowerCase().split(".").pop();
+  if (ext !== "zip") return { pack: packFromText(await file.text(), file.name), logos: {} };
+  const entries = await readZip(file);
+  const jsonEntries = entries.filter(entry => /\.json$/i.test(entry.name));
+  if (!jsonEntries.length) throw new Error("Não encontrei nenhum JSON dentro do ZIP. Inclua um arquivo de dados com os elencos.");
+  const preferred = jsonEntries.sort((a, b) => {
+    const rank = (name: string) => /(^|\/)(datapack|data|clubs|teams|elencos|clubes)\.json$/i.test(name) ? 0 : 1;
+    return rank(a.name) - rank(b.name);
+  });
+  let pack: DataPackImport | null = null;
+  let sourceRoot: Record<string, unknown> | null = null;
+  for (const entry of preferred) {
+    try {
+      const text = await entry.blob.text();
+      const candidate = packFromText(text, "datapack.json");
+      pack = candidate; sourceRoot = JSON.parse(text) as Record<string, unknown>; break;
+    } catch { /* Try the next JSON in the archive. */ }
+  }
+  if (!pack || !sourceRoot) throw new Error("Não achei um JSON de elencos válido dentro do ZIP.");
+  const logos: Record<string, Blob> = {};
+  const manifest = sourceRoot.logos && typeof sourceRoot.logos === "object" ? sourceRoot.logos as Record<string, unknown> : {};
+  for (const [club, path] of Object.entries(manifest)) {
+    if (typeof path !== "string") continue;
+    const entry = entries.find(item => item.name === path || item.name.endsWith("/" + path));
+    if (entry && /^image\//.test(entry.blob.type) || entry && /\.(png|jpe?g|webp|svg)$/i.test(entry.name)) {
+      const id = canonicalClubId(club);
+      if (id) logos[id] = entry.blob;
+    }
+  }
+  for (const entry of entries) {
+    if (!/\.(png|jpe?g|webp|svg)$/i.test(entry.name)) continue;
+    const id = findClubForLogo(entry.name);
+    if (id && !logos[id]) logos[id] = entry.blob;
+  }
+  pack.logoCount = Object.keys(logos).length;
+  return { pack, logos };
+}
+
+export function parseDataPack(text: string, fileName: string): DataPackImport {
+  return packFromText(text, fileName);
+}
 export function saveDataPack(pack: DataPackImport) {
   localStorage.setItem(DATAPACK_STORAGE_KEY, JSON.stringify(pack));
 }
