@@ -300,9 +300,9 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
           {matchDay ? (
             <div className="g-stack"><Button className="g-btn g-btn-big g-btn-play" onClick={() => setShowPreMatch(true)}><Play /> IR PARA A PARTIDA</Button></div>
           ) : (
-            <div className="g-row">
+            <div className="g-row g-next-match-actions">
               <Button variant="ghost" className="g-btn g-btn-ghost" onClick={onAdvance}><FastForward /> AVANÇAR DIA</Button>
-              <Button variant="ghost" className="g-btn" onClick={onSkip}><SkipForward /> IR PARA O JOGO <small>{days}d</small></Button>
+              <div className="g-days-until-match"><span>PRÓXIMA PARTIDA EM</span><b>{days} {days === 1 ? "DIA" : "DIAS"}</b></div>
             </div>
           )}
         </section>
