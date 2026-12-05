@@ -135,6 +135,39 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Recupera automaticamente quando uma publicação troca os arquivos com hash
+  // enquanto o navegador ainda está tentando abrir uma rota antiga.
+  useEffect(() => {
+    const recoveryKey = `ccw:chunk-recovery:${window.location.pathname}`;
+    const previousRecovery = Number(sessionStorage.getItem(recoveryKey) || 0);
+    const recoveryIsRecent = previousRecovery > 0 && Date.now() - previousRecovery < 30_000;
+
+    // Se a página abriu normalmente, libera uma nova tentativa futura.
+    const clearRecovery = window.setTimeout(() => {
+      sessionStorage.removeItem(recoveryKey);
+    }, 30_000);
+
+    const recoverFromChunkError = (event: Event) => {
+      event.preventDefault();
+      if (recoveryIsRecent) {
+        console.error("O carregamento do módulo falhou novamente após a recuperação automática.");
+        return;
+      }
+
+      sessionStorage.setItem(recoveryKey, String(Date.now()));
+      const retryUrl = new URL(window.location.href);
+      retryUrl.searchParams.set("__ccw_chunk_retry", String(Date.now()));
+      window.location.replace(retryUrl.toString());
+    };
+
+    window.addEventListener("vite:preloadError", recoverFromChunkError);
+    return () => {
+      window.clearTimeout(clearRecovery);
+      window.removeEventListener("vite:preloadError", recoverFromChunkError);
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     // O DataPack pode ser grande e levar tempo para expandir na memória.
