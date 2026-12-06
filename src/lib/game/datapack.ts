@@ -211,7 +211,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const stage = asRecord(item); if (!stage) continue;
     const id = asText(stage.id), competition = asText(stage.competition);
     stageToCompetition.set(id, competition);
-    const format: DataPackStage = { id, name: asText(stage.phaseName ?? stage.name), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
+    const format: DataPackStage = { id, name: asText(stage.name ?? stage.phaseName), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
     stagesById.set(id, format);
     const list = stagesByCompetition.get(competition) ?? []; list.push(format); stagesByCompetition.set(competition, list);
   }
@@ -228,6 +228,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const ids = membersByCompetition.get(asText(row.id));
     return ids?.length ? { ...row, teamIds: ids } : row;
   });
+  const countryById = new Map((pack.countries ?? []).map(asRecord).filter((row): row is Record<string, unknown> => !!row).map(row => [asText(row.id), asText(row.name)]));
   const clubs = dataPackClubCatalog();
   const clubsById = new Map(clubs.map(club => [club.id, club]));
   const clubsByName = new Map(clubs.flatMap(club => [[normalizedName(club.name), club] as const, [normalizedName(club.short), club] as const]));
@@ -251,7 +252,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       const found = clubsById.get(text) ?? clubsById.get(canonicalClubId(text)) ?? clubsByName.get(normalizedName(text));
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
-    return { id, name, type, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: asText(firstValue(row, ["countryName","country","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
+    return { id, name, type, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: countryById.get(asText(row.country)) || (asText(row.country) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"]))) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
   competitionCatalogCache = result;
