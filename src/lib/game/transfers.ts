@@ -5,7 +5,7 @@ import { book, budgetError, trackTransferCash } from './finance';
 
 export type WorldClub = { id: string; apiId: number; name: string; country: string | null; fetchedAt: string | null };
 export type DealTerms = { kind: 'buy' | 'loan'; fee: number; wage: number; months: number; signingBonus?: number; performanceBonus?: number };
-export type Negotiation = DealTerms & { id: string; playerId: string; fromClub: string; created: string; expires: string; status: 'pending' | 'counter' | 'accepted' | 'rejected' | 'completed' };
+export type Negotiation = DealTerms & { playerSnapshot?: Player; id: string; playerId: string; fromClub: string; created: string; expires: string; status: 'pending' | 'counter' | 'accepted' | 'rejected' | 'completed' };
 export type Loan = { playerId: string; owner: string; borrower: string; until: string; originalWage: number; originalContract?: string | undefined };
 export type TransferRecord = { id: string; date: string; player: string; playerId: string; from: string; to: string; kind: 'buy' | 'loan' | 'return' | 'renew' | 'release'; fee: number; wage: number; until?: string | undefined; ai: boolean };
 
@@ -59,6 +59,21 @@ export function askingFee(c: CareerV2, p: Player, kind: 'buy' | 'loan' = 'buy') 
 function validTerms(t: DealTerms) {
   return (t.kind === 'buy' || t.kind === 'loan') && Number.isFinite(t.fee) && t.fee >= 0 && Number.isFinite(t.wage) && t.wage >= 0 && Number.isFinite(t.signingBonus ?? 0) && (t.signingBonus ?? 0) >= 0 && Number.isFinite(t.performanceBonus ?? 0) && (t.performanceBonus ?? 0) >= 0 && Number.isInteger(t.months) && t.months >= 1 && t.months <= (t.kind === 'loan' ? 12 : 60);
 }
+export const negotiationActive=(d:Negotiation,date:string)=>["pending","counter","accepted"].includes(d.status)&&d.expires>=date;
+export function negotiationPlayer(c:CareerV2,d:Negotiation):Player|undefined {
+  const current=d.fromClub==="livre"?c.market.find(p=>p.id===d.playerId&&p.clubId==="livre"):clubSquad(c,d.fromClub).find(p=>p.id===d.playerId);
+  return current??(d.fromClub==="livre"&&negotiationActive(d,c.date)?d.playerSnapshot:undefined);
+}
+export function counterIncomingOffer(c:CareerV2,id:string,fee:number):{career:CareerV2;error?:string}{
+  const offer=c.offers.find(o=>o.id===id),player=c.squad.find(p=>p.id===offer?.playerId);
+  if(!offer||!player||offer.expires<c.date||offer.countered)return {career:c,error:"Proposta vencida ou já renegociada."};
+  if(!Number.isFinite(fee)||fee<=offer.fee)return {career:c,error:"Informe um valor maior que a proposta atual."};
+  const next=structuredClone(c);
+  const accepted=fee<=Math.min(offer.fee*1.18,Math.round(player.value*1.2),budget(next,offer.fromClub));
+  next.offers=accepted?next.offers.map(o=>o.id===id?{...o,fee,countered:true,expires:addDays(c.date,3)}:o):next.offers.filter(o=>o.id!==id);
+  next.news.unshift({id:"counter-"+id,date:c.date,kind:"offer",title:accepted?"Contraproposta aceita: "+player.name:"Contraproposta recusada: "+player.name,body:marketClubName(c,offer.fromClub)+(accepted?" aceitou o novo valor de "+money(fee)+". Confirme a venda no Mercado.":" desistiu da negociação.")});
+  return {career:next};
+}
 export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { career: CareerV2; error?: string } {
   const p = c.market.find(x => x.id === playerId);
   if (!p || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
@@ -70,7 +85,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
   if (overBudget) return { career: c, error: overBudget };
   const next = structuredClone(c);
   next.negotiations ??= [];
-  next.negotiations.unshift({ ...terms, id: `deal-${c.date}-${p.id}-${next.negotiations.length}`, playerId, fromClub: p.clubId, created: c.date, expires: addDays(c.date, 7), status: 'pending' });
+  next.negotiations.unshift({ ...terms, id: `deal-${c.date}-${p.id}-${next.negotiations.length}`, playerId, playerSnapshot: {...p}, fromClub: p.clubId, created: c.date, expires: addDays(c.date, 7), status: 'pending' });
   return { career: next };
 }
 
@@ -113,7 +128,10 @@ export function acceptNegotiation(c: CareerV2, id: string, agreedTerms?: DealTer
   const terms={ ...deal, ...(agreedTerms ?? {}) };
   if(terms.kind!==deal.kind||terms.fee<deal.fee)return {career:c,error:'O clube não aceitou essas condições. Aceite o valor negociado ou envie nova proposta.'};
   if(terms.wage<deal.wage)return {career:c,error:'O jogador exige pelo menos o salário negociado.'};
-  const result = transferPlayer(c, deal.playerId, deal.fromClub, c.clubId, terms);
+  const p=negotiationPlayer(c,deal);
+  if(!p)return {career:c,error:'O jogador deixou o clube de origem. Cancele esta proposta.'};
+  const source=deal.fromClub==='livre'&&!c.market.some(x=>x.id===p.id)?{...c,market:[...c.market,p]}:c;
+  const result = transferPlayer(source, deal.playerId, deal.fromClub, c.clubId, terms);
   if (!result.error) result.career.negotiations = (result.career.negotiations ?? []).map(x => x.id === id ? { ...x, status: 'completed' } : x);
   return result;
 }
@@ -136,7 +154,7 @@ export function processMarketDay(c: CareerV2) {
   for (const deal of c.negotiations ?? []) {
     if (deal.expires < c.date && ['pending', 'counter', 'accepted'].includes(deal.status)) { deal.status = 'rejected'; continue; }
     if (deal.status !== 'pending' || deal.created >= c.date) continue;
-    const p = c.market.find(x => x.id === deal.playerId && x.clubId === deal.fromClub);
+    const p = negotiationPlayer(c,deal);
     if (!p) { deal.status = 'rejected'; continue; }
     const ask = askingFee(c, p, deal.kind);
     if (deal.fee >= ask && deal.wage >= p.wage) deal.status = 'accepted';
