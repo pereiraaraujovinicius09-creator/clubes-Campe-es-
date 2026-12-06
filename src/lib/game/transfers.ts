@@ -87,14 +87,14 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const next = structuredClone(c);
   if (terms.fee + (terms.signingBonus ?? 0) > budget(next, to)) return { career: c, error: 'Clube comprador sem saldo suficiente para taxa e luvas.' };
   if (terms.wage < p.wage) return { career: c, error: 'Jogador recusou o salário oferecido.' };
-  if (to === c.clubId) { const overBudget = budgetError(c, terms.fee, terms.wage); if (overBudget) return { career: c, error: overBudget }; }
+  if (to === c.clubId) { const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage); if (overBudget) return { career: c, error: overBudget }; }
   if (to !== c.clubId && terms.fee > Math.round(p.value * (terms.kind === 'loan' ? 0.16 : 1.2))) return { career: c, error: 'O clube recusou o valor pedido.' };
   const until = addDays(c.date, terms.months * 30);
   const signed = { ...p, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
   putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
   cash(next, to, -terms.fee); cash(next, from, terms.fee);
-  if (terms.signingBonus) book(next, 'luvas', `Luvas · ${p.name}`, -terms.signingBonus);
+  if (terms.signingBonus) { if(to===c.clubId){book(next, 'luvas', `Luvas · ${p.name}`, -terms.signingBonus);trackTransferCash(next,-terms.signingBonus);}else cash(next,to,-terms.signingBonus); }
   if (terms.kind === 'loan') {
     next.loans ??= [];
     next.loans.push({ playerId: p.id, owner: from, borrower: to, until, originalWage: p.wage, originalContract: p.contractUntil });
@@ -110,7 +110,10 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
 export function acceptNegotiation(c: CareerV2, id: string, agreedTerms?: DealTerms) {
   const deal = c.negotiations?.find(x => x.id === id);
   if (!deal || !['accepted', 'counter'].includes(deal.status) || deal.expires < c.date) return { career: c, error: 'Proposta indisponível ou vencida.' };
-  const result = transferPlayer(c, deal.playerId, deal.fromClub, c.clubId, { ...deal, ...(agreedTerms ?? {}) });
+  const terms={ ...deal, ...(agreedTerms ?? {}) };
+  if(terms.kind!==deal.kind||terms.fee<deal.fee)return {career:c,error:'O clube não aceitou essas condições. Aceite o valor negociado ou envie nova proposta.'};
+  if(terms.wage<deal.wage)return {career:c,error:'O jogador exige pelo menos o salário negociado.'};
+  const result = transferPlayer(c, deal.playerId, deal.fromClub, c.clubId, terms);
   if (!result.error) result.career.negotiations = (result.career.negotiations ?? []).map(x => x.id === id ? { ...x, status: 'completed' } : x);
   return result;
 }
@@ -120,6 +123,9 @@ export function renewContract(c: CareerV2, playerId: string, wage: number, month
   if (!p || c.loans?.some(x => x.playerId === playerId) || !validTerms({ kind: 'buy', fee: 0, wage, months }) || wage < p.wage) return { career: c, error: 'Renovação inválida: confira salário, duração e vínculo.' };
   const next = structuredClone(c);
   const until = addDays(c.date, months * 30);
+  if(p.contractUntil&&until<=p.contractUntil)return {career:c,error:'A renovação deve ampliar a duração do vínculo atual.'};
+  const overBudget=budgetError(c,0,wage,p.wage);
+  if(overBudget)return {career:c,error:overBudget};
   next.squad = next.squad.map(x => x.id === playerId ? { ...x, wage, contractUntil: until } : x);
   record(next, p, c.clubId, c.clubId, 'renew', 0, wage, until);
   return { career: next };
