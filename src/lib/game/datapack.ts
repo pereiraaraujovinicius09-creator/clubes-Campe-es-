@@ -672,6 +672,16 @@ export async function clearDataPack(): Promise<void> {
     try { localStorage.removeItem(DATAPACK_STORAGE_KEY); } catch { /* Ignore legacy storage errors. */ }
   } finally { db.close(); }
 }
+// Source: https://www.transfermarkt.com.br/asa-de-arapiraca/kader/verein/20092 (2026 snapshot). Game ratings and finances are estimates.
+const asaRoster2026 = "Dida|GOL|38|60;Cris|GOL|35|58;Rafael Mariano|GOL|35|57;João Paulo|GOL|21|54;Cristian Lucca|DEF|35|61;Fábio Aguiar|DEF|37|62;Alysson Dutra|DEF|26|61;Roni Lobo|DEF|27|60;Danilo Santos|DEF|25|60;Jackson|DEF|24|59;Aílton|DEF|31|60;Wesley Costa|DEF|22|58;Mattheus Silva|DEF|28|60;Arthurzinho|DEF|25|59;Léo Príncipe|DEF|29|62;Paulinho|DEF|34|59;Pedro Colina|MEI|28|61;Allef|MEI|31|60;Jeferson Lopes|MEI|30|60;Ferreira|MEI|30|61;Léo Bahia|MEI|22|57;Vitor Lima|MEI|24|60;Natan Nunes|MEI|18|53;Richard Franco|MEI|33|62;Sammuel|MEI|24|59;Higor Leite|MEI|33|63;Jailson|MEI|33|62;Yohan Miranda|MEI|26|60;Motta|MEI|24|59;Gustavo Ramos|ATA|30|63;Wandson|ATA|28|61;Marquinhos Brazion|ATA|26|60;Léo Porfírio|ATA|21|57;Alex Bruno|ATA|27|65;Júnior Viçosa|ATA|36|61;Michel Douglas|ATA|34|60;Jonata|ATA|28|62;Vinícius Alves|ATA|26|60;Iarley|ATA|23|58;Iago|ATA|19|54";
 export function dataPackSquad(clubId: string): Player[] {
-  return loadDataPack()?.squads?.[clubId] ?? [];
+  const imported = loadDataPack()?.squads?.[clubId];
+  if (imported?.length) return imported;
+  const club = dataPackClubCatalog().find(item => item.id === clubId);
+  if (!club || ![club.name, club.short].some(name => ["asa","asaal","asaarapiraca","asade arapiraca".replace(/ /g,""),"agremiacaosportivaarapiraquense"].includes(normalizedName(name)))) return [];
+  return asaRoster2026.split(";").map((row, index): Player => {
+    const [name, pos, ageText, ratingText] = row.split("|");
+    const age = Number(ageText), rating = Number(ratingText);
+    return { id: clubId + "-asa2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: name === "Richard Franco" ? "Paraguai" : "Brasil" };
+  });
 }
