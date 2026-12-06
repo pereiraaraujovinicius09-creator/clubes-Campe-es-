@@ -27,6 +27,12 @@ function isPaulista(name:string) { return /paulist/i.test(name) && !/copa paulis
 function paulistaFixtures(ids:string[], year:string, id:string, name:string, start:string):Fixture[] {
   return roundRobin(ids,year,id,start).filter(f=>f.round<=Math.min(8,ids.length-1+(ids.length%2))).map(f=>({...f,competitionId:id,competitionName:name}));
 }
+function domesticCompetitionScope(clubId:string){
+  const catalog=dataPackCompetitionCatalog();
+  const own=catalog.filter(comp=>comp.teamIds.includes(clubId));
+  const countries=new Set(own.filter(comp=>comp.type==="league"&&comp.country).map(comp=>comp.country));
+  return catalog.filter(comp=>comp.teamIds.includes(clubId)||((comp.type==="league"||comp.type==="cup")&&!!comp.country&&countries.has(comp.country))||(/libertadores|sul.americana|sudamericana/i.test(comp.name)&&comp.teamIds.some(id=>own.some(x=>x.teamIds.includes(id)))));
+}
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     for(const [id,rows] of Object.entries(c.seasonState.competitionFixtures??{}))if(/recopa/i.test(rows[0]?.competitionName??"")&&!rows.some(f=>f.id?.endsWith("-volta"))&&rows.every(f=>f.hg==null))delete c.seasonState.competitionFixtures![id];
@@ -62,7 +68,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const next = structuredClone(c);
   const worldClubs = dataPackClubCatalog();
-  const importedCompetitions = dataPackCompetitionCatalog();
+  const importedCompetitions = domesticCompetitionScope(c.clubId);
   const reserves = Array.from({ length: 20 }, (_, i) => clubById(`sim-b-${i + 1}`));
   const b = reserves.map(x => x.id);
   const first = c.fixtures.map(f => f.date).sort()[0] ?? `${c.season}-03-29`;
@@ -73,12 +79,12 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   // Preserva todos os participantes válidos das competições do clube escolhido.
   const validParticipants = (ids: string[]) => [...new Set(ids.filter(id => validIds.has(id)))];
   const importedLeagues = importedCompetitions
-    .filter(comp => comp.type === 'league' && comp.teamIds.includes(c.clubId))
+    .filter(comp => comp.type === 'league')
     .map(comp => ({ ...comp, teamIds: validParticipants(comp.teamIds) }))
     .filter(comp => comp.teamIds.length >= 2);
   const careerHasImportedLeague = importedLeagues.length > 0;
   const importedCups = importedCompetitions
-    .filter(comp => (comp.type === 'cup' || comp.type === 'international') && comp.teamIds.includes(c.clubId))
+    .filter(comp => (comp.type === 'cup' || comp.type === 'international'))
     .map(comp => ({ ...comp, teamIds: validParticipants(comp.teamIds) }))
     .filter(comp => comp.teamIds.length >= 2);
   const divisions: Record<string, string[]> = importedLeagues.length
@@ -120,7 +126,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: clubCompetitions(c.clubId), competitionFixtures };
+  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
