@@ -7,7 +7,7 @@ import { brDay, trackSeason } from './bux';
 
 export type Goal = { clubId: string; playerId: string; player: string; assistId?: string; assist?: string; minute: number };
 export type SeasonArchive = { year: string; divisions: Record<string, string[]>; fixtures: Fixture[]; cup: Fixture[]; tables: Record<string, Row[]>; relegated: string[]; promoted: string[]; cupWinner?: string; leaders: Leader[] };
-export type SeasonState = { schema: 1; divisions: Record<string, string[]>; clubs: Club[]; cup: Fixture[]; history: SeasonArchive[]; competitionMeta?: import('./datapack').DataPackCompetition[]; competitionFixtures?: Record<string, Fixture[]>; reference?: SeasonReference };
+export type SeasonState = { schema: 1; calendarRevision?: number; divisions: Record<string, string[]>; clubs: Club[]; cup: Fixture[]; history: SeasonArchive[]; competitionMeta?: import('./datapack').DataPackCompetition[]; competitionFixtures?: Record<string, Fixture[]>; reference?: SeasonReference };
 export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt: string | null; fixtures: { id: number; date: string; home: number; away: number; hg: number | null; ag: number | null; round: string }[]; standings: { rank: number; team: { name: string }; points: number; all: { played: number } }[]; scorers: { name: string; club: string; goals: number | null; assists: number | null }[]; assists: { name: string; club: string; goals: number | null; assists: number | null }[]; unavailable: string[] };
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
 export const careerClub = (c: CareerV2, id: string) => dataPackClubCatalog().find(x => x.id === id) ?? c.seasonState?.clubs.find(x => x.id === id) ?? clubById(id);
@@ -29,6 +29,12 @@ function paulistaFixtures(ids:string[], year:string, id:string, name:string, sta
 }
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
+    if(c.seasonState.calendarRevision!==2 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
+      const migrated=structuredClone(c);
+      interleaveCalendar(allFixtures(migrated),addDays(migrated.date,1));
+      migrated.seasonState!.calendarRevision=2;
+      c=migrated;
+    }
     const memberships = clubCompetitions(c.clubId);
     for(const rows of Object.values(c.seasonState.competitionFixtures??{})){
       if(!isPaulista(rows[0]?.competitionName??'')||rows.some(f=>f.competition==='cup')||!rows.some(f=>f.round>8&&f.hg==null))continue;
