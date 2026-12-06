@@ -323,6 +323,15 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
   }
   if (f.competition === 'cup') {
     if(f.id?.endsWith('-ida')){f.winner=hg>=ag?f.home:f.away;return;}
+    if(f.id?.endsWith('-volta')){
+      const ida=allFixtures(c).find(g=>g.id===f.id?.replace(/-volta$/,'-ida'));
+      if(ida?.hg!=null&&ida.ag!=null){
+        const home=hg+ida.ag,away=ag+ida.hg;
+        if(home===away){const win=r()<0.5;f.penalties=win?[5,4]:[4,5];f.winner=win?f.home:f.away;}
+        else f.winner=home>away?f.home:f.away;
+        return;
+      }
+    }
     if (hg === ag) { const homeWins = r() < 0.5; f.penalties = homeWins ? [5, 4] : [4, 5]; f.winner = homeWins ? f.home : f.away; }
     else f.winner = hg > ag ? f.home : f.away;
   }
