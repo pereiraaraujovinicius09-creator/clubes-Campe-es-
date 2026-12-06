@@ -108,6 +108,15 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const year=start.slice(0,4);
     const range=(from:string,to:string,pause?:[string,string])=>({from:year+'-'+from,to:year+'-'+to,pause:pause?.map(d=>year+'-'+d)});
+    const european=(from:string,to:string,pause?:[string,string])=>{
+      const y=Number(year);
+      return {from:year+'-'+from,to:String(y+1)+'-'+to,pause:pause?[year+'-'+pause[0],String(y+1)+'-'+pause[1]]:undefined};
+    };
+    if(/uefa.*super|super.*uefa/.test(name))return range('08-01','08-31');
+    if(/champions league|liga dos campeoes|europa league|conference league/.test(name)&&!/afc|caf|concacaf|ofc|asia|africa/.test(name))return european('07-01','06-05');
+    if(/bundesliga|dfb.pokal/.test(name))return european('08-01','05-31',['12-21','01-07']);
+    if(/premier league|championship|fa cup|efl cup|carabao|la liga|laliga|copa del rey|serie a italiana|coppa italia|ligue [12]|coupe de france|eredivisie|primeira liga|taca de portugal|scottish premiership|super lig|ekstraklasa|belgian pro league/.test(name)&&!/brasil|russia|ukraine|egypt|india|south africa|canada|australia/.test(name))return european('08-01','05-31');
+    if(/allsvenskan|eliteserien|veikkausliiga/.test(name))return range('04-01','11-30');
     if(/copa do brasil/.test(name))return range('01-06','12-05',['06-24','07-25']);
     if(/supercopa rei|supercopa do brasil/.test(name))return range('01-24','01-24');
     if(/copa verde|copa do nordeste|copa sul.sudeste/.test(name))return range('03-24','06-13');
