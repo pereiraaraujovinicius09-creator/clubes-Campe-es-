@@ -150,9 +150,18 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   }
   for(const rows of groups.values()) rows.sort((a,b)=>a.round-b.round);
   const queues=[...groups.values()];
-  const preferred=(f:Fixture,day:number)=>{
+  const isBrazilA=(f:Fixture)=>f.competition==="league"&&(f.competitionId==="1410"||/brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()));
+  const preferred=(f:Fixture,day:number,date:string)=>{
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
+    if(isBrazilA(f)){
+      const d=new Date(date+"T12:00:00Z");
+      const monday=Date.parse(date)-((d.getUTCDay()+6)%7)*86400000;
+      const march=new Date(date.slice(0,4)+"-03-01T12:00:00Z");
+      const anchor=Date.parse(date.slice(0,4)+"-03-01")-((march.getUTCDay()+6)%7)*86400000;
+      const week=Math.floor((monday-anchor)/604800000);
+      return day===3||day===(week%2===0?6:0);
+    }
     const final = f.competition==='cup' && fixtures.filter(other=>other.competition==='cup' && other.competitionId===f.competitionId && other.round===f.round).length===1;
     const continentalDay = continentalMatchDay(name, final);
     if(continentalDay!==undefined) return day===continentalDay;
@@ -198,7 +207,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
       const window=windowFor(q[0]);
       if(/copa do brasil/i.test(q[0].competitionName??'') && date<brazilCupDate(start.slice(0,4),q[0].round))continue;
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
-      if(!preferred(q[0],day) && (continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
+      if(!preferred(q[0],day,date) && (isBrazilA(q[0]) || continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
       const batch=q.filter(f=>f.round===q[0].round);
       // Schedule individual matches within the round so a busy club cannot block the entire league.
       for(const f of batch){
