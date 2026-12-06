@@ -677,6 +677,15 @@ const asaRoster2026 = "Dida|GOL|38|60;Cris|GOL|35|58;Rafael Mariano|GOL|35|57;Jo
 export function dataPackSquad(clubId: string): Player[] {
   const imported = loadDataPack()?.squads?.[clubId];
   if (imported?.length) return imported;
+  // Goiatuba 2026 snapshot: https://www.transfermarkt.com.br/goiatuba-ec/kader/verein/8567/saison_id/2025/plus/1
+  const goiatubaClub = dataPackClubCatalog().find(item => item.id === clubId);
+  if (goiatubaClub && [goiatubaClub.name, goiatubaClub.short].some(name => ["goiatuba","goiatubaec","goiatubago","goiatubaesporteclube","goiatubaesporteclubego"].includes(normalizedName(name)))) {
+    return "Omar|GOL|36|62;Marcos Daniel|GOL|28|61;José Catula|GOL|22|56;Victor Hugo|DEF|17|53;Euller|DEF|31|63;Renato Vischi|DEF|28|62;Lucas Balardin|DEF|31|62;Erik Henrique|DEF|28|61;Davi Cristovão|DEF|23|60;Roger Henrique|DEF|26|61;Frank|DEF|25|61;Rafael Castro|DEF|21|57;Felipe Alves|DEF|25|60;Fabio Sá|DEF|31|62;Renan Silva|DEF|22|59;Vinícius Tsumita|MEI|28|63;Fagner|MEI|37|60;Matheus Obina|MEI|23|60;Davi Alves|MEI|18|54;Jaqueta|MEI|18|53;Daniel de Pauli|MEI|26|65;Daniel Costa|MEI|38|62;Thalles|MEI|28|63;Alef Leite|MEI|32|61;Julio Vitor|ATA|25|62;Marcos Nunes|ATA|36|60;Higor|ATA|21|58;Vini Hora|ATA|20|59;Jean Silva|ATA|37|61;Gabriel Silva|ATA|22|60;Alex Henrique|ATA|41|59;Bruno Nunes|ATA|35|62;Gui Sales|ATA|25|63;Erick Monteiro|ATA|22|58;Enzo Gabriel|ATA|18|54".split(";").map((row, index): Player => {
+      const [name, pos, ageText, ratingText] = row.split("|");
+      const age = Number(ageText), rating = Number(ratingText);
+      return { id: clubId + "-goiatuba2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: "Brasil" };
+    });
+  }
   // Gama 2026 snapshot: https://www.transfermarkt.com.br/sociedade-esportiva-do-gama-df/startseite/verein/7014
   const gamaClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (gamaClub && [gamaClub.name, gamaClub.short].some(name => ["gama","gamadf","segama","sociedadeesportivadogama","sociedadeesportivadogamadf"].includes(normalizedName(name)))) {
