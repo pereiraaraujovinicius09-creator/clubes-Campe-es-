@@ -13,6 +13,14 @@ const ASSET_STORE = "logos";
 export type DataPackImport = { version: 1; importedAt: string; name: string; squads: Record<string, Player[]>; logoCount?: number; countries?: unknown[]; competitions?: unknown[]; clubs?: unknown[]; metadata?: Record<string, unknown> };
 export type ParsedDataPackFile = { pack: DataPackImport; logos: Record<string, Blob> };
 
+type ClubModel = import("./clubs").Club;
+let clubCatalogCachePack: DataPackImport | null = null;
+let clubCatalogCache: ClubModel[] | null = null;
+let competitionCatalogCachePack: DataPackImport | null = null;
+let competitionCatalogCache: DataPackCompetition[] | null = null;
+let clubDirectoryCachePack: DataPackImport | null = null;
+let clubDirectoryCache: DataPackDirectoryEntry[] | null = null;
+
 const normalizePos = (value: unknown): Pos => {
   const p = String(value ?? "").trim().toLowerCase();
   if (/gol|gk|goal|keeper/.test(p)) return "GOL";
@@ -133,6 +141,7 @@ const asNumber = (value: unknown, fallback: number) => Number.isFinite(Number(va
 export function dataPackClubCatalog() {
   const pack = loadDataPack();
   if (!pack) return CLUBS;
+  if (clubCatalogCachePack === pack && clubCatalogCache) return clubCatalogCache;
 
   const imported: Array<Record<string, unknown>> = Array.isArray(pack.clubs)
     ? pack.clubs.map(asRecord).filter((x): x is Record<string, unknown> => !!x)
@@ -183,17 +192,21 @@ export function dataPackClubCatalog() {
   }
 
   // With an active DataPack, show only clubs actually supplied by that pack.
-  return [...byId.values()];
+  clubCatalogCachePack = pack;
+  clubCatalogCache = [...byId.values()];
+  return clubCatalogCache;
 }
 
 /** Reads league/cup participants even when a DataPack uses team, club, participant or entry terminology. */
 export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   const pack = loadDataPack();
-  const rows = Array.isArray(pack?.competitions) ? pack!.competitions : [];
+  if (!pack) return [];
+  if (competitionCatalogCachePack === pack && competitionCatalogCache) return competitionCatalogCache;
+  const rows = Array.isArray(pack.competitions) ? pack.competitions : [];
   const clubs = dataPackClubCatalog();
   const clubsById = new Map(clubs.map(club => [club.id, club]));
   const clubsByName = new Map(clubs.flatMap(club => [[normalizedName(club.name), club] as const, [normalizedName(club.short), club] as const]));
-  return rows.map((item, index) => {
+  const result = rows.map((item, index) => {
     const row = asRecord(item);
     if (!row) return null;
     const name = asText(firstValue(row, ["name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
@@ -215,12 +228,18 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     }).filter((x): x is string => !!x);
     return { id, name, type, country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x && x.teamIds.length >= 2);
+  competitionCatalogCachePack = pack;
+  competitionCatalogCache = result;
+  return result;
 }
 
 
 export type DataPackClubDirectoryEntry = { id: string; name: string; country: string; countryCode?: string; division: string; club: import("./clubs").Club };
+type DataPackDirectoryEntry = DataPackClubDirectoryEntry;
 export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   const pack = loadDataPack();
+  if (!pack) return [];
+  if (clubDirectoryCachePack === pack && clubDirectoryCache) return clubDirectoryCache;
   const catalog = dataPackClubCatalog();
   const rawClubs = (pack?.clubs ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
   const countries = (pack?.countries ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
@@ -279,6 +298,8 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
     if (!division) division = "Outros clubes";
     result.push({ id: club.id, name: club.name, country, countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : undefined, division, club });
   }
+  clubDirectoryCachePack = pack;
+  clubDirectoryCache = result;
   return result;
 }
 
