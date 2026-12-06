@@ -30,6 +30,22 @@ function paulistaFixtures(ids:string[], year:string, id:string, name:string, sta
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     const memberships = clubCompetitions(c.clubId);
+    const brazilCup = memberships.find(comp=>/copa do brasil/i.test(comp.name)&&comp.teamIds.length>=2);
+    if(brazilCup && !c.seasonState.competitionFixtures?.[brazilCup.id]?.length){
+      const next=structuredClone(c);
+      const state=next.seasonState!;
+      state.competitionMeta=[...(state.competitionMeta??[]).filter(comp=>comp.id!==brazilCup.id),brazilCup];
+      state.competitionFixtures??={};
+      state.competitionFixtures[brazilCup.id]=cupRound(brazilCup.teamIds,1,brazilCupDate(c.season,1),c.season).map(f=>({...f,id:brazilCup.id+'-'+f.id,competitionId:brazilCup.id,competitionName:brazilCup.name}));
+      const occupied=allFixtures(next).filter(f=>f.competitionId!==brazilCup.id);
+      for(const f of state.competitionFixtures[brazilCup.id]){
+        if(f.away==='BYE')continue;
+        let date=f.date>c.date?f.date:addDays(c.date,3);
+        while(occupied.some(other=>[other.home,other.away].some(id=>id===f.home||id===f.away)&&Math.abs(Date.parse(other.date)-Date.parse(date))<259200000))date=addDays(date,1);
+        f.date=date;occupied.push(f);
+      }
+      return next;
+    }
     if (!memberships.length || c.seasonState.competitionMeta?.length) return c;
     return { ...c, seasonState: { ...c.seasonState, competitionMeta: memberships } };
   }
