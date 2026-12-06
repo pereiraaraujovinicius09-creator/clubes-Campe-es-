@@ -52,11 +52,13 @@ export function advanceSimulation(clubs: ClubProfile[], targets: MarketTarget[],
   return { date, cycle, events }
 }
 
-export function simulateMatch(homeRating: number, awayRating: number, seed: string) {
+export function simulateMatch(homeRating: number, awayRating: number, seed: string, tactics?: {home:{attack:number;defense:number};away:{attack:number;defense:number}}) {
   const random = seededRandom(seed)
   const difference = Math.max(-18, Math.min(18, homeRating - awayRating))
-  const homeXg = Math.max(0.48, Math.min(2.45, 1.28 + difference * 0.047 + 0.13))
-  const awayXg = Math.max(0.42, Math.min(2.25, 1.18 - difference * 0.047))
+  const homeDifference = tactics ? Math.max(-18, Math.min(18, tactics.home.attack - tactics.away.defense)) : difference
+  const awayDifference = tactics ? Math.max(-18, Math.min(18, tactics.away.attack - tactics.home.defense)) : -difference
+  const homeXg = Math.max(0.48, Math.min(2.45, 1.28 + homeDifference * 0.047 + 0.13))
+  const awayXg = Math.max(0.42, Math.min(2.25, 1.18 + awayDifference * 0.047))
   const poisson = (lambda: number) => {
     const limit = Math.exp(-lambda); let product = 1; let goals = 0
     do { goals++; product *= random() } while (product > limit && goals < 7)
