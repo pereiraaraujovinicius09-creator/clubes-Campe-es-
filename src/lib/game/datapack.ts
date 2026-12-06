@@ -211,7 +211,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const stage = asRecord(item); if (!stage) continue;
     const id = asText(stage.id), competition = asText(stage.competition);
     stageToCompetition.set(id, competition);
-    const format: DataPackStage = { id, name: asText(stage.name ?? stage.phaseName), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
+    const format: DataPackStage = { id, name: asText(stage.phaseName ?? stage.name), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
     stagesById.set(id, format);
     const list = stagesByCompetition.get(competition) ?? []; list.push(format); stagesByCompetition.set(competition, list);
   }
