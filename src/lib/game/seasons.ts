@@ -17,9 +17,18 @@ export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTab
 export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
 export const seasonFinished = (c: CareerV2) => { const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner); }); };
 
+export function clubCompetitions(clubId: string) {
+  const valid = new Set(dataPackClubCatalog().map(club => club.id));
+  return dataPackCompetitionCatalog().filter(comp => comp.type !== 'national' && comp.teamIds.includes(clubId)).map(comp => ({ ...comp, teamIds: [...new Set(comp.teamIds.filter(id => valid.has(id)))] }));
+}
+
 /** Additive and idempotent: existing fixtures, players and results are never replaced. */
 export function initializeSeason(c: CareerV2): CareerV2 {
-  if (c.seasonState) return c;
+  if (c.seasonState) {
+    const memberships = clubCompetitions(c.clubId);
+    if (!memberships.length) return c;
+    return { ...c, seasonState: { ...c.seasonState, competitionMeta: memberships } };
+  }
   const next = structuredClone(c);
   const worldClubs = dataPackClubCatalog();
   const importedCompetitions = dataPackCompetitionCatalog();
@@ -59,7 +68,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues, ...importedCups], competitionFixtures };
+  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: clubCompetitions(c.clubId), competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
@@ -169,6 +178,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   for (let days = 0; days < 730 && offseason.date < targetDate; days++) offseason = advanceDay(offseason, true).career;
   const next = structuredClone(offseason), state = next.seasonState;
   if (!state) return { career: c, error: 'Temporada indisponível.' };
+  const importedLeagues = (state.competitionMeta ?? []).filter(comp => comp.type === 'league' && comp.teamIds.length >= 2);
   const a = seasonTable(next, 'A'), b = seasonTable(next, 'B');
   const relegated = a.slice(-4).map(x => x.clubId), promoted = b.slice(0, 4).map(x => x.clubId);
   const cupWinner = state.cup.find(f => f.round === 4)?.winner;
