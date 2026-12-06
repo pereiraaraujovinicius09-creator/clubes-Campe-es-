@@ -1,6 +1,6 @@
 import { CLUBS, clubById, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog } from './datapack';
-import { addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
+import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
 import { brDay, trackSeason } from './bux';
@@ -304,12 +304,9 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.cup = cupRound(entrants.slice(0, 32), 1, addDays(next.date, 9), next.season);
   }
   const evolve = (players: Player[], id: string) => players.map(p => {
-    const r = seeded(`development:${next.season}:${p.id}`);
-    const age = p.age + 1;
-    const change = p.age < 24 ? 1 + Math.floor(r() * 3) : p.age >= 31 ? -1 - Math.floor(r() * 2) : Math.floor(r() * 3) - 1;
-    const rating = Math.max(45, Math.min(95, p.rating + change));
+    const aged = agePlayer(p);
     const traits = p.traits ? { ...p.traits, experience: Math.min(95, (p.traits.experience ?? 50) + 5) } : undefined;
-    return { ...p, age, rating, value: playerValue(rating, age), ...(traits ? { traits } : {}), ...(id !== c.clubId ? { wage: playerWage(rating) } : {}) };
+    return { ...aged, ...(traits ? { traits } : {}), ...(id !== c.clubId ? { wage: playerWage(aged.rating) } : {}) };
   });
   next.squad = evolve(next.squad, c.clubId);
   for (const [id, players] of Object.entries(next.otherSquads ?? {})) {
