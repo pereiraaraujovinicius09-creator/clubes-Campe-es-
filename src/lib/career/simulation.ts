@@ -67,6 +67,26 @@ export function simulateMatch(homeRating: number, awayRating: number, seed: stri
   return { homeGoals: poisson(homeXg), awayGoals: poisson(awayXg), homeXg, awayXg }
 }
 
+/** Quick-match report: scores are produced by the actual simulated shots, not decoration. */
+export function simulateDetailedMatch(homeRating:number,awayRating:number,seed:string,tactics:{home:{attack:number;defense:number};away:{attack:number;defense:number}}) {
+ const expectation=simulateMatch(homeRating,awayRating,seed,tactics);
+ const random=seededRandom(seed+":chances");
+ const sample=(mean:number)=>{
+   // 24 potential attacks per side; each created chance has a sampled shot quality.
+   const shots:{minute:number;xg:number;outcome:"goal"|"saved"|"miss"}[]=[];
+   const probability=Math.min(.92,mean/(24*.13));
+   for(let i=0;i<24;i++){
+     const opportunity=random(),quality=.04+random()*.18,finish=random(),target=random(),minute=1+Math.floor(random()*90);
+     if(opportunity>=probability)continue;
+     shots.push({minute,xg:quality,outcome:finish<quality?"goal":target<.29?"saved":"miss"});
+   }
+   shots.sort((a,b)=>a.minute-b.minute);
+   return {shots,goals:shots.filter(s=>s.outcome==="goal").length,target:shots.filter(s=>s.outcome!=="miss").length,xg:shots.reduce((sum,s)=>sum+s.xg,0)};
+ };
+ const home=sample(expectation.homeXg),away=sample(expectation.awayXg);
+ return {home,away,homeGoals:home.goals,awayGoals:away.goals,homeXg:home.xg,awayXg:away.xg,homeExpected:expectation.homeXg,awayExpected:expectation.awayXg,homeRating,awayRating};
+}
+
 export type StandingRow = { played: number; wins: number; draws: number; losses: number; points: number; scored: number; conceded: number }
 
 export function compareStandings(a: StandingRow, b: StandingRow) {
