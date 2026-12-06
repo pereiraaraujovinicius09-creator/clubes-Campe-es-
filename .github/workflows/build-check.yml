@@ -20,5 +20,7 @@ jobs:
           bun-version: latest
       - name: Instalar dependências
         run: bun install --frozen-lockfile
+      - name: Testar regressões de carreira
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts
       - name: Verificar compilação
         run: bun run build
