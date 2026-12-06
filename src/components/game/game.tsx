@@ -150,12 +150,12 @@ export function Game({ slotId, userId }: Props) {
           <div className="g-nav-section">VISÃO DO CLUBE</div>
           <Button variant="ghost" className={tab === "inicio" ? "on" : ""} onClick={() => setTab("inicio")}><Home /><span>Visão geral</span></Button>
           <div className="g-nav-section">ELENCO & TÁTICA</div>
-          {([["elenco", Shirt, "Meu elenco"], ["equipe", Briefcase, "Comissão técnica"], ["tatica", Swords, "Tática"], ["treino", Swords, "Treinamento"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
+          {([["elenco", Shirt, "Meu Plantel"], ["treino", Swords, "Treinamento"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k || (k === "elenco" && (tab === "equipe" || tab === "tatica")) ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
           <div className="g-nav-section">TEMPORADA</div>
-          {([["calendario", CalendarDays, "Calendário"], ["tabela", ListOrdered, "Competições"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
+          {([["calendario", CalendarDays, "Calendário"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
           <div className="g-nav-section">NEGÓCIOS DO CLUBE</div>
-          {([["mercado", ArrowLeftRight, "Mercado"], ["financas", Wallet, "Finanças"], ["clube", Building2, "Gestão do clube"], ["bux", Coins, "Central Bux"]] as const).map(([k, Icon, l]) => (
-            <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
+          {([["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Diretoria"], ["bux", Coins, "BUX Diário"]] as const).map(([k, Icon, l]) => (
+            <Button variant="ghost" key={k} className={tab === k || (k === "clube" && tab === "financas") ? "on" : ""} onClick={() => setTab(k)}>
               <Icon /><span>{l}</span>{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
             </Button>
           ))}
@@ -169,7 +169,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <main className="g-main">
-            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
+            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const score=simulateUserFixture(career);
  if(nf){
@@ -190,13 +190,14 @@ export function Game({ slotId, userId }: Props) {
   update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating});
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
-            {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
-            {tab === "tabela" && <SeasonTab career={career} update={update} />}
+            {(tab === "calendario" || tab === "tabela") && <div style={{display:"grid",gap:24}}><SeasonTab career={career} update={update} calendar /><section style={{display:"grid",gap:12}}><h2 style={{fontSize:20,fontWeight:700}}>Competições</h2><SeasonTab career={career} update={update} /></section></div>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
+            {(["elenco","equipe","tatica"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["equipe","Comissão técnica"],["tatica","Tática"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {tab === "clube" && <ClubTab career={career} update={update} userId={userId} initialSub="estadio" />}
-            {tab === "financas" && <ClubTab career={career} update={update} userId={userId} initialSub="financas" />}
+            {(tab==="clube"||tab==="financas") && <div role="tablist" aria-label="Diretoria" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}><Button role="tab" aria-selected={tab==="clube"} variant={tab==="clube"?"default":"outline"} onClick={()=>setTab("clube")}>Gestão do clube</Button><Button role="tab" aria-selected={tab==="financas"} variant={tab==="financas"?"default":"outline"} onClick={()=>setTab("financas")}>Finanças</Button></div>}
+            {tab === "clube" && <ClubTab key="gestao" career={career} update={update} userId={userId} initialSub="estadio" />}
+            {tab === "financas" && <ClubTab key="financas" career={career} update={update} userId={userId} initialSub="financas" />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
             {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
