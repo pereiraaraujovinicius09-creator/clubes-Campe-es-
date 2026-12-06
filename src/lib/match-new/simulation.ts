@@ -200,6 +200,8 @@ function manageCpu(w:MatchWorld,s:MatchSide){
 }
 export function advanceMatch(previous:MatchWorld):MatchWorld{
  if(!previous.running||previous.finished)return previous;const w=structuredClone(previous) as MatchWorld;w.elapsed++;w.minute=Math.floor(w.elapsed/18);
+ w.playingTicks??={};
+ for(const player of w.clubs[w.managed].starters)if(!player.red&&!player.injured)w.playingTicks[player.id]=(w.playingTicks[player.id]??0)+1;
  movePlayers(w);tickBall(w);
  (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.010+w.clubs[s].pressing*.003)*(1.18-p.stamina/500)*w.clubs[s].energyDrainMult);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
