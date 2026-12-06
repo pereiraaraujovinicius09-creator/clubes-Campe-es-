@@ -47,7 +47,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   };
   const importedLeagues = importedCompetitions
     .filter(comp => comp.type === 'league' && comp.teamIds.includes(c.clubId))
-    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, 24) }))
+    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, comp.rules?.groupFormat ? comp.rules.groupFormat.groups * comp.rules.groupFormat.teamsPerGroup : 24) }))
     .filter(comp => comp.teamIds.length >= 2);
   const careerHasImportedLeague = importedLeagues.length > 0;
   const importedCups = importedCompetitions
@@ -60,7 +60,13 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   if (importedLeagues.length && !Object.values(divisions).some(ids => ids.includes(c.clubId))) divisions.A = worldClubs.map(x => x.id);
   const competitionFixtures: Record<string, Fixture[]> = {};
   const scheduleStart = c.date > first ? addDays(c.date, 2) : first;
-  for (const comp of importedLeagues) competitionFixtures[comp.id] = roundRobin(comp.teamIds, c.season, comp.id, scheduleStart).map(fixture => ({ ...fixture, competitionId: comp.id, competitionName: comp.name }));
+  for (const comp of importedLeagues) {
+    const format = comp.rules?.groupFormat;
+    const groups = format && comp.teamIds.length === format.groups * format.teamsPerGroup
+      ? Array.from({length:format.groups},(_,i)=>comp.teamIds.slice(i*format.teamsPerGroup,(i+1)*format.teamsPerGroup))
+      : [comp.teamIds];
+    competitionFixtures[comp.id] = groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name}));
+  }
   for (const comp of importedCups) {
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
     const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
@@ -74,7 +80,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   next.otherSquads ??= {};
   // Imported leagues become real playable calendars; the built-in calendar remains the fallback.
   next.fixtures = careerHasImportedLeague ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
-  if (!importedCups.length) {
+  if (!importedCups.length && !careerHasImportedLeague) {
     const entrants = [...worldClubs].sort((a, b) => b.rating - a.rating).slice(0, 16).map(x => x.id);
     if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
     next.seasonState.cup = cupRound(entrants, 1, addDays(c.date, 4), c.season);
@@ -89,6 +95,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   const last = new Map<string,string>();
   const groups = new Map<string,Fixture[]>();
   for(const f of fixtures) {
+    if(f.home==='BYE'||f.away==='BYE')continue;
     if(f.hg!=null || f.ag!=null) { for(const id of [f.home,f.away]) if(id!=='BYE' && (!last.has(id)||last.get(id)!<f.date)) last.set(id,f.date); continue; }
     const key=f.competitionId ?? f.division ?? f.competition ?? 'league';
     const rows=groups.get(key)??[]; rows.push(f); groups.set(key,rows);
@@ -117,6 +124,8 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     if(/bundesliga|dfb.pokal/.test(name))return european('08-01','05-31',['12-21','01-07']);
     if(/premier league|championship|fa cup|efl cup|carabao|la liga|laliga|copa del rey|serie a italiana|coppa italia|ligue [12]|coupe de france|eredivisie|primeira liga|taca de portugal|scottish premiership|super lig|ekstraklasa|belgian pro league/.test(name)&&!/brasil|russia|ukraine|egypt|india|south africa|canada|australia/.test(name))return european('08-01','05-31');
     if(/allsvenskan|eliteserien|veikkausliiga/.test(name))return range('04-01','11-30');
+    if(/libertadores/.test(name))return range('02-03','11-27');
+    if(/sul.americana|sudamericana/.test(name))return range('03-03','11-20');
     if(/copa do brasil/.test(name))return range('01-06','12-05',['06-24','07-25']);
     if(/supercopa rei|supercopa do brasil/.test(name))return range('01-24','01-24');
     if(/copa verde|copa do nordeste|copa sul.sudeste/.test(name))return range('03-24','06-13');
@@ -130,7 +139,8 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     return undefined;
   };
   let date=start;
-  while(queues.some(q=>q.length)){
+  for(let elapsed=0; queues.some(q=>q.length); elapsed++){
+    if(elapsed>1095 || !Number.isFinite(Date.parse(date))) throw new Error('Não foi possível encaixar o calendário da temporada.');
     const day=new Date(date+'T12:00:00Z').getUTCDay();
     for(const q of queues){
       if(!q.length)continue;
