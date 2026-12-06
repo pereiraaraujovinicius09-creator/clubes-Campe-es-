@@ -108,6 +108,10 @@ export function initializeSeason(c: CareerV2): CareerV2 {
 
 
 /** Flexible simulated calendar with competition-specific preferred days. */
+function brazilCupDate(year:string,round:number):string {
+  const dates=['01-06','01-27','02-03','02-10','02-24','05-12','08-22','10-31','12-05'];
+  return year+'-'+(dates[Math.min(8,Math.max(0,round-1))]??'12-05');
+}
 function continentalMatchDay(name: string, final: boolean): number | undefined {
   const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if (normalized.includes('libertadores')) return final ? 0 : 4;
@@ -171,6 +175,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     for(const q of queues){
       if(!q.length)continue;
       const window=windowFor(q[0]);
+      if(/copa do brasil/i.test(q[0].competitionName??'') && date<brazilCupDate(start.slice(0,4),q[0].round))continue;
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
       if(!preferred(q[0],day) && (continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
       const batch=q.filter(f=>f.round===q[0].round);
@@ -239,7 +244,7 @@ export function progressCup(c: CareerV2) {
     const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, isPaulista(games[0]?.competitionName??'') ? 3 : 28), c.season);
     const competitionId = games[0]?.competitionId;
     const competitionName = games[0]?.competitionName;
-    const added = nextRound.map(f => ({ ...f, id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
+    const added = nextRound.map(f => ({ ...f, ...(/copa do brasil/i.test(competitionName??'') ? {date:brazilCupDate(c.season,latest+1)} : {}), id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
     cup.push(...added);
     const occupied = allFixtures(c).filter(f => !added.includes(f));
     for (const f of added) {
