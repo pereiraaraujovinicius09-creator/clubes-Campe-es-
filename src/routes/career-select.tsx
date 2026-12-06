@@ -74,6 +74,16 @@ export function CareerSelect() {
     const q = pickerSearch.trim().toLocaleLowerCase("pt-BR");
     return !q || entry.club.name.toLocaleLowerCase("pt-BR").includes(q) || entry.club.short.toLocaleLowerCase("pt-BR").includes(q);
   }), [countryClubs, pickerSearch]);
+  const divisionGroups = useMemo(() => {
+    const groups = new Map<string, typeof filteredCountryClubs>();
+    for (const entry of filteredCountryClubs) {
+      const name = entry.division || "Outros clubes";
+      const group = groups.get(name) ?? [];
+      group.push(entry);
+      groups.set(name, group);
+    }
+    return [...groups.entries()].sort(([a],[b]) => a === "Outros clubes" ? 1 : b === "Outros clubes" ? -1 : a.localeCompare(b,"pt-BR",{numeric:true}));
+  }, [filteredCountryClubs]);
   useEffect(() => {
     let cancelled = false;
     const created: string[] = [];
@@ -109,6 +119,7 @@ export function CareerSelect() {
     setPickerLoading(true);
     setPickerSearch("");
     setSelectedCountry("");
+    setSelectedDivision("");
     setSelectedClubId("");
     setPreparedCareer(null);
     setClubPreparing(false);
@@ -301,7 +312,7 @@ export function CareerSelect() {
                     {countryCatalog.map(({ name: country, code }) => {
                       const count = clubDirectory.filter((entry) => entry.country === country).length;
                       const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
-                      return <button type="button" key={country} className={`cs-creator-country ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedClubId(""); setPickerSearch(""); }}>
+                      return <button type="button" key={country} className={`cs-creator-country ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedDivision(""); setSelectedClubId(""); setPickerSearch(""); }}>
                         <span>{flag}</span><b>{country}</b><small>{count} clubes</small>{selectedCountry === country && <Check size={17} />}
                       </button>;
                     })}
@@ -314,7 +325,7 @@ export function CareerSelect() {
                       <div className="cs-creator-search"><Search size={19} /><Input value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} placeholder="Buscar clube pelo nome..." className="cs-creator-search-input" /></div>
                       {clubLogosLoading && <div className="cs-creator-logo-status"><LoaderCircle size={15} className="cs-spin" /> Carregando escudos dos clubes…</div>}
                       <div className="cs-creator-club-list">
-                        {filteredCountryClubs.map(({ club }) => {
+                        {divisionGroups.map(([division, entries]) => <section key={division} style={{width:"100%", minWidth:0}}><h3 style={{padding:"12px 8px",fontSize:"14px",fontWeight:700}}>{division} · {entries.length} clubes</h3><div style={{display:"grid",gap:8}}>{entries.map(({ club }) => {
                           const free = FREE_CLUBS.includes(club.id);
                           const fromDataPack = dataPackClubIds.has(club.id);
                           const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
@@ -342,7 +353,7 @@ export function CareerSelect() {
                             <span className="cs-creator-club-copy"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
                             {selectedClubId === club.id && <Check className="cs-creator-selected-check" size={19} />}
                           </button>;
-                        })}
+                        })}</div></section>)}
                         {filteredCountryClubs.length === 0 && <div className="cs-creator-empty">{countryClubs.length ? "Nenhum clube encontrado com essa busca." : "Ainda não há clubes vinculados a este país no DataPack."}</div>}
                       </div>
                     </>
