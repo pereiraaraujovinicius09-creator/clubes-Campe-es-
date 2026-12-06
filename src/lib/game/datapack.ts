@@ -128,7 +128,8 @@ function packFromText(text: string, fileName: string): DataPackImport {
 }
 
 
-export type DataPackCompetition = { id: string; name: string; type: "league" | "cup" | "international" | "national"; country?: string; season?: string; teamIds: string[]; raw: Record<string, unknown> };
+export type DataPackStage = { id: string; name: string; type: number; legs: number; cycles: number; groups: number; teamIds: string[]; raw: Record<string, unknown> };
+export type DataPackCompetition = { stages?: DataPackStage[]; id: string; name: string; type: "league" | "cup" | "international" | "national"; country?: string; season?: string; teamIds: string[]; raw: Record<string, unknown> };
 const asRecord = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const firstValue = (row: Record<string, unknown>, keys: string[], fallback: unknown = undefined) => {
   for (const key of keys) if (row[key] != null && row[key] !== "") return row[key];
@@ -203,13 +204,23 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   if (!pack) return [];
   if (competitionCatalogCachePack === pack && competitionCatalogCache) return competitionCatalogCache;
   const stageToCompetition = new Map<string, string>();
+  const stagesByCompetition = new Map<string, DataPackStage[]>();
+  const stagesById = new Map<string, DataPackStage>();
   const membersByCompetition = new Map<string, string[]>();
   for (const item of Array.isArray(pack.metadata?.stages) ? pack.metadata.stages : []) {
-    const stage = asRecord(item); if (stage) stageToCompetition.set(asText(stage.id), asText(stage.competition));
+    const stage = asRecord(item); if (!stage) continue;
+    const id = asText(stage.id), competition = asText(stage.competition);
+    stageToCompetition.set(id, competition);
+    const format: DataPackStage = { id, name: asText(stage.phaseName ?? stage.name), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
+    stagesById.set(id, format);
+    const list = stagesByCompetition.get(competition) ?? []; list.push(format); stagesByCompetition.set(competition, list);
   }
   for (const item of Array.isArray(pack.metadata?.members) ? pack.metadata.members : []) {
     const member = asRecord(item); if (!member) continue;
     const competition = stageToCompetition.get(asText(member.stage));
+    const stage = stagesById.get(asText(member.stage));
+    const clubId = canonicalClubId(member.club);
+    if (stage && clubId && !stage.teamIds.includes(clubId)) stage.teamIds.push(clubId);
     if (competition) { const ids = membersByCompetition.get(competition) ?? []; ids.push(asText(member.club)); membersByCompetition.set(competition, ids); }
   }
   const rows = (Array.isArray(pack.competitions) ? pack.competitions : []).map(item => {
@@ -240,7 +251,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       const found = clubsById.get(text) ?? clubsById.get(canonicalClubId(text)) ?? clubsByName.get(normalizedName(text));
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
-    return { id, name, type, country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
+    return { id, name, type, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
   competitionCatalogCache = result;
@@ -262,7 +273,7 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   for (const row of countries) {
     const name = asText(firstValue(row, ["name","countryName","nome","country","nationality","pais","label"]));
     const code = asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase();
-    if (name) countryNames.set(normalizedName(name), { name, code: /^[A-Z]{2}$/.test(code) ? code : undefined });
+    if (name) { const meta = { name, code: /^[A-Z]{2}$/.test(code) ? code : undefined }; countryNames.set(normalizedName(name), meta); if (row.id != null) countryNames.set(asText(row.id), meta); }
   }
   // Indexa clubes e participantes uma única vez. Evita procurar em todos os
   // clubes/competições para cada clube durante a abertura da tela.
