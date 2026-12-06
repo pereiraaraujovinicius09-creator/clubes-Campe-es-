@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
-  ensurePotential, matchEleven, matchLineStrength, advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
+  ensurePotential, matchEleven, matchLineStrength, advanceDay, advanceToMatch, advanceToSeasonEnd, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ import { TacticsTab } from "./tactics-tab";
 import { StaffTab } from "./staff-tab";
 import { BuxShop } from "./bux-shop";
 import { buffEffect } from "@/lib/game/bux";
-import { allFixtures, careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
+import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
 type Tab = "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
@@ -278,7 +278,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
   const row = table[pos - 1];
   const clubFixtures = allFixtures(career)
-    .filter((f) => f.hg != null && f.ag != null && (f.home === career.clubId || f.away === career.clubId))
+    .filter((f) => f.hg != null && f.ag != null && f.home!=="BYE" && f.away!=="BYE" && (f.home === career.clubId || f.away === career.clubId))
     .sort((a, b) => a.date.localeCompare(b.date));
   const recent = clubFixtures.slice(-5);
   const played = clubFixtures.length;
@@ -316,7 +316,12 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
           )}
         </section>
       ) : (
-        <section className="g-hero"><h2 className="g-title">{seasonFinished(career) ? "TEMPORADA ENCERRADA" : "AGUARDANDO OUTROS CLUBES"}</h2><p className="g-hero-sub">Série {divisionOf(career)} · {pos}º lugar · {row?.pts ?? 0} pontos.</p>{seasonFinished(career) ? <Button className="g-btn" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button> : <Button onClick={onAdvance}><FastForward /> AVANÇAR DIA</Button>}</section>
+        <section className="g-hero cc-season-finale"><Trophy size={36}/><h2 className="g-title">{seasonFinished(career) ? "TEMPORADA ENCERRADA" : "RETA FINAL DO CAMPEONATO"}</h2><p className="g-hero-sub">Série {divisionOf(career)} · {pos}º lugar · {row?.pts ?? 0} pontos.</p>{seasonFinished(career) ? <>
+  <div className="cc-season-awards"><div><small>CAMPEÃO DA DIVISÃO</small>{table[0]&&<><Crest club={careerClub(career,table[0].clubId)} size={48}/><b>{careerClub(career,table[0].clubId).name}</b></>}</div><div><small>SEU CLUBE</small><strong>{pos}º</strong><b>{row?.pts??0} pontos</b></div></div>
+  <p>{played} partidas · {wins} vitórias · {draws} empates · {losses} derrotas</p><p>Gols: {goalsFor} marcados, {goalsAgainst} sofridos · Caixa: {money(career.balance)}</p>
+  <h3>Destaques da divisão</h3>{leaders(allFixtures(career).filter(f=>f.competition!=="cup"&&(f.division??f.competitionId??"A")===divisionOf(career))).slice(0,3).map(p=><p key={p.playerId}>{p.player} · {p.goals} gols · {p.assists} assistências</p>)}
+  <Button variant="outline" onClick={()=>goto("tabela")}>Ver classificação final</Button><Button className="g-btn g-btn-play" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button>
+ </> : <><p>Seu clube não tem mais partidas agendadas. Finalize os jogos restantes e processe o calendário normal, incluindo salários e contratos.</p><Button className="g-btn g-btn-play" onClick={()=>updateCareer(advanceToSeasonEnd(career))}><FastForward /> CONCLUIR JOGOS RESTANTES</Button><Button variant="ghost" onClick={onAdvance}>Avançar um dia</Button></>}</section>
       )}
 
       </div>
