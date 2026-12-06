@@ -577,7 +577,6 @@ export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
 type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?];
-type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?];
 type StoredDataPack = Omit<DataPackImport, "squads"> & { squads: Record<string, CompactPlayer[]> };
 
 function openPackDb(): Promise<IDBDatabase> {
