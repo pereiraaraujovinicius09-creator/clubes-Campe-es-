@@ -263,6 +263,13 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
     if(updatedTeams && teamIds.some(id=>!clubsById.has(id))) throw new Error("Participante brasileiro ausente no DataPack: "+name);
+    if(asText(row.country)==="28" && asText(row.id)==="13200"){
+      const upper = new Set(Object.values(brazil2027).flat());
+      const replacements = "5380 6974 3908 5381 4293 4294".split(" ");
+      const unique = [...new Set(teamIds)].filter(id=>!upper.has(id)&&clubsById.has(id));
+      for(const id of replacements) if(unique.length<96&&!upper.has(id)&&clubsById.has(id)&&!unique.includes(id)) unique.push(id);
+      teamIds.splice(0,teamIds.length,...unique);
+    }
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
     const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
