@@ -12,7 +12,7 @@ export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
 export const careerClub = (c: CareerV2, id: string) => dataPackClubCatalog().find(x => x.id === id) ?? c.seasonState?.clubs.find(x => x.id === id) ?? clubById(id);
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
-export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition === 'league' && (f.division ?? 'A') === division);
+export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition !== 'cup' && (f.division ?? f.competitionId ?? 'A') === division);
 export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division]);
 export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
 export const seasonFinished = (c: CareerV2) => { const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
@@ -34,6 +34,8 @@ function domesticCompetitionScope(clubId:string){
   return catalog.filter(comp=>comp.teamIds.includes(clubId)||((comp.type==="league"||comp.type==="cup")&&!!comp.country&&countries.has(comp.country))||(/libertadores|sul.americana|sudamericana/i.test(comp.name)&&comp.teamIds.some(id=>own.some(x=>x.teamIds.includes(id)))));
 }
 export function initializeSeason(c: CareerV2): CareerV2 {
+  // Legacy demo matches omitted competition; retain scores and normalize only missing fields.
+  if(c.fixtures.some(f=>!f.competition)) c={...c,fixtures:c.fixtures.map(f=>f.competition?f:{...f,competition:'league',division:f.division??'A'})};
   if (c.seasonState) {
     for(const [id,rows] of Object.entries(c.seasonState.competitionFixtures??{}))if(/recopa/i.test(rows[0]?.competitionName??"")&&!rows.some(f=>f.id?.endsWith("-volta"))&&rows.every(f=>f.hg==null))delete c.seasonState.competitionFixtures![id];
     if((c.seasonState.calendarRevision??0)<5 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
