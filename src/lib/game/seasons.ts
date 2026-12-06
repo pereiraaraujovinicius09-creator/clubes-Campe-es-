@@ -84,32 +84,36 @@ export function initializeSeason(c: CareerV2): CareerV2 {
 }
 
 
-/** Simulated Wednesday/Sunday calendar; preserves played matches and round order. */
+/** Flexible simulated calendar with competition-specific preferred days. */
 export function interleaveCalendar(fixtures: Fixture[], start: string) {
-  const occupied = new Map<string, Set<string>>();
-  const pending = fixtures.filter(f => f.hg == null && f.ag == null);
-  const groups = new Map<string, Fixture[]>();
-  for (const f of pending) {
-    const key = f.competitionId ?? f.division ?? f.competition ?? 'league';
-    const rows = groups.get(key) ?? []; rows.push(f); groups.set(key, rows);
+  const last = new Map<string,string>();
+  const groups = new Map<string,Fixture[]>();
+  for(const f of fixtures) {
+    if(f.hg!=null || f.ag!=null) { for(const id of [f.home,f.away]) if(id!=='BYE' && (!last.has(id)||last.get(id)!<f.date)) last.set(id,f.date); continue; }
+    const key=f.competitionId ?? f.division ?? f.competition ?? 'league';
+    const rows=groups.get(key)??[]; rows.push(f); groups.set(key,rows);
   }
-  for (const rows of groups.values()) rows.sort((a,b)=>a.round-b.round);
-  const queues = [...groups.values()];
-  let date = start;
-  while (queues.some(q=>q.length)) {
-    const day = new Date(date+'T12:00:00Z').getUTCDay();
-    if (day !== 0 && day !== 3) { date=addDays(date,1); continue; }
-    const used = occupied.get(date) ?? new Set<string>();
-    for (const q of queues) {
-      if (!q.length) continue;
-      const round=q[0].round;
-      const batch=q.filter(f=>f.round===round);
-      if (batch.some(f=>used.has(f.home)||used.has(f.away))) continue;
-      for (const f of batch) { f.date=date; used.add(f.home); if(f.away!=='BYE') used.add(f.away); }
+  for(const rows of groups.values()) rows.sort((a,b)=>a.round-b.round);
+  const queues=[...groups.values()];
+  const preferred=(f:Fixture,day:number)=>{
+    const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    if(name.includes('libertadores')) return day===4;
+    if(/sul.americana|sudamericana/.test(name)) return day===2;
+    if(/champions league|liga dos campeoes/.test(name)) return day===2||day===3;
+    if(/europa league|conference league/.test(name)) return day===4;
+    return day===3||day===6||day===0;
+  };
+  let date=start;
+  while(queues.some(q=>q.length)){
+    const day=new Date(date+'T12:00:00Z').getUTCDay();
+    for(const q of queues){
+      if(!q.length||!preferred(q[0],day))continue;
+      const batch=q.filter(f=>f.round===q[0].round);
+      if(batch.some(f=>[f.home,f.away].some(id=>id!=='BYE'&&last.has(id)&&addDays(last.get(id)!,3)>date)))continue;
+      for(const f of batch){f.date=date;for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);}
       q.splice(0,batch.length);
     }
-    occupied.set(date,used);
-    if(queues.length) queues.push(queues.shift()!);
+    if(queues.length)queues.push(queues.shift()!);
     date=addDays(date,1);
   }
 }
