@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
-import {simulateMatch} from "../career/simulation";
+import {simulateMatch,simulateDetailedMatch} from "../career/simulation";
 
 describe("career progression",()=>{
   it("tracks training separately from match minutes and persists starter minutes",()=>{
@@ -38,5 +38,31 @@ describe("career progression",()=>{
     const b=simulateMatch(70,70,"same-seed",{home:defense,away:rival});
     expect(a.homeXg).toBeGreaterThan(b.homeXg);
     expect(a.awayXg).toBeGreaterThan(b.awayXg);
+  });
+});
+
+describe("detailed simulation integrity",()=>{
+  it("keeps goals, shots and xG consistent across 1000 deterministic fixtures",()=>{
+    let total=0, draws=0, homeWins=0, awayWins=0;
+    const tactic={home:{attack:75,defense:75},away:{attack:75,defense:75}};
+    for(let i=0;i<1000;i++){
+      const result=simulateDetailedMatch(75,75,"test-"+i,tactic);
+      for(const side of [result.home,result.away]){
+        expect(side.goals).toBe(side.shots.filter(s=>s.outcome==="goal").length);
+        expect(side.target).toBeGreaterThanOrEqual(side.goals);
+        expect(side.target).toBeLessThanOrEqual(side.shots.length);
+        expect(side.xg).toBeCloseTo(side.shots.reduce((a,s)=>a+s.xg,0));
+      }
+      total+=result.homeGoals+result.awayGoals;
+      if(result.homeGoals===result.awayGoals)draws++;
+      else if(result.homeGoals>result.awayGoals)homeWins++;
+      else awayWins++;
+    }
+    expect(total/1000).toBeGreaterThan(1.9);
+    expect(total/1000).toBeLessThan(3.4);
+    expect(draws).toBeGreaterThan(150);
+    expect(draws).toBeLessThan(400);
+    expect(homeWins).toBeGreaterThan(200);
+    expect(awayWins).toBeGreaterThan(200);
   });
 });
