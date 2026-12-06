@@ -97,6 +97,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   const queues=[...groups.values()];
   const preferred=(f:Fixture,day:number)=>{
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
     if(name.includes('libertadores')) return day===4;
     if(/sul.americana|sudamericana/.test(name)) return day===2;
     if(/champions league|liga dos campeoes/.test(name)) return day===2||day===3;
