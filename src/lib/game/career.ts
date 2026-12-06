@@ -11,7 +11,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -197,6 +197,20 @@ export function bestEleven(squad: Player[], formation: CareerV2["formation"] = "
   while (pick.length < 11 && rest.length) pick.push(rest.shift()!);
   return pick;
 }
+/** One lineup source for quick matches, minutes and formation strength. */
+export function matchEleven(c: CareerV2): Player[] {
+  const manual=[...new Set(c.lineupIds??[])].map(id=>c.squad.find(p=>p.id===id)).filter((p):p is Player=>!!p&&!p.injured);
+  return manual.length===11?manual:bestEleven(c.squad,c.formation);
+}
+export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]) {
+  const [d,m,a]=formation.split("-").map(Number);
+  const average=(pos:Pos,fallback:number)=>{
+    const players=xi.filter(p=>p.pos===pos);
+    return players.length?players.reduce((sum,p)=>sum+p.rating-((100-(p.energy??100))*0.075),0)/players.length:fallback-12;
+  };
+  const avg=xi.length?xi.reduce((sum,p)=>sum+p.rating,0)/xi.length:60;
+  return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*2+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*2,overall:avg};
+}
 export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) => {
   const xi = bestEleven(squad, formation);
   return xi.length ? Math.round(xi.reduce((s, p) => s + p.rating, 0) / xi.length) : 60;
@@ -293,7 +307,12 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
     ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: Math.min(100, (p.energy ?? 100) + 1) }
     : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
-  if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>developPlayer(p, (p.energy ?? 100) >= 50 ? (next.trainingFocus?.includes(p.id) ? 3 : 2) : 0.5));
+  if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
+    if(p.injured || (p.energy??100)<50)return ensurePotential(p);
+    const focus=next.trainingFocus?.includes(p.id)??false;
+    const minutes=focus?75:45;
+    return developPlayer({...p,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},focus?7:3);
+  });
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
   simulateDue(next, next.date);
   processMarketDay(next);
@@ -334,7 +353,7 @@ export function advanceToMatch(c: CareerV2) {
 }
 
 /** Record the user's match and simulate every other game of that round. */
-export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay()): CareerV2 {
+export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>): CareerV2 {
   const nf = nextFixture(c);
   if (!nf) return c;
   const next: CareerV2 = structuredClone(c);
@@ -342,9 +361,14 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const target = allFixtures(next).find(f => f.hg == null && f.ag == null && f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition && f.competitionId === nf.competitionId && f.id === nf.id);
   if (!target) return c;
   recordFixture(next, target, hg, ag, goals);
-  const starters = new Set(next.lineupIds?.length ? next.lineupIds : bestEleven(next.squad,next.formation).map(p=>p.id));
+  const starters = new Set(matchEleven(c).map(p=>p.id));
   const won = nf.home === c.clubId ? hg > ag : ag > hg;
-  next.squad = next.squad.map(p=>starters.has(p.id) ? developPlayer(p,won ? 5 : 3) : ensurePotential(p));
+  next.squad = next.squad.map(p=>{
+    const minutes=Math.max(0,Math.min(90,Math.round(playedMinutes ? (playedMinutes[p.id]??0) : starters.has(p.id)?90:0)));
+    const updated={...p,minutesPlayed:(p.minutesPlayed??0)+minutes};
+    if(!playedMinutes&&minutes)updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));
+    return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
+  });
   simulateDue(next, nf.date);
   progressCup(next);
   const isHome = nf.home === c.clubId;
