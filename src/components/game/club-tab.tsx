@@ -24,7 +24,7 @@ export function ClubTab({ career, update, userId = null, initialSub = "financas"
   return (
     <div className="g-stack g-club-screen">
       <div className="g-seg g-seg-icons">
-        {([...(initialSub === "estadio" ? [] : [["financas", Wallet, "Finanças"], ["divida", Landmark, "Dívidas"]] as const), ...([["estadio", Building2, "Estádio"], ["patrocinio", Handshake, "Patrocínio"], ["bux", Coins, "Bux"], ["staff", Briefcase, "Comissão"], ["fontes", BookOpen, "Fontes"]] as const)]).map(([k, Icon, l]) => (
+        {([...([["financas", Wallet, "Finanças"], ["divida", Landmark, "Dívidas"]] as const), ...([["estadio", Building2, "Estádio"], ["patrocinio", Handshake, "Patrocínio"]] as const)]).map(([k, Icon, l]) => (
           <button key={k} className={sub === k ? "on" : ""} onClick={() => setSub(k)}>
             <Icon />{l}
           </button>
