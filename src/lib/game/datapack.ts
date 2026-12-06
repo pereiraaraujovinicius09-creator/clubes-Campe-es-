@@ -318,7 +318,7 @@ export type DataPackClubDirectoryEntry = { id: string; name: string; country: st
 type DataPackDirectoryEntry = DataPackClubDirectoryEntry;
 export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   const pack = loadDataPack();
-  if (!pack) return [];
+  if (!pack) return CLUBS.map(club=>({id:club.id,name:club.name,country:"Brasil",countryCode:"BR",division:"Brasileirão Série A · demonstração",club}));
   if (clubDirectoryCachePack === pack && clubDirectoryCache) return clubDirectoryCache;
   const catalog = dataPackClubCatalog();
   const rawClubs = (pack?.clubs ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
@@ -397,7 +397,7 @@ export function dataPackCountryCatalog(directory?: DataPackClubDirectoryEntry[])
   for (const value of values) if (value.name && !unique.has(normalizedName(value.name))) unique.set(normalizedName(value.name), value);
   const counts = new Map<string, number>();
   for (const entry of directory ?? dataPackClubDirectory()) { const key = normalizedName(entry.country); counts.set(key, (counts.get(key) ?? 0) + 1); }
-  return [...unique.values()].filter(value => (counts.get(normalizedName(value.name)) ?? 0) >= 15).sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
+  return [...unique.values()].filter(value => (counts.get(normalizedName(value.name)) ?? 0) > 0).sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
 function openAssetDb(): Promise<IDBDatabase> {
