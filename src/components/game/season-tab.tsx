@@ -1,35 +1,33 @@
 import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { type CareerV2, type Fixture } from '@/lib/game/career';
-import { careerClub, divisionOf, leaders, seasonTable } from '@/lib/game/seasons';
-import { dataPackCompetitionCatalog, dataPackCountryCatalog, dataPackClubCatalog } from '@/lib/game/datapack';
+import { computeTable, type CareerV2, type Fixture } from '@/lib/game/career';
+import { allFixtures, careerClub, divisionOf, leaders, seasonTable } from '@/lib/game/seasons';
 import { Crest } from './onboarding';
 
-function ImportedCompetitions({ career }: { career: CareerV2 }) {
-  const catalog = useMemo(() => dataPackCompetitionCatalog(), []);
-  const clubs = useMemo(() => new Map(dataPackClubCatalog().map(c => [c.id,c])), []);
-  const countries = useMemo(() => dataPackCountryCatalog(), []);
-  const [country, setCountry] = useState('mine');
-  const [selected, setSelected] = useState('');
-  const available = catalog.filter(c => country === 'all' || (country === 'mine' ? c.teamIds.includes(career.clubId) : c.country === country));
-  const comp = available.find(c => c.id === selected) ?? available[0];
-  return <section className="g-stack">
-    <h3 className="g-h"><Trophy /> COMPETIÇÕES DO DATAPACK</h3>
-    <select className="bg-background text-foreground border rounded p-2" value={country} onChange={e => {setCountry(e.target.value);setSelected('');}}>
-      <option value="mine">Meu clube</option><option value="all">Todas as competições</option>
-      {[...new Set(catalog.map(c=>c.country).filter(Boolean))].map(id=><option key={id} value={id}>{countries.find(c=>c.name===id)?.name || id}</option>)}
-    </select>
-    <select className="bg-background text-foreground border rounded p-2" value={comp?.id ?? ''} onChange={e=>setSelected(e.target.value)}>
-      {['league','cup','international','national'].map(kind=><optgroup key={kind} label={({league:'Ligas e divisões',cup:'Copas',international:'Internacionais',national:'Seleções'})[kind]}>{available.filter(c=>c.type===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
-    </select>
-    {comp ? <><h2 className="g-title">{comp.name}</h2><p className="g-mini">{comp.teamIds.length} clubes cadastrados · {comp.stages?.length ?? 0} fases</p>
-    {comp.stages?.map(stage=><section key={stage.id} className="g-stack"><h3 className="g-h">{stage.name}</h3><p className="g-mini">{stage.type === 0 ? 'Liga · ' : stage.type === 1 ? 'Mata-mata · ' : 'Fase · '}{stage.groups>0 ? stage.groups+' grupos · ':''}{stage.legs} jogo(s) por confronto · {stage.cycles} ciclo(s)</p><div className="g-news">{stage.teamIds.map(id=>{const club=clubs.get(id);return club?<div key={id} className="flex items-center gap-2 py-1"><Crest club={club} size={24}/>{club.name}</div>:null;})}</div>{!stage.teamIds.length&&<p className="g-mini">Participantes não definidos no DataPack para esta fase.</p>}</section>)}</>:<p>Nenhuma competição cadastrada para este filtro.</p>}
-  </section>;
-}
 export function SeasonTab(props: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
-  if (!props.calendar && dataPackCompetitionCatalog().length) return <ImportedCompetitions career={props.career}/>;
-  return <LegacySeasonTab {...props}/>;
+  return props.calendar ? <LegacySeasonTab {...props}/> : <CompetitionCenter career={props.career}/>;
+}
+function CompetitionCenter({career}:{career:CareerV2}) {
+ const fixtures=useMemo(()=>allFixtures(career),[career]);
+ const groups=useMemo(()=>{
+  const map=new Map<string,Fixture[]>();
+  for(const f of fixtures){const key=f.competitionId??(f.competition==='cup'?'cup':f.division??'A');const rows=map.get(key)??[];rows.push(f);map.set(key,rows);}
+  return [...map.entries()];
+ },[fixtures]);
+ const [selected,setSelected]=useState('');
+ const [view,setView]=useState('table');
+ const [round,setRound]=useState(0);
+ const active=groups.find(([id])=>id===selected)??groups.find(([,rows])=>rows.some(f=>f.home===career.clubId||f.away===career.clubId))??groups[0];
+ const rows=active?.[1]??[];
+ const name=(id:string,fs:Fixture[])=>fs[0]?.competitionName??(id==='cup'?'Copa': 'Divisão '+id);
+ const league=rows.filter(f=>f.competition==='league');
+ const teams=[...new Set(league.flatMap(f=>[f.home,f.away]))].filter(id=>id!=='BYE');
+ const table=computeTable(league,teams);
+ const rounds=[...new Set(rows.map(f=>f.round))].sort((a,b)=>a-b);
+ const current=rounds.includes(round)?round:rounds.find(n=>rows.some(f=>f.round===n&&f.hg==null))??rounds.at(-1)??1;
+ const stats=leaders(rows);
+ return <section className="g-stack"><div className="g-tile"><h2 className="g-title">CENTRAL DE COMPETIÇÕES</h2><p>Temporada {career.season} · {groups.length} competições ativas</p></div><div className="flex flex-wrap gap-2">{groups.map(([id,fs])=><Button key={id} variant={active?.[0]===id?'default':'outline'} onClick={()=>{setSelected(id);setRound(0);setView('table')}}>{name(id,fs)}</Button>)}</div>{active?<><h2 className="g-title">{name(active[0],rows)}</h2><p>{rows.filter(f=>f.hg!=null).length} de {rows.length} partidas concluídas</p><div className="flex flex-wrap gap-2">{[['table',league.length?'Classificação':'Fases'],['games','Rodadas'],['goals','Artilharia'],['assist','Assistências']].map(([key,label])=><Button key={key} variant={view===key?'default':'outline'} onClick={()=>setView(key)}>{label}</Button>)}</div>{view==='table'&&(league.length?<div className="g-table"><div className="g-tr g-th"><span>#</span><span>Clube</span><span>J</span><span>V</span><span>E</span><span>D</span><span>SG</span><span>P</span></div>{table.map((p,i)=><div key={p.clubId} className={'g-tr '+(p.clubId===career.clubId?'g-tr-me':'')}><span>{i+1}</span><span className="g-club-cell"><Crest club={careerClub(career,p.clubId)} size={22}/><b>{careerClub(career,p.clubId).name}</b></span><span>{p.p}</span><span>{p.w}</span><span>{p.d}</span><span>{p.l}</span><span>{p.gf-p.ga}</span><span>{p.pts}</span></div>)}</div>:rounds.map(n=><section key={n}><h3>Fase {n}</h3><FixtureList career={career} fixtures={rows.filter(f=>f.round===n)}/></section>))}{view==='games'&&<><div className="g-round-nav"><Button disabled={current===rounds[0]} onClick={()=>setRound(rounds[rounds.indexOf(current)-1]??current)}>‹</Button><b>Rodada {current}</b><Button disabled={current===rounds.at(-1)} onClick={()=>setRound(rounds[rounds.indexOf(current)+1]??current)}>›</Button></div><FixtureList career={career} fixtures={rows.filter(f=>f.round===current)}/></>}{(view==='goals'||view==='assist')&&<ul className="g-news">{[...stats].sort((a,b)=>view==='goals'?b.goals-a.goals:b.assists-a.assists).slice(0,30).map(p=><li key={p.playerId}>{p.player} · {careerClub(career,p.clubId).name} · {view==='goals'?p.goals:p.assists}</li>)}</ul>}</>:<p>Nenhuma partida disponível nesta carreira.</p>}</section>;
 }
 function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
   const [view, setView] = useState(calendar ? 'jogos' : 'tabela');
@@ -40,8 +38,8 @@ function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; updat
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(career.date);
   const state = career.seasonState;
   const past = state?.history.find(h => h.year === archive);
-  const fixtures = past?.fixtures ?? career.fixtures;
-  const cup = past?.cup ?? state?.cup ?? [];
+  const fixtures = past?.fixtures ?? allFixtures(career).filter(f=>f.competition!=='cup');
+  const cup = past?.cup ?? allFixtures(career).filter(f=>f.competition==='cup');
   const league = fixtures.filter(f => (f.division ?? 'A') === division);
   const table = past?.tables[division] ?? seasonTable(career, division);
   const stats = useMemo(() => leaders([...league, ...cup]), [fixtures, cup, division]);
@@ -84,7 +82,7 @@ function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; updat
         {calendar ? <div className="cc-calendar">
           <header className="cc-calendar-head"><Button size="icon" variant="outline" onClick={() => moveMonth(-1)} aria-label="Mês anterior">‹</Button><b>{monthName}</b><Button size="icon" variant="outline" onClick={() => moveMonth(1)} aria-label="Próximo mês">›</Button></header>
           <div className="cc-calendar-grid">{['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(d => <span className="cc-calendar-weekday" key={d}>{d}</span>)}
-            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <button type="button" key={date || 'blank-' + i} disabled={!day} onClick={() => day && setSelectedCalendarDate(date)} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (date === selectedCalendarDate ? 'is-selected ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <span className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round}</small><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></span>)}</button>; })}
+            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <button type="button" key={date || 'blank-' + i} disabled={!day} onClick={() => day && setSelectedCalendarDate(date)} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (date === selectedCalendarDate ? 'is-selected ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <span className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competitionName ?? (f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round)}</small><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></span>)}</button>; })}
           </div>
           <p className="g-mini">Calendário da carreira · {monthGames.length} compromisso(s) neste mês. Dia selecionado: {selectedCalendarDate}.</p>
           <h4 className="cc-calendar-day-title">COMPROMISSOS DO DIA</h4>
