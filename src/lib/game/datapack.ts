@@ -262,8 +262,11 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     if(type==="league" && /^(germany|alemanha)$/.test(nation) && /bundesliga/.test(label)){
       Object.assign(rules,{promotion: /2|segunda/.test(label)?2:undefined,relegation:2,playoff:{upperPosition:16,lowerPosition:3,legs:2},referenceSeason:"2025/26",source:"https://www.bundesliga.com/en/bundesliga/news/how-does-promotion-and-relegation-work-in-the-bundesliga-10645"});
     }
+    if(type==="league" && /^(france|franca)$/.test(nation) && /ligue [12]/.test(label)){
+      Object.assign(rules,{tiebreakers:["goalDifference","headToHeadPoints","headToHeadGoalDifference","goalsFor","wins","awayWins","disciplinaryPoints","drawingLots"],referenceSeason:"2025/26",source:"https://www.lfp.fr/assets/25_26_Reglement_Competitions_29_07_2024_5055b664e4.pdf"});
+    }
     if(type==="international" && /champions league|europa league|conference league/.test(label) && !/afc|caf|concacaf|ofc|asia|africa/.test(label)){
-      Object.assign(rules,{leaguePhase:{teams:36,matchesPerClub:label.includes("conference")?6:8,directRoundOf16:8,playoffThrough:24,knockoutLegs:2,finalLegs:1},referenceSeason:"2026/27",source:"https://www.uefa.com/uefachampionsleague/news/02a8-216eb10b789e-0768c05cf31b-1000--champions-league-europa-league-and/",accessList:"https://www.uefa.com/nationalassociations/uefarankings/accesslist/allcompetitions/"});
+      Object.assign(rules,{leaguePhase:{teams:36,matchesPerClub:label.includes("conference")?6:8,directRoundOf16:8,playoffThrough:24,knockoutLegs:2,finalLegs:1},referenceSeason:"2026/27",source:"https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27-Online",accessList:"https://www.uefa.com/nationalassociations/uefarankings/accesslist/allcompetitions/"});
     }
     return { id, name, type, rules, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: countryById.get(asText(row.country)) || (asText(row.country) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"]))) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
