@@ -8,7 +8,7 @@ import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, 
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
-import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
+import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
@@ -339,7 +339,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   if (!nf) return c;
   const next: CareerV2 = structuredClone(c);
   if (c.date < nf.date || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return c;
-  const target = allFixtures(next).find(f => f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition);
+  const target = allFixtures(next).find(f => f.hg == null && f.ag == null && f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition && f.competitionId === nf.competitionId && f.id === nf.id);
   if (!target) return c;
   recordFixture(next, target, hg, ag, goals);
   const starters = new Set(next.lineupIds?.length ? next.lineupIds : bestEleven(next.squad,next.formation).map(p=>p.id));
@@ -358,7 +358,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
   const oppClub = clubById(isHome ? nf.away : nf.home);
-  next.news.unshift({ id: `res-${nf.round}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} do Brasileirão.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
+  next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   return advanceDay(next).career;
 }
