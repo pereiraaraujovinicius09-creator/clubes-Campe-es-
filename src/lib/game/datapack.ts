@@ -677,6 +677,15 @@ const asaRoster2026 = "Dida|GOL|38|60;Cris|GOL|35|58;Rafael Mariano|GOL|35|57;Jo
 export function dataPackSquad(clubId: string): Player[] {
   const imported = loadDataPack()?.squads?.[clubId];
   if (imported?.length) return imported;
+  // Gama 2026 snapshot: https://www.transfermarkt.com.br/sociedade-esportiva-do-gama-df/startseite/verein/7014
+  const gamaClub = dataPackClubCatalog().find(item => item.id === clubId);
+  if (gamaClub && [gamaClub.name, gamaClub.short].some(name => ["gama","gamadf","segama","sociedadeesportivadogama","sociedadeesportivadogamadf"].includes(normalizedName(name)))) {
+    return "Renan Rinaldi|GOL|33|63;Leandro|GOL|37|59;Leonardo|GOL|22|56;Wellington|DEF|34|61;Zulu|DEF|28|63;PV|DEF|28|60;Darlan|DEF|23|62;Lucas Piauí|DEF|31|62;Gabriel Lima|DEF|23|60;Jonathan|DEF|22|58;Lucão|DEF|24|59;Toninho|DEF|34|60;Michel|DEF|31|63;Iranilson|DEF|33|60;Moisés Ribeiro|MEI|35|63;Lúcio|MEI|30|62;David Lucas|MEI|27|63;Gabriel Galhardo|MEI|32|61;Russo|MEI|30|60;Renato Soares|MEI|27|64;Lucas Lourenço|MEI|25|64;Danilinho|MEI|27|61;Willian Júnior|MEI|27|63;Luan|ATA|37|60;Kennedy|ATA|29|62;De Paula|ATA|27|62;Klenisson|ATA|31|61;Henrique Almeida|ATA|35|65;Felipe Clemente|ATA|27|66;Ramon|ATA|25|64;Daniel Guerreiro|ATA|32|60".split(";").map((row, index): Player => {
+      const [name, pos, ageText, ratingText] = row.split("|");
+      const age = Number(ageText), rating = Number(ratingText);
+      return { id: clubId + "-gama2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: "Brasil" };
+    });
+  }
   const club = dataPackClubCatalog().find(item => item.id === clubId);
   if (!club || ![club.name, club.short].some(name => ["asa","asaal","asaarapiraca","asade arapiraca".replace(/ /g,""),"agremiacaosportivaarapiraquense"].includes(normalizedName(name)))) return [];
   return asaRoster2026.split(";").map((row, index): Player => {
