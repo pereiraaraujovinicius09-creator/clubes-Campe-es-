@@ -3,18 +3,18 @@ import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackComp
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits } from "./player-traits";
-import { processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
+import { negotiationActive, negotiationPlayer, processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
 import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, type FinanceState } from './finance';
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
-import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
+import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
-export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
+export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
 
 export type CareerV2 = {
   version: 2;
@@ -275,6 +275,11 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
     if (CLUBS.some(x => x.id === club.id)) continue;
     pool.push(...(career.otherSquads?.[club.id] ?? []).filter(p => !career.loans?.some(l => l.playerId === p.id)));
   }
+  // Keep active negotiations visible even when weekly scouting refreshes the market.
+  for(const deal of career.negotiations??[]){
+    if(!negotiationActive(deal,date))continue;
+    const p=negotiationPlayer(career,deal);if(p)pool.push(p);
+  }
   // free agents
   for (let i = 0; i < 6; i++) {
     const pos = (["GOL", "DEF", "MEI", "ATA"] as Pos[])[Math.floor(r() * 4)]!;
@@ -345,6 +350,13 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   return { career: next };
 }
 
+export function advanceToSeasonEnd(c:CareerV2):CareerV2 {
+  let next=structuredClone(c);
+  for(let day=0;day<730&&!seasonFinished(next)&&!nextFixture(next);day++){
+    const result=advanceDay(next,true);if(result.blocked)break;next=result.career;
+  }
+  return next;
+}
 export function advanceToMatch(c: CareerV2) {
   let cur = c; let guard = 0;
   const target = nextFixture(c)?.date;
