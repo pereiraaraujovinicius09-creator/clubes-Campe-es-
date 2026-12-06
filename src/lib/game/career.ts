@@ -11,7 +11,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -81,6 +81,31 @@ export function playerValue(rating: number, age: number, potential?: number) {
 }
 export const playerWage = (rating: number) => Math.round(Math.pow(Math.max(rating - 50, 1), 2.2) * 90 / 1000) * 1000;
 
+export function ensurePotential(p: Player): Player {
+  const peak = p.pos === "GOL" ? 31 : 28;
+  const roll = seeded("potential:" + p.id)();
+  const upside = p.age < 21 ? 5 + Math.floor(roll * 19) : p.age < 25 ? 2 + Math.floor(roll * 11) : Math.max(0, peak - p.age);
+  const potential = Math.max(p.rating, Math.min(99, p.potential ?? Math.min(98, p.rating + upside)));
+  return p.potential === potential ? p : {...p, potential};
+}
+export function developPlayer(raw: Player, workload: number): Player {
+  const p = ensurePotential(raw);
+  const peak = p.pos === "GOL" ? 31 : 28;
+  if (p.age >= peak || p.rating >= p.potential! || p.injured) return p;
+  const ageFactor = p.age <= 19 ? 1.5 : p.age <= 23 ? 1.1 : 0.55;
+  const xp = (p.developmentXP ?? 0) + Math.max(0, workload) * ageFactor;
+  const gain = Math.min(p.potential! - p.rating, Math.floor(xp / 100));
+  const rating = p.rating + gain;
+  return {...p, rating, developmentXP: rating === p.potential ? 0 : xp - gain * 100, value: gain ? playerValue(rating,p.age,p.potential) : p.value};
+}
+export function agePlayer(raw: Player): Player {
+  const p = ensurePotential(raw);
+  const declineAge = p.pos === "GOL" ? 35 : 32;
+  const age = p.age + 1;
+  const rating = Math.max(1, p.rating - (age >= declineAge ? (age >= declineAge + 3 ? 2 : 1) : 0));
+  return {...p, age, rating, value:playerValue(rating,age,p.potential)};
+}
+
 const LAYOUT: Pos[] = ["GOL", "GOL", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "MEI", "MEI", "MEI", "MEI", "MEI", "MEI", "ATA", "ATA", "ATA", "ATA", "ATA", "DEF", "MEI", "GOL"];
 
 export function generateSquad(clubId: string, rating: number, salt = "s1"): Player[] {
@@ -94,7 +119,7 @@ export function generateSquad(clubId: string, rating: number, salt = "s1"): Play
       name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`,
       value: playerValue(rt, age), wage: playerWage(rt),
     };
-    return applyTraits(player, `traits:${clubId}:${salt}:${i}`);
+    return ensurePotential(applyTraits(player, `traits:${clubId}:${salt}:${i}`));
   });
 }
 
@@ -112,7 +137,7 @@ export function squadFromApi(clubId: string, rating: number, api: { id: number |
     const age = a.age ?? 24;
     const rt = Math.round(rating - 7 + r() * 11 - (age < 20 ? 4 : 0));
     const player: Player = { stamina: Math.max(50, Math.min(99, Math.round(65 + (rt - 60) * 0.55 + (r() * 18 - 9)))), id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
-    return applyTraits(player, `traits-api:${clubId}:${a.id}`);
+    return ensurePotential(applyTraits(player, `traits-api:${clubId}:${a.id}`));
   });
 }
 
@@ -177,12 +202,12 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 };
 
 export function aiSquad(career: CareerV2, clubId: string) {
-  const imported = dataPackSquad(clubId);
-  if (imported.length) return imported.map(ensureTraits);
   const stored = career.otherSquads?.[clubId];
-  if (stored) return stored.filter(p => p.clubId === clubId).map(ensureTraits);
+  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(p)));
+  const imported = dataPackSquad(clubId);
+  if (imported.length) return imported.filter(p=>!career.transferredIn.includes(p.id)).map(p=>ensurePotential(ensureTraits(p)));
   const packed = brasil2026Squad(clubId);
-  if (packed.length) return packed.map(ensureTraits).filter(p => !career.transferredIn.includes(p.id));
+  if (packed.length) return packed.map(p=>ensurePotential(ensureTraits(p))).filter(p => !career.transferredIn.includes(p.id));
   const c = clubById(clubId);
   return generateSquad(clubId, c.rating).filter((p) => !career.transferredIn.includes(p.id));
 }
@@ -210,7 +235,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
-  const squad = rawSquad.map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
+  const squad = rawSquad.map(ensurePotential).map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, otherSquads: {}, fixtures: hasCareerLeague ? [] : makeFixtures(`${clubId}:${manager}:2026`, fallbackLeagueIds), market: [], offers: [], news: [],
@@ -266,6 +291,9 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   next.squad = next.squad.map(p => p.injured
     ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: Math.min(100, (p.energy ?? 100) + 1) }
     : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
+  const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
+  if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>developPlayer(p, (p.energy ?? 100) >= 50 ? 2 : 0.5));
+  if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
   simulateDue(next, next.date);
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);
@@ -313,6 +341,9 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const target = allFixtures(next).find(f => f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition);
   if (!target) return c;
   recordFixture(next, target, hg, ag, goals);
+  const starters = new Set(next.lineupIds?.length ? next.lineupIds : bestEleven(next.squad,next.formation).map(p=>p.id));
+  const won = nf.home === c.clubId ? hg > ag : ag > hg;
+  next.squad = next.squad.map(p=>starters.has(p.id) ? developPlayer(p,won ? 5 : 3) : ensurePotential(p));
   simulateDue(next, nf.date);
   progressCup(next);
   const isHome = nf.home === c.clubId;
