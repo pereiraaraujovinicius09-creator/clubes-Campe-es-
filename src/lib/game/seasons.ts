@@ -79,7 +79,39 @@ export function initializeSeason(c: CareerV2): CareerV2 {
     if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
     next.seasonState.cup = cupRound(entrants, 1, addDays(c.date, 4), c.season);
   }
+  interleaveCalendar(allFixtures(next), scheduleStart);
   return next;
+}
+
+
+/** Simulated Wednesday/Sunday calendar; preserves played matches and round order. */
+export function interleaveCalendar(fixtures: Fixture[], start: string) {
+  const occupied = new Map<string, Set<string>>();
+  const pending = fixtures.filter(f => f.hg == null && f.ag == null);
+  const groups = new Map<string, Fixture[]>();
+  for (const f of pending) {
+    const key = f.competitionId ?? f.division ?? f.competition ?? 'league';
+    const rows = groups.get(key) ?? []; rows.push(f); groups.set(key, rows);
+  }
+  for (const rows of groups.values()) rows.sort((a,b)=>a.round-b.round);
+  const queues = [...groups.values()];
+  let date = start;
+  while (queues.some(q=>q.length)) {
+    const day = new Date(date+'T12:00:00Z').getUTCDay();
+    if (day !== 0 && day !== 3) { date=addDays(date,1); continue; }
+    const used = occupied.get(date) ?? new Set<string>();
+    for (const q of queues) {
+      if (!q.length) continue;
+      const round=q[0].round;
+      const batch=q.filter(f=>f.round===round);
+      if (batch.some(f=>used.has(f.home)||used.has(f.away))) continue;
+      for (const f of batch) { f.date=date; used.add(f.home); if(f.away!=='BYE') used.add(f.away); }
+      q.splice(0,batch.length);
+    }
+    occupied.set(date,used);
+    if(queues.length) queues.push(queues.shift()!);
+    date=addDays(date,1);
+  }
 }
 
 export function roundRobin(ids: string[], year: string, division: string, start = `${year}-03-29`): Fixture[] {
