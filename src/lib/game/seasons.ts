@@ -118,6 +118,8 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
     if(name.includes('libertadores')) return day===4;
+    if(/brasileir.*serie b|serie b.*brasileir/.test(name)) return [2,5,6,0].includes(day);
+    if(/brasileir.*serie [cd]|serie [cd].*brasileir/.test(name)) return [1,6,0].includes(day);
     if(/sul.americana|sudamericana/.test(name)) return day===2;
     if(/champions league|liga dos campeoes/.test(name)) return day===2||day===3;
     if(/europa league|conference league/.test(name)) return day===4;
@@ -160,9 +162,13 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
       if(!preferred(q[0],day) && !(window && date>=window.to))continue;
       const batch=q.filter(f=>f.round===q[0].round);
-      if(batch.some(f=>[f.home,f.away].some(id=>id!=='BYE'&&last.has(id)&&addDays(last.get(id)!,3)>date)))continue;
-      for(const f of batch){f.date=date;for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);}
-      q.splice(0,batch.length);
+      // Schedule individual matches within the round so a busy club cannot block the entire league.
+      for(const f of batch){
+        if([f.home,f.away].some(id=>id!=='BYE'&&last.has(id)&&addDays(last.get(id)!,3)>date))continue;
+        f.date=date;
+        for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);
+        q.splice(q.indexOf(f),1);
+      }
     }
     if(queues.length)queues.push(queues.shift()!);
     date=addDays(date,1);
