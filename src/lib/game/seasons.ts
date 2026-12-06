@@ -29,10 +29,10 @@ function paulistaFixtures(ids:string[], year:string, id:string, name:string, sta
 }
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
-    if(c.seasonState.calendarRevision!==2 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
+    if(c.seasonState.calendarRevision!==3 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
       const migrated=structuredClone(c);
       interleaveCalendar(allFixtures(migrated),addDays(migrated.date,1));
-      migrated.seasonState!.calendarRevision=2;
+      migrated.seasonState!.calendarRevision=3;
       c=migrated;
     }
     const memberships = clubCompetitions(c.clubId);
@@ -157,6 +157,23 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   for(const rows of groups.values()) rows.sort((a,b)=>a.round-b.round);
   const queues=[...groups.values()];
   const isBrazilA=(f:Fixture)=>f.competition==="league"&&(f.competitionId==="1410"||/brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()));
+  const brazilRoundDates=new Map<number,string>();
+  const year=start.slice(0,4);
+  const slots:string[]=[];
+  for(let d=year+"-03-01";d<=year+"-12-15";d=addDays(d,1)){
+    if(d>=year+"-06-15"&&d<=year+"-07-31")continue;
+    const day=new Date(d+"T12:00:00Z").getUTCDay();
+    const monday=Date.parse(d)-((day+6)%7)*86400000;
+    const anchorDay=new Date(year+"-03-01T12:00:00Z").getUTCDay();
+    const anchor=Date.parse(year+"-03-01")-((anchorDay+6)%7)*86400000;
+    const week=Math.floor((monday-anchor)/604800000);
+    if(day===3||day===(week%2===0?6:0))slots.push(d);
+  }
+  const maxBrazilRound=Math.max(0,...fixtures.filter(isBrazilA).map(f=>f.round));
+  for(let round=1;round<=maxBrazilRound&&slots.length;round++){
+    const index=Math.round((round-1)*(slots.length-1)/Math.max(1,maxBrazilRound-1));
+    brazilRoundDates.set(round,slots[index]!);
+  }
   const preferred=(f:Fixture,day:number,date:string)=>{
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
@@ -199,7 +216,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
       if(/serie d/.test(name))return range('04-04','09-12',['06-19','07-10']);
       if(/serie c/.test(name))return range('04-04','10-31',['06-19','07-10']);
       if(/serie b/.test(name))return range('03-20','11-27',['06-24','07-25']);
-      return range('03-01','12-15',['06-24','07-25']);
+      return range('03-01','12-15',['06-15','07-31']);
     }
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|paraibano|brasiliense|candango/.test(name))return range('01-01','03-31');
     return undefined;
@@ -211,6 +228,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     for(const q of queues){
       if(!q.length)continue;
       const window=windowFor(q[0]);
+      if(isBrazilA(q[0]) && date<(brazilRoundDates.get(q[0].round)??start))continue;
       if(/copa do brasil/i.test(q[0].competitionName??'') && date<brazilCupDate(start.slice(0,4),q[0].round))continue;
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
       if(!preferred(q[0],day,date) && (isBrazilA(q[0]) || continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
