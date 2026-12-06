@@ -25,11 +25,15 @@ export function clubCompetitions(clubId: string) {
 /** Additive and idempotent: existing fixtures, players and results are never replaced. */
 function isPaulista(name:string) { return /paulist/i.test(name) && !/copa paulista|sub.?20|sub.?17/i.test(name); }
 function paulistaFixtures(ids:string[], year:string, id:string, name:string, start:string):Fixture[] {
-  return roundRobin(ids,year,id,start).filter(f=>f.round<=Math.min(12,ids.length-1+(ids.length%2))).map(f=>({...f,competitionId:id,competitionName:name}));
+  return roundRobin(ids,year,id,start).filter(f=>f.round<=Math.min(8,ids.length-1+(ids.length%2))).map(f=>({...f,competitionId:id,competitionName:name}));
 }
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     const memberships = clubCompetitions(c.clubId);
+    for(const rows of Object.values(c.seasonState.competitionFixtures??{})){
+      if(!isPaulista(rows[0]?.competitionName??'')||rows.some(f=>f.competition==='cup')||!rows.some(f=>f.round>8&&f.hg==null))continue;
+      for(let i=rows.length-1;i>=0;i--)if(rows[i].round>8&&rows[i].hg==null)rows.splice(i,1);
+    }
     const brazilCup = memberships.find(comp=>/copa do brasil/i.test(comp.name)&&comp.teamIds.length>=2);
     if(brazilCup && !c.seasonState.competitionFixtures?.[brazilCup.id]?.length){
       const next=structuredClone(c);
