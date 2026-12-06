@@ -1,6 +1,6 @@
-import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract} from "./transfers";
+import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract, negotiationPlayer, counterIncomingOffer} from "./transfers";
 import {finance} from "./finance";
-import {addDays} from "./career";
+import {addDays,refreshMarket} from "./career";
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
@@ -84,6 +84,10 @@ describe("transfer and contract progression",()=>{
     processMarketDay(c);
     const deal=c.negotiations!.find(d=>d.playerId===player.id)!;
     expect(deal.status).toBe("counter");
+    c.market=[];
+    expect(negotiationPlayer(c,deal)?.id).toBe(player.id);
+    expect(refreshMarket(c,c.date).some(p=>p.id===player.id)).toBe(true);
+    c=JSON.parse(JSON.stringify(c));
     expect(acceptNegotiation(c,deal.id,{...deal,fee:0}).error).toBeTruthy();
     const balance=c.balance;
     const result=acceptNegotiation(c,deal.id,{...deal,signingBonus:1000});
@@ -95,5 +99,22 @@ describe("transfer and contract progression",()=>{
     const renewal=renewContract(c,player.id,player.wage,48);
     expect(renewal.error).toBeUndefined();
     expect(renewal.career.transferHistory?.[0]?.kind).toBe("renew");
+  });
+});
+
+describe("incoming counteroffers",()=>{
+  it("accepts reasonable counters without selling until confirmed, rejects excessive ones",()=>{
+    const c=initializeSeason(createCareer("Teste contraproposta","chapecoense"));
+    const p=c.squad.find(p=>p.value>0)!;
+    const buyer=c.market.find(p=>p.clubId!=="livre")!.clubId;
+    c.aiBalances={...c.aiBalances,[buyer]:100_000_000};
+    const fee=Math.round(p.value*.8);
+    c.offers=[{id:"test-offer",playerId:p.id,fromClub:buyer,fee,expires:addDays(c.date,3)}];
+    const accepted=counterIncomingOffer(c,"test-offer",Math.round(fee*1.1));
+    expect(accepted.error).toBeUndefined();
+    expect(accepted.career.offers[0]?.countered).toBe(true);
+    expect(accepted.career.balance).toBe(c.balance);
+    expect(accepted.career.squad.some(x=>x.id===p.id)).toBe(true);
+    expect(counterIncomingOffer(c,"test-offer",fee*3).career.offers).toHaveLength(0);
   });
 });
