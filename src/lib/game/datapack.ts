@@ -129,7 +129,7 @@ function packFromText(text: string, fileName: string): DataPackImport {
 
 
 export type DataPackStage = { id: string; name: string; type: number; legs: number; cycles: number; groups: number; teamIds: string[]; raw: Record<string, unknown> };
-export type CompetitionRules = { points: [number, number, number]; tiebreakers: string[]; promotion?: number; relegation?: number; verified: boolean; source?: string; referenceSeason?: string; playoff?: { upperPosition: number; lowerPosition: number; legs: number }; leaguePhase?: { teams: number; matchesPerClub: number; directRoundOf16: number; playoffThrough: number; knockoutLegs: number; finalLegs: number }; accessList?: string };
+export type CompetitionRules = { points: [number, number, number]; tiebreakers: string[]; promotion?: number; relegation?: number; verified: boolean; source?: string; referenceSeason?: string; playoff?: { upperPosition: number; lowerPosition: number; legs: number }; leaguePhase?: { teams: number; matchesPerClub: number; directRoundOf16: number; playoffThrough: number; knockoutLegs: number; finalLegs: number }; accessList?: string; promotionPlayoffs?: {direct:number;pairs:number[][];legs:number}; groupFormat?: {groups:number;teamsPerGroup:number;legs:number;advance:number} };
 export type DataPackCompetition = { rules?: CompetitionRules; stages?: DataPackStage[]; id: string; name: string; type: "league" | "cup" | "international" | "national"; country?: string; season?: string; teamIds: string[]; raw: Record<string, unknown> };
 const asRecord = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const firstValue = (row: Record<string, unknown>, keys: string[], fallback: unknown = undefined) => {
@@ -256,6 +256,20 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
     const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
+    if(type==="league" && /^(brazil|brasil)$/.test(nation)){
+      const division = asText(row.code).toUpperCase();
+      const national = /brasileir|campeonato brasileiro/.test(label);
+      if(national){
+        const tier = /serie d/.test(label)?4:/serie c/.test(label)?3:/serie b/.test(label)?2:/serie a/.test(label)?1:Number(division.match(/^D([1-4])$/)?.[1]??0);
+        if(tier>=1&&tier<=4)Object.assign(rules,{
+          promotion:[0,0,4,4,6][tier],relegation:[0,4,4,2,0][tier],
+          referenceSeason:"2027",verified:false,
+          source:"https://www.cbf.com.br/futebol-brasileiro/noticias/campeonato-brasileiro/a/cbf-oficializa-calendario-do-futebol-profissional-masculino-de-2027",
+          ...(tier===2?{promotionPlayoffs:{direct:2,pairs:[[3,6],[4,5]],legs:2}}:{}),
+          ...(tier===4?{groupFormat:{groups:16,teamsPerGroup:6,legs:2,advance:4}}:{})
+        });
+      }
+    }
     if(type==="league" && /^(england|inglaterra)$/.test(nation) && /premier league/.test(label)){
       Object.assign(rules,{relegation:3,tiebreakers:["goalDifference","goalsFor","headToHeadPoints","headToHeadAwayGoals","neutralPlayoff"],verified:true,referenceSeason:"2025/26",source:"https://www.premierleague.com/en/news/4657245/202526-premier-league-relegation-faq"});
     }
