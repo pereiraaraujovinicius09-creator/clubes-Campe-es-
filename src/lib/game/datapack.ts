@@ -270,6 +270,13 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       for(const id of replacements) if(unique.length<96&&!upper.has(id)&&clubsById.has(id)&&!unique.includes(id)) unique.push(id);
       teamIds.splice(0,teamIds.length,...unique);
     }
+    const continental = normalizedName(name);
+    const entrants = /libertadores/.test(continental) ? ["Flamengo","Palmeiras","Cruzeiro","Fluminense","Bahia","Grêmio","Santos","Athletico-PR"] : /sulamericana|sudamericana/.test(continental) ? ["Corinthians","São Paulo","Vasco","Atlético-MG","Coritiba","Red Bull Bragantino"] : undefined;
+    if (entrants && Number(row.country)===0) {
+      const aliases:Record<string,string[]> = {"athleticopr":["athleticoparanaense","atleticopr"],"vasco":["vascodagama"],"atleticomg":["atleticomineiro"],"redbullbragantino":["bragantino","rbbragantino"]};
+      const resolved=entrants.map(n=>[normalizedName(n),...(aliases[normalizedName(n)]??[])].map(key=>clubsByName.get(key)).find(Boolean)?.id).filter((id):id is string=>!!id);
+      if(resolved.length===entrants.length) teamIds.splice(0,teamIds.length,...new Set(resolved));
+    }
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
     const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
