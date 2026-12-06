@@ -245,7 +245,14 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const type: DataPackCompetition["type"] = row.kind === 2 ? "national" : row.kind === 0 ? "league" : row.kind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : row.kind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";
-    const rawTeams = firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
+    // 2027 national membership snapshot, matched against the installed pack IDs.
+    const brazil2027: Record<string,string[]> = {
+      "1410": "398 401 408 428 405 407 410 411 5383 414 5378 6976 6654 422 402 431 435 436 437 438".split(" "),
+      "1420": "396 9180 400 5385 403 4182 3909 406 5382 6971 413 416 7012 9187 421 5549 427 429 8532 433".split(" "),
+      "1424": "395 397 8907 8908 417 399 9179 5379 6655 7066 409 6861 432 418 50007 6704 5215 7587 7588 4180 425 8538 5388 5389".split(" "),
+    };
+    const updatedTeams = asText(row.country)==="28" ? brazil2027[asText(row.id)] : undefined;
+    const rawTeams = updatedTeams ?? firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
     const teamEntries = Array.isArray(rawTeams) ? rawTeams : rawTeams && typeof rawTeams === "object" ? Object.entries(rawTeams as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : id) : [];
     const teamIds = teamEntries.map((entry) => {
       const value = asRecord(entry);
@@ -255,6 +262,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       const found = clubsById.get(text) ?? clubsById.get(canonicalClubId(text)) ?? clubsByName.get(normalizedName(text));
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
+    if(updatedTeams && teamIds.some(id=>!clubsById.has(id))) throw new Error("Participante brasileiro ausente no DataPack: "+name);
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
     const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
