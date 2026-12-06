@@ -238,7 +238,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
     const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
-    const type: DataPackCompetition["type"] = row.kind === 0 ? "league" : row.kind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : row.kind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
+    const type: DataPackCompetition["type"] = row.kind === 2 ? "national" : row.kind === 0 ? "league" : row.kind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : row.kind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";
     const rawTeams = firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
@@ -251,7 +251,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       const found = clubsById.get(text) ?? clubsById.get(canonicalClubId(text)) ?? clubsByName.get(normalizedName(text));
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
-    return { id, name, type, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: asText(firstValue(row, ["country","countryName","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
+    return { id, name, type, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: asText(firstValue(row, ["countryName","country","nation","pais"])) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
   competitionCatalogCache = result;
