@@ -29,10 +29,10 @@ function paulistaFixtures(ids:string[], year:string, id:string, name:string, sta
 }
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
-    if(c.seasonState.calendarRevision!==3 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
+    if(c.seasonState.calendarRevision!==4 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
       const migrated=structuredClone(c);
       interleaveCalendar(allFixtures(migrated),addDays(migrated.date,1));
-      migrated.seasonState!.calendarRevision=3;
+      migrated.seasonState!.calendarRevision=4;
       c=migrated;
     }
     const memberships = clubCompetitions(c.clubId);
@@ -171,8 +171,12 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   }
   const maxBrazilRound=Math.max(0,...fixtures.filter(isBrazilA).map(f=>f.round));
   for(let round=1;round<=maxBrazilRound&&slots.length;round++){
-    const index=Math.round((round-1)*(slots.length-1)/Math.max(1,maxBrazilRound-1));
-    brazilRoundDates.set(round,slots[index]!);
+    const half=Math.ceil(maxBrazilRound/2);
+    const first=round<=half;
+    const turnSlots=slots.filter(d=>first?d<year+"-06-15":d>=year+"-08-01");
+    const count=first?half:maxBrazilRound-half;
+    const index=Math.round((first?round-1:round-half-1)*(turnSlots.length-1)/Math.max(1,count-1));
+    if(turnSlots.length)brazilRoundDates.set(round,turnSlots[index]!);
   }
   const preferred=(f:Fixture,day:number,date:string)=>{
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
