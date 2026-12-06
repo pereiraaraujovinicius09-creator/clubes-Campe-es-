@@ -635,7 +635,19 @@ export async function initializeDataPackStorage(): Promise<void> {
         }
       } catch (error) { console.warn("Não foi possível migrar o DataPack antigo:", error); }
     }
-  } finally { db.close(); dataPackReady = true; }
+  } finally { db.close(); }
+  try {
+    if (!cachedDataPack) {
+      const response = await fetch("/ClubeCampeaoWorld_Datapack.zip");
+      if (!response.ok) throw new Error("Pacote oficial indisponível: "+response.status);
+      const parsed = await parseDataPackFile(new File([await response.blob()], "ClubeCampeaoWorld_Datapack.zip", {type:"application/zip"}));
+      if (!cachedDataPack) {
+        await saveDataPackAssets(parsed.logos);
+        await saveDataPack(parsed.pack);
+      }
+    }
+  } catch (error) { console.warn("Não foi possível carregar o DataPack oficial:",error); }
+  finally { dataPackReady = true; }
 }
 export async function saveDataPack(pack: DataPackImport): Promise<void> {
   if (typeof indexedDB === "undefined") throw new Error("Este navegador não oferece armazenamento IndexedDB.");
