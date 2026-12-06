@@ -603,7 +603,12 @@ function expandPack(value: StoredDataPack): DataPackImport {
   ]));
   return { ...value, squads } as DataPackImport;
 }
-export async function initializeDataPackStorage(): Promise<void> {
+let initializingPack: Promise<void> | undefined;
+export function initializeDataPackStorage(): Promise<void> {
+  if (dataPackReady) return Promise.resolve();
+  return initializingPack ??= initializeDataPackOnce().finally(()=>{initializingPack=undefined;});
+}
+async function initializeDataPackOnce(): Promise<void> {
   if (dataPackReady || typeof indexedDB === "undefined") { dataPackReady = true; return; }
   const db = await openPackDb();
   try {
@@ -638,8 +643,8 @@ export async function initializeDataPackStorage(): Promise<void> {
   } finally { db.close(); }
   try {
     if (!cachedDataPack) {
-      const response = await fetch("/ClubeCampeaoWorld_Datapack.zip");
-      if (!response.ok) throw new Error("Pacote oficial indisponível: "+response.status);
+      const response = await fetch("/ClubeCampeaoWorld_Datapack.zip", {signal:AbortSignal.timeout(30000)});
+      if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error("Pacote oficial indisponível: "+response.status);
       const parsed = await parseDataPackFile(new File([await response.blob()], "ClubeCampeaoWorld_Datapack.zip", {type:"application/zip"}));
       if (!cachedDataPack) {
         await saveDataPackAssets(parsed.logos);
