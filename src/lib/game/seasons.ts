@@ -30,10 +30,10 @@ function paulistaFixtures(ids:string[], year:string, id:string, name:string, sta
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     for(const [id,rows] of Object.entries(c.seasonState.competitionFixtures??{}))if(/recopa/i.test(rows[0]?.competitionName??"")&&!rows.some(f=>f.id?.endsWith("-volta"))&&rows.every(f=>f.hg==null))delete c.seasonState.competitionFixtures![id];
-    if(c.seasonState.calendarRevision!==4 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
+    if(c.seasonState.calendarRevision!==5 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
       const migrated=structuredClone(c);
       interleaveCalendar(allFixtures(migrated),addDays(migrated.date,1));
-      migrated.seasonState!.calendarRevision=4;
+      migrated.seasonState!.calendarRevision=5;
       c=migrated;
     }
     const memberships = clubCompetitions(c.clubId);
@@ -145,7 +145,7 @@ function continentalMatchDay(name: string, final: boolean): number | undefined {
   const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if (normalized.includes('recopa')) return 4;
   if (normalized.includes('libertadores')) return final ? 0 : 4;
-  if (/sul.americana|sudamericana/.test(normalized)) return final ? 6 : 4;
+  if (/sul.americana|sudamericana/.test(normalized)) return final ? 6 : 2;
   return undefined;
 }
 export function interleaveCalendar(fixtures: Fixture[], start: string) {
@@ -233,19 +233,28 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   for(let elapsed=0; queues.some(q=>q.length); elapsed++){
     if(elapsed>1095 || !Number.isFinite(Date.parse(date))) throw new Error('Não foi possível encaixar o calendário da temporada.');
     const day=new Date(date+'T12:00:00Z').getUTCDay();
-    for(const q of queues){
+    const ordered=[...queues].sort((a,b)=>Number(continentalMatchDay(b[0]?.competitionName??"",false)!==undefined)-Number(continentalMatchDay(a[0]?.competitionName??"",false)!==undefined));
+    for(const q of ordered){
       if(!q.length)continue;
       const window=windowFor(q[0]);
       if(/recopa/i.test(q[0].competitionName??"")&&date<q[0].date)continue;
       if(isBrazilA(q[0]) && date<(brazilRoundDates.get(q[0].round)??start))continue;
       if(/copa do brasil/i.test(q[0].competitionName??'') && date<brazilCupDate(start.slice(0,4),q[0].round))continue;
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
-      if(!preferred(q[0],day,date) && (isBrazilA(q[0]) || continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
+      if(!preferred(q[0],day,date) && !(isBrazilA(q[0])&&day===0) && (isBrazilA(q[0]) || continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
       const batch=q.filter(f=>f.round===q[0].round);
       // Schedule individual matches within the round so a busy club cannot block the entire league.
       for(const f of batch){
         if(/recopa/i.test(f.competitionName??"")&&date<f.date)continue;
         if([f.home,f.away].some(id=>id!=='BYE'&&last.has(id)&&addDays(last.get(id)!,3)>date))continue;
+        if(continentalMatchDay(f.competitionName??"",false)===undefined && ordered.some(other=>{
+          const next=other[0];if(!next||continentalMatchDay(next.competitionName??"",false)===undefined)return false;
+          const w=windowFor(next);
+          return other.some(g=>g.round===next.round&&[g.home,g.away].some(id=>id===f.home||id===f.away)&&[1,2].some(offset=>{
+            const future=addDays(date,offset);
+            return (!w||future>=w.from)&&preferred(g,new Date(future+"T12:00:00Z").getUTCDay(),future)&&[g.home,g.away].every(id=>!last.has(id)||addDays(last.get(id)!,3)<=future);
+          }));
+        }))continue;
         f.date=date;
         for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);
         q.splice(q.indexOf(f),1);
