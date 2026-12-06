@@ -335,3 +335,27 @@
 .g-squad-board-editable .g-board-player b{max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .cc-pregame-edit{min-width:0;padding:12px;border:1px solid #33445b;border-radius:12px;background:#101a29}.cc-pregame-edit h3{margin:0 0 8px;color:#e5c574;font-size:12px}.cc-pregame-edit p{font-size:10px;color:#aab8ca}.cc-pregame-edit .g-squad-board{min-height:300px}.cc-pregame-bench{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.cc-pregame-bench button{padding:7px 9px;border:1px solid #394b62;border-radius:7px;background:#1a293d;color:#dbe4f0;font-size:10px}.cc-pregame-bench button.active{border-color:#e2c16c;background:#493c20;color:#ffe39a}
+
+/* Career interface: lightweight, consistent surfaces and responsive navigation */
+.g-shell{background:#0b111b}
+.g-shell .g-side-nav{background:#101925;gap:4px}
+.g-shell .g-side-nav>button{border-radius:9px;transition:background-color .12s,color .12s,border-color .12s;touch-action:manipulation}
+.g-shell .g-side-nav>button:hover{transform:none}
+.g-shell .g-side-nav>button.on{background:#302a20;box-shadow:inset 3px 0 #e4b957}
+.g-shell .g-page-heading{margin-bottom:18px;padding-bottom:14px}
+.g-shell .g-card,.g-shell .g-season-screen>section,.g-shell .g-staff-screen>section{background:#121d2b;box-shadow:none;border-radius:12px}
+.g-shell .g-main>div[role="tablist"]{padding:5px;background:#101925;border:1px solid var(--cc-line);border-radius:12px;gap:5px!important}
+.g-shell .g-main>div[role="tablist"]>button{flex:1;min-height:42px;border:0;border-radius:8px;background:transparent;color:#b6c3d5;white-space:normal;transition:background-color .12s,color .12s}
+.g-shell .g-main>div[role="tablist"]>button[aria-selected=true]{background:#e4b957;color:#16120b;font-weight:800}
+.g-shell .g-main>div>section{min-width:0}
+.g-shell .g-main>div>section>h2{padding:12px 0 4px;border-top:1px solid var(--cc-line);color:#f1d58f}
+.g-shell .g-sheet-bg,.g-shell .cc-quick-result-overlay{backdrop-filter:none}
+.g-shell button:focus-visible{outline:2px solid #e4b957;outline-offset:2px}
+@media(max-width:720px){
+ .g-shell .g-main{padding:14px 12px 36px}
+ .g-shell .g-page-heading{gap:8px}
+ .g-shell .g-page-heading h1{font-size:24px}
+ .g-shell .g-main>div[role="tablist"]>button{font-size:11px;padding:8px 5px}
+ .g-shell .g-side-nav>button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.g-shell *,.g-shell *::before,.g-shell *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
