@@ -59,7 +59,23 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   for (const comp of importedLeagues) {
     const format = comp.rules?.groupFormat;
     const groups = format && comp.teamIds.length === format.groups * format.teamsPerGroup
-      ? Array.from({length:format.groups},(_,i)=>comp.teamIds.slice(i*format.teamsPerGroup,(i+1)*format.teamsPerGroup))
+      ? (() => {
+          const lookup = new Map(worldClubs.map(club => [club.id, club]));
+          const ranked = [...comp.teamIds].sort((a,b) => (lookup.get(b)?.rating ?? 0) - (lookup.get(a)?.rating ?? 0) || a.localeCompare(b));
+          const drawn: string[][] = Array.from({length:format.groups}, () => []);
+          // One club from each strength pot; avoid same-city clubs where possible.
+          for(let pot=0;pot<format.teamsPerGroup;pot++){
+            const entrants=ranked.slice(pot*format.groups,(pot+1)*format.groups);
+            const available=drawn.map((_,i)=>i);
+            for(const id of entrants){
+              const city=lookup.get(id)?.city?.trim().toLowerCase();
+              const penalty=(i:number)=>city ? drawn[i].filter(other=>lookup.get(other)?.city?.trim().toLowerCase()===city).length : 0;
+              available.sort((a,b)=>penalty(a)-penalty(b)||((a-pot*5+format.groups)%format.groups)-((b-pot*5+format.groups)%format.groups));
+              drawn[available.shift()!].push(id);
+            }
+          }
+          return drawn;
+        })()
       : [comp.teamIds];
     competitionFixtures[comp.id] = groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name}));
   }
