@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
-  advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
+  ensurePotential, advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
+type Tab = "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
@@ -150,7 +150,7 @@ export function Game({ slotId, userId }: Props) {
           <div className="g-nav-section">VISÃO DO CLUBE</div>
           <Button variant="ghost" className={tab === "inicio" ? "on" : ""} onClick={() => setTab("inicio")}><Home /><span>Visão geral</span></Button>
           <div className="g-nav-section">ELENCO & TÁTICA</div>
-          {([["elenco", Shirt, "Meu elenco"], ["equipe", Briefcase, "Comissão técnica"], ["tatica", Swords, "Tática"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
+          {([["elenco", Shirt, "Meu elenco"], ["equipe", Briefcase, "Comissão técnica"], ["tatica", Swords, "Tática"], ["treino", Swords, "Treinamento"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
           <div className="g-nav-section">TEMPORADA</div>
           {([["calendario", CalendarDays, "Calendário"], ["tabela", ListOrdered, "Competições"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
           <div className="g-nav-section">NEGÓCIOS DO CLUBE</div>
@@ -169,7 +169,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <main className="g-main">
-            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
+            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Competições', elenco: 'Meu elenco', mercado: 'Mercado de transferências', clube: 'Gestão do clube', financas: 'Finanças e dívidas', tatica: 'Centro tático', equipe: 'Comissão técnica', bux: 'Central Bux' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const score=simulateUserFixture(career);
  if(nf){
@@ -192,6 +192,7 @@ export function Game({ slotId, userId }: Props) {
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
+            {tab === "treino" && <TrainingTab career={career} update={update} />}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
             {tab === "clube" && <ClubTab career={career} update={update} userId={userId} initialSub="estadio" />}
@@ -440,4 +441,10 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
       </div>
     </div>
   );
+}
+
+function TrainingTab({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}) {
+ const [selected,setSelected]=useState<string[]>([]);
+ const focus=career.trainingFocus??[];
+ return <div className="g-stack"><h2>Desenvolvimento individual</h2><p>Selecione até cinco jogadores para receber treinamento focado durante a semana.</p><Button onClick={()=>update({...career,trainingFocus:selected})}>Salvar plano de treinamento</Button><p>{focus.length} jogadores em treinamento focado</p>{career.squad.map(raw=>{const p=ensurePotential(raw);return <div key={p.id} className="g-tile"><label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id].slice(0,5):old.filter(id=>id!==p.id))}/> {p.name} · {p.age} anos · {p.pos}</label><b>GER {p.rating} / POT {p.potential}</b><progress max={100} value={p.developmentXP??0}/><small>{p.minutesPlayed??0} min registrados</small></div>})}</div>;
 }
