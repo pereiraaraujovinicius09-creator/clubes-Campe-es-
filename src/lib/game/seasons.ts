@@ -103,6 +103,12 @@ export function initializeSeason(c: CareerV2): CareerV2 {
 
 
 /** Flexible simulated calendar with competition-specific preferred days. */
+function continentalMatchDay(name: string, final: boolean): number | undefined {
+  const normalized = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if (normalized.includes('libertadores')) return final ? 0 : 4;
+  if (/sul.americana|sudamericana/.test(normalized)) return final ? 6 : 4;
+  return undefined;
+}
 export function interleaveCalendar(fixtures: Fixture[], start: string) {
   const last = new Map<string,string>();
   const groups = new Map<string,Fixture[]>();
@@ -117,10 +123,11 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
   const preferred=(f:Fixture,day:number)=>{
     const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
-    if(name.includes('libertadores')) return day===4;
+    const final = f.competition==='cup' && fixtures.filter(other=>other.competition==='cup' && other.competitionId===f.competitionId && other.round===f.round).length===1;
+    const continentalDay = continentalMatchDay(name, final);
+    if(continentalDay!==undefined) return day===continentalDay;
     if(/brasileir.*serie b|serie b.*brasileir/.test(name)) return [2,5,6,0].includes(day);
     if(/brasileir.*serie [cd]|serie [cd].*brasileir/.test(name)) return [1,6,0].includes(day);
-    if(/sul.americana|sudamericana/.test(name)) return day===2;
     if(/champions league|liga dos campeoes/.test(name)) return day===2||day===3;
     if(/europa league|conference league/.test(name)) return day===4;
     return day===3||day===6||day===0;
@@ -160,7 +167,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
       if(!q.length)continue;
       const window=windowFor(q[0]);
       if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
-      if(!preferred(q[0],day) && !(window && date>=window.to))continue;
+      if(!preferred(q[0],day) && (continentalMatchDay(q[0].competitionName??'',false)!==undefined || !(window && date>=window.to)))continue;
       const batch=q.filter(f=>f.round===q[0].round);
       // Schedule individual matches within the round so a busy club cannot block the entire league.
       for(const f of batch){
@@ -223,7 +230,9 @@ export function progressCup(c: CareerV2) {
     for (const f of added) {
       if (f.home === 'BYE' || f.away === 'BYE') continue;
       let date = f.date > c.date ? f.date : addDays(c.date, 3);
+      const weekday = continentalMatchDay(competitionName ?? '', added.length===1);
       for (let i=0; i<1095; i++, date=addDays(date,1)) {
+        if (weekday!==undefined && new Date(date+'T12:00:00Z').getUTCDay()!==weekday) continue;
         if (!occupied.some(other => [other.home,other.away].some(id=>id===f.home||id===f.away) && Math.abs(Date.parse(other.date)-Date.parse(date))<3*86400000)) break;
       }
       f.date=date; occupied.push(f);
