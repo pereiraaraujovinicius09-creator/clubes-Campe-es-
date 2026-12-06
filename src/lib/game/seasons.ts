@@ -79,7 +79,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
     if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;
     next.seasonState.cup = cupRound(entrants, 1, addDays(c.date, 4), c.season);
   }
-  interleaveCalendar(allFixtures(next), scheduleStart);
+  interleaveCalendar(allFixtures(next), c.date);
   return next;
 }
 
@@ -104,11 +104,30 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
     if(/europa league|conference league/.test(name)) return day===4;
     return day===3||day===6||day===0;
   };
+  const windowFor=(f:Fixture)=>{
+    const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const year=start.slice(0,4);
+    const range=(from:string,to:string,pause?:[string,string])=>({from:year+'-'+from,to:year+'-'+to,pause:pause?.map(d=>year+'-'+d)});
+    if(/copa do brasil/.test(name))return range('01-06','12-05',['06-24','07-25']);
+    if(/supercopa rei|supercopa do brasil/.test(name))return range('01-24','01-24');
+    if(/copa verde|copa do nordeste|copa sul.sudeste/.test(name))return range('03-24','06-13');
+    if(/brasileir|campeonato brasileiro/.test(name)){
+      if(/serie d/.test(name))return range('04-04','09-12',['06-19','07-10']);
+      if(/serie c/.test(name))return range('04-04','10-31',['06-19','07-10']);
+      if(/serie b/.test(name))return range('03-20','11-27',['06-24','07-25']);
+      return range('01-27','12-01',['06-24','07-25']);
+    }
+    if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|paraibano|brasiliense|candango/.test(name))return range('01-10','03-07');
+    return undefined;
+  };
   let date=start;
   while(queues.some(q=>q.length)){
     const day=new Date(date+'T12:00:00Z').getUTCDay();
     for(const q of queues){
-      if(!q.length||!preferred(q[0],day))continue;
+      if(!q.length)continue;
+      const window=windowFor(q[0]);
+      if(window && (date<window.from || (window.pause && date>=window.pause[0] && date<=window.pause[1])))continue;
+      if(!preferred(q[0],day) && !(window && date>=window.to))continue;
       const batch=q.filter(f=>f.round===q[0].round);
       if(batch.some(f=>[f.home,f.away].some(id=>id!=='BYE'&&last.has(id)&&addDays(last.get(id)!,3)>date)))continue;
       for(const f of batch){f.date=date;for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);}
