@@ -11,7 +11,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, initializeSeason, leagueFixtures, progressCup, recordFixture, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string };
@@ -24,6 +24,7 @@ export type CareerV2 = {
   consumables?: { boost: number; medicalKit: number };
   /** Progresso das metas diárias de Bux (dia real do Brasil). */
   buxDaily?: import("./bux").DailyProgress;
+  trainingFocus?: string[];
   manager: string;
   clubId: string;
   season: string;
@@ -292,7 +293,7 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
     ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: Math.min(100, (p.energy ?? 100) + 1) }
     : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
-  if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>developPlayer(p, (p.energy ?? 100) >= 50 ? 2 : 0.5));
+  if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>developPlayer(p, (p.energy ?? 100) >= 50 ? (next.trainingFocus?.includes(p.id) ? 3 : 2) : 0.5));
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
   simulateDue(next, next.date);
   processMarketDay(next);
