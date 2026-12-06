@@ -165,7 +165,7 @@ export function makeFixtures(seed: string, clubIds?: string[]): Fixture[] {
     const d = new Date(start);
     d.setUTCDate(start.getUTCDate() + Math.floor(rd * 3.5));
     const date = d.toISOString().slice(0, 10);
-    return games.map(([home, away]) => ({ round: rd + 1, date, home, away }));
+    return games.map(([home, away]): Fixture => ({ round: rd + 1, date, home, away, division: "A", competition: "league", scheduleSource: "simulated" }));
   });
 }
 
