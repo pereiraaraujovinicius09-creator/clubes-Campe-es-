@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
+import { loadDataPack, dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -126,10 +126,7 @@ export function CareerSelect() {
     setManagerName("");
     setLoadedSquadCount(0);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    let loaded = 0;
-    for (const club of clubCatalog) if (dataPackSquad(club.id).length) loaded++;
-    setLoadedSquadCount(loaded);
-    setPickerLoading(false);
+    try { setLoadedSquadCount(Object.keys(loadDataPack()?.squads ?? {}).length); } finally { setPickerLoading(false); }
   };
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
@@ -309,6 +306,8 @@ export function CareerSelect() {
                 <section className="cs-creator-countries">
                   <div className="cs-creator-section-head"><span>01</span><div><h2>ESCOLHA O PAÍS</h2><p>Onde sua história vai começar?</p></div></div>
                   <div className="cs-creator-country-list">
+                    {!loadDataPack() && <p className="g-mini">Modo demonstração: clubes brasileiros disponíveis sem importar arquivos. Elencos podem ser simulados. Importe um DataPack para ampliar o mundo.</p>}
+                    {!countryCatalog.length && <div role="alert"><p>Nenhum país disponível. Verifique o DataPack ou tente novamente.</p><Button onClick={()=>window.location.reload()}>Tentar novamente</Button></div>}
                     {countryCatalog.map(({ name: country, code }) => {
                       const count = clubDirectory.filter((entry) => entry.country === country).length;
                       const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
