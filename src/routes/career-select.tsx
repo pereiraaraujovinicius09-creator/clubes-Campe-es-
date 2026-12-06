@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createCareer, money } from "@/lib/game/career";
 import { CLUBS } from "@/lib/game/clubs";
-import { loadDataPack, dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
+import { initializeDataPackStorage, loadDataPack, dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
 import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
@@ -126,7 +126,11 @@ export function CareerSelect() {
     setManagerName("");
     setLoadedSquadCount(0);
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    try { setLoadedSquadCount(Object.keys(loadDataPack()?.squads ?? {}).length); } finally { setPickerLoading(false); }
+    try {
+      await initializeDataPackStorage();
+      setDataPackVersion(v=>v+1);
+      setLoadedSquadCount(Object.keys(loadDataPack()?.squads ?? {}).length);
+    } catch(error) { console.warn("Falha ao carregar mundo:",error); } finally { setPickerLoading(false); }
   };
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
@@ -166,9 +170,10 @@ export function CareerSelect() {
       createSlot(manager, clubId, c, user?.id ?? null);
       // Vai direto para o jogo da carreira recém-criada.
       window.location.href = "/career";
-    } catch {
+    } catch (error) {
+      console.error("Falha na criação da carreira:",error);
       setBusy(false);
-      toast.error("Não foi possível criar a carreira. Tente novamente.");
+      toast.error("Não foi possível criar a carreira. Verifique o armazenamento do navegador e tente novamente.");
     }
   };
 
@@ -363,8 +368,8 @@ export function CareerSelect() {
                   <label className="cs-field-label" htmlFor="career-manager-name">NOME DO TÉCNICO</label>
                   <Input id="career-manager-name" value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" />
                   <div className="cs-creator-picked"><small>CLUBE ESCOLHIDO</small><b>{clubCatalog.find((club) => club.id === selectedClubId)?.name ?? "Nenhum clube selecionado"}</b><span>{selectedCountry || "Selecione um país"}</span></div>
-                  <p className="cs-form-hint">{isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis." : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "Entre na sua conta para acumular e usar Bucks."}</p>
-                  <Button className="cs-creator-start" disabled={busy || !selectedClubId || !managerName.trim()} onClick={() => void startCareer(managerName.trim(), selectedClubId)}>{busy ? <><LoaderCircle className="cs-spin" size={18} /> PREPARANDO CARREIRA…</> : <>COMEÇAR CARREIRA <ChevronRight size={19} /></>}</Button>
+                  <p className="cs-form-hint">{isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis." : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "A carreira fica salva neste navegador. Entre na conta para usar a carteira Bux."}</p>
+                  <Button className="cs-creator-start" disabled={busy || clubPreparing || !selectedClubId || !managerName.trim()} onClick={() => void startCareer(managerName.trim(), selectedClubId)}>{busy ? <><LoaderCircle className="cs-spin" size={18} /> PREPARANDO CARREIRA…</> : <>COMEÇAR CARREIRA <ChevronRight size={19} /></>}</Button>
                   <Button type="button" variant="outline" className="cs-creator-cancel" onClick={() => setCreating(false)}>VOLTAR</Button>
                 </aside>
               </div>
