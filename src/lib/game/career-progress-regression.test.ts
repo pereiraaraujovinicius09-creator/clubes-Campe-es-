@@ -1,3 +1,6 @@
+import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract} from "./transfers";
+import {finance} from "./finance";
+import {addDays} from "./career";
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
@@ -64,5 +67,33 @@ describe("detailed simulation integrity",()=>{
     expect(draws).toBeLessThan(400);
     expect(homeWins).toBeGreaterThan(200);
     expect(awayWins).toBeGreaterThan(200);
+  });
+});
+
+describe("transfer and contract progression",()=>{
+  it("negotiates a counteroffer, refuses a lower fee, and records a purchase and renewal",()=>{
+    let c=initializeSeason(createCareer("Teste mercado","chapecoense"));
+    c.balance=100_000_000;
+    const b=finance(c).budget;b.transfer=100_000_000;b.wagesMonthly=100_000_000;
+    const player=c.market.find(p=>p.clubId!=="livre"&&p.value>0)!;
+    expect(player).toBeTruthy();
+    const ask=askingFee(c,player);
+    const proposal=proposeDeal(c,player.id,{kind:"buy",fee:Math.round(ask*.8),wage:player.wage,months:24});
+    expect(proposal.error).toBeUndefined();
+    c=proposal.career;c.date=addDays(c.date,1);
+    processMarketDay(c);
+    const deal=c.negotiations!.find(d=>d.playerId===player.id)!;
+    expect(deal.status).toBe("counter");
+    expect(acceptNegotiation(c,deal.id,{...deal,fee:0}).error).toBeTruthy();
+    const balance=c.balance;
+    const result=acceptNegotiation(c,deal.id,{...deal,signingBonus:1000});
+    expect(result.error).toBeUndefined();
+    c=result.career;
+    expect(c.balance).toBe(balance-deal.fee-1000);
+    expect(c.squad.some(p=>p.id===player.id)).toBe(true);
+    expect(c.transferHistory?.some(t=>t.playerId===player.id&&t.kind==="buy")).toBe(true);
+    const renewal=renewContract(c,player.id,player.wage,48);
+    expect(renewal.error).toBeUndefined();
+    expect(renewal.career.transferHistory?.[0]?.kind).toBe("renew");
   });
 });
