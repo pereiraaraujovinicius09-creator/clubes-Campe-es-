@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import {
   advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
-  ensureFields, money, nextFixture, refreshMarket, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
+  ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
@@ -73,36 +73,9 @@ export function Game({ slotId, userId }: Props) {
     if (nf && loadLive(liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), JSON.stringify([slotId ?? "guest", career.manager, career.clubId])))) setLive(structuredClone(career));
   }, [career, live, slotId]);
 
-  // Load real squads for every other club once per career
-  const fetchingSquads = useRef(false);
-  useEffect(() => {
-    if (!career || career.otherSquads || fetchingSquads.current) return;
-    fetchingSquads.current = true;
-    (async () => {
-      const result: Record<string, Player[]> = {};
-      const others = CLUBS.filter((c) => c.id !== career.clubId);
-      for (let i = 0; i < others.length; i += 1) {
-        await Promise.all(others.slice(i, i + 1).map(async (c) => {
-          try {
-            const res = await fetch(`/api/football/squad?teamId=${c.apiId}`);
-            if (!res.ok) return;
-            const data = await res.json();
-            const sq = squadFromApi(c.id, c.rating, data.players ?? []);
-            if (sq.length >= 16) result[c.id] = sq.filter(p => !career.squad.some(x => x.apiId === p.apiId || x.id === p.id) && !career.transferredIn.includes(p.id));
-          } catch { /* keep generated squad */ }
-        }));
-      }
-      if (Object.keys(result).length === 0) { fetchingSquads.current = false; return; }
-      setCareer((cur) => {
-        if (!cur) return cur;
-        const next = { ...cur, otherSquads: { ...result, ...cur.otherSquads } };
-        next.market = refreshMarket(next, next.date);
-        queueSave(next);
-        return next;
-      });
-    })();
-  }, [career?.clubId, !!career?.otherSquads, slotId]);
-
+  // Clubes adversários são resolvidos sob demanda por aiSquad():
+  // primeiro usa o DataPack local e, se não houver elenco, gera um elenco leve.
+  // Não dispara consultas em série para todos os clubes ao abrir uma carreira.
   const queueSave = (c: CareerV2) => {
     void saveSlotCareer(slotId, userId, c).then((id) => { rowId.current = id ?? slotId ?? null; }).catch(() => {
       toast.error(userId ? "Carreira guardada neste aparelho. A sincronização será tentada novamente." : "Não foi possível salvar neste aparelho.");
