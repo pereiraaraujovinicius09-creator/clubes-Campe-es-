@@ -129,7 +129,7 @@ function packFromText(text: string, fileName: string): DataPackImport {
 
 
 export type DataPackStage = { id: string; name: string; type: number; legs: number; cycles: number; groups: number; teamIds: string[]; raw: Record<string, unknown> };
-export type CompetitionRules = { points: [number, number, number]; tiebreakers: string[]; promotion?: number; relegation?: number; verified: boolean };
+export type CompetitionRules = { points: [number, number, number]; tiebreakers: string[]; promotion?: number; relegation?: number; verified: boolean; source?: string; referenceSeason?: string; playoff?: { upperPosition: number; lowerPosition: number; legs: number }; leaguePhase?: { teams: number; matchesPerClub: number; directRoundOf16: number; playoffThrough: number; knockoutLegs: number; finalLegs: number }; accessList?: string };
 export type DataPackCompetition = { rules?: CompetitionRules; stages?: DataPackStage[]; id: string; name: string; type: "league" | "cup" | "international" | "national"; country?: string; season?: string; teamIds: string[]; raw: Record<string, unknown> };
 const asRecord = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const firstValue = (row: Record<string, unknown>, keys: string[], fallback: unknown = undefined) => {
@@ -254,6 +254,17 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
+    const label = normalizedName(name);
+    const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
+    if(type==="league" && /^(england|inglaterra)$/.test(nation) && /premier league/.test(label)){
+      Object.assign(rules,{relegation:3,tiebreakers:["goalDifference","goalsFor","headToHeadPoints","headToHeadAwayGoals","neutralPlayoff"],verified:true,referenceSeason:"2025/26",source:"https://www.premierleague.com/en/news/4657245/202526-premier-league-relegation-faq"});
+    }
+    if(type==="league" && /^(germany|alemanha)$/.test(nation) && /bundesliga/.test(label)){
+      Object.assign(rules,{promotion: /2|segunda/.test(label)?2:undefined,relegation:2,playoff:{upperPosition:16,lowerPosition:3,legs:2},referenceSeason:"2025/26",source:"https://www.bundesliga.com/en/bundesliga/news/how-does-promotion-and-relegation-work-in-the-bundesliga-10645"});
+    }
+    if(type==="international" && /champions league|europa league|conference league/.test(label) && !/afc|caf|concacaf|ofc|asia|africa/.test(label)){
+      Object.assign(rules,{leaguePhase:{teams:36,matchesPerClub:label.includes("conference")?6:8,directRoundOf16:8,playoffThrough:24,knockoutLegs:2,finalLegs:1},referenceSeason:"2026/27",source:"https://www.uefa.com/uefachampionsleague/news/02a8-216eb10b789e-0768c05cf31b-1000--champions-league-europa-league-and/",accessList:"https://www.uefa.com/nationalassociations/uefarankings/accesslist/allcompetitions/"});
+    }
     return { id, name, type, rules, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: countryById.get(asText(row.country)) || (asText(row.country) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"]))) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
