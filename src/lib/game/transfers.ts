@@ -189,7 +189,7 @@ export function processMarketDay(c: CareerV2) {
   const ids = [...new Set([...dataPackClubCatalog().map(x => x.id), ...Object.keys(c.otherSquads ?? {})])].filter(x => x !== c.clubId);
   const from = ids[Math.floor(r() * ids.length)], to = ids[Math.floor(r() * ids.length)];
   if (!from || !to || from === to) return;
-  const available = clubSquad(c, from).filter(p => !c.loans?.some(x => x.playerId === p.id));
+  const available = clubSquad(c, from).filter(p => !c.loans?.some(x => x.playerId === p.id)&&!c.negotiations?.some(x=>x.playerId===p.id&&negotiationActive(x,c.date)));
   const p = available[Math.floor(r() * available.length)];
   if (!p) return;
   const kind = r() < 0.25 ? 'loan' : 'buy';
