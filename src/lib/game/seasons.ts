@@ -23,6 +23,10 @@ export function clubCompetitions(clubId: string) {
 }
 
 /** Additive and idempotent: existing fixtures, players and results are never replaced. */
+function isPaulista(name:string) { return /paulist/i.test(name) && !/copa paulista|sub.?20|sub.?17/i.test(name); }
+function paulistaFixtures(ids:string[], year:string, id:string, name:string, start:string):Fixture[] {
+  return roundRobin(ids,year,id,start).filter(f=>f.round<=Math.min(12,ids.length-1+(ids.length%2))).map(f=>({...f,competitionId:id,competitionName:name}));
+}
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     const memberships = clubCompetitions(c.clubId);
@@ -77,9 +81,10 @@ export function initializeSeason(c: CareerV2): CareerV2 {
           return drawn;
         })()
       : [comp.teamIds];
-    competitionFixtures[comp.id] = groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name}));
+    competitionFixtures[comp.id] = isPaulista(comp.name) ? paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart) : groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name}));
   }
   for (const comp of importedCups) {
+    if(isPaulista(comp.name)){competitionFixtures[comp.id]=paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart);continue;}
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
     const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     competitionFixtures[comp.id] = fixtures;
@@ -154,9 +159,9 @@ export function interleaveCalendar(fixtures: Fixture[], start: string) {
       if(/serie d/.test(name))return range('04-04','09-12',['06-19','07-10']);
       if(/serie c/.test(name))return range('04-04','10-31',['06-19','07-10']);
       if(/serie b/.test(name))return range('03-20','11-27',['06-24','07-25']);
-      return range('01-27','12-01',['06-24','07-25']);
+      return range('03-01','12-15',['06-24','07-25']);
     }
-    if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|paraibano|brasiliense|candango/.test(name))return range('01-10','03-07');
+    if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|paraibano|brasiliense|candango/.test(name))return range('01-01','03-31');
     return undefined;
   };
   let date=start;
@@ -214,6 +219,16 @@ function cupRound(ids: string[], round: number, date: string, year: string): Fix
 export function progressCup(c: CareerV2) {
   const state = c.seasonState;
   if (!state) return;
+  for(const [id,rows] of Object.entries(state.competitionFixtures??{})){
+    if(!rows.length||!isPaulista(rows[0]?.competitionName??'')||rows.some(f=>f.competition==='cup')||rows.some(f=>f.hg==null||f.ag==null))continue;
+    const ids=[...new Set(rows.flatMap(f=>[f.home,f.away]))];
+    const qualified=computeTable(rows,ids).slice(0,8).map(p=>p.clubId);
+    if(qualified.length<2)continue;
+    const round=Math.max(...rows.map(f=>f.round))+1;
+    const entrants=qualified.flatMap((id,i)=>i<qualified.length/2?[id,qualified[qualified.length-1-i]!]:[]).slice(0,qualified.length);
+    rows.push(...cupRound(entrants,round,addDays(c.date,3),c.season).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:rows[0]?.competitionName})));
+    interleaveCalendar(allFixtures(c),addDays(c.date,1));
+  }
   const cups = [state.cup, ...Object.values(state.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))];
   for (const cup of cups) {
     if (!cup.length) continue;
@@ -221,7 +236,7 @@ export function progressCup(c: CareerV2) {
     const games = cup.filter(f => f.round === latest);
     if (games.length <= 1 || games.some(f => !f.winner)) continue;
     const winners = games.flatMap(f => f.winner ? [f.winner] : []);
-    const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, 28), c.season);
+    const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, isPaulista(games[0]?.competitionName??'') ? 3 : 28), c.season);
     const competitionId = games[0]?.competitionId;
     const competitionName = games[0]?.competitionName;
     const added = nextRound.map(f => ({ ...f, id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
@@ -310,7 +325,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.competitionFixtures = {};
     for (const comp of importedLeagues) {
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures[comp.id] = roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name}));
+      if (ids.length >= 2) state.competitionFixtures[comp.id] = isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name}));
     }
   } else {
     next.fixtures = Object.entries(state.divisions).flatMap(([division, ids]) => roundRobin(ids, next.season, division, nextStart));
@@ -321,7 +336,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.cup = [];
     for (const comp of importedCups) {
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures![comp.id] = cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
+      if (ids.length >= 2) state.competitionFixtures![comp.id] = isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     }
   } else if (importedLeagues.length) {
     state.cup = [];
