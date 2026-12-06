@@ -4,6 +4,7 @@ import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
+import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
   advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
@@ -104,7 +105,7 @@ export function Game({ slotId, userId }: Props) {
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <Onboarding onStart={start} busy={busy} userId={userId} />;
 
-  const club = clubById(career.clubId);
+  const club = dataPackClubCatalog().find((item) => item.id === career.clubId) ?? clubById(career.clubId);
   const nf = nextFixture(career);
   const matchDay = !!nf && career.date >= nf.date;
 
