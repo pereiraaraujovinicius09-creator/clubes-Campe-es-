@@ -3,9 +3,35 @@ import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { type CareerV2, type Fixture } from '@/lib/game/career';
 import { careerClub, divisionOf, leaders, seasonTable } from '@/lib/game/seasons';
+import { dataPackCompetitionCatalog, dataPackCountryCatalog, dataPackClubCatalog } from '@/lib/game/datapack';
 import { Crest } from './onboarding';
 
-export function SeasonTab({ career, calendar = false }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
+function ImportedCompetitions({ career }: { career: CareerV2 }) {
+  const catalog = useMemo(() => dataPackCompetitionCatalog(), []);
+  const clubs = useMemo(() => new Map(dataPackClubCatalog().map(c => [c.id,c])), []);
+  const countries = useMemo(() => dataPackCountryCatalog(), []);
+  const [country, setCountry] = useState('mine');
+  const [selected, setSelected] = useState('');
+  const available = catalog.filter(c => country === 'all' || (country === 'mine' ? c.teamIds.includes(career.clubId) : c.country === country));
+  const comp = available.find(c => c.id === selected) ?? available[0];
+  return <section className="g-stack">
+    <h3 className="g-h"><Trophy /> COMPETIÇÕES DO DATAPACK</h3>
+    <select className="bg-background text-foreground border rounded p-2" value={country} onChange={e => {setCountry(e.target.value);setSelected('');}}>
+      <option value="mine">Meu clube</option><option value="all">Todas as competições</option>
+      {[...new Set(catalog.map(c=>c.country).filter(Boolean))].map(id=><option key={id} value={id}>{catalog.find(c=>c.country===id)?.raw.countryName as string || countries.find(c=>c.name===id)?.name || (id==='0'?'Internacionais':id)}</option>)}
+    </select>
+    <select className="bg-background text-foreground border rounded p-2" value={comp?.id ?? ''} onChange={e=>setSelected(e.target.value)}>
+      {['league','cup','international','national'].map(kind=><optgroup key={kind} label={({league:'Ligas e divisões',cup:'Copas',international:'Internacionais',national:'Seleções'})[kind]}>{available.filter(c=>c.type===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
+    </select>
+    {comp ? <><h2 className="g-title">{comp.name}</h2><p className="g-mini">{comp.teamIds.length} clubes cadastrados · {comp.stages?.length ?? 0} fases</p>
+    {comp.stages?.map(stage=><section key={stage.id} className="g-stack"><h3 className="g-h">{stage.name}</h3><p className="g-mini">{stage.groups>0 ? stage.groups+' grupos · ':''}{stage.legs} jogo(s) por confronto · {stage.cycles} ciclo(s)</p><div className="g-news">{stage.teamIds.map(id=>{const club=clubs.get(id);return club?<div key={id} className="flex items-center gap-2 py-1"><Crest club={club} size={24}/>{club.name}</div>:null;})}</div>{!stage.teamIds.length&&<p className="g-mini">Participantes não definidos no DataPack para esta fase.</p>}</section>)}</>:<p>Nenhuma competição cadastrada para este filtro.</p>}
+  </section>;
+}
+export function SeasonTab(props: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
+  if (!props.calendar && dataPackCompetitionCatalog().length) return <ImportedCompetitions career={props.career}/>;
+  return <LegacySeasonTab {...props}/>;
+}
+function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
   const [view, setView] = useState(calendar ? 'jogos' : 'tabela');
   const [division, setDivision] = useState(divisionOf(career));
   const [round, setRound] = useState(1);
