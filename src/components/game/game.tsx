@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
-  ensurePotential, advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
+  ensurePotential, matchEleven, matchLineStrength, advanceDay, advanceToMatch, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export function Game({ slotId, userId }: Props) {
   const [leaving, setLeaving] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
   const [live, setLive] = useState<CareerV2 | null>(null);
-  const [quickResult, setQuickResult] = useState<{home:string;away:string;hg:number;ag:number;star:Player;rating:number}|null>(null);
+  const [quickResult, setQuickResult] = useState<{home:string;away:string;hg:number;ag:number;star:Player;rating:number;homeXg:number;awayXg:number;homeFormation:string;awayFormation:string}|null>(null);
   const rowId = useRef<string | null>(slotId);
   const [saveState, setSaveState] = useState<SaveStatus>(() => getSlotSaveStatus(slotId, userId));
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -161,13 +161,14 @@ export function Game({ slotId, userId }: Props) {
           <main className="g-main">
             <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
- const score=simulateUserFixture(career);
+ const simulation=simulateUserFixture(career);
+ const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
  if(nf){
   const next=completeRound(career,...score);
   const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition);
   const goals=fixture?.goals??[];
   const opponentId=nf.home===career.clubId?nf.away:nf.home;
-  const candidates=[...bestEleven(career.squad),...bestEleven(aiSquad(career,opponentId))];
+  const candidates=[...matchEleven(career),...bestEleven(aiSquad(career,opponentId),"4-4-2")];
   let state=(career.season+":"+nf.round+":"+nf.home+":"+nf.away+":"+score.join("-")).split("").reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,2166136261);
   const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
   const scored=new Map<string,number>(); goals.forEach(g=>scored.set(g.playerId,(scored.get(g.playerId)??0)+1));
@@ -177,7 +178,7 @@ export function Game({ slotId, userId }: Props) {
   if (!star) { update(next); return; }
   const starGoals=scored.get(star.id)??0;
   const rating=Math.min(9.8,Math.max(6.1,6.25+(star.rating-65)*0.055+starGoals*0.85+random()*1.05));
-  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating});
+  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation});
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {(tab === "calendario" || tab === "tabela") && <div style={{display:"grid",gap:24}}><SeasonTab career={career} update={update} calendar /><section style={{display:"grid",gap:12}}><h2 style={{fontSize:20,fontWeight:700}}>Competições</h2><SeasonTab career={career} update={update} /></section></div>}
@@ -195,23 +196,26 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
-      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
-      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions) => {
+      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>Gols esperados (estimativa do motor)</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
+      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes) => {
         const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
-        update(completeRound(nextCareer, hg, ag, goals));
+        update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes));
       }} onClose={() => setLive(null)} />}
     </div>
   );
 }
 
-function simulateUserFixture(career: CareerV2): [number, number] {
-  const nf = nextFixture(career); if (!nf) return [0, 0];
-  const home = nf.home === career.clubId ? career.squad : aiSquad(career, nf.home);
-  const away = nf.away === career.clubId ? career.squad : aiSquad(career, nf.away);
-  const result = simulateMatch(teamRating(home) + 2, teamRating(away), `${career.season}:${nf.competition}:${nf.round}:${nf.home}:${nf.away}`);
-  return [result.homeGoals, result.awayGoals];
+function simulateUserFixture(career: CareerV2) {
+  const nf=nextFixture(career);
+  if(!nf)return {homeGoals:0,awayGoals:0,homeXg:0,awayXg:0,homeFormation:"4-4-2",awayFormation:"4-4-2"};
+  const ownHome=nf.home===career.clubId;
+  const homeFormation=ownHome?career.formation:"4-4-2",awayFormation=ownHome?"4-4-2":career.formation;
+  const home=ownHome?matchEleven(career):bestEleven(aiSquad(career,nf.home),homeFormation);
+  const away=ownHome?bestEleven(aiSquad(career,nf.away),awayFormation):matchEleven(career);
+  const h=matchLineStrength(home,homeFormation),a=matchLineStrength(away,awayFormation);
+  return {...simulateMatch(h.overall,a.overall,`${career.season}:${nf.competitionId??nf.competition}:${nf.round}:${nf.home}:${nf.away}`,{home:h,away:a}),homeFormation,awayFormation};
 }
-function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>) => void; onClose: () => void }) {
+function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
   if (!nf) return null;
@@ -229,7 +233,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
-    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds,score.positions); }} onClose={onClose}
+    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds,score.positions,score.playedMinutes); }} onClose={onClose}
   />;
 }
 
@@ -306,7 +310,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
         <button onClick={()=>goto("tabela")}><small>CLASSIFICAÇÃO · LIGA</small><strong>{pos>0?pos+"º":"—"}</strong><span>{row?.pts??0} pts · {row?.p??0} jogos</span></button>
         <button onClick={()=>goto("clube")}><small>CAIXA</small><strong>{money(career.balance)}</strong><span>Gerenciar clube</span></button>
       </section>
-      <p className="cc-home-season-line">Temporada · {played} jogos · {wins}V {draws}E {losses}D · {goalsFor}–{goalsAgainst} gols · {winRate}% dos pontos</p>
+      <p className="cc-home-season-line">Todas as competições · {played} jogos ({clubFixtures.filter(f=>f.competition==="cup").length} de copa) · {wins}V {draws}E {losses}D · {goalsFor}–{goalsAgainst} gols · {winRate}% dos pontos</p>
       <section className="g-card g-form-section">
         <h3 className="g-h"><Trophy /> MOMENTO DA EQUIPE</h3>
         <div className="g-form-strip">{recent.length ? recent.map((f, i) => {
@@ -427,5 +431,5 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
 function TrainingTab({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}) {
  const [selected,setSelected]=useState<string[]>(()=>career.trainingFocus??[]);
  const focus=career.trainingFocus??[];
- return <div className="g-stack"><h2>Desenvolvimento individual</h2><p>Selecione até cinco jogadores para receber treinamento focado durante a semana.</p><Button onClick={()=>update({...career,trainingFocus:selected})}>Salvar plano de treinamento</Button><p>{focus.length} jogadores em treinamento focado</p>{career.squad.map(raw=>{const p=ensurePotential(raw);return <div key={p.id} className="g-tile"><label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id].slice(0,5):old.filter(id=>id!==p.id))}/> {p.name} · {p.age} anos · {p.pos}</label><b>GER {p.rating} / POT {p.potential}</b><progress max={100} value={p.developmentXP??0}/><small>{p.minutesPlayed??0} min registrados</small></div>})}</div>;
+ return <div className="g-stack"><h2>Desenvolvimento individual</h2><p>Selecione até cinco jogadores para receber treinamento focado durante a semana.</p><Button onClick={()=>update({...career,trainingFocus:selected})}>Salvar plano de treinamento</Button><p>{focus.length} jogadores em treinamento focado</p>{career.squad.map(raw=>{const p=ensurePotential(raw);return <div key={p.id} className="g-tile"><label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id].slice(0,5):old.filter(id=>id!==p.id))}/> {p.name} · {p.age} anos · {p.pos}</label><b>GER {p.rating} / POT {p.potential}</b><progress max={100} value={p.developmentXP??0}/><small>{p.minutesPlayed??0} min em partidas · {p.trainingMinutes??0} min de treino · {p.trainingSessions??0} sessões</small><small>{p.rating>=p.potential!?"Potencial atingido":`Evolução: ${Math.floor(p.developmentXP??0)} / 100 XP para +1 GER`}</small></div>})}</div>;
 }
