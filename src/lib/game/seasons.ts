@@ -26,7 +26,7 @@ export function clubCompetitions(clubId: string) {
 export function initializeSeason(c: CareerV2): CareerV2 {
   if (c.seasonState) {
     const memberships = clubCompetitions(c.clubId);
-    if (!memberships.length) return c;
+    if (!memberships.length || c.seasonState.competitionMeta?.length) return c;
     return { ...c, seasonState: { ...c.seasonState, competitionMeta: memberships } };
   }
   const next = structuredClone(c);
@@ -210,7 +210,18 @@ export function progressCup(c: CareerV2) {
     const winners = games.flatMap(f => f.winner ? [f.winner] : []);
     const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, 28), c.season);
     const competitionId = games[0]?.competitionId;
-    cup.push(...nextRound.map(f => ({ ...f, competitionId })));
+    const competitionName = games[0]?.competitionName;
+    const added = nextRound.map(f => ({ ...f, id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
+    cup.push(...added);
+    const occupied = allFixtures(c).filter(f => !added.includes(f));
+    for (const f of added) {
+      if (f.home === 'BYE' || f.away === 'BYE') continue;
+      let date = f.date > c.date ? f.date : addDays(c.date, 3);
+      for (let i=0; i<1095; i++, date=addDays(date,1)) {
+        if (!occupied.some(other => [other.home,other.away].some(id=>id===f.home||id===f.away) && Math.abs(Date.parse(other.date)-Date.parse(date))<3*86400000)) break;
+      }
+      f.date=date; occupied.push(f);
+    }
   }
 }
 
@@ -270,8 +281,10 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   const relegated = a.slice(-4).map(x => x.clubId), promoted = b.slice(0, 4).map(x => x.clubId);
   const cupWinner = state.cup.find(f => f.round === 4)?.winner;
   state.history.push({ year: c.season, divisions: structuredClone(state.divisions), fixtures: structuredClone(c.fixtures), cup: structuredClone(state.cup), tables: { A: a, B: b }, relegated, promoted, ...(cupWinner ? { cupWinner } : {}), leaders: leaders(allFixtures(c)) });
+  if (!importedLeagues.length) {
   state.divisions['A'] = [...a.map(x => x.clubId).filter(id => !relegated.includes(id)), ...promoted];
   state.divisions['B'] = [...b.map(x => x.clubId).filter(id => !promoted.includes(id)), ...relegated];
+  }
   next.season = nextYear;
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;
@@ -282,7 +295,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.competitionFixtures = {};
     for (const comp of importedLeagues) {
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures[comp.id] = roundRobin(ids, next.season, comp.id, nextStart);
+      if (ids.length >= 2) state.competitionFixtures[comp.id] = roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name}));
     }
   } else {
     next.fixtures = Object.entries(state.divisions).flatMap(([division, ids]) => roundRobin(ids, next.season, division, nextStart));
@@ -295,6 +308,8 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
       if (ids.length >= 2) state.competitionFixtures![comp.id] = cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     }
+  } else if (importedLeagues.length) {
+    state.cup = [];
   } else {
     const careerLeague = importedLeagues.find(comp => comp.teamIds.includes(c.clubId)) ?? importedLeagues[0];
     const importedEntrants = careerLeague?.teamIds ?? [];
@@ -316,9 +331,10 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     if (developed.length < 22) next.otherSquads[id].push(...generateSquad(id, teamRating(developed), `academy-${next.season}`).slice(0, 22 - developed.length).map(p => ({ ...p, age: 18, contractUntil: addDays(next.date, 730) })));
     next.aiBalances ??= {}; next.aiBalances[id] = (next.aiBalances[id] ?? careerClub(next, id).budget) + (state.divisions['A']?.includes(id) ? 20_000_000 : 8_000_000);
   }
+  interleaveCalendar(allFixtures(next), next.date);
   next.market = refreshMarket(next, next.date);
   next.buxDaily = trackSeason(next.buxDaily, today);
-  next.news.unshift({ id: `season-${next.season}`, date: next.date, kind: 'info', title: `Temporada ${next.season} · Série ${divisionOf(next)}`, body: 'Nova temporada simulada: acesso e rebaixamento aplicados, jogadores evoluídos e histórico preservado.' });
+  next.news.unshift({ id: `season-${next.season}`, date: next.date, kind: 'info', title: `Temporada ${next.season} · Série ${divisionOf(next)}`, body: 'Nova temporada simulada: jogadores evoluídos e histórico preservado.' });
   return { career: next };
 }
 
