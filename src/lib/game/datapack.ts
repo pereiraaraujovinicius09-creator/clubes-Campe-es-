@@ -677,6 +677,15 @@ const asaRoster2026 = "Dida|GOL|38|60;Cris|GOL|35|58;Rafael Mariano|GOL|35|57;Jo
 export function dataPackSquad(clubId: string): Player[] {
   const imported = loadDataPack()?.squads?.[clubId];
   if (imported?.length) return imported;
+  // Nacional-AM 2026 historical roster: https://resultadodefutebol.com.br/time/nacional-am-7781
+  const nacionalClub = dataPackClubCatalog().find(item => item.id === clubId);
+  if (nacionalClub && ([nacionalClub.name, nacionalClub.short].some(name => ["nacionalam","nacionalfcam","nacionalmanaus","nacionalfcmanaus"].includes(normalizedName(name))) || (["nacional","nacionalfc","nacionalfutebolclube"].includes(normalizedName(nacionalClub.name)) && normalizedName(nacionalClub.city).includes("manaus")))) {
+    return "Caio Alan|GOL|28|62;Igor Rayan|GOL|32|61;Lucas Rhuan|GOL|19|55;Anderson Alagoano|DEF|34|62;Anderson Salles|DEF|38|64;Caio Callyman|DEF|27|61;Michel|DEF|24|60;Fredson|DEF|34|63;João Barbieri|DEF|24|60;Luan|DEF|21|57;Mateus Müller|DEF|30|63;Miliano|DEF|30|62;Thiago Oliveira|DEF|23|59;Wendel|DEF|27|61;Adenilson|MEI|31|62;Erick Varão|MEI|29|64;Ícaro Alves|MEI|29|61;Kaio Wilker|MEI|33|63;Mardley|MEI|31|61;Philippe Guimarães|MEI|34|62;Rafa Marcos|MEI|26|60;Rodrigo|MEI|23|59;Caio Mancha|ATA|33|63;Cocote|ATA|21|59;Giva|ATA|32|63;Hernane|ATA|39|64;Kevin Mercado|ATA|30|63;Renanzinho|ATA|24|61;Ryan Luka|ATA|22|60;Sassá|ATA|31|65;Vitinho|ATA|23|60".split(";").map((row, index): Player => {
+      const [name, pos, ageText, ratingText] = row.split("|");
+      const age = Number(ageText), rating = Number(ratingText);
+      return { id: clubId + "-nacionalam2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: name === "Kevin Mercado" ? "Equador" : "Brasil" };
+    });
+  }
   // Goiatuba 2026 snapshot: https://www.transfermarkt.com.br/goiatuba-ec/kader/verein/8567/saison_id/2025/plus/1
   const goiatubaClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (goiatubaClub && [goiatubaClub.name, goiatubaClub.short].some(name => ["goiatuba","goiatubaec","goiatubago","goiatubaesporteclube","goiatubaesporteclubego"].includes(normalizedName(name)))) {
