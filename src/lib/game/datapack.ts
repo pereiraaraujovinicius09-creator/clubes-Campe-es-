@@ -236,6 +236,8 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   const result = rows.map((item, index) => {
     const row = asRecord(item);
     if (!row) return null;
+    // Exclude only the fictional Brazilian fifth division; retain clubs and assets.
+    if (asText(row.id) === "93290" && asText(row.country) === "28" && asText(row.code).toUpperCase() === "D5") return null;
     const name = asText(firstValue(row, ["realName","name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
