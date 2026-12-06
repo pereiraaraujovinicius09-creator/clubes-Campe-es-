@@ -39,20 +39,16 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   // Só precisamos gerar calendário para as competições das quais o clube escolhido participa.
   // Gerar todas as ligas e copas do DataPack aqui pode criar milhões de partidas e travar celulares.
   // Um DataPack pode trazer participantes duplicados ou competições gigantes.
-  // Limita a temporada para manter a criação rápida também em celulares.
-  const limitParticipants = (ids: string[], max: number) => {
-    const unique = [...new Set(ids.filter(id => validIds.has(id)))];
-    if (!unique.includes(c.clubId)) return unique.slice(0, max);
-    return [c.clubId, ...unique.filter(id => id !== c.clubId)].slice(0, max);
-  };
+  // Preserva todos os participantes válidos das competições do clube escolhido.
+  const validParticipants = (ids: string[]) => [...new Set(ids.filter(id => validIds.has(id)))];
   const importedLeagues = importedCompetitions
     .filter(comp => comp.type === 'league' && comp.teamIds.includes(c.clubId))
-    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, comp.rules?.groupFormat ? comp.rules.groupFormat.groups * comp.rules.groupFormat.teamsPerGroup : 24) }))
+    .map(comp => ({ ...comp, teamIds: validParticipants(comp.teamIds) }))
     .filter(comp => comp.teamIds.length >= 2);
   const careerHasImportedLeague = importedLeagues.length > 0;
   const importedCups = importedCompetitions
     .filter(comp => (comp.type === 'cup' || comp.type === 'international') && comp.teamIds.includes(c.clubId))
-    .map(comp => ({ ...comp, teamIds: limitParticipants(comp.teamIds, 32) }))
+    .map(comp => ({ ...comp, teamIds: validParticipants(comp.teamIds) }))
     .filter(comp => comp.teamIds.length >= 2);
   const divisions: Record<string, string[]> = importedLeagues.length
     ? Object.fromEntries(importedLeagues.map(comp => [comp.id, comp.teamIds]))
