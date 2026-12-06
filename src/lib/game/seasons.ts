@@ -40,7 +40,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       const state=next.seasonState!;
       state.competitionMeta=[...(state.competitionMeta??[]).filter(comp=>comp.id!==brazilCup.id),brazilCup];
       state.competitionFixtures??={};
-      state.competitionFixtures[brazilCup.id]=cupRound(brazilCup.teamIds,1,brazilCupDate(c.season,1),c.season).map(f=>({...f,id:brazilCup.id+'-'+f.id,competitionId:brazilCup.id,competitionName:brazilCup.name}));
+      state.competitionFixtures[brazilCup.id]=brazilCupRound(brazilCupEntrants(brazilCup.teamIds,1),1,c.season,brazilCup.id,brazilCup.name);
       const occupied=allFixtures(next).filter(f=>f.competitionId!==brazilCup.id);
       for(const f of state.competitionFixtures[brazilCup.id]){
         if(f.away==='BYE')continue;
@@ -105,6 +105,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   for (const comp of importedCups) {
     if(isPaulista(comp.name)){competitionFixtures[comp.id]=paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart);continue;}
+    if(/copa do brasil/i.test(comp.name)){competitionFixtures[comp.id]=brazilCupRound(brazilCupEntrants(comp.teamIds,1),1,c.season,comp.id,comp.name);continue;}
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
     const fixtures = cupRound(entrants, 1, addDays(c.date, 4), c.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
     competitionFixtures[comp.id] = fixtures;
@@ -241,6 +242,16 @@ function cupRound(ids: string[], round: number, date: string, year: string): Fix
   }
   return fixtures;
 }
+function brazilCupRound(ids:string[],round:number,year:string,id:string,name:string):Fixture[]{
+ const first=cupRound(ids,round,brazilCupDate(year,round),year).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:name}));
+ if(round<5||round>=9)return first;
+ return first.flatMap(f=>f.away==='BYE'?[f]:[{...f,id:f.id+'-ida'},{...f,id:f.id+'-volta',home:f.away,away:f.home,date:addDays(f.date,7)}]);
+}
+function brazilCupEntrants(ids:string[],round:number):string[]{
+ const top=new Set(dataPackCompetitionCatalog().find(x=>x.id==='1410')?.teamIds??[]);
+ const lower=ids.filter(id=>!top.has(id));
+ return round===1?lower.slice(0,28):round===2?lower.slice(28,102):round===3?lower.slice(102):round===5?ids.filter(id=>top.has(id)):[];
+}
 export function progressCup(c: CareerV2) {
   const state = c.seasonState;
   if (!state) return;
@@ -260,11 +271,25 @@ export function progressCup(c: CareerV2) {
     const latest = Math.max(...cup.map(f => f.round));
     const games = cup.filter(f => f.round === latest);
     if (games.length <= 1 || games.some(f => !f.winner)) continue;
-    const winners = games.flatMap(f => f.winner ? [f.winner] : []);
+    const brazil=/copa do brasil/i.test(games[0]?.competitionName??'');
+    let winners = games.flatMap(f => f.winner ? [f.winner] : []);
+    if(brazil&&latest>=5&&latest<9&&games.some(f=>f.id?.endsWith('-volta'))){
+      winners=games.filter(f=>f.away==='BYE'||f.id?.endsWith('-volta')).map(f=>{
+        const ida=games.find(g=>g.id===f.id?.replace(/-volta$/,'-ida'));
+        if(!ida)return f.winner!;
+        const home=(f.hg??0)+(ida.ag??0),away=(f.ag??0)+(ida.hg??0);
+        return home===away?f.winner!:home>away?f.home:f.away;
+      });
+    }
+    if(brazil){
+      const meta=state.competitionMeta?.find(x=>x.id===games[0]?.competitionId);
+      winners=[...new Set([...winners,...brazilCupEntrants(meta?.teamIds??[],latest+1)])];
+    }
     const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, isPaulista(games[0]?.competitionName??'') ? 3 : 28), c.season);
     const competitionId = games[0]?.competitionId;
     const competitionName = games[0]?.competitionName;
     const added = nextRound.map(f => ({ ...f, ...(/copa do brasil/i.test(competitionName??'') ? {date:brazilCupDate(c.season,latest+1)} : {}), id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
+    if(brazil&&competitionId&&competitionName)added.splice(0,added.length,...brazilCupRound(winners,latest+1,c.season,competitionId,competitionName));
     cup.push(...added);
     const occupied = allFixtures(c).filter(f => !added.includes(f));
     for (const f of added) {
@@ -297,6 +322,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
     }
   }
   if (f.competition === 'cup') {
+    if(f.id?.endsWith('-ida')){f.winner=hg>=ag?f.home:f.away;return;}
     if (hg === ag) { const homeWins = r() < 0.5; f.penalties = homeWins ? [5, 4] : [4, 5]; f.winner = homeWins ? f.home : f.away; }
     else f.winner = hg > ag ? f.home : f.away;
   }
