@@ -57,7 +57,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   const competitionFixtures: Record<string, Fixture[]> = {};
   const scheduleStart = c.date > first ? addDays(c.date, 2) : first;
   for (const comp of importedLeagues) {
-    const format = comp.rules?.groupFormat;
+    const format = comp.id === "13200" ? {groups:16,teamsPerGroup:6,legs:2,advance:4} : comp.rules?.groupFormat;
     const groups = format && comp.teamIds.length === format.groups * format.teamsPerGroup
       ? (() => {
           const lookup = new Map(worldClubs.map(club => [club.id, club]));
