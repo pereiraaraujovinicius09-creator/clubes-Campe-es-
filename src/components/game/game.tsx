@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
 import { TacticalEditor } from "./tactical-editor";
-import { simulateMatch } from "@/lib/career/simulation";
+import { simulateDetailedMatch } from "@/lib/career/simulation";
 import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, setActiveSlot, type SaveStatus } from "@/lib/game/career-slot-storage";
 import { LiveMatch } from "@/components/live-match";
 import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
@@ -43,7 +43,7 @@ export function Game({ slotId, userId }: Props) {
   const [leaving, setLeaving] = useState(false);
   const [tab, setTab] = useState<Tab>("inicio");
   const [live, setLive] = useState<CareerV2 | null>(null);
-  const [quickResult, setQuickResult] = useState<{home:string;away:string;hg:number;ag:number;star:Player;rating:number;homeXg:number;awayXg:number;homeFormation:string;awayFormation:string}|null>(null);
+  const [quickResult, setQuickResult] = useState<{home:string;away:string;hg:number;ag:number;star:Player;rating:number;homeXg:number;awayXg:number;homeFormation:string;awayFormation:string;report:ReturnType<typeof simulateUserFixture>;goals:Goal[]}|null>(null);
   const rowId = useRef<string | null>(slotId);
   const [saveState, setSaveState] = useState<SaveStatus>(() => getSlotSaveStatus(slotId, userId));
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -164,8 +164,8 @@ export function Game({ slotId, userId }: Props) {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
  if(nf){
-  const next=completeRound(career,...score);
-  const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition);
+  const next=completeRound(career,score[0],score[1],simulation.goals);
+  const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition&&f.competitionId===nf.competitionId&&f.id===nf.id);
   const goals=fixture?.goals??[];
   const opponentId=nf.home===career.clubId?nf.away:nf.home;
   const candidates=[...matchEleven(career),...bestEleven(aiSquad(career,opponentId),"4-4-2")];
@@ -178,7 +178,7 @@ export function Game({ slotId, userId }: Props) {
   if (!star) { update(next); return; }
   const starGoals=scored.get(star.id)??0;
   const rating=Math.min(9.8,Math.max(6.1,6.25+(star.rating-65)*0.055+starGoals*0.85+random()*1.05));
-  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation});
+  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals});
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {(tab === "calendario" || tab === "tabela") && <div style={{display:"grid",gap:24}}><SeasonTab career={career} update={update} calendar /><section style={{display:"grid",gap:12}}><h2 style={{fontSize:20,fontWeight:700}}>Competições</h2><SeasonTab career={career} update={update} /></section></div>}
@@ -196,7 +196,9 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
-      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>Gols esperados (estimativa do motor)</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
+      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
+  {([["Finalizações",quickResult.report.home.shots.length,quickResult.report.away.shots.length],["No alvo",quickResult.report.home.target,quickResult.report.away.target],["Força dos titulares",quickResult.report.homeRating.toFixed(1),quickResult.report.awayRating.toFixed(1)],["Expectativa pré-jogo",quickResult.report.homeExpected.toFixed(2),quickResult.report.awayExpected.toFixed(2)]] as const).map(([label,h,a])=><div key={label}><b>{h}</b><span>{label}</span><b>{a}</b></div>)}
+ </div><details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes) => {
         const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
         update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes));
@@ -207,13 +209,26 @@ export function Game({ slotId, userId }: Props) {
 
 function simulateUserFixture(career: CareerV2) {
   const nf=nextFixture(career);
-  if(!nf)return {homeGoals:0,awayGoals:0,homeXg:0,awayXg:0,homeFormation:"4-4-2",awayFormation:"4-4-2"};
-  const ownHome=nf.home===career.clubId;
+  const ownHome=nf?.home===career.clubId;
   const homeFormation=ownHome?career.formation:"4-4-2",awayFormation=ownHome?"4-4-2":career.formation;
-  const home=ownHome?matchEleven(career):bestEleven(aiSquad(career,nf.home),homeFormation);
-  const away=ownHome?bestEleven(aiSquad(career,nf.away),awayFormation):matchEleven(career);
+  const home=ownHome?matchEleven(career):bestEleven(nf?aiSquad(career,nf.home):[],homeFormation);
+  const away=ownHome?bestEleven(nf?aiSquad(career,nf.away):[],awayFormation):matchEleven(career);
   const h=matchLineStrength(home,homeFormation),a=matchLineStrength(away,awayFormation);
-  return {...simulateMatch(h.overall,a.overall,`${career.season}:${nf.competitionId??nf.competition}:${nf.round}:${nf.home}:${nf.away}`,{home:h,away:a}),homeFormation,awayFormation};
+  const seed=`${career.season}:${nf?.competitionId??nf?.competition}:${nf?.round}:${nf?.home}:${nf?.away}`;
+  const result=simulateDetailedMatch(h.overall,a.overall,seed,{home:h,away:a});
+  const goals:Goal[]=[];
+  if(nf)for(const side of ["home","away"] as const){
+    const xi=(side==="home"?home:away).filter(p=>p.pos!=="GOL");
+    const weighted=xi.flatMap(p=>Array(p.pos==="ATA"?5:p.pos==="MEI"?3:1).fill(p) as Player[]);
+    for(const shot of result[side].shots.filter(s=>s.outcome==="goal")){
+      const hash=[...seed+":"+side+":"+shot.minute+":"+goals.length].reduce((n,ch)=>(Math.imul(n,31)+ch.charCodeAt(0))>>>0,0);
+      const scorer=weighted[hash%weighted.length];if(!scorer)continue;
+      const options=xi.filter(p=>p.id!==scorer.id);
+      const assist=hash%4!==0?options[(hash>>>8)%options.length]:undefined;
+      goals.push({clubId:nf[side],playerId:scorer.id,player:scorer.name,minute:shot.minute,...(assist?{assistId:assist.id,assist:assist.name}:{})});
+    }
+  }
+  return {...result,homeFormation,awayFormation,goals:goals.sort((a,b)=>a.minute-b.minute)};
 }
 function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>) => void; onClose: () => void }) {
   const nf = nextFixture(career);
