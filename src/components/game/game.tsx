@@ -146,20 +146,10 @@ export function Game({ slotId, userId }: Props) {
 
       <div className="g-workspace">
         <nav className="g-nav g-side-nav" aria-label="Navegação da carreira">
-          <div className="g-nav-brand"><span className="g-nav-brand-icon"><Trophy /></span><div><b>CLUBE CAMPEÃO</b><small>CARREIRA · {career.season}</small></div></div>
-          <div className="g-nav-section">VISÃO DO CLUBE</div>
-          <Button variant="ghost" className={tab === "inicio" ? "on" : ""} onClick={() => setTab("inicio")}><Home /><span>Visão geral</span></Button>
-          <div className="g-nav-section">ELENCO & TÁTICA</div>
-          {([["elenco", Shirt, "Meu Plantel"], ["treino", Swords, "Treinamento"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k || (k === "elenco" && (tab === "equipe" || tab === "tatica")) ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
-          <div className="g-nav-section">TEMPORADA</div>
-          {([["calendario", CalendarDays, "Calendário"]] as const).map(([k, Icon, l]) => <Button variant="ghost" key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><Icon /><span>{l}</span></Button>)}
-          <div className="g-nav-section">NEGÓCIOS DO CLUBE</div>
-          {([["mercado", ArrowLeftRight, "Mercado"], ["clube", Building2, "Diretoria"], ["bux", Coins, "BUX Diário"]] as const).map(([k, Icon, l]) => (
-            <Button variant="ghost" key={k} className={tab === k || (k === "clube" && tab === "financas") ? "on" : ""} onClick={() => setTab(k)}>
-              <Icon /><span>{l}</span>{k === "mercado" && career.offers.length > 0 && <i className="g-badge">{career.offers.length}</i>}{k === "clube" && career.sponsorOffers.length > 0 && <i className="g-badge">{career.sponsorOffers.length}</i>}
-            </Button>
-          ))}
-          <div className="g-nav-footer"><span className="g-nav-status-dot" /> CARREIRA SALVA {userId ? "NA NUVEM" : "NO APARELHO"}</div>
+          {([["inicio",Home,"Início"],["elenco",Shirt,"Elenco"],["calendario",CalendarDays,"Jogos"],["mercado",ArrowLeftRight,"Mercado"],["clube",Building2,"Clube"]] as const).map(([key,Icon,label])=>{
+            const active=tab===key||(key==="elenco"&&["tatica","equipe","treino"].includes(tab))||(key==="calendario"&&tab==="tabela")||(key==="clube"&&["financas","bux"].includes(tab));
+            return <Button variant="ghost" key={key} className={active?"on":""} aria-current={active?"page":undefined} onClick={()=>setTab(key)}><Icon/><span>{label}</span>{key==="mercado"&&career.offers.length>0&&<i className="g-badge">{career.offers.length}</i>}</Button>;
+          })}
         </nav>
 
         <div className="g-stage">
@@ -191,8 +181,10 @@ export function Game({ slotId, userId }: Props) {
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {(tab === "calendario" || tab === "tabela") && <div style={{display:"grid",gap:24}}><SeasonTab career={career} update={update} calendar /><section style={{display:"grid",gap:12}}><h2 style={{fontSize:20,fontWeight:700}}>Competições</h2><SeasonTab career={career} update={update} /></section></div>}
+            
+            {(["elenco","equipe","tatica","treino"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
-            {(["elenco","equipe","tatica"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["equipe","Comissão técnica"],["tatica","Tática"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
+            {["clube","financas","bux"].includes(tab)&&<div role="tablist" aria-label="Clube" className="g-club-switch"><Button role="tab" aria-selected={tab!=="bux"} variant="ghost" onClick={()=>setTab("clube")}>Gestão</Button><Button role="tab" aria-selected={tab==="bux"} variant="ghost" onClick={()=>setTab("bux")}>BUX Diário</Button></div>}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
             {(tab === "clube" || tab === "financas") && <ClubTab career={career} update={update} userId={userId} initialSub="financas" />}
@@ -203,7 +195,7 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
-      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">SIMULAÇÃO RÁPIDA · 10X</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
+      {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions) => {
         const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
         update(completeRound(nextCareer, hg, ag, goals));
@@ -256,14 +248,14 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate,updateCareer}:{ca
    <div className="cc-pregame-edit"><h3>ESCALAÇÃO · {home.name}</h3>{fixture.home===career.clubId?<TacticalEditor title={home.name+" · "+career.formation} players={homeXI.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!homeXI.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>updateCareer({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[homeXI.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[homeXI.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;updateCareer({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>updateCareer({...career,lineupIds:homeXI.map(p=>p.id===outId?inId:p.id)})}/>:<Lineup players={homeXI} clubName={home.name}/>}</div>
    <div className="cc-pregame-edit"><h3>ESCALAÇÃO · {away.name}</h3>{fixture.away===career.clubId?<TacticalEditor title={away.name+" · "+career.formation} players={awayXI.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!awayXI.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>updateCareer({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[awayXI.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[awayXI.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;updateCareer({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>updateCareer({...career,lineupIds:awayXI.map(p=>p.id===outId?inId:p.id)})}/>:<Lineup players={awayXI} clubName={away.name}/>}</div>
   </div>
-  <div className="cc-pregame-actions"><Button className="g-btn g-btn-play" onClick={onPlay}><Play/> JOGAR</Button><Button variant="outline" onClick={onSimulate}><FastForward/> SIMULAR 10X</Button></div>
+  <div className="cc-pregame-actions"><Button className="g-btn g-btn-play" onClick={onPlay}><Play/> JOGAR</Button><Button variant="outline" onClick={onSimulate}><FastForward/> SIMULAR PARTIDA</Button></div>
  </section>;
 }
 
-function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto, updateCareer }: { career: CareerV2; updateCareer:(c:CareerV2)=>void; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
+function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNext, goto, updateCareer }: { career: CareerV2; updateCareer:(c:CareerV2)=>void; matchDay: boolean; onAdvance: () => void; onSkip: () => void; onPlay: () => void; onSimulate: () => void; onNext: () => void; goto: (t: Tab) => void }) {
   const [showPreMatch, setShowPreMatch] = useState(false);
   const nf = nextFixture(career);
-  const table = useMemo(() => seasonTable(career), [career.fixtures]);
+  const table = seasonTable(career);
   const pos = table.findIndex((r) => r.clubId === career.clubId) + 1;
   const row = table[pos - 1];
   const clubFixtures = allFixtures(career)
@@ -276,7 +268,7 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
   const losses = played - wins - draws;
   const goalsFor = clubFixtures.reduce((sum, f) => sum + (f.home === career.clubId ? f.hg! : f.ag!), 0);
   const goalsAgainst = clubFixtures.reduce((sum, f) => sum + (f.home === career.clubId ? f.ag! : f.hg!), 0);
-  const winRate = played ? Math.round((wins / played) * 100) : 0;
+  const winRate = played ? Math.round((wins * 3 + draws) / (played * 3) * 100) : 0;
   const days = nf ? Math.round((+new Date(nf.date) - +new Date(career.date)) / 86400000) : 0;
   if (showPreMatch && nf) {
     return <MatchPreGame career={career} fixture={nf} updateCareer={updateCareer} onBack={() => setShowPreMatch(false)} onPlay={() => { setShowPreMatch(false); onPlay(); }} onSimulate={() => { setShowPreMatch(false); onSimulate(); }} />;
@@ -288,7 +280,7 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
         <section className="g-hero g-match-feature">
           <img className="g-match-photo" src={stadiumPhoto} alt="Estádio ilustrativo de futebol sob os refletores" width={1280} height={720} />
           <div className="g-match-eyebrow"><span>PRÓXIMO CONFRONTO</span><small>PARTIDA SIMULADA</small></div>
-          <div className="g-hero-meta"><span>{nf.competition === "cup" ? "COPA SIMULADA" : `SÉRIE ${divisionOf(career)}`} · RODADA {nf.round}</span><span>{fmtDate(nf.date)}</span></div>
+          <div className="g-hero-meta"><span>{nf.competition === "cup" ? "COPA SIMULADA" : (nf.competitionName ?? `SÉRIE ${divisionOf(career)}`)} · RODADA {nf.round}</span><span>{fmtDate(nf.date)}</span></div>
           <div className="g-vs">
             <div><Crest club={careerClub(career,nf.home)} size={64} /><b>{careerClub(career,nf.home).name}</b></div>
             <i>VS</i>
@@ -296,10 +288,10 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
           </div>
           <p className="g-hero-sub">{nf.home === career.clubId ? `Em casa · ${careerClub(career,nf.home).stadium}` : `Fora · ${careerClub(career,nf.home).stadium}`}</p>
           {matchDay ? (
-            <div className="g-stack"><Button className="g-btn g-btn-big g-btn-play" onClick={() => setShowPreMatch(true)}><Play /> IR PARA A PARTIDA</Button></div>
+            <div className="g-stack"><Button className="g-btn g-btn-big g-btn-play" onClick={() => setShowPreMatch(true)}><Play /> JOGAR PARTIDA</Button></div>
           ) : (
             <div className="g-row g-next-match-actions">
-              <Button variant="ghost" className="g-btn g-btn-ghost" onClick={onAdvance}><FastForward /> AVANÇAR DIA</Button>
+              <Button className="g-btn g-btn-play" onClick={onSkip}><FastForward /> IR AO PRÓXIMO JOGO</Button><Button variant="ghost" onClick={onAdvance}>+1 dia</Button>
               <div className="g-days-until-match"><span>PRÓXIMA PARTIDA EM</span><b>{days} {days === 1 ? "DIA" : "DIAS"}</b></div>
             </div>
           )}
@@ -310,21 +302,11 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
 
       </div>
       <aside className="g-dashboard-rail">
-      <div className="g-tiles">
-        <Button variant="ghost" className="g-tile" onClick={() => goto("tabela")}><span>Posição</span><b>{pos}º</b><small>{row?.pts ?? 0} pts · {row?.p ?? 0} jogos</small></Button>
-        <Button variant="ghost" className="g-tile" onClick={() => goto("elenco")}><span>Força</span><b>{teamRating(career.squad, career.formation)}</b><small>{career.squad.length} jogadores</small></Button>
-        <Button variant="ghost" className="g-tile" onClick={() => goto("clube")}><span>Dívida</span><b className="g-tile-debt">{money(career.debt).replace("R$ ", "")}</b><small>{clubById(career.clubId).stadium}</small></Button>
-      </div>
-
-      <section className="g-card g-season-overview">
-        <h3 className="g-h"><Trophy /> RESUMO DA TEMPORADA</h3>
-        <div className="g-tiles">
-          <div className="g-tile"><span>Jogos disputados</span><b>{played}</b><small>{wins}V · {draws}E · {losses}D</small></div>
-          <div className="g-tile"><span>Gols marcados</span><b>{goalsFor}</b><small>{goalsAgainst} sofridos</small></div>
-          <div className="g-tile"><span>Aproveitamento</span><b>{winRate}%</b><small>Vitórias na carreira</small></div>
-        </div>
+      <section className="cc-home-scoreboard" aria-label="Situação do clube">
+        <button onClick={()=>goto("tabela")}><small>CLASSIFICAÇÃO · LIGA</small><strong>{pos>0?pos+"º":"—"}</strong><span>{row?.pts??0} pts · {row?.p??0} jogos</span></button>
+        <button onClick={()=>goto("clube")}><small>CAIXA</small><strong>{money(career.balance)}</strong><span>Gerenciar clube</span></button>
       </section>
-
+      <p className="cc-home-season-line">Temporada · {played} jogos · {wins}V {draws}E {losses}D · {goalsFor}–{goalsAgainst} gols · {winRate}% dos pontos</p>
       <section className="g-card g-form-section">
         <h3 className="g-h"><Trophy /> MOMENTO DA EQUIPE</h3>
         <div className="g-form-strip">{recent.length ? recent.map((f, i) => {
@@ -337,8 +319,8 @@ function HomeTab({ career, matchDay, onAdvance, onPlay, onSimulate, onNext, goto
       <section className="g-card g-home-news">
         <h3 className="g-h"><Newspaper /> BASTIDORES DO CLUBE</h3>
         <ul className="g-news">
-          {career.news.slice(0, 8).map((n) => (
-            <li key={n.id} className={`g-news-${n.kind}`}><b>{n.title}</b><p>{n.body}</p><span>{fmtDate(n.date)}</span></li>
+          {career.news.slice(0, 3).map((n) => (
+            <li key={n.id} className={`g-news-${n.kind}`}><details><summary><b>{n.title}</b></summary><p>{n.body}</p><span>{fmtDate(n.date)}</span></details></li>
           ))}
         </ul>
       </section>
@@ -443,7 +425,7 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
 }
 
 function TrainingTab({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}) {
- const [selected,setSelected]=useState<string[]>([]);
+ const [selected,setSelected]=useState<string[]>(()=>career.trainingFocus??[]);
  const focus=career.trainingFocus??[];
  return <div className="g-stack"><h2>Desenvolvimento individual</h2><p>Selecione até cinco jogadores para receber treinamento focado durante a semana.</p><Button onClick={()=>update({...career,trainingFocus:selected})}>Salvar plano de treinamento</Button><p>{focus.length} jogadores em treinamento focado</p>{career.squad.map(raw=>{const p=ensurePotential(raw);return <div key={p.id} className="g-tile"><label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id].slice(0,5):old.filter(id=>id!==p.id))}/> {p.name} · {p.age} anos · {p.pos}</label><b>GER {p.rating} / POT {p.potential}</b><progress max={100} value={p.developmentXP??0}/><small>{p.minutesPlayed??0} min registrados</small></div>})}</div>;
 }
