@@ -195,9 +195,7 @@ export function Game({ slotId, userId }: Props) {
             {(["elenco","equipe","tatica"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["equipe","Comissão técnica"],["tatica","Tática"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {(tab==="clube"||tab==="financas") && <div role="tablist" aria-label="Diretoria" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}><Button role="tab" aria-selected={tab==="clube"} variant={tab==="clube"?"default":"outline"} onClick={()=>setTab("clube")}>Gestão do clube</Button><Button role="tab" aria-selected={tab==="financas"} variant={tab==="financas"?"default":"outline"} onClick={()=>setTab("financas")}>Finanças</Button></div>}
-            {tab === "clube" && <ClubTab key="gestao" career={career} update={update} userId={userId} initialSub="estadio" />}
-            {tab === "financas" && <ClubTab key="financas" career={career} update={update} userId={userId} initialSub="financas" />}
+            {(tab === "clube" || tab === "financas") && <ClubTab career={career} update={update} userId={userId} initialSub="financas" />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
             {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
