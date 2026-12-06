@@ -21,7 +21,7 @@ function CompetitionCenter({career}:{career:CareerV2}) {
  const active=groups.find(([id])=>id===selected)??groups.find(([,rows])=>rows.some(f=>f.home===career.clubId||f.away===career.clubId))??groups[0];
  const rows=active?.[1]??[];
  const name=(id:string,fs:Fixture[])=>fs[0]?.competitionName??(id==='cup'?'Copa': 'Divisão '+id);
- const league=rows.filter(f=>f.competition==='league');
+ const league=rows.filter(f=>f.competition!=='cup');
  const teams=[...new Set(league.flatMap(f=>[f.home,f.away]))].filter(id=>id!=='BYE');
  const table=computeTable(league,teams);
  const rounds=[...new Set(rows.map(f=>f.round))].sort((a,b)=>a-b);
@@ -40,7 +40,7 @@ function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; updat
   const past = state?.history.find(h => h.year === archive);
   const fixtures = past?.fixtures ?? allFixtures(career).filter(f=>f.competition!=='cup');
   const cup = past?.cup ?? allFixtures(career).filter(f=>f.competition==='cup');
-  const league = fixtures.filter(f => (f.division ?? 'A') === division);
+  const league = fixtures.filter(f => (f.division ?? f.competitionId ?? 'A') === division);
   const table = past?.tables[division] ?? seasonTable(career, division);
   const stats = useMemo(() => leaders([...league, ...cup]), [fixtures, cup, division]);
   const maxRound = Math.max(1, ...league.map(f => f.round));
