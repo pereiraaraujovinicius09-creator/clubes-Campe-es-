@@ -149,12 +149,12 @@ export function dataPackClubCatalog() {
   const byId = new Map<string, import("./clubs").Club>();
 
   const makePackClub = (id: string, name: string, row: Record<string, unknown> = {}) => {
-    const known = CLUBS.find(x => x.id === id);
+    const known = CLUBS.find(x => x.id === id || normalizedName(x.name) === normalizedName(name));
     const stadiumValue = firstValue(row, ["stadium","stadiumName","stadium_name","ground","venue","estadio","nomeEstadio"]);
     const stadiumObject = asRecord(stadiumValue);
     const stadium = stadiumObject
       ? asText(firstValue(stadiumObject, ["name","nome","title"]), "Estádio não informado")
-      : asText(stadiumValue, "Estádio não informado");
+      : asText(stadiumValue, known?.stadium ?? "Estádio não informado");
     const capacityValue = firstValue(row, ["capacity","stadiumCapacity","stadium_capacity","seats","attendance","capacidade","capacidadeEstadio"])
       ?? (stadiumObject ? firstValue(stadiumObject, ["capacity","seats","capacidade"]) : undefined);
     const debtValue = firstValue(row, ["debt","debtValue","totalDebt","financialDebt","divida","dividaTotal","dividaFinanceira"]);
@@ -163,12 +163,12 @@ export function dataPackClubCatalog() {
       id, name,
       short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
       city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
-      // Never carry the built-in club's stadium/debt into a DataPack club with the same name.
+      // Preserve known club metadata when the pack omits it.
       stadium,
       rating: Math.max(40, Math.min(99, asNumber(firstValue(row, ["rating","overall","ovr","forca","strength"]), known?.rating ?? 65))),
-      budget: Math.max(0, asNumber(firstValue(row, ["budget","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
-      capacity: Math.max(1000, asNumber(capacityValue, 15000)),
-      debt: Math.max(0, asNumber(debtValue, 0)),
+      budget: Math.max(0, asNumber(firstValue(row, ["budget","balance","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
+      capacity: Math.max(1000, asNumber(capacityValue, known?.capacity ?? 15000)),
+      debt: Math.max(0, asNumber(debtValue, known?.debt ?? 0)),
     };
   };
 
@@ -202,14 +202,28 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   const pack = loadDataPack();
   if (!pack) return [];
   if (competitionCatalogCachePack === pack && competitionCatalogCache) return competitionCatalogCache;
-  const rows = Array.isArray(pack.competitions) ? pack.competitions : [];
+  const stageToCompetition = new Map<string, string>();
+  const membersByCompetition = new Map<string, string[]>();
+  for (const item of Array.isArray(pack.metadata?.stages) ? pack.metadata.stages : []) {
+    const stage = asRecord(item); if (stage) stageToCompetition.set(asText(stage.id), asText(stage.competition));
+  }
+  for (const item of Array.isArray(pack.metadata?.members) ? pack.metadata.members : []) {
+    const member = asRecord(item); if (!member) continue;
+    const competition = stageToCompetition.get(asText(member.stage));
+    if (competition) { const ids = membersByCompetition.get(competition) ?? []; ids.push(asText(member.club)); membersByCompetition.set(competition, ids); }
+  }
+  const rows = (Array.isArray(pack.competitions) ? pack.competitions : []).map(item => {
+    const row = asRecord(item); if (!row) return item;
+    const ids = membersByCompetition.get(asText(row.id));
+    return ids?.length ? { ...row, teamIds: ids } : row;
+  });
   const clubs = dataPackClubCatalog();
   const clubsById = new Map(clubs.map(club => [club.id, club]));
   const clubsByName = new Map(clubs.flatMap(club => [[normalizedName(club.name), club] as const, [normalizedName(club.short), club] as const]));
   const result = rows.map((item, index) => {
     const row = asRecord(item);
     if (!row) return null;
-    const name = asText(firstValue(row, ["name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
+    const name = asText(firstValue(row, ["realName","name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
     const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
@@ -243,7 +257,7 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   const catalog = dataPackClubCatalog();
   const rawClubs = (pack?.clubs ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
   const countries = (pack?.countries ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
-  const competitions = (pack?.competitions ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
+  const competitions = dataPackCompetitionCatalog().map(comp => ({ ...comp.raw, teamIds: comp.teamIds }));
   const countryNames = new Map<string, { name: string; code?: string }>();
   for (const row of countries) {
     const name = asText(firstValue(row, ["name","countryName","nome","country","nationality","pais","label"]));
@@ -315,7 +329,9 @@ export function dataPackCountryCatalog(directory?: DataPackClubDirectoryEntry[])
   for (const entry of directory ?? dataPackClubDirectory()) values.push({ name: entry.country, code: entry.countryCode });
   const unique = new Map<string, { name: string; code?: string }>();
   for (const value of values) if (value.name && !unique.has(normalizedName(value.name))) unique.set(normalizedName(value.name), value);
-  return [...unique.values()].sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
+  const counts = new Map<string, number>();
+  for (const entry of directory ?? dataPackClubDirectory()) { const key = normalizedName(entry.country); counts.set(key, (counts.get(key) ?? 0) + 1); }
+  return [...unique.values()].filter(value => (counts.get(normalizedName(value.name)) ?? 0) >= 15).sort((a,b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
 function openAssetDb(): Promise<IDBDatabase> {
