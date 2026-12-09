@@ -42,6 +42,17 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Validate Godot replay scene
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot-match.zip
+          unzip -q /tmp/godot-match.zip -d /tmp/godot-match
+          GODOT=/tmp/godot-match/Godot_v4.3-stable_linux.x86_64
+          chmod +x "$GODOT"
+          "$GODOT" --headless --path godot-match --editor --import --quit 2>&1 | tee /tmp/match-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/match-import.log; then exit 1; fi
+          "$GODOT" --headless --path godot-match --quit-after 10 2>&1 | tee /tmp/match-run.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/match-run.log; then exit 1; fi
       - name: Prepare embedded Godot scene
         run: python3 native/prepare-godot.py
       - name: Restore test signing key
