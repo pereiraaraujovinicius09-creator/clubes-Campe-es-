@@ -1,6 +1,6 @@
 // Sistema tático avançado — instruções por jogador, marcação, compactação, largura e profundidade.
 // Preservado em saves existentes; valores simulados, determinísticos.
-import { bestEleven, type CareerV2, type Player } from './career';
+import { seeded, type CareerV2, type Player } from './career';
 
 export type MarkingStyle = 'individual' | 'zona';
 export type BuildUpStyle = 'curto' | 'longo' | 'misto';
@@ -90,7 +90,7 @@ export const ROLE_LABEL: Record<PlayerInstruction['role'], string> = {
 
 /** Garante que a carreira tenha táticas (saves antigos). */
 export function ensureTactics(career: CareerV2): CareerV2 {
-  if (career.teamTactics) return career;
+  if (career.teamTactics) return {...career,teamTactics:{...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation,playerInstructions:career.teamTactics.playerInstructions??{}}};
   const next = structuredClone(career);
   next.teamTactics = { ...DEFAULT_TACTics(), formation: career.formation };
   // Instruções padrão para os titulares da formação
@@ -104,30 +104,25 @@ function DEFAULT_TACTics(): TeamTactics {
 
 /** Gera instruções padrão para o time com base na formação. */
 function defaultInstructions(squad: Player[], formation: CareerV2['formation']): Record<string, PlayerInstruction> {
-  const xi = bestEleven(squad, formation);
+  const xi = squad.filter(p=>!p.injured).sort((a,b)=>b.rating-a.rating).slice(0,11);
   const instructions: Record<string, PlayerInstruction> = {};
   for (const p of xi) {
+    const roll=seeded('role:'+p.id)();
     let role: PlayerInstruction['role'] = 'Volante';
     if (p.pos === 'GOL') role = 'Goleiro';
-    else if (p.pos === 'DEF') role = Math.random() < 0.5 ? 'Zagueiro' : 'Lateral';
-    else if (p.pos === 'MEI') role = Math.random() < 0.5 ? 'Volante' : 'Meia';
-    else role = Math.random() < 0.5 ? 'Ponta' : 'Centroavante';
+    else if (p.pos === 'DEF') role = roll < 0.5 ? 'Zagueiro' : 'Lateral';
+    else if (p.pos === 'MEI') role = roll < 0.5 ? 'Volante' : 'Meia';
+    else role = roll < 0.5 ? 'Ponta' : 'Centroavante';
     instructions[p.id] = {
       playerId: p.id, role,
       marking: p.pos === 'DEF' ? 'individual' : 'zona',
-      attackSupport: p.pos === 'ATA' || p.pos === 'Ponta' ? 'alta' : p.pos === 'MEI' ? 'media' : 'baixa',
-      defensiveCover: p.pos === 'DEF' || p.pos === 'Zagueiro' ? 'alta' : p.pos === 'MEI' ? 'media' : 'baixa',
-      shootFrequency: p.pos === 'ATA' || p.pos === 'Ponta' ? 'alta' : 'media',
-      pressing: p.pos === 'ATA' || p.pos === 'Ponta' ? 'alta' : 'media',
+      attackSupport: p.pos === 'ATA' ? 'alta' : p.pos === 'MEI' ? 'media' : 'baixa',
+      defensiveCover: p.pos === 'DEF' ? 'alta' : p.pos === 'MEI' ? 'media' : 'baixa',
+      shootFrequency: p.pos === 'ATA' ? 'alta' : 'media',
+      pressing: p.pos === 'ATA' ? 'alta' : 'media',
     };
   }
   return instructions;
-}
-
-function bestEleven(squad: Player[], formation: CareerV2['formation']) {
-  const [d, m, a] = formation.split('-').map(Number);
-  const by = (pos: string) => squad.filter((x) => x.pos === pos).sort((x, y) => y.rating - x.rating);
-  return [...by('GOL').slice(0, 1), ...by('DEF').slice(0, d ?? 4), ...by('MEI').slice(0, m ?? 3), ...by('ATA').slice(0, a ?? 3)];
 }
 
 /** Cria instruções para um jogador específico. */
@@ -161,4 +156,12 @@ export function tacticalMatchup(my: TeamTactics, opp: TeamTactics): { advantage:
     advantage: Math.max(-50, Math.min(50, score)),
     note: score > 0 ? 'Vantagem tática leve' : score < 0 ? 'Desvantagem tática leve' : 'Equilíbrio tático',
   };
+}
+
+/** Small, explicit tactical adjustments to sector strength. Not a guarantee of victory. */
+export function tacticalStrength(base:{attack:number;defense:number;overall:number},my:TeamTactics,opp:TeamTactics,energy:number){
+ const advantage=tacticalMatchup(my,opp).advantage*.08;
+ const posture=my.mentality==='ofensiva'?2:my.mentality==='defensiva'?-2:0;
+ const press=my.pressing==='alta'?Math.max(-2,(energy-60)*.07):my.pressing==='baixa'?-1:0;
+ return {...base,attack:base.attack+posture+advantage+press,defense:base.defense-posture+advantage*.5+press*.6};
 }
