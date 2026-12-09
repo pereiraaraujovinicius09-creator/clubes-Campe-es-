@@ -114,6 +114,26 @@ function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
   if(pos){w.ball.x=pos.x+(s==="home"?1.2:-1.2);w.ball.y=pos.y+1.4;}
  }
 }
+type RestartKind=NonNullable<MatchWorld["restart"]>["kind"];
+function keeperFor(w:MatchWorld,s:MatchSide){
+ const players=w.clubs[s].starters.filter(p=>!p.red);
+ return players.find(p=>p.role==="GOL"&&!p.injured)??players.find(p=>!p.injured)??players[0];
+}
+function restartPlay(w:MatchWorld,s:MatchSide,kind:RestartKind,x:number,y:number,preferredId?:string){
+ const available=w.clubs[s].starters.filter(p=>!p.red&&!p.injured);
+ const taker=available.find(p=>p.id===preferredId)??(kind==="goalkick"?keeperFor(w,s):undefined)??(kind==="penalty"?[...available].sort((a,b)=>b.shooting-a.shooting)[0]:closest(w,s,x,y)?.p)??available[0];
+ if(!taker){changeOwner(w,s,null);return;}
+ x=clamp(x,1,99);y=clamp(y,1,99);
+ const pos=w.positions[s][taker.id];
+ if(pos)Object.assign(pos,{x,y,tx:x,ty:y,vx:0,vy:0});
+ changeOwner(w,s,taker);
+ Object.assign(w.ball,{x,y,z:0,vx:0,vy:0,vz:0});
+ w.restart={side:s,kind,x,y,takerId:taker.id,ticks:3};
+ if(kind==="corner")w.stats[s].corners++;
+ const event=kind==="freekick"?"foul":kind;
+ const label={freekick:"Tiro livre",penalty:"Pênalti",corner:"Escanteio",goalkick:"Tiro de meta",throwin:"Lateral"}[kind];
+ log(w,event,label+" para "+w.clubs[s].short+".",s);
+}
 function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
  const club=w.clubs[s];
  const fromPos=w.positions[s][from.id];
@@ -138,7 +158,7 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
  const pick=candidates[0];
  if(!pick)return false;
  const defenders=w.clubs[opposite(s)].starters.filter(p=>!p.red).map(p=>local(w.positions[opposite(s)][p.id]?.x??50,s)).sort((a,b)=>b-a);
- if(defenders.length>=2&&local(pick.q.x,s)>50&&local(pick.q.x,s)>Math.max(local(fromPos.x,s),defenders[1]!)+.6){w.stats[s].offsides=(w.stats[s].offsides??0)+1;log(w,"offside",`${pick.p.name} em impedimento.`,s);changeOwner(w,opposite(s),closest(w,opposite(s),pick.q.x,pick.q.y)?.p??null);return true;}
+ if(!["corner","goalkick","throwin"].includes(w.restart?.kind??"")&&defenders.length>=2&&local(pick.q.x,s)>50&&local(pick.q.x,s)>Math.max(local(fromPos.x,s),defenders[1]!)+.6){w.stats[s].offsides=(w.stats[s].offsides??0)+1;log(w,"offside",`${pick.p.name} em impedimento.`,s);changeOwner(w,opposite(s),closest(w,opposite(s),pick.q.x,pick.q.y)?.p??null);return true;}
  w.stats[s].passes++;
  w.ball.mode="pass";
  w.ball.ownerId=null;
@@ -149,22 +169,23 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
  log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);
  return true;
 }
-function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete){
- const def=opposite(s);const keeper=w.clubs[def].starters.find(a=>a.role==="GOL")!;const d=s==="home"?100-w.ball.x:w.ball.x;
+function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete,penalty=false){
+ const def=opposite(s);const keeper=keeperFor(w,def);const d=s==="home"?100-w.ball.x:w.ball.x;
  const angle=Math.atan2(7.32*Math.max(d,1),d*d+(w.ball.y-50)**2-3.66**2);
  const pressure=closest(w,def,w.ball.x,w.ball.y);
- const quality=clamp(.065+(p.shooting-(keeper.reflexes??keeper.rating))/260+(24-d)*.008+angle*.09-(pressure&&pressure.d<4?.035:0)+(p.morale-70)*.0006-(100-p.energy)*.0005,.025,.65);
+ const quality=penalty?clamp(.76+(p.shooting-(keeper?.reflexes??keeper?.rating??35))*.002,.58,.9):clamp(.065+(p.shooting-(keeper?.reflexes??keeper?.rating??35))/260+(24-d)*.008+angle*.09-(pressure&&pressure.d<4?.035:0)+(p.morale-70)*.0006-(100-p.energy)*.0005,.025,.65);
  w.stats[s].shots++;w.stats[s].xg+=quality;
  const roll=rng(w);const result=roll<quality?"goal":roll<quality+.34?"save":"miss";
  if(result!=="miss")w.stats[s].target++;
  w.ball.mode="shot";w.ball.ownerId=null;w.ball.targetId=null;
  w.ball.vx=(s==="home"?1:-1)*3.2;w.ball.vy=(50-w.ball.y)*.035;w.ball.vz=1.2;w.ball.spin=(rng(w)-.5)*.16;
- w.pendingShot={side:s,shooterId:p.id,keeperId:keeper.id,result,ticks:0};
+ w.pendingShot={side:s,shooterId:p.id,keeperId:keeper?.id??"",result,ticks:0};
+ (w.shotHistory??=[]).push({side:s,minute:w.minute,xg:quality,outcome:result==="save"?"saved":result,distance:Math.hypot(d,(w.ball.y-50)*.68),angle:angle*180/Math.PI});
  log(w,"shot",`${p.name} bate para o gol!`,s);
 }
 function resolveShot(w:MatchWorld){
  const shot=w.pendingShot;if(!shot)return;const s=shot.side;const def=opposite(s);
- const shooter=w.clubs[s].starters.find(p=>p.id===shot.shooterId);const keeper=w.clubs[def].starters.find(p=>p.id===shot.keeperId);
+ const shooter=[...w.clubs[s].starters,...w.clubs[s].bench].find(p=>p.id===shot.shooterId);const keeper=[...w.clubs[def].starters,...w.clubs[def].bench].find(p=>p.id===shot.keeperId);
  if(shot.result==="goal"&&shooter){
   w.score[s]++;shooter.goals++;shooter.ratingMatch+=.8;
   const assist=w.ball.lastPasserId?w.clubs[s].starters.find(p=>p.id===w.ball.lastPasserId):undefined;
@@ -175,10 +196,10 @@ function resolveShot(w:MatchWorld){
   w.ball={x:50,y:50,z:0,side:def,ownerId:w.clubs[def].starters.find(a=>a.role==="ATA")?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};
  }else if(shot.result==="save"&&keeper){
   w.stats[def].saves=(w.stats[def].saves??0)+1;keeper.ratingMatch+=.4;log(w,"save",`${keeper.name} espalma a finalização!`,def);
-  if(rng(w)<.28){w.stats[s].corners++;log(w,"corner",`Escanteio para ${w.clubs[s].short}.`,s);w.ball.x=s==="home"?96:4;w.ball.y=w.ball.y<50?7:93;changeOwner(w,s,w.clubs[s].starters.find(p=>p.role==="ATA")??null);}
+  if(rng(w)<.28){restartPlay(w,s,"corner",s==="home"?99:1,w.ball.y<50?1:99);}
   else{w.ball.x=s==="home"?91:9;changeOwner(w,def,keeper);}
  }else{
-  log(w,"miss",`${shooter?.name??"O atacante"} manda para fora.`,s);w.ball.x=s==="home"?98:2;changeOwner(w,def,keeper??null);
+  log(w,"miss",`${shooter?.name??"O atacante"} manda para fora.`,s);restartPlay(w,def,"goalkick",s==="home"?94:6,50);
  }
  delete w.pendingShot;
 }
@@ -192,6 +213,18 @@ function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
 }
 function tickBall(w:MatchWorld){
  const b=w.ball;const s=b.side;
+ if(w.restart){
+  const restart=w.restart;
+  const taker=w.clubs[restart.side].starters.find(p=>p.id===restart.takerId&&!p.red&&!p.injured);
+  if(!taker){delete w.restart;changeOwner(w,restart.side,null);return;}
+  const pos=w.positions[restart.side][taker.id];if(pos)Object.assign(pos,{x:restart.x,y:restart.y,vx:0,vy:0});
+  b.x=restart.x;b.y=restart.y;b.z=0;
+  if(--restart.ticks>0)return;
+  if(restart.kind==="penalty")shoot(w,restart.side,taker,true);
+  else if(restart.kind==="freekick"&&local(restart.x,restart.side)>76&&Math.abs(restart.y-50)<22)shoot(w,restart.side,taker);
+  else if(!passBall(w,restart.side,taker))changeOwner(w,restart.side,taker);
+  delete w.restart;return;
+ }
  if(b.mode==="pass"&&b.targetId){
   const target=w.positions[s][b.targetId];if(!target){b.mode="loose";b.targetId=null;return;}
   const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId);if(receiver){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;}return;}const speed=clamp(.23+distance*.045,.8,4.5);
@@ -203,7 +236,9 @@ function tickBall(w:MatchWorld){
  if(b.ownerId){
   const carrier=w.clubs[s].starters.find(p=>p.id===b.ownerId);const pos=carrier?w.positions[s][carrier.id]:undefined;if(!carrier||!pos||carrier.red||carrier.injured){changeOwner(w,s,closest(w,s,b.x,b.y)?.p??null);return;}
   b.x=pos.x+(s==="home"?1.2:-1.2);b.y=pos.y+1.4;b.z=.4;
-  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<5.2&&rng(w)<.045+challenger.p.tackling/850){w.stats[def].tackles++;const foul=rng(w)<.11;if(foul){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;if(rng(w)<.2){if(challenger.p.yellow){challenger.p.red=true;w.stats[def].reds=(w.stats[def].reds??0)+1;log(w,"red",`Segundo amarelo! ${challenger.p.name} é expulso.`,def);}else{challenger.p.yellow=true;w.stats[def].yellows=(w.stats[def].yellows??0)+1;log(w,"yellow",`Cartão amarelo para ${challenger.p.name}.`,def);}};return;}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
+  if(b.y>100||b.y<0){restartPlay(w,opposite(s),"throwin",b.x,b.y);return;}
+  if(b.x>100||b.x<0){const attacking=(b.x>100&&s==="home")||(b.x<0&&s==="away");restartPlay(w,opposite(s),attacking?"goalkick":"corner",b.x>100?99:1,attacking?50:b.y<50?1:99);return;}
+  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<5.2&&rng(w)<.045+challenger.p.tackling/850){w.stats[def].tackles++;const foul=rng(w)<.11;if(foul){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;if(rng(w)<.2){if(challenger.p.yellow){challenger.p.red=true;w.stats[def].reds=(w.stats[def].reds??0)+1;log(w,"red",`Segundo amarelo! ${challenger.p.name} é expulso.`,def);}else{challenger.p.yellow=true;w.stats[def].yellows=(w.stats[def].yellows??0)+1;log(w,"yellow",`Cartão amarelo para ${challenger.p.name}.`,def);}}const inBox=local(b.x,s)>84&&Math.abs(b.y-50)<30;restartPlay(w,s,inBox?"penalty":"freekick",inBox?(s==="home"?89:11):b.x,inBox?50:b.y, inBox?undefined:carrier.id);return;}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
   decideWithBall(w,s,carrier);return;
  }
  const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose)changeOwner(w,side,loose.p);
@@ -225,7 +260,7 @@ export function advanceMatch(previous:MatchWorld):MatchWorld{
  if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+Math.pow(1-p.energy/100,2)*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side);}});}
  if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)p.energy=Math.min(100,p.energy+3+w.clubs[side].halftimeEnergyBonus);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
- if(w.half===2&&w.elapsed>=1620+w.added*18){w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
+ if(w.half===2&&w.elapsed>=1620+w.added*18){if(w.pendingShot)resolveShot(w);w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
  return w;
 }
 export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
