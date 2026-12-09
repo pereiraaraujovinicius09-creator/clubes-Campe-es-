@@ -1,0 +1,75 @@
+name: Android APK de teste
+on:
+  push:
+    branches: [main]
+    paths: ['godot/**', '.github/workflows/godot-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: godot-android-alpha
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Godot and export templates
+        run: |
+          set -eux
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v4.3-stable_linux.x86_64
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/templates.zip
+          unzip -q /tmp/templates.zip -d /tmp/godot-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          cp /tmp/godot-templates/templates/android_*.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+      - name: Configure Android SDK
+        run: |
+          set -eux
+          sdkmanager --install 'platform-tools' 'build-tools;34.0.0' 'platforms;android-34'
+          mkdir -p "$HOME/.config/godot"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.3.tres"
+      - name: Restore test-only signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/ccw-alpha-test.jks
+          key: ccw-godot-alpha-debug-key-v1
+      - name: Generate test signing key if missing
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/ccw-alpha-test.jks" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/ccw-alpha-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Clube Campeao Alpha Test,O=Development,C=BR"
+          fi
+      - name: Verify and export native app
+        run: |
+          set -eo pipefail
+          GODOT=/tmp/godot-bin/Godot_v4.3-stable_linux.x86_64
+          "$GODOT" --headless --path godot --editor --import --quit 2>&1 | tee /tmp/import.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/import.log
+          "$GODOT" --headless --path godot --script res://smoke.gd 2>&1 | tee /tmp/smoke.log
+          grep -q GODOT_NATIVE_SMOKE_OK /tmp/smoke.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Assertion failed' /tmp/smoke.log
+          sed -i "s/^version\/code=1$/version\/code=$GITHUB_RUN_NUMBER/" godot/export_presets.cfg
+          "$GODOT" --headless --path godot --export-release Android /tmp/unsigned.apk 2>&1 | tee /tmp/export.log
+          test -s /tmp/unsigned.apk
+          ! grep -E 'SCRIPT ERROR|Parse Error|Export failed' /tmp/export.log
+      - name: Sign and verify test APK
+        run: |
+          set -eux
+          tools="$ANDROID_HOME/build-tools/34.0.0"
+          "$tools/zipalign" -f 4 /tmp/unsigned.apk /tmp/aligned.apk
+          mkdir -p /tmp/apk
+          "$tools/apksigner" sign --ks "$HOME/.android/ccw-alpha-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld-Alpha.apk /tmp/aligned.apk
+          "$tools/apksigner" verify --verbose --print-certs /tmp/apk/ClubeCampeaoWorld-Alpha.apk
+          "$tools/aapt" dump badging /tmp/apk/ClubeCampeaoWorld-Alpha.apk | head -15
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClubeCampeaoWorld-APK
+          path: /tmp/apk/ClubeCampeaoWorld-Alpha.apk
+          retention-days: 30
