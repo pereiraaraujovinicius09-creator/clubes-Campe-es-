@@ -91,7 +91,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
    <div className="arena-live-view"><div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
-   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})}/>
+   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onSpeed={()=>setSpeed(s=>s===1?2:s===2?3:1)} onTactics={()=>setTab("tática")} speed={speed}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
    <div className="ccn-control-row">

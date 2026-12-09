@@ -4,6 +4,7 @@ import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
 import { motion, useReducedMotion } from "motion/react";
+import { PlayerCard } from "./player-card";
 import "../arena.css";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
@@ -388,20 +389,10 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <div className="g-seg">
           {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
         </div>
-        <TacticalEditor title={clubById(career.clubId).name+" · "+career.formation} players={xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!xi.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>update({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;update({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>update({...career,lineupIds:xi.map(p=>p.id===outId?inId:p.id)})}/>
+        <TacticalEditor title={clubById(career.clubId).name+" · "+career.formation} players={xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!xi.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>update({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;update({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>{const positions={...(career.lineupPositions??{})};const point=positions[outId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===outId)];delete positions[outId];if(point)positions[inId]=point;update({...career,lineupIds:xi.map(p=>p.id===outId?inId:p.id),lineupPositions:positions});}}/>
       </section>
       <section className="g-card">
-        <ul className="g-players">
-          {sorted.map((p) => (
-            <li key={p.id}>
-              <Button variant="ghost" draggable onDragStart={(e) => e.dataTransfer.setData("text/player-id",p.id)} onClick={() => setSel(p)} className={xi.includes(p) ? "g-starter" : ""}>
-                <span className={`g-pos-tag g-pos-${p.pos}`}>{p.pos}</span>
-                <b>{p.name}{p.academy && <em className="g-tag-base">BASE</em>}</b><small>{p.age}a</small>
-                <span className={`g-ovr fcm-${ovrTier(p.rating)}`}>{p.rating}</span>
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <h3 className="g-h"><Shirt/> ELENCO COMPLETO</h3><div className="wc-player-grid">{sorted.map(p=><PlayerCard key={p.id} player={p} starter={xi.some(x=>x.id===p.id)} onClick={()=>setSel(p)}/>)}</div>
       </section>
       {sel && (
         <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
@@ -428,14 +419,14 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
     <div className="g-sheet-bg" onClick={onClose}>
       <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
         <Button variant="ghost" className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></Button>
-        <div className="g-card-player">
+        <div className="g-card-player wc-profile-card"><Shirt className="wc-profile-shirt" size={52} aria-hidden="true"/>
           <span className={`g-ovr g-ovr-big fcm-${ovrTier(player.rating)}`}>{player.rating}</span>
           <span className={`g-pos-tag g-pos-${player.pos}`}>{player.pos}</span>
           <h3>{player.name}</h3>
           <p>{player.age} anos{from ? ` · ${from}` : ""}{t && ` · ${PERSONALITY_LABEL[t.personality]}`}</p>
         </div>
         <div className="g-facts">
-          <div><span>Valor</span><b>{player.value ? money(player.value) : "Livre"}</b></div>
+          <div><span>Potencial</span><b>{player.potential??player.rating}</b></div><div><span>Valor</span><b>{player.value ? money(player.value) : "Livre"}</b></div>
           <div><span>Salário/mês</span><b>{money(player.wage)}</b></div>
           <div><span>Stamina</span><b>{player.stamina ?? 75}/99</b></div>
           <div><span>Energia atual</span><b>{Math.round(player.energy ?? 100)}%</b></div>

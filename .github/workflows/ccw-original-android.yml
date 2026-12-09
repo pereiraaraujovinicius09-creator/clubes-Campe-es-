@@ -24,11 +24,11 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install original game dependencies
-        run: bun install
+        run: bun install --frozen-lockfile
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/native-google-auth.test.ts
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx
       - name: Bundle original application
         run: |
           bunx --no-install vite build --config vite.android.config.ts --mode android

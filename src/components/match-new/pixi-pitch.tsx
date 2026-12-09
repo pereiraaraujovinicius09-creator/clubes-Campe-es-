@@ -2,13 +2,13 @@ import { useEffect,useRef } from "react";
 import { Application,Container,Graphics,Text,Rectangle } from "pixi.js";
 import { Button as PixiButton } from "@pixi/ui";
 import type { MatchWorld,MatchSide } from "@/lib/match-new/model";
-type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onFailure:()=>void};
-type Actor={node:Container;legs:Graphics;ring:Graphics;number:Text;x:number;y:number;phase:number};
+type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onFailure:()=>void;onPlay?:()=>void;onSpeed?:()=>void;onTactics?:()=>void;speed?:number};
+type Actor={node:Container;legs:Container;left:Graphics;right:Graphics;ring:Graphics;number:Text;x:number;y:number;phase:number};
 const clamp=(n:number,a:number,b:number)=>Math.min(b,Math.max(a,n));
 const shirt=(c:string,fb:number)=>/^#[0-9a-f]{6}$/i.test(c)?parseInt(c.slice(1),16):fb;
-export function PixiPitch({world,onPlayer,onFailure}:Props){
- const host=useRef<HTMLDivElement>(null),latest=useRef(world),callbacks=useRef({onPlayer,onFailure});
- useEffect(()=>{latest.current=world;callbacks.current={onPlayer,onFailure};},[world,onPlayer,onFailure]);
+export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed=1}:Props){
+ const host=useRef<HTMLDivElement>(null),latest=useRef(world),callbacks=useRef({onPlayer,onFailure,onPlay,onSpeed,onTactics,speed});
+ useEffect(()=>{latest.current=world;callbacks.current={onPlayer,onFailure,onPlay,onSpeed,onTactics,speed};},[world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed]);
  useEffect(()=>{
   const el=host.current;if(!el)return;
   let disposed=false,cleanup=()=>{};
@@ -36,6 +36,12 @@ export function PixiPitch({world,onPlayer,onFailure}:Props){
    const buttonBg=new Graphics().roundRect(0,0,104,32,7).fill(0x202329).stroke({color:0xd6b56f,width:1});
    const buttonText=new Text({text:"CÂMERA TV",style:{fontFamily:"Arial",fontSize:10,fontWeight:"bold",fill:0xf2d18b}});buttonText.anchor.set(.5);buttonText.position.set(52,16);buttonView.addChild(buttonBg,buttonText);
    const cameraButton=new PixiButton(buttonView);cameraButton.onPress.connect(()=>{wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";});hud.addChild(buttonView);
+   function hudButton(label:string,action:()=>void,width:number){
+    const view=new Container();const bg=new Graphics().roundRect(0,0,width,36,7).fill(0x202329).stroke({color:0xd6b56f,width:1});const text=new Text({text:label,style:{fontFamily:"Arial",fontSize:11,fontWeight:"bold",fill:0xf2d18b}});text.anchor.set(.5);text.position.set(width/2,18);view.addChild(bg,text);const control=new PixiButton(view);control.onPress.connect(action);hud.addChild(view);return{view,text,bg,control};
+   }
+   const playControl=hudButton("INICIAR",()=>{if(!latest.current.finished)callbacks.current.onPlay?.();},82);
+   const speedControl=hudButton("1x",()=>callbacks.current.onSpeed?.(),44);
+   const tacticsControl=hudButton("TÁTICA",()=>callbacks.current.onTactics?.(),68);
    // Accessible mirror of the graphical control is supplied by the canvas label and keyboard button.
    const key=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==="c"&&!/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement|null)?.tagName??"")){wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";}};
    window.addEventListener("keydown",key);
@@ -52,20 +58,22 @@ export function PixiPitch({world,onPlayer,onFailure}:Props){
     for(const x of [0,94])rect(x,36,6,28,undefined,line);
     for(const x of [-2.5,100]){rect(x,43,2.5,14,0xc3d5cf,line);for(let i=1;i<5;i++)path([[x,43+i*2.8],[x+2.5,43+i*2.8]],undefined,0xffffff);}
     for(const x of [11,50,89]){const p=project(x,50);stadium.circle(p.x,p.y,1.4).fill(line);}
-    buttonView.position.set(7,6);
+    buttonView.position.set(7,6);playControl.view.position.set(7,H-42);speedControl.view.position.set(95,H-42);tacticsControl.view.position.set(145,H-42);
    };
    const observer=new ResizeObserver(resize);observer.observe(el!);resize();
    function actor(side:MatchSide,p:MatchWorld["clubs"]["home"]["starters"][number],club:MatchWorld["clubs"]["home"],x:number,y:number):Actor{
-    const node=new Container(),legs=new Graphics(),ring=new Graphics().ellipse(0,0,8,3.6).stroke({color:0xf4d17e,width:1.4});
+    const node=new Container(),legs=new Container(),left=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),right=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),ring=new Graphics().ellipse(0,0,8,3.6).stroke({color:0xf4d17e,width:1.4});
     const body=new Graphics().poly([-4,-17,-7,-13,-5,-10,-3,-12,-3,-7,3,-7,3,-12,5,-10,7,-13,4,-17]).fill(shirt(club.color,side==="home"?0xf0f0f0:0xad4855)).stroke({color:0x151b21,width:.8}).circle(0,-20,3.4).fill(0xd9ac86);
     const num=new Text({text:String(p.number),style:{fontFamily:"Arial",fontSize:7,fontWeight:"bold",fill:0xffffff,stroke:{color:0x14171a,width:1.6}}});num.anchor.set(.5);num.position.set(0,-12);
+    left.position.set(-2,-7);right.position.set(2,-7);legs.addChild(left,right);
     node.addChild(new Graphics().ellipse(2,1,6,2.5).fill({color:0x091710,alpha:.5}),ring,legs,body,num);
     node.eventMode="static";node.cursor="pointer";node.hitArea=new Rectangle(-10,-25,20,28);node.on("pointertap",()=>callbacks.current.onPlayer?.(side,p.id));players.addChild(node);
-    return {node,legs,ring,number:num,x,y,phase:0};
+    return {node,legs,left,right,ring,number:num,x,y,phase:0};
    }
    app.ticker.maxFPS=60;
    app.ticker.add(tick=>{
     const dt=Math.min(50,tick.deltaMS),w=latest.current,blend=1-Math.exp(-dt/55);
+    const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;const speedLabel=String(callbacks.current.speed)+"x";if(speedControl.text.text!==speedLabel)speedControl.text.text=speedLabel;playControl.view.alpha=w.finished ? .5 : 1;
     if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
     const zoom=wide?1:1.07;pan+=((wide?0:clamp((bx-50)*W*.0012,-W*.035,W*.035))-pan)*(1-Math.exp(-dt/300));scene.scale.set(zoom);scene.position.set(W*(1-zoom)/2-pan,H*(1-zoom)/2);
     const active=new Set<string>();
@@ -73,7 +81,7 @@ export function PixiPitch({world,onPlayer,onFailure}:Props){
      const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}
      const xy=project(a.x,a.y);a.node.position.set(xy.x,xy.y);a.node.zIndex=a.y;a.node.scale.set(clamp(W/690,.65,1.8)*(.74+a.y*.005));a.ring.visible=w.ball.ownerId===p.id&&w.ball.side===side;
      if(w.running&&dist>.1)a.phase+=dt*.014;const stride=w.running&&dist>.1?Math.sin(a.phase)*3:0;
-     a.legs.clear().moveTo(-2,-7).lineTo(-3+stride,-1).moveTo(2,-7).lineTo(3-stride,-1).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"});
+     a.left.rotation=stride*.16;a.right.rotation=-stride*.16;
     }}
     for(const [id,a] of actors)if(!active.has(id)){players.removeChild(a.node);a.node.destroy({children:true});actors.delete(id);}
     const q=project(bx,by);ball.position.set(q.x,q.y);ball.scale.set(clamp(W/700,.8,1.5));sphere.y=-clamp(bz*2.4,0,24);

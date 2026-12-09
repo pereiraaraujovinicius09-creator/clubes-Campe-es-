@@ -32,13 +32,6 @@ export function HomeScreen() {
   const [packError, setPackError] = useState<string | null>(null);
   const day = brDay();
   useEffect(() => {
-    const resetMarker = "ccw-world-reset-v1";
-    if (!localStorage.getItem(resetMarker)) {
-      resetAllCareerSlotsForWorldImport();
-      localStorage.setItem(resetMarker, "done");
-      setSlots([]);
-      setActiveId(null);
-    }
     const refreshDataPack = () => setDataPack(loadDataPack());
     refreshDataPack();
     window.addEventListener("ccw-datapack-ready", refreshDataPack);

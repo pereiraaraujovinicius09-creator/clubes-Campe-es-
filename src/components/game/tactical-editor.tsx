@@ -1,20 +1,42 @@
-import { useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, Grip, Users } from "lucide-react";
+import { useMemo,useRef,useState } from "react";
+import { ArrowLeftRight,Grip,Users } from "lucide-react";
 import "./tactical-editor.css";
 export type TacticalPlayer={id:string;name:string;pos?:string;rating:number;number?:number;stamina?:number;energy?:number;injured?:boolean};
 type Point={x:number;y:number};
 type Props={title?:string;players:TacticalPlayer[];bench?:TacticalPlayer[];positions?:Record<string,Point>;editable?:boolean;onMove?:(id:string,p:Point)=>void;onSwap?:(a:string,b:string)=>void;onSubstitute?:(outId:string,inId:string)=>void;onSelect?:(p:TacticalPlayer)=>void};
 const initial:Point[]=[{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 export function TacticalEditor({title="ESCALAÇÃO TITULAR",players,bench=[],positions={},editable=true,onMove,onSwap,onSubstitute,onSelect}:Props){
- const field=useRef<HTMLDivElement>(null);const [dragId,setDragId]=useState<string|null>(null);const [dragPoint,setDragPoint]=useState<Point|null>(null);const [selectedOut,setSelectedOut]=useState<string|null>(null);const [targetId,setTargetId]=useState<string|null>(null);
+ const field=useRef<HTMLDivElement>(null);
+ const gesture=useRef<{id:string;startX:number;startY:number;point:Point;moved:boolean}|null>(null);
+ const suppress=useRef(false);
+ const [drag,setDrag]=useState<{id:string;point:Point}|null>(null);
+ const [reserve,setReserve]=useState<string|null>(null);
+ const [selected,setSelected]=useState<string|null>(null);
  const points=useMemo(()=>Object.fromEntries(players.map((p,i)=>[p.id,positions[p.id]??initial[i]??{x:50,y:50}])),[players,positions]);
- const pointFrom=(x:number,y:number):Point=>{const element=field.current;if(!element)return{x:50,y:50};const r=element.getBoundingClientRect();return{x:Math.max(3,Math.min(97,(x-r.left)/r.width*100)),y:Math.max(5,Math.min(95,(y-r.top)/r.height*100))};};
- const finishDrag=(e:React.PointerEvent)=>{if(!dragId)return;const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-player-id]")?.getAttribute("data-player-id");const point=pointFrom(e.clientX,e.clientY);if(hit&&hit!==dragId)onSwap?.(dragId,hit);else onMove?.(dragId,point);setDragId(null);setDragPoint(null);setTargetId(null);};
- return <section className="tactical-editor"><header className="te-header"><div><span className="te-kicker">CENTRO TÁTICO</span><h3>{title}</h3><p>Posicione cada atleta livremente no campo. Arraste ou toque para selecionar.</p></div><span className="te-count">{players.length}/11</span></header>
- <div className="te-field-wrap"><div className="te-field" ref={field} onPointerMove={e=>{if(dragId)setDragPoint(pointFrom(e.clientX,e.clientY));}} onPointerUp={finishDrag} onPointerCancel={()=>{setDragId(null);setDragPoint(null);setTargetId(null);}}><div className="te-lines"><i className="te-midline"/><i className="te-circle"/><i className="te-box te-box-left"/><i className="te-box te-box-right"/><i className="te-goal te-goal-left"/><i className="te-goal te-goal-right"/><i className="te-spot te-spot-left"/><i className="te-spot te-spot-right"/></div>
- {players.map((p,i)=>{const point=dragId===p.id&&dragPoint?dragPoint:(points[p.id]??{x:50,y:50});return <button key={p.id} type="button" className={"te-player"+(dragId===p.id?" is-dragging":"")+(targetId===p.id?" is-target":"")} style={{left:point.x+"%",top:point.y+"%"}} data-player-id={p.id} onPointerDown={e=>{if(!editable)return;e.currentTarget.setPointerCapture(e.pointerId);setDragId(p.id);setDragPoint(pointFrom(e.clientX,e.clientY));}} onPointerEnter={()=>{if(dragId&&dragId!==p.id)setTargetId(p.id);}} onPointerLeave={()=>{if(targetId===p.id)setTargetId(null);}} onClick={()=>{if(!editable){onSelect?.(p);return;}if(selectedOut){onSubstitute?.(p.id,selectedOut);setSelectedOut(null);}else onSelect?.(p);}} aria-label={p.name+" · "+(p.pos??"Jogador")}><span className="te-shirt">{p.number??i+1}</span><b>{p.name.split(" ").slice(-1)[0]}</b><small>GER {p.rating} · ST {p.stamina??75}</small><i className="te-energy"><i style={{width:Math.max(0,Math.min(100,p.energy??100))+"%"}}/></i>{p.injured&&<em className="te-injured">LESIONADO</em>}</button>})}
- <span className="te-field-label">CLUBE CAMPEÃO</span></div></div>
- {editable&&<div className="te-bench"><div className="te-bench-head"><div><Users size={15}/><b>BANCO DE RESERVAS</b></div><span>{bench.length} atletas</span></div>{selectedOut&&<div className="te-sub-hint">Escolha um reserva para entrar no lugar do titular selecionado. <button onClick={()=>setSelectedOut(null)}>Cancelar</button></div>}
- <div className="te-bench-list">{bench.map(p=><button key={p.id} className={"te-reserve"+(selectedOut===p.id?" active":"")} onClick={()=>setSelectedOut(p.id)}><span className="te-reserve-num">{p.number??"—"}</span><span className="te-reserve-info"><b>{p.name}</b><small>{p.pos??"ELENCO"} · GER {p.rating} · ST {p.stamina??75}</small><i className="te-reserve-energy"><i style={{width:Math.max(0,Math.min(100,p.energy??100))+"%"}}/></i>{p.injured&&<em className="te-injured">LESIONADO</em>}</span><span className="te-reserve-action"><ArrowLeftRight size={15}/></span></button>)}</div>
- <div className="te-tip"><Grip size={13}/> Arraste para reposicionar · Solte sobre outro atleta para trocar · Selecione um reserva e depois um titular para substituir</div></div>}</section>;
+ const pointFrom=(x:number,y:number):Point=>{const r=field.current?.getBoundingClientRect();return r?{x:Math.max(3,Math.min(97,(x-r.left)/Math.max(1,r.width)*100)),y:Math.max(5,Math.min(95,(y-r.top)/Math.max(1,r.height)*100))}:{x:50,y:50};};
+ function cancel(){gesture.current=null;setDrag(null);}
+ function choose(p:TacticalPlayer){
+  if(!editable){onSelect?.(p);return;}
+  if(reserve){onSubstitute?.(p.id,reserve);setReserve(null);setSelected(null);return;}
+  if(selected&&selected!==p.id){onSwap?.(selected,p.id);setSelected(null);return;}
+  setSelected(selected===p.id?null:p.id);onSelect?.(p);
+ }
+ function finish(e:React.PointerEvent){
+  const g=gesture.current;if(!g)return;
+  if(g.moved){
+   suppress.current=true;
+   const r=field.current!.getBoundingClientRect(),point=pointFrom(e.clientX,e.clientY);
+   const target=players.filter(p=>p.id!==g.id).find(p=>{const pos=points[p.id];return pos&&Math.hypot((pos.x-point.x)*r.width/100,(pos.y-point.y)*r.height/100)<22;});
+   if(target&&onSwap)onSwap(g.id,target.id);else onMove?.(g.id,point);
+   setSelected(null);
+  }
+  cancel();
+ }
+ return <section className="tactical-editor wc-tactics"><header className="te-header"><div><span className="te-kicker">QUADRO TÁTICO</span><h3>{title}</h3></div><span className="te-count">{players.length}/11</span></header>
+ <div className="te-field-wrap"><div ref={field} className="te-field" onPointerMove={e=>{const g=gesture.current;if(!g)return;if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)>7)g.moved=true;if(g.moved)setDrag({id:g.id,point:pointFrom(e.clientX,e.clientY)});}} onPointerUp={finish} onPointerCancel={cancel}>
+ <div className="te-lines"><i className="te-midline"/><i className="te-circle"/><i className="te-box te-box-left"/><i className="te-box te-box-right"/><i className="te-goal te-goal-left"/><i className="te-goal te-goal-right"/></div>
+ {players.map((p,i)=>{const point=drag?.id===p.id?drag.point:points[p.id]??{x:50,y:50};return <button type="button" key={p.id} className={"te-player"+(drag?.id===p.id?" is-dragging":"")+(selected===p.id?" is-target":"")} style={{left:point.x+"%",top:point.y+"%"}} data-player-id={p.id} aria-pressed={selected===p.id} aria-label={p.name+" · "+(p.pos??"Jogador")} onPointerDown={e=>{suppress.current=false;if(!editable)return;e.currentTarget.setPointerCapture(e.pointerId);gesture.current={id:p.id,startX:e.clientX,startY:e.clientY,point,moved:false};}} onClick={()=>{if(suppress.current){suppress.current=false;return;}choose(p);}}><span className="te-shirt">{p.number??i+1}</span><b>{p.name.split(" ").at(-1)}</b><small>{p.pos??"—"} · {p.rating}</small><i className="te-energy"><i style={{width:Math.max(0,Math.min(100,p.energy??100))+"%"}}/></i>{p.injured&&<em className="te-injured">LESÃO</em>}</button>})}
+ <span className="te-field-label">CCW</span></div></div>
+ {editable&&<aside className="te-bench"><div className="te-bench-head"><div><Users size={15}/><b>RESERVAS</b></div><span>{bench.length}</span></div>{(reserve||selected)&&<div className="te-sub-hint">{reserve?"Toque no titular que vai sair.":"Toque em outro titular para trocar."}<button onClick={()=>{setReserve(null);setSelected(null);}}>Cancelar</button></div>}<div className="te-bench-list">{bench.map(p=><button type="button" key={p.id} disabled={p.injured} className={"te-reserve"+(reserve===p.id?" active":"")} onClick={()=>{if(selected){onSubstitute?.(selected,p.id);setSelected(null);setReserve(null);}else setReserve(reserve===p.id?null:p.id);}}><span className="te-reserve-num">{p.rating}</span><span className="te-reserve-info"><b>{p.name}</b><small>{p.pos??"—"} · {Math.round(p.energy??100)}% energia</small><i className="te-reserve-energy"><i style={{width:Math.max(0,Math.min(100,p.energy??100))+"%"}}/></i></span><ArrowLeftRight size={14}/></button>)}</div></aside>}
+ <div className="te-tip"><Grip size={13}/> Arraste para mover · toque em dois titulares para trocar · escolha titular e reserva para substituir.</div></section>;
 }
