@@ -1,3 +1,4 @@
+import type { MatchReport } from "@/lib/game/match-report";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ type Props={
  homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;
  tactics?:import("@/lib/game/tactics").TeamTactics;
  managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
- onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[];positions:Record<string,{x:number;y:number}>;playedMinutes?:Record<string,number>;cards?:import('@/lib/game/career').MatchDiscipline})=>void;onClose:()=>void;
+ onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[];positions:Record<string,{x:number;y:number}>;playedMinutes?:Record<string,number>;cards?:import('@/lib/game/career').MatchDiscipline;report?:MatchReport})=>void;onClose:()=>void;
 };
 const formations:MatchFormation[]=["4-3-3","4-4-2","3-5-2","5-3-2"];
 const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
@@ -53,7 +54,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   return()=>window.clearInterval(timer);
  },[world.running,world.finished,speed]);
  useEffect(()=>{
-  if(world.finished&&!finished.current){finished.current=true;onFinish({home:world.score.home,away:world.score.away,goals:world.goals,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:world.clubs[managedSide].starters.map(p=>p.id),positions:world.clubs[managedSide].anchors,playedMinutes:Object.fromEntries(Object.entries(world.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries([...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))});}
+  if(world.finished&&!finished.current){finished.current=true;
+ const total=world.stats.home.possession+world.stats.away.possession||1;
+ const homePoss=Math.round(world.stats.home.possession/total*100);
+ const report:MatchReport={version:1,mode:"live",home:{...world.stats.home,possession:homePoss,formation:world.clubs.home.formation},away:{...world.stats.away,possession:100-homePoss,formation:world.clubs.away.formation}};
+ onFinish({home:world.score.home,away:world.score.away,goals:world.goals,report,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:world.clubs[managedSide].starters.map(p=>p.id),positions:world.clubs[managedSide].anchors,playedMinutes:Object.fromEntries(Object.entries(world.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries([...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))});}
  },[world.finished,onFinish]);
  useEffect(()=>{
   const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}if(e.key>="1"&&e.key<="3")setSpeed(Number(e.key));};
