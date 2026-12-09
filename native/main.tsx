@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { Route as root } from '../src/routes/__root';
 import { Route as home } from '../src/routes/index';
 import { Route as career } from '../src/routes/career';
@@ -22,6 +22,10 @@ const tree = root.addChildren([
   reset.update({id:'/reset-password',path:'/reset-password',getParentRoute:()=>root} as any),
   a.addChildren([callback.update({id:'/callback',path:'/callback',getParentRoute:()=>a} as any)]),
 ]);
+if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('GodotReplay')) {
+  const plugin=registerPlugin<{open(options:{payload:string}):Promise<void>}>('GodotReplay');
+  (window as Window & {ccwGodotReplay?:(payload:string)=>Promise<void>}).ccwGodotReplay=payload=>plugin.open({payload});
+}
 const originalFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const request = new Request(input, init);

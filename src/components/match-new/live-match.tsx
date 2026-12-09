@@ -1,3 +1,4 @@
+import { captureReplayFrame, openGodotReplay, godotReplayAvailable, type ReplayFrame } from "@/lib/match-new/godot-replay";
 import type { MatchReport } from "@/lib/game/match-report";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
@@ -40,6 +41,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const [tacticalSelected,setTacticalSelected]=useState<string|null>(null);
  const [restored,setRestored]=useState(false);
  const finished=useRef(false);
+ const replayFrames=useRef<ReplayFrame[]>([]);
+ const [replayError,setReplayError]=useState("");
+ useEffect(()=>{replayFrames.current=[];},[storageKey]);
+ useEffect(()=>{if(!restored)return;const frame=captureReplayFrame(world);const frames=replayFrames.current;if(frames.at(-1)?.tick===frame.tick){frames[frames.length-1]=frame;}else{frames.push(frame);if(frames.length>100)frames.shift();}},[world,restored]);
+ const launchReplay=async()=>{setReplayError("");setWorld(w=>({...w,running:false}));try{await openGodotReplay(world,replayFrames.current);}catch{setReplayError("Não foi possível abrir o replay nativo. A partida original continua disponível.");}};
  const selectedPlayer=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):null;
  const key="cc-match-v3:"+storageKey;
 
@@ -86,6 +92,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
    </header>
    <div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})}/>
+   {godotReplayAvailable()&&<div className="ccn-control-row"><Button variant="outline" onClick={()=>void launchReplay()}>REPLAY 2D · GODOT (BETA)</Button>{replayError&&<small role="alert">{replayError}</small>}</div>}
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
    <div className="ccn-control-row">
     <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":world.minute===45?"RETOMAR":"COMEÇAR"}</Button>
