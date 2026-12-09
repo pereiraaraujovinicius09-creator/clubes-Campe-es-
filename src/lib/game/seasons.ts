@@ -429,7 +429,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
 export function simulateDue(c: CareerV2, through: string) {
   for (const f of allFixtures(c)) {
     if (f.hg != null || f.date > through || f.home === c.clubId || f.away === c.clubId) continue;
-    const res = simulateMatch(teamRating(aiSquad(c, f.home)) + 2, teamRating(aiSquad(c, f.away)), `${c.season}:${f.competition}:${f.round}:${f.home}:${f.away}`);
+    const res = simulateMatch(teamRating(aiSquad(c, f.home)), teamRating(aiSquad(c, f.away)), `${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`);
     recordFixture(c, f, res.homeGoals, res.awayGoals);
     c.aiBalances ??= {};
     for (const id of [f.home, f.away]) c.aiBalances[id] = (c.aiBalances[id] ?? careerClub(c, id).budget) + 300_000;
