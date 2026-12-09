@@ -3,7 +3,7 @@ import {playerAttributes} from "./player-traits";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
 import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract, negotiationPlayer, counterIncomingOffer} from "./transfers";
 import {finance} from "./finance";
-import {addDays,refreshMarket} from "./career";
+import {addDays,refreshMarket,applyDiscipline} from "./career";
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
@@ -153,5 +153,28 @@ describe("live match deterministic regression",()=>{
    const defense=tacticalStrength(base,{...DEFAULT_TACTICS,mentality:"defensiva"},DEFAULT_TACTICS,90);
    expect(attack.attack).toBeGreaterThan(defense.attack);
    expect(attack.defense).toBeLessThan(defense.defense);
+ });
+});
+
+describe("career discipline and training load",()=>{
+ it("suspends after accumulated yellows or a red and serves bans only in that competition",()=>{
+   const c=createCareer("Disciplina","chapecoense");const player=c.squad[0]!;
+   let p=applyDiscipline(player,"A",{yellow:true,red:false});
+   p=applyDiscipline(p,"A",{yellow:true,red:false});
+   p=applyDiscipline(p,"A",{yellow:true,red:false});
+   expect(p.discipline?.A?.ban).toBe(1);
+   p=applyDiscipline(p,"cup");
+   expect(p.discipline?.A?.ban).toBe(1);
+   p=applyDiscipline(p,"A");
+   expect(p.discipline?.A?.ban).toBe(0);
+   expect(applyDiscipline(p,"A",{red:true,yellow:false}).discipline?.A?.ban).toBe(1);
+ });
+ it("high workload increases training time while reducing recovery",()=>{
+   const c=initializeSeason(createCareer("Carga","chapecoense"));const id=c.squad[0]!.id;
+   c.trainingFocus=[id];c.squad[0]={...c.squad[0]!,energy:80,injured:false};
+   const normal=advanceDay({...c,trainingIntensity:"normal"}).career.squad.find(p=>p.id===id)!;
+   const high=advanceDay({...c,trainingIntensity:"high"}).career.squad.find(p=>p.id===id)!;
+   expect(high.trainingMinutes).toBeGreaterThan(normal.trainingMinutes??0);
+   expect(high.energy).toBeLessThan(normal.energy??100);
  });
 });
