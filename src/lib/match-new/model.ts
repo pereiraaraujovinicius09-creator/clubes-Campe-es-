@@ -37,6 +37,8 @@ export type MatchWorld = {
   stats: Record<MatchSide, MatchNumbers>; events: MatchLog[]; goals: MatchGoal[];
   momentum: number; managed: MatchSide; nextEvent: number;
   playingTicks?: Record<string,number>;
+  restart?: {side:MatchSide;kind:"freekick"|"penalty"|"corner"|"goalkick"|"throwin";x:number;y:number;takerId:string;ticks:number};
+  shotHistory?: {side:MatchSide;minute:number;xg:number;outcome:"goal"|"saved"|"miss";distance:number;angle:number}[];
   pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
 export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number };
