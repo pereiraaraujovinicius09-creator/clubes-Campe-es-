@@ -13,7 +13,8 @@ export type Leader = { playerId: string; player: string; clubId: string; goals: 
 export const careerClub = (c: CareerV2, id: string) => dataPackClubCatalog().find(x => x.id === id) ?? c.seasonState?.clubs.find(x => x.id === id) ?? clubById(id);
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
 export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition !== 'cup' && (f.division ?? f.competitionId ?? 'A') === division);
-export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division]);
+export const competitionRules = (c:CareerV2,id:string) => c.seasonState?.competitionMeta?.find(comp=>comp.id===id)?.rules;
+export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division],competitionRules(c,division));
 export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
 export const seasonFinished = (c: CareerV2) => { const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
 
@@ -461,7 +462,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   const a = seasonTable(next, 'A'), b = seasonTable(next, 'B');
   const relegated = a.slice(-4).map(x => x.clubId), promoted = b.slice(0, 4).map(x => x.clubId);
   const cupWinner = state.cup.find(f => f.round === 4)?.winner;
-  state.history.push({ year: c.season, divisions: structuredClone(state.divisions), fixtures: structuredClone(c.fixtures), cup: structuredClone(state.cup), tables: { A: a, B: b }, relegated, promoted, ...(cupWinner ? { cupWinner } : {}), leaders: leaders(allFixtures(c)) });
+  state.history.push({ year: c.season, divisions: structuredClone(state.divisions), fixtures: structuredClone(allFixtures(c).filter(f=>f.competition!=='cup')), cup: structuredClone(allFixtures(c).filter(f=>f.competition==='cup')), tables: Object.fromEntries(Object.keys(state.divisions).map(id=>[id,seasonTable(c,id)])), relegated, promoted, ...(cupWinner ? { cupWinner } : {}), leaders: leaders(allFixtures(c)) });
   if (!importedLeagues.length) {
   state.divisions['A'] = [...a.map(x => x.clubId).filter(id => !relegated.includes(id)), ...promoted];
   state.divisions['B'] = [...b.map(x => x.clubId).filter(id => !promoted.includes(id)), ...relegated];
