@@ -157,12 +157,12 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
+  next.seasonState = { schema: 1, calendarRevision: 6, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
   // Imported leagues become real playable calendars; the built-in calendar remains the fallback.
-  next.fixtures = careerHasImportedLeague ? [] : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
+  next.fixtures = careerHasImportedLeague ? c.fixtures.filter(f=>f.hg!=null||f.ag!=null) : [...c.fixtures, ...roundRobin(b, c.season, 'B', scheduleStart)];
   if (!importedCups.length && !careerHasImportedLeague) {
     const entrants = [...worldClubs].sort((a, b) => b.rating - a.rating).slice(0, 16).map(x => x.id);
     if (!entrants.includes(c.clubId)) entrants[15] = c.clubId;

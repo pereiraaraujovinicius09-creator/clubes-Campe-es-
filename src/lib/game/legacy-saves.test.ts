@@ -30,8 +30,10 @@ describe('Saves antigos continuam abrindo e jogando', () => {
     expect(opened.season).toBe(old.season); expect(opened.date).toBe(old.date);
     expect(opened.balance).toBe(42_424_242); expect(opened.debt).toBe(123_456_789);
     expect(opened.formation).toBe(old.formation);
-    expect(withoutContracts(opened)).toEqual(withoutContracts(old));
-    expect(opened.fixtures.slice(0, old.fixtures.length)).toEqual(old.fixtures);
+    expect(withoutContracts(opened)).toMatchObject(withoutContracts(old));
+    expect(opened.squad.every(p => !!p.traits)).toBe(true);
+    expect(opened.fixtures.slice(0, old.fixtures.length).map(({date: _date, ...f})=>f)).toEqual(old.fixtures.map(({date: _date, ...f})=>f));
+    expect(opened.fixtures.slice(0,2)).toEqual(old.fixtures.slice(0,2));
     expect(opened.fixtures[0]).toMatchObject({ hg: 2, ag: 0 }); expect(opened.fixtures[1]).toMatchObject({ hg: 1, ag: 1 });
     expect(opened.news).toEqual(old.news); expect(opened.ledger).toEqual(old.ledger);
     expect(opened.sponsors.map(s => [s.company, s.slot, s.weekly, s.until])).toEqual(old.sponsors.map(s => [s.company, s.slot, s.weekly, s.until]));
@@ -61,11 +63,12 @@ describe('Saves antigos continuam abrindo e jogando', () => {
   it('joga normalmente: elenco, resultados e clube se mantêm e a dívida só cai por parcelas', () => {
     const start = ensureFields(structuredClone(oldSave()));
     let cur = start;
-    for (let i = 0; i < 40 && cur.date < '2025-04-05'; i++) {
+    const target = addDays(start.date, 40);
+    for (let i = 0; i < 160 && cur.date < target; i++) {
       const step = advanceDay(cur);
       cur = step.blocked ? completeRound(cur, 1, 0) : step.career;
     }
-    expect(cur.date >= '2025-04-05').toBe(true);
+    expect(cur.date >= target).toBe(true);
     expect(cur.clubId).toBe('flamengo'); expect(cur.manager).toBe('Antigo');
     expect(cur.squad.map(p => p.id)).toEqual(start.squad.map(p => p.id));
     expect(cur.fixtures[0]).toMatchObject({ hg: 2, ag: 0 }); expect(cur.fixtures[1]).toMatchObject({ hg: 1, ag: 1 });

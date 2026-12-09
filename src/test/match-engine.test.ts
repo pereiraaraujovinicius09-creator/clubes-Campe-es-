@@ -1,81 +1,28 @@
-import { describe, expect, it } from "vitest";
-import {
-  createMatch,
-  createTeam,
-  makeSquad,
-  playerPositions,
-  setTactics,
-  step,
-  substitute,
-} from "@/lib/match/engine";
-
-function makeDemoMatch(seed = "test-seed") {
-  const home = createTeam("Corinthians", "COR", "#ffffff", 80, makeSquad(`${seed}-h`, 80), "4-3-3");
-  const away = createTeam("Flamengo", "FLA", "#d62828", 80, makeSquad(`${seed}-a`, 80), "4-4-2");
-  return createMatch(home, away, seed, "home");
+import {describe,expect,it} from "vitest";
+import {buildClub,buildSquad,createWorld,advanceMatchBatch,advanceMatch,setMatchTactic,moveMatchPlayer,substituteMatch} from "@/lib/match-new/simulation";
+function demo(seed="world-pro"){
+ const home=buildClub({name:"Corinthians",short:"COR",color:"#ffffff",rating:80},buildSquad(seed+"-h",80),"4-3-3");
+ const away=buildClub({name:"Flamengo",short:"FLA",color:"#d62828",rating:80},buildSquad(seed+"-a",80),"4-4-2");
+ return createWorld(home,away,seed,"home");
 }
-
-describe("Live match engine", () => {
-  it("simulates a complete match through halftime and fulltime", () => {
-    let state = makeDemoMatch("full-match");
-    let sawHalftime = false;
-
-    for (let i = 0; i < 600 && !state.finished; i++) {
-      state = step(state);
-      if (state.paused && state.half === 2 && state.minute === 45) {
-        sawHalftime = true;
-        state = { ...state, paused: false };
-      }
-    }
-
-    expect(sawHalftime).toBe(true);
-    expect(state.finished).toBe(true);
-    expect(state.minute).toBeGreaterThanOrEqual(90);
-    expect(state.score.home + state.score.away).toBe(state.goals.length);
-  });
-
-  it("applies tactics changes and records tactic events", () => {
-    const initial = makeDemoMatch("tactics");
-    const updated = setTactics(initial, "home", { mentality: "ofensiva", formation: "3-5-2", pressing: 2 });
-
-    expect(updated.home.mentality).toBe("ofensiva");
-    expect(updated.home.formation).toBe("3-5-2");
-    expect(updated.home.pressing).toBe(2);
-    expect(updated.events[0]?.type).toBe("tactic");
-  });
-
-  it("repositions players when changing formation and ignores no-op or post-match changes", () => {
-    const initial = makeDemoMatch("formation-switch");
-    const before = playerPositions(initial, "home");
-    const switched = setTactics(initial, "home", { formation: "5-3-2" });
-    const after = playerPositions(switched, "home");
-
-    expect(switched.home.formation).toBe("5-3-2");
-    expect(after).not.toEqual(before);
-    expect(after[1]?.x).toBe(30);
-    expect(after[1]?.y).toBe(8);
-    expect(switched.away.formation).toBe("4-4-2");
-    expect(switched.events[0]?.text).toContain("formação 5-3-2");
-
-    // Clicking the same formation again is a no-op
-    expect(setTactics(switched, "home", { formation: "5-3-2" })).toBe(switched);
-
-    // Changing formation after fulltime is ignored
-    const ended = { ...switched, finished: true };
-    expect(setTactics(ended, "home", { formation: "4-3-3" })).toBe(ended);
-  });
-
-  it("performs substitutions and decrements subsLeft", () => {
-    const initial = makeDemoMatch("subs");
-    const outPlayer = initial.home.lineup[1];
-    const inPlayer = initial.home.bench[0];
-    if (!outPlayer || !inPlayer) throw new Error("Missing substitution players");
-
-    const updated = substitute(initial, "home", outPlayer.id, inPlayer.id);
-
-    expect(updated.home.subsLeft).toBe(4);
-    expect(updated.home.lineup.some((p) => p.id === inPlayer.id)).toBe(true);
-    expect(updated.home.lineup.some((p) => p.id === outPlayer.id)).toBe(false);
-    expect(updated.events[0]?.type).toBe("sub");
-  });
+describe("Active World Pro match engine",()=>{
+ it("runs through halftime and fulltime with consistent score and goals",()=>{
+  let state={...demo("full-match"),running:true};let halftime=false;
+  for(let i=0;i<350&&!state.finished;i++){state=advanceMatchBatch(state,6);if(!state.running&&!state.finished&&state.half===2&&state.minute===45){halftime=true;state={...state,running:true};}}
+  expect(halftime).toBe(true);expect(state.finished).toBe(true);expect(state.minute).toBeGreaterThanOrEqual(90);expect(state.score.home+state.score.away).toBe(state.goals.length);
+ });
+ it("batch advances are deterministic, immutable and equivalent to individual ticks",()=>{
+  const w={...demo("batch"),running:true};const before=JSON.stringify(w);let single=w;for(let i=0;i<12;i++)single=advanceMatch(single);
+  expect(advanceMatchBatch(w,12)).toEqual(single);expect(JSON.stringify(w)).toBe(before);
+ });
+ it("changes formation and moves an athlete without mutating the previous state",()=>{
+  const w=demo();const next=setMatchTactic(w,"home",{formation:"5-3-2",mentality:"ofensiva",pressing:2});expect(next.clubs.home.formation).toBe("5-3-2");expect(next.clubs.away.formation).toBe("4-4-2");expect(next.clubs.home.anchors).not.toEqual(w.clubs.home.anchors);expect(next.events[0]?.kind).toBe("tactic");
+  expect(setMatchTactic(next,"home",{formation:"5-3-2"})).toBe(next);
+  const id=next.clubs.home.starters[1]!.id;const moved=moveMatchPlayer(next,"home",id,35,24);expect(moved.clubs.home.anchors[id]).toEqual({x:35,y:24});
+  const finished={...moved,finished:true};expect(setMatchTactic(finished,"home",{formation:"4-3-3"})).toBe(finished);
+ });
+ it("substitutes a player with inherited position and prevents re-entry",()=>{
+  const w=demo();const out=w.clubs.home.starters[1]!,incoming=w.clubs.home.bench[1]!;
+  const next=substituteMatch(w,"home",out.id,incoming.id);expect(next.clubs.home.substitutions).toBe(4);expect(next.clubs.home.starters.some(p=>p.id===incoming.id)).toBe(true);expect(next.clubs.home.anchors[incoming.id]).toEqual(w.clubs.home.anchors[out.id]);expect(next.events[0]?.kind).toBe("sub");expect(substituteMatch(next,"home",incoming.id,out.id)).toBe(next);
+ });
 });
