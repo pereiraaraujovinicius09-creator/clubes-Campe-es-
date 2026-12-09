@@ -1,3 +1,4 @@
+import type { MatchReport } from "@/lib/game/match-report";
 import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
 import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -166,7 +167,7 @@ export function Game({ slotId, userId }: Props) {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
  if(nf){
-  const next=completeRound(career,score[0],score[1],simulation.goals);
+  const next=completeRound(career,score[0],score[1],simulation.goals,undefined,undefined,undefined,simulation.savedReport);
   const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition&&f.competitionId===nf.competitionId&&f.id===nf.id);
   const goals=fixture?.goals??[];
   const opponentId=nf.home===career.clubId?nf.away:nf.home;
@@ -201,9 +202,9 @@ export function Game({ slotId, userId }: Props) {
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
   {([["Finalizações",quickResult.report.home.shots.length,quickResult.report.away.shots.length],["No alvo",quickResult.report.home.target,quickResult.report.away.target],["Força dos titulares",quickResult.report.homeRating.toFixed(1),quickResult.report.awayRating.toFixed(1)],["Expectativa pré-jogo",quickResult.report.homeExpected.toFixed(2),quickResult.report.awayExpected.toFixed(2)]] as const).map(([label,h,a])=><div key={label}><b>{h}</b><span>{label}</span><b>{a}</b></div>)}
  </div><details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
-      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards) => {
+      {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
         const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
-        update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards));
+        update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards, report));
       }} onClose={() => setLive(null)} />}
     </div>
   );
@@ -234,9 +235,10 @@ function simulateUserFixture(career: CareerV2) {
       goals.push({clubId:nf[side],playerId:scorer.id,player:scorer.name,minute:shot.minute,...(assist?{assistId:assist.id,assist:assist.name}:{})});
     }
   }
-  return {...result,homeFormation,awayFormation,goals:goals.sort((a,b)=>a.minute-b.minute)};
+  const savedReport:MatchReport={version:1,mode:"quick",home:{shots:result.home.shots.length,target:result.home.target,xg:result.homeXg,formation:homeFormation,rating:result.homeRating,expected:result.homeExpected,saves:result.away.target-result.awayGoals},away:{shots:result.away.shots.length,target:result.away.target,xg:result.awayXg,formation:awayFormation,rating:result.awayRating,expected:result.awayExpected,saves:result.home.target-result.homeGoals},shots:[...result.home.shots.map(s=>({...s,side:"home" as const})),...result.away.shots.map(s=>({...s,side:"away" as const}))].sort((a,b)=>a.minute-b.minute)};
+  return {...result,homeFormation,awayFormation,savedReport,goals:goals.sort((a,b)=>a.minute-b.minute)};
 }
-function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>,cards?:MatchDiscipline) => void; onClose: () => void }) {
+function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>,cards?:MatchDiscipline,report?:MatchReport) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
   if (!nf) return null;
@@ -255,7 +257,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
-    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds,score.positions,score.playedMinutes,score.cards); }} onClose={onClose}
+    onFinish={(score) => { if (done.current) return; done.current = true; onDone(score.home,score.away,score.goals.map(g => ({ ...g, clubId: g.side === 'home' ? nf.home : nf.away })), score.squad,score.lineupIds,score.positions,score.playedMinutes,score.cards,score.report); }} onClose={onClose}
   />;
 }
 
