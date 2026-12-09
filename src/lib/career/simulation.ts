@@ -20,8 +20,8 @@ export type SimulationEvent = {
 export type MarketTarget = { id: string; name: string; clubId: string; position: string; rating: number; value: number; wage: number }
 
 function seededRandom(seed: string) {
-  let value = 0
-  for (const character of seed) value = (value * 31 + character.charCodeAt(0)) >>> 0
+  let value = 2166136261
+  for (const character of seed) value = Math.imul(value ^ character.charCodeAt(0), 16777619) >>> 0
   return () => {
     value = (value * 1664525 + 1013904223) >>> 0
     return value / 4294967296
@@ -52,39 +52,53 @@ export function advanceSimulation(clubs: ClubProfile[], targets: MarketTarget[],
   return { date, cycle, events }
 }
 
-export function simulateMatch(homeRating: number, awayRating: number, seed: string, tactics?: {home:{attack:number;defense:number};away:{attack:number;defense:number}}) {
-  const random = seededRandom(seed)
-  const difference = Math.max(-18, Math.min(18, homeRating - awayRating))
-  const homeDifference = tactics ? Math.max(-18, Math.min(18, tactics.home.attack - tactics.away.defense)) : difference
-  const awayDifference = tactics ? Math.max(-18, Math.min(18, tactics.away.attack - tactics.home.defense)) : -difference
-  const homeXg = Math.max(0.48, Math.min(2.45, 1.28 + homeDifference * 0.047 + 0.13))
-  const awayXg = Math.max(0.42, Math.min(2.25, 1.18 + awayDifference * 0.047))
-  const poisson = (lambda: number) => {
-    const limit = Math.exp(-lambda); let product = 1; let goals = 0
-    do { goals++; product *= random() } while (product > limit && goals < 7)
-    return Math.min(6, goals - 1)
-  }
-  return { homeGoals: poisson(homeXg), awayGoals: poisson(awayXg), homeXg, awayXg }
+/** Baseline: Brazilian men's Série A 2024, 380 matches, 929 goals.
+ * Calibration population is synthetic, not a fit to individual real teams.
+ * https://www.soccerstats.com/blog/leagues/brazil/serie-a/brazil/season/2024
+ */
+export const CALIBRATION_REFERENCE={matches:380,goals:929,homeWins:180,draws:101,awayWins:99,source:"Brasileirão Série A 2024"};
+type Strength={attack:number;defense:number};
+type MatchTactics={home:Strength;away:Strength};
+function expectation(homeRating:number,awayRating:number,tactics?:MatchTactics){
+ const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+ const diff=clamp(homeRating-awayRating,-18,18);
+ const h=tactics?clamp(tactics.home.attack-tactics.away.defense,-18,18):diff;
+ const a=tactics?clamp(tactics.away.attack-tactics.home.defense,-18,18):-diff;
+ return {homeXg:clamp(1.44+h*.043,.30,2.65),awayXg:clamp(1.005+a*.043,.25,2.50)};
 }
-
-/** Quick-match report: scores are produced by the actual simulated shots, not decoration. */
-export function simulateDetailedMatch(homeRating:number,awayRating:number,seed:string,tactics:{home:{attack:number;defense:number};away:{attack:number;defense:number}}) {
- const expectation=simulateMatch(homeRating,awayRating,seed,tactics);
- const random=seededRandom(seed+":chances");
- const sample=(mean:number)=>{
-   // 24 potential attacks per side; each created chance has a sampled shot quality.
-   const shots:{minute:number;xg:number;outcome:"goal"|"saved"|"miss"}[]=[];
-   const probability=Math.min(.92,mean/(24*.13));
-   for(let i=0;i<24;i++){
-     const opportunity=random(),quality=.04+random()*.18,finish=random(),target=random(),minute=1+Math.floor(random()*90);
-     if(opportunity>=probability)continue;
-     shots.push({minute,xg:quality,outcome:finish<quality?"goal":target<.29?"saved":"miss"});
-   }
-   shots.sort((a,b)=>a.minute-b.minute);
-   return {shots,goals:shots.filter(s=>s.outcome==="goal").length,target:shots.filter(s=>s.outcome!=="miss").length,xg:shots.reduce((sum,s)=>sum+s.xg,0)};
- };
- const home=sample(expectation.homeXg),away=sample(expectation.awayXg);
- return {home,away,homeGoals:home.goals,awayGoals:away.goals,homeXg:home.xg,awayXg:away.xg,homeExpected:expectation.homeXg,awayExpected:expectation.awayXg,homeRating,awayRating};
+function sampleChances(mean:number,seed:string){
+ const random=seededRandom(seed);
+ const shots:{minute:number;xg:number;outcome:"goal"|"saved"|"miss"}[]=[];
+ const probability=Math.min(.95,mean/(24*.12));
+ for(let i=0;i<24;i++){
+  const opportunity=random(),quality=.035+random()*.17,finish=random(),target=random(),minute=1+Math.floor(random()*90);
+  if(opportunity>=probability)continue;
+  shots.push({minute,xg:quality,outcome:finish<quality?"goal":target<.29?"saved":"miss"});
+ }
+ shots.sort((a,b)=>a.minute-b.minute);
+ return {shots,goals:shots.filter(s=>s.outcome==="goal").length,target:shots.filter(s=>s.outcome!=="miss").length,xg:shots.reduce((sum,s)=>sum+s.xg,0)};
+}
+/** AI and quick user matches share the same chance model, including home advantage. */
+export function simulateMatch(homeRating:number,awayRating:number,seed:string,tactics?:MatchTactics){
+ const x=expectation(homeRating,awayRating,tactics);
+ const home=sampleChances(x.homeXg,seed+":home"),away=sampleChances(x.awayXg,seed+":away");
+ return {homeGoals:home.goals,awayGoals:away.goals,...x};
+}
+export function simulateDetailedMatch(homeRating:number,awayRating:number,seed:string,tactics?:MatchTactics){
+ const x=expectation(homeRating,awayRating,tactics);
+ const home=sampleChances(x.homeXg,seed+":home"),away=sampleChances(x.awayXg,seed+":away");
+ return {home,away,homeGoals:home.goals,awayGoals:away.goals,homeXg:home.xg,awayXg:away.xg,homeExpected:x.homeXg,awayExpected:x.awayXg,homeRating,awayRating};
+}
+export function calibrationSample(count=10000){
+ const summary={matches:count,goals:0,homeWins:0,draws:0,awayWins:0,shots:0,homeGoals:0,awayGoals:0};
+ for(let i=0;i<count;i++){
+   const seed="league-calibration:"+i,r=seededRandom(seed+":strength");
+   const difference=(r()+r()-1)*18;
+   const m=simulateDetailedMatch(75+difference/2,75-difference/2,seed);
+   summary.goals+=m.homeGoals+m.awayGoals;summary.homeGoals+=m.homeGoals;summary.awayGoals+=m.awayGoals;summary.shots+=m.home.shots.length+m.away.shots.length;
+   if(m.homeGoals>m.awayGoals)summary.homeWins++;else if(m.homeGoals<m.awayGoals)summary.awayWins++;else summary.draws++;
+ }
+ return summary;
 }
 
 export type StandingRow = { played: number; wins: number; draws: number; losses: number; points: number; scored: number; conceded: number }
