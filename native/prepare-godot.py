@@ -27,6 +27,17 @@ for provider in application.findall("provider"):
     for meta in provider.findall("meta-data"):
         if meta.get("{"+ns+"}name") == "android.support.FILE_PROVIDER_PATHS":
             meta.set("{"+tools_ns+"}replace", "android:resource")
+# Explicitly register only the intended OAuth callback, not arbitrary web URLs.
+main_activity=next(a for a in application.findall("activity") if a.get("{"+ns+"}name","").endswith("MainActivity"))
+for existing in main_activity.findall("intent-filter"):
+    if any(d.get("{"+ns+"}scheme") in ("@string/custom_url_scheme","com.clubecampeao.world") for d in existing.findall("data")):
+        main_activity.remove(existing)
+main_activity.set("{"+ns+"}launchMode","singleTask")
+callback=ET.SubElement(main_activity,"intent-filter")
+ET.SubElement(callback,"action",{"{"+ns+"}name":"android.intent.action.VIEW"})
+for category in ["android.intent.category.DEFAULT","android.intent.category.BROWSABLE"]:
+    ET.SubElement(callback,"category",{"{"+ns+"}name":category})
+ET.SubElement(callback,"data",{"{"+ns+"}scheme":"com.clubecampeao.world","{"+ns+"}host":"auth","{"+ns+"}path":"/callback"})
 activity=ET.SubElement(application,"activity",{
     "{"+ns+"}name":".ReplayActivity",
     "{"+ns+"}exported":"false",

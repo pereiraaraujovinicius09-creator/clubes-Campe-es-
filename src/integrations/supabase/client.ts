@@ -70,6 +70,7 @@ function createSupabaseClient() {
       storage: brokeredPreviewStorage(),
       persistSession: true,
       autoRefreshToken: true,
+      ...(import.meta.env.MODE === 'android' ? { flowType: 'pkce' as const, detectSessionInUrl: false } : {}),
     },
   });
 }

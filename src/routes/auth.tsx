@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/rea
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { authReturnUrl } from '@/lib/auth-navigation';
+import { startGoogleLogin } from '@/lib/native-google-auth';
 import { Button } from '@/components/ui/button';
 import { useAuth } from "@/hooks/useAuth";
 
@@ -61,13 +62,9 @@ export function AuthPage() {
     setBusy(true);
     setMsg(null);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: authReturnUrl(window.location.origin) },
-      });
-      if (error) setMsg("Não foi possível entrar com Google. Confira se esse acesso está habilitado e tente novamente.");
+      await startGoogleLogin();
     } catch {
-      setMsg("Não foi possível conectar agora. Confira sua internet e tente novamente.");
+      setMsg("Não foi possível iniciar o acesso Google. Confira sua conexão e tente novamente.");
     } finally {
       setBusy(false);
     }

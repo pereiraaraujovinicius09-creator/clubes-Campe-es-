@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient } from '@tanstack/react-query';
 import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
+import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { finishNativeGoogleLogin, setNativeGoogleBrowser } from '../src/lib/native-google-auth';
+import { toast } from 'sonner';
 import { Route as root } from '../src/routes/__root';
 import { Route as home } from '../src/routes/index';
 import { Route as career } from '../src/routes/career';
@@ -42,4 +46,25 @@ window.fetch = async (input, init) => {
   return originalFetch(input,init);
 };
 const router = createRouter({routeTree:tree,context:{queryClient:new QueryClient()},scrollRestoration:true,defaultPreloadStaleTime:0});
+if(Capacitor.isNativePlatform()){
+  setNativeGoogleBrowser(url=>Browser.open({url}));
+  const receive=async (url:string)=>{
+    try{
+      const handled=await finishNativeGoogleLogin(url);
+      if(handled){
+        await Browser.close().catch(()=>{});
+        await router.navigate({to:'/',replace:true});
+      }
+    }catch{
+      await Browser.close().catch(()=>{});
+      await router.navigate({to:'/auth',replace:true});
+      toast.error('Não foi possível concluir o login Google. Confira o endereço de retorno no Supabase e tente novamente.');
+    }
+  };
+  // Register before checking a cold launch, so callbacks are not lost.
+  void App.addListener('appUrlOpen', ({url})=>{void receive(url);}).then(async()=>{
+    const launch=await App.getLaunchUrl();
+    if(launch?.url) await receive(launch.url);
+  }).catch(()=>toast.error('Não foi possível preparar o retorno do login.'));
+}
 createRoot(document.getElementById('root')!).render(<RouterProvider router={router}/>);

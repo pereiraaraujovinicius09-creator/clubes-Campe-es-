@@ -5,7 +5,7 @@ on:
     paths: ['src/**','native/**','godot-match/**','public/**','vite.android.config.ts','package.json','bun.lock','bun.lockb','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ccw-original-android
   cancel-in-progress: false
@@ -28,7 +28,7 @@ jobs:
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/native-google-auth.test.ts
       - name: Bundle original application
         run: |
           bunx --no-install vite build --config vite.android.config.ts --mode android
@@ -68,9 +68,10 @@ jobs:
           fi
           cd native/android
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          python3 -c 'from pathlib import Path; p=Path("app/build.gradle"); s=p.read_text(); assert "defaultConfig {" in s; p.write_text(s.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters \"arm64-v8a\" }",1))'
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/apk/ClubeCampeaoWorld.apk
       - uses: actions/upload-artifact@v4
@@ -78,3 +79,8 @@ jobs:
           name: ClubeCampeaoWorld-Original-APK
           path: /tmp/apk/ClubeCampeaoWorld.apk
           retention-days: 30
+      - name: Publish direct test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. Correção do retorno Google por deep link PKCE; requer URL de retorno autorizada no Supabase. Testes no celular ainda necessários."
