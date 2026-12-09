@@ -3,7 +3,7 @@ import {playerAttributes} from "./player-traits";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
 import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract, negotiationPlayer, counterIncomingOffer} from "./transfers";
 import {finance} from "./finance";
-import {addDays,refreshMarket,applyDiscipline} from "./career";
+import {addDays,refreshMarket,applyDiscipline,computeTable,nextFixture} from "./career";
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
@@ -143,6 +143,8 @@ describe("live match deterministic regression",()=>{
    expect(first.score.home).toBe(first.goals.filter(g=>g.side==="home").length);
    expect(first.score.away).toBe(first.goals.filter(g=>g.side==="away").length);
    expect(first.stats.home.shots+first.stats.away.shots).toBeGreaterThan(0);
+   expect(first.shotHistory?.length).toBe(first.stats.home.shots+first.stats.away.shots);
+   expect(first.shotHistory?.filter(s=>s.outcome==='goal').length).toBe(first.score.home+first.score.away);
    expect(Object.values(first.positions).flatMap(Object.values).every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))).toBe(true);
  });
  it("uses stable attribute profiles and real tactical strength tradeoffs",()=>{
@@ -176,5 +178,26 @@ describe("career discipline and training load",()=>{
    const high=advanceDay({...c,trainingIntensity:"high"}).career.squad.find(p=>p.id===id)!;
    expect(high.trainingMinutes).toBeGreaterThan(normal.trainingMinutes??0);
    expect(high.energy).toBeLessThan(normal.energy??100);
+ });
+});
+
+describe("persistent reports and competition regulations",()=>{
+ it("retains the match report after a save roundtrip",()=>{
+   let c=advanceToMatch(initializeSeason(createCareer("Relatório","chapecoense")));
+   const fixture=nextFixture(c)!;
+   const report={version:1 as const,mode:"quick" as const,home:{shots:10,target:4,xg:1.4},away:{shots:8,target:3,xg:1.1}};
+   c=completeRound(c,1,1,undefined,undefined,undefined,undefined,report);
+   c=JSON.parse(JSON.stringify(c));
+   expect(c.fixtures.find(f=>f.home===fixture.home&&f.away===fixture.away&&f.round===fixture.round)?.report).toEqual(report);
+ });
+ it("uses declared win points and ordered tie-break criteria",()=>{
+   const matches=[{round:1,date:"2026-01-01",home:"chapecoense",away:"flamengo",hg:1,ag:0},{round:1,date:"2026-01-01",home:"corinthians",away:"palmeiras",hg:4,ag:0}];
+   const rows=computeTable(matches,["chapecoense","flamengo","corinthians","palmeiras"],{points:[2,1,0],tiebreakers:["goalDifference"]});
+   expect(rows[0]?.clubId).toBe("corinthians");expect(rows[0]?.pts).toBe(2);
+ });
+ it("resolves a two-team tie using the head-to-head match",()=>{
+   const matches=[{round:1,date:"2026-01-01",home:"chapecoense",away:"flamengo",hg:1,ag:0},{round:2,date:"2026-01-02",home:"flamengo",away:"corinthians",hg:3,ag:0},{round:3,date:"2026-01-03",home:"corinthians",away:"chapecoense",hg:1,ag:0},{round:4,date:"2026-01-04",home:"chapecoense",away:"palmeiras",hg:1,ag:0},{round:4,date:"2026-01-04",home:"flamengo",away:"palmeiras",hg:5,ag:0}];
+   const rows=computeTable(matches,["chapecoense","flamengo","corinthians","palmeiras"],{points:[3,1,0],tiebreakers:["headToHeadPoints","goalDifference"]});
+   expect(rows[0]?.clubId).toBe("chapecoense");
  });
 });
