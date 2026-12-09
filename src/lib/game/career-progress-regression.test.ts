@@ -1,3 +1,6 @@
+import {buildSquad,buildClub,createWorld,simulateFullMatch,substituteMatch,advanceMatch} from "../match-new/simulation";
+import {playerAttributes} from "./player-traits";
+import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
 import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract, negotiationPlayer, counterIncomingOffer} from "./transfers";
 import {finance} from "./finance";
 import {addDays,refreshMarket} from "./career";
@@ -117,4 +120,38 @@ describe("incoming counteroffers",()=>{
     expect(accepted.career.squad.some(x=>x.id===p.id)).toBe(true);
     expect(counterIncomingOffer(c,"test-offer",fee*3).career.offers).toHaveLength(0);
   });
+});
+
+describe("live match deterministic regression",()=>{
+ const create=()=>createWorld(buildClub({name:"Casa",short:"CAS",color:"#fff",rating:75},buildSquad("home",75),"5-3-2"),buildClub({name:"Fora",short:"FOR",color:"#222",rating:75},buildSquad("away",75),"4-4-2"),"test-live","home");
+ it("preserves supplied starting XI exactly",()=>{
+   const input=buildSquad("selected",75).map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating})).reverse();
+   expect(buildSquad("selected",75,input).slice(0,11).map(p=>p.id)).toEqual(input.slice(0,11).map(p=>p.id));
+ });
+ it("prevents substituted players returning and keeps the five-substitution limit",()=>{
+   const w=create(),out=w.clubs.home.starters[1]!,incoming=w.clubs.home.bench[1]!;
+   const n=substituteMatch(w,"home",out.id,incoming.id);
+   expect(n.clubs.home.substitutions).toBe(4);
+   expect(substituteMatch(n,"home",incoming.id,out.id)).toBe(n);
+ });
+ it("replays a full match without graphics deterministically",()=>{
+   const first=simulateFullMatch(create()),second=simulateFullMatch(create());
+   expect(first.finished).toBe(true);
+   expect(first.minute).toBeGreaterThanOrEqual(92);
+   expect(first).toEqual(second);
+   expect(first.stats.home.target).toBeLessThanOrEqual(first.stats.home.shots);
+   expect(first.score.home).toBe(first.goals.filter(g=>g.side==="home").length);
+   expect(first.score.away).toBe(first.goals.filter(g=>g.side==="away").length);
+   expect(first.stats.home.shots+first.stats.away.shots).toBeGreaterThan(0);
+   expect(Object.values(first.positions).flatMap(Object.values).every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))).toBe(true);
+ });
+ it("uses stable attribute profiles and real tactical strength tradeoffs",()=>{
+   const player=createCareer("Teste","chapecoense").squad[0]!;
+   expect(playerAttributes(player)).toEqual(playerAttributes(player));
+   const base={attack:75,defense:75,overall:75};
+   const attack=tacticalStrength(base,{...DEFAULT_TACTICS,mentality:"ofensiva"},DEFAULT_TACTICS,90);
+   const defense=tacticalStrength(base,{...DEFAULT_TACTICS,mentality:"defensiva"},DEFAULT_TACTICS,90);
+   expect(attack.attack).toBeGreaterThan(defense.attack);
+   expect(attack.defense).toBeLessThan(defense.defense);
+ });
 });
