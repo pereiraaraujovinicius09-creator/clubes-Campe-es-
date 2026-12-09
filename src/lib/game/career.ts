@@ -2,7 +2,7 @@ import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
-import { applyTraits, ensureTraits } from "./player-traits";
+import { applyTraits, ensureTraits, moraleDelta, playerAttributes } from "./player-traits";
 import { negotiationActive, negotiationPlayer, processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
 import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, type FinanceState } from './finance';
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
@@ -206,7 +206,7 @@ export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]
   const [d,m,a]=formation.split("-").map(Number);
   const average=(pos:Pos,fallback:number)=>{
     const players=xi.filter(p=>p.pos===pos);
-    return players.length?players.reduce((sum,p)=>sum+p.rating-((100-(p.energy??100))*0.075),0)/players.length:fallback-12;
+    return players.length?players.reduce((sum,p)=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-((100-(p.energy??100))*.075)+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
   };
   const avg=xi.length?xi.reduce((sum,p)=>sum+p.rating,0)/xi.length:60;
   return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*2+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*2,overall:avg};
@@ -377,7 +377,8 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const won = nf.home === c.clubId ? hg > ag : ag > hg;
   next.squad = next.squad.map(p=>{
     const minutes=Math.max(0,Math.min(90,Math.round(playedMinutes ? (playedMinutes[p.id]??0) : starters.has(p.id)?90:0)));
-    const updated={...p,minutesPlayed:(p.minutesPlayed??0)+minutes};
+    const updated={...ensureTraits(p),minutesPlayed:(p.minutesPlayed??0)+minutes};
+    if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(!playedMinutes&&minutes)updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
