@@ -1,3 +1,4 @@
+import {reportRows} from "@/lib/game/match-report";
 import { useMemo, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -103,6 +104,7 @@ function FixtureList({ career, fixtures }: { career: CareerV2; fixtures: Fixture
   return <ul className="g-news">{fixtures.map(f => <li key={`${f.competition}:${f.round}:${f.home}:${f.away}`}>
     <b>{f.away==="BYE"||f.home==="BYE"?careerClub(career,f.winner??(f.home==="BYE"?f.away:f.home)).name+" · Avanço automático":careerClub(career,f.home).short+" "+(f.hg==null?"×":f.hg+" - "+f.ag)+" "+careerClub(career,f.away).short}</b>
     <p>{f.date} · {f.competition === 'cup' ? 'Copa' : `R${f.round}`} · Calendário {f.scheduleSource === 'API-Football' ? 'oficial' : 'simulado'}{f.away==='BYE'||f.home==='BYE'?' · Folga de chave, sem jogo disputado':f.hg != null ? ' · Resultado simulado' : ''}</p>
+    {f.report&&<details className="cc-archived-report"><summary>Relatório {f.report.mode==="live"?"ao vivo":"simulação rápida"}</summary><div className="cc-result-stats">{reportRows(f.report).map(row=><div key={row.label}><b>{row.home}</b><span>{row.label}</span><b>{row.away}</b></div>)}</div>{f.report.shots&&<details><summary>Finalizações registradas ({f.report.shots.length})</summary>{f.report.shots.map((s,i)=><p key={i}>{s.minute}′ · {careerClub(career,f[s.side]).short} · {s.outcome==="goal"?"Gol":s.outcome==="saved"?"Defesa":"Fora"} · xG {s.xg.toFixed(2)}</p>)}</details>}</details>}
     {f.penalties && <p>Pênaltis: {f.penalties[0]} - {f.penalties[1]} · {f.winner ? careerClub(career,f.winner).name : ''}</p>}
     {!!f.goals?.length && <p>{f.goals.map(g => `${g.minute}' ${g.player}${g.assist ? ` (${g.assist})` : ''}`).join(' · ')}</p>}
   </li>)}</ul>;
