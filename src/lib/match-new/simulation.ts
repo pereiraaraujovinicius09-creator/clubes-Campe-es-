@@ -274,8 +274,8 @@ function manageCpu(w:MatchWorld,s:MatchSide){
  const i=c.bench.findIndex(p=>p.role===tired.role);const incoming=c.bench[i<0?0:i];if(!incoming||incoming.injured||c.replacedIds?.includes(incoming.id))return;
  Object.assign(w,substituteMatch(w,s,tired.id,incoming.id));
 }
-export function advanceMatch(previous:MatchWorld):MatchWorld{
- if(!previous.running||previous.finished)return previous;const w=structuredClone(previous) as MatchWorld;w.elapsed++;w.minute=Math.floor(w.elapsed/18);
+function advanceOwnedMatch(w:MatchWorld):MatchWorld{
+ if(!w.running||w.finished)return w;w.elapsed++;w.minute=Math.floor(w.elapsed/18);
  w.playingTicks??={};
  for(const player of w.clubs[w.managed].starters)if(!player.red&&!player.injured)w.playingTicks[player.id]=(w.playingTicks[player.id]??0)+1;
  movePlayers(w);tickBall(w);
@@ -287,6 +287,14 @@ export function advanceMatch(previous:MatchWorld):MatchWorld{
  if(w.half===2&&w.elapsed>=1620+w.added*18){if(w.pendingShot)resolveShot(w);w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
  return w;
 }
+// Clone once per UI batch, preserving the original deterministic tick rules.
+export function advanceMatchBatch(previous:MatchWorld,count:number):MatchWorld{
+ if(!previous.running||previous.finished)return previous;
+ let w=structuredClone(previous) as MatchWorld;
+ for(let i=0;i<count&&w.running&&!w.finished;i++)w=advanceOwnedMatch(w);
+ return w;
+}
+export function advanceMatch(previous:MatchWorld):MatchWorld{return advanceMatchBatch(previous,1);}
 export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
  const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.anchors={};club.starters.forEach((p,i)=>{const [x,y]=formations[patch.formation!][i]??[50,50];club.anchors[p.id]={x,y};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
 }

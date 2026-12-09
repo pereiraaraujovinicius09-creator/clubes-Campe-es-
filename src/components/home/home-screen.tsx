@@ -1,3 +1,4 @@
+import "../arena.css";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Database, FileJson, Gamepad2, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, Upload, UserRound } from "lucide-react";
@@ -126,81 +127,30 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="hub-shell hub-reference-layout">
-      <header className="hub-topbar">
-        <button className="hub-brand" onClick={() => setTab("inicio")} aria-label="Página inicial">
-          <span className="hub-brand-mark"><Trophy size={28} /></span>
-          <span><b>CLUBE</b><strong>CAMPEÃO</strong></span>
-        </button>
-        <div className="hub-top-actions">
-          <button className="hub-wallet" onClick={() => setTab("bux")}><Coins size={19} /><span>{account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</span><Plus size={17} /></button>
-          <button className="hub-account" onClick={() => user ? signOut().catch(() => toast.error("Não foi possível sair da conta. Tente novamente.")) : navigate({ to: "/auth" })}>
-            <span className="hub-avatar"><UserRound size={24} /></span>
-            <span className="hub-account-copy"><b>{user?.email?.split("@")[0] ?? "Visitante"}</b><small>{user ? "Conta conectada" : "Entre para salvar seus Bux"}</small></span>
-            {user ? <LogOut size={17} /> : <ArrowRight size={17} />}
-          </button>
-          <button className="hub-settings" onClick={() => navigate({ to: "/auth" })} aria-label="Configurações"><Settings /></button>
-        </div>
+    <div className="arena-home">
+      <header className="arena-bar">
+        <button className="arena-wordmark" onClick={()=>setTab("inicio")}><Trophy size={22}/><span>CLUBE CAMPEÃO <small>WORLD</small></span></button>
+        <nav className="arena-nav" aria-label="Menu principal">
+          {navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>id==="carreira"?openCareer():setTab(id)}><Icon size={17}/>{label}</button>)}
+        </nav>
+        <button className="arena-balance" onClick={()=>setTab("bux")}><Coins size={17}/>{account?.balance.toLocaleString("pt-BR")??"—"}</button>
+        <button className="arena-user" aria-label={user?"Sair da conta":"Entrar na conta"} onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={20}/><span>{user?.email?.split("@")[0]??"Entrar"}</span></button>
       </header>
-
-      <div className="hub-body">
-        <aside className="hub-sidebar">
-          <nav aria-label="Menu principal">
-            {navItems.map(({ id, label, icon: Icon }) => (
-              <button key={id} className={tab === id ? "active" : ""} onClick={() => id === "carreira" ? openCareer() : setTab(id)}>
-                <Icon size={23} /><span>{label}</span>
-              </button>
-            ))}
-          </nav>
-          <div className="hub-sidebar-bottom"><span>CLUBE CAMPEÃO</span><small>FUTEBOL SEM LIMITES</small></div>
-        </aside>
-
-        <main className="hub-content">
-          {tab === "inicio" && <>
-            <div className="hub-main-grid">
-              <section className="hub-hero">
-                <div className="hub-hero-copy">
-                  <div className="hub-kicker"><SparklesIcon /> SUA JORNADA COMEÇA AQUI</div>
-                  <h1>SEJA BEM-VINDO AO<br /><em>CLUBE CAMPEÃO!</em></h1>
-                  <p>Monte sua carreira, complete desafios<br className="hub-desktop-break" /> e mostre que você é o verdadeiro campeão!</p>
-                  <div className="hub-hero-actions">
-                    <button className="hub-primary" onClick={() => openCareer()}><Gamepad2 size={19} /> JOGAR AGORA <ArrowRight size={18} /></button>
-                  </div>
-                </div>
-                <div className="hub-hero-player" aria-hidden="true"><div className="hub-player-aura" /><div className="hub-player-silhouette"><span>CC</span></div><div className="hub-hero-stat"><Trophy size={17} /><span><b>SEU LEGADO</b><small>COMEÇA AGORA</small></span></div></div>
-              </section>
-
-              <aside className="hub-right-rail">
-                <button className="hub-bux-card" onClick={() => setTab("bux")}>
-                  <div><span className="hub-card-kicker"><Coins size={20} /> SEUS BUX</span><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"}</b><strong>VER CARTEIRA <ArrowRight size={16} /></strong></div>
-                  <div className="hub-coin-stack"><Coins /><Coins /><Coins /></div>
-                </button>
-                <button className="hub-challenge-card" onClick={() => setTab("desafios")}>
-                  <div className="hub-challenge-icon"><CalendarDays /></div>
-                  <div><span>DESAFIOS DIÁRIOS</span><p>Complete os desafios<br /> e ganhe Bux!</p><strong>{account?.claimedToday.length ?? 0} / {BUX_GOALS.length} RESGATADOS</strong></div>
-                  <div className="hub-gift">✦</div>
-                </button>
-              </aside>
-            </div>
-
-            <section className="hub-careers-panel">
-              <div className="hub-panel-head"><div><span>SUA PRÓXIMA CONQUISTA</span><h2>SUAS CARREIRAS</h2></div><button onClick={() => navigate({ to: "/career-select" })}>GERENCIAR <ArrowRight size={15} /></button></div>
-              <div className="hub-career-slots">
-                {slots.slice(0, 3).map((slot, index) => (
-                  <article className={slot.id === activeId ? "hub-career-slot selected" : "hub-career-slot"} key={slot.id}>
-                    <span className="hub-slot-star">{index === 0 ? "★" : "✦"}</span><div className="hub-slot-crest"><Shield size={36} /></div>
-                    <b>{slot.name || slot.clubName || `Carreira ${index + 1}`}</b><small>{slot.clubName} · Temporada {slot.season}</small><small>Série {slot.division}</small>
-                    <button onClick={() => openCareer(slot.id)}>CONTINUAR <ArrowRight size={15} /></button>
-                  </article>
-                ))}
-                {slots.length < 3 && <button className="hub-career-slot hub-new-slot" onClick={() => navigate({ to: "/career-select" })}><span className="hub-new-plus"><Plus size={34} /></span><b>NOVA CARREIRA</b><small>Comece uma nova jornada</small><strong>CRIAR <ArrowRight size={15} /></strong></button>}
-                {slots.length === 0 && <div className="hub-career-slot hub-locked-slot"><LockKeyhole size={34} /><b>SEU PRIMEIRO CLUBE</b><small>Crie uma carreira para começar</small><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA <ArrowRight size={15} /></button></div>}
-              </div>
-            </section>
-            <footer className="hub-footer"><span>CLUBE CAMPEÃO <i>•</i> FUTEBOL SEM LIMITES</span><strong>SONHE. JOGUE. CONQUISTE.</strong></footer>
-          </>}
-
-          {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
+      <main className="arena-main">
+        {tab==="inicio"&&<div className="arena-front">
+          <section className="arena-feature">
+            <div className="arena-feature-copy"><span className="arena-tag">MODO CARREIRA / WORLD</span><h1>O FUTEBOL<br/>É SEU.</h1><p>Monte o elenco. Comande a partida. Construa sua história.</p>
+            <button className="arena-action" onClick={()=>openCareer()}><Gamepad2 size={21}/> {slots.length?"CONTINUAR CARREIRA":"COMEÇAR A JOGAR"} <ArrowRight size={19}/></button>
+            <button className="arena-link" onClick={()=>navigate({to:"/career-select"})}>Gerenciar carreiras <ArrowRight size={15}/></button></div>
+            <div className="arena-feature-mark" aria-hidden="true">CC<span>WORLD</span></div>
+          </section>
+          <aside className="arena-side">
+            <div className="arena-section-head"><h2>Carreiras</h2><button onClick={()=>navigate({to:"/career-select"})}><Plus size={18}/> Nova</button></div>
+            <div className="arena-saves">{slots.length?slots.slice(0,4).map(slot=><button key={slot.id} className="arena-save" onClick={()=>openCareer(slot.id)}><Shield size={26}/><span><b>{slot.clubName}</b><small>{slot.name} · {slot.season}</small></span><ArrowRight size={17}/></button>):<button className="arena-save" onClick={()=>navigate({to:"/career-select"})}><Plus size={26}/><span><b>Seu primeiro clube</b><small>Crie uma carreira</small></span><ArrowRight size={17}/></button>}</div>
+            <div className="arena-utilities"><button onClick={()=>setTab("desafios")}><Target size={22}/><span><b>Desafios</b><small>{account?.claimedToday.length??0}/{BUX_GOALS.length} resgatados</small></span></button><button onClick={()=>setTab("datapack")}><Database size={22}/><span><b>DataPack</b><small>{dataPack?"Ativo":"Importar dados"}</small></span></button><button onClick={()=>setTab("bux")}><Coins size={22}/><span><b>Central Bux</b><small>Carteira e recompensas</small></span></button></div>
+          </aside>
+        </div>}
+        {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
           {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">
             <div className="hub-panel-head"><div><span>ECONOMIA DO JOGO</span><h2><Coins size={23} /> Central Bux</h2></div><div className="hub-balance"><small>SEU SALDO</small><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</b></div></div>
@@ -244,7 +194,6 @@ export function HomeScreen() {
             </>}
           </section>}
         </main>
-      </div>
     </div>
   );
 }

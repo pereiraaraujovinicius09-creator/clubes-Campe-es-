@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import { TacticalEditor } from "@/components/game/tactical-editor";
 import "@/components/match-new/match.css";
-import { advanceMatch, buildClub, buildSquad, createWorld, moveMatchPlayer, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
+import { advanceMatchBatch, buildClub, buildSquad, createWorld, moveMatchPlayer, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
 
 type Props={
@@ -56,7 +56,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  useEffect(()=>{if(restored&&(!world.running||world.elapsed%18===0)){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
  useEffect(()=>{
   if(!world.running||world.finished)return;
-  const timer=window.setInterval(()=>setWorld(w=>{let next=w;for(let i=0;i<2*speed&&!next.finished;i++)next=advanceMatch(next);return next;}),120);
+  const timer=window.setInterval(()=>setWorld(w=>{return advanceMatchBatch(w,2*speed);}),120);
   return()=>window.clearInterval(timer);
  },[world.running,world.finished,speed]);
  useEffect(()=>{
@@ -81,8 +81,8 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const time=world.minute;
  if(!restored)return null;
  return <div className="ccn-overlay">
-  <div className="ccn-shell">
-   <div className="ccn-brand"><b>CLUBE CAMPEÃO <span>· MATCH CENTER</span></b><span>{world.finished?"APITO FINAL":"TRANSMISSÃO AO VIVO"}</span></div>
+  <div className="ccn-shell arena-broadcast">
+   
    <header className="ccn-score ccn-broadcast-score">
     <button className="ccn-close" onClick={close} disabled={world.running||(started&&!world.finished)} aria-label="Fechar"><X size={18}/></button>
     <div className="ccn-score-clock"><span>{world.finished?"FIM DE JOGO":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"PRÉ-JOGO":"AO VIVO"}</span><b>{world.minute===0?"00′":fmt(time)+"′"}</b><small>{world.half===1?"1º TEMPO":"2º TEMPO"}{world.added>0?" · +"+world.added:""}</small></div>
@@ -90,7 +90,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"APITO FINAL":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"AGUARDANDO INÍCIO":fmt(time)+"′"}</span></div>
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
-   <div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
+   <div className="arena-live-view"><div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})}/>
    {godotReplayAvailable()&&<div className="ccn-control-row"><Button variant="outline" onClick={()=>void launchReplay()}>REPLAY 2D · GODOT (BETA)</Button>{replayError&&<small role="alert">{replayError}</small>}</div>}
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
@@ -99,11 +99,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
    </div>
-   <nav className="ccn-tabs">
+   </div><aside className="arena-live-side"><nav className="ccn-tabs">
     {([["lances",MessageSquare,"LANCES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
    </nav>
    <section className="ccn-panel">
-    {tab==="lances"&&<ol className="ccn-feed">{world.events.map(e=><li key={e.id}><time>{e.minute}′</time><span>{e.text}</span></li>)}</ol>}
+    {tab==="lances"&&<ol className="ccn-feed">{world.events.slice(0,30).map(e=><li key={e.id}><time>{e.minute}′</time><span>{e.text}</span></li>)}</ol>}
     {tab==="tática"&&<div className="ccn-tactics">
       <div><label>FORMAÇÃO</label><div className="ccn-options">{formations.map(f=><button key={f} className={world.clubs[managedSide].formation===f?"active":""} onClick={()=>changeFormation(f)}>{f}</button>)}</div></div>
       <div><label>POSTURA</label><div className="ccn-options">{moods.map(m=><button key={m} className={world.clubs[managedSide].mentality===m?"active":""} onClick={()=>changeMood(m)}>{m}</button>)}</div></div>
@@ -114,7 +114,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
       <div className="ccn-sub-box"><h4>SUBSTITUIÇÕES · {world.clubs[managedSide].substitutions} RESTANTES</h4><p>As alterações feitas aqui entram diretamente na partida.</p></div>
     </div>}
     {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Defesas <b>{world.stats[side].saves??0}</b></p><p>Impedimentos <b>{world.stats[side].offsides??0}</b></p><p>Amarelos / vermelhos <b>{world.stats[side].yellows??0} / {world.stats[side].reds??0}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
-   </section>
+   </section></aside>
    {world.finished&&<div className="ccn-result"><Trophy/><b>PARTIDA ENCERRADA</b><strong>{home.short} {world.score.home} x {world.score.away} {away.short}</strong><Button onClick={close}>VOLTAR À CARREIRA</Button></div>}
   </div>
  </div>;

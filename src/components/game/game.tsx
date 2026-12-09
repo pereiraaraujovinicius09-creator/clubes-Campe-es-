@@ -3,6 +3,7 @@ import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
 import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
+import "../arena.css";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
@@ -138,8 +139,8 @@ export function Game({ slotId, userId }: Props) {
   };
 
   return (
-    <div className="g-app g-shell">
-      <header className="g-top">
+    <div className="g-app g-shell arena-career">
+      <header className="g-top arena-career-bar">
         <Crest club={club} size={42} />
         <div className="g-top-info"><b>{club.name}</b><span>{career.manager} · {fmtDate(career.date, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
         <div className="g-top-season"><span>TEMPORADA</span><b>{career.season}</b></div>
@@ -147,21 +148,21 @@ export function Game({ slotId, userId }: Props) {
         <Button className="g-exit-career" variant="outline" disabled={leaving} onClick={exitCareer}><LogOut size={16} /><span>{leaving ? "SALVANDO..." : "SALVAR E SAIR"}</span></Button>
       </header>
 
-      <div className="g-workspace">
-        <nav className="g-nav g-side-nav" aria-label="Navegação da carreira">
+      <div className="g-workspace arena-workspace">
+        <nav className="g-nav g-side-nav arena-departments" aria-label="Navegação da carreira">
           {([["inicio",Home,"Início"],["elenco",Shirt,"Elenco"],["calendario",CalendarDays,"Jogos"],["mercado",ArrowLeftRight,"Mercado"],["clube",Building2,"Clube"]] as const).map(([key,Icon,label])=>{
             const active=tab===key||(key==="elenco"&&["tatica","equipe","treino"].includes(tab))||(key==="calendario"&&tab==="tabela")||(key==="clube"&&["financas","bux"].includes(tab));
             return <Button variant="ghost" key={key} className={active?"on":""} aria-current={active?"page":undefined} onClick={()=>setTab(key)}><Icon/><span>{label}</span>{key==="mercado"&&career.offers.length>0&&<i className="g-badge">{career.offers.length}</i>}</Button>;
           })}
         </nav>
 
-        <div className="g-stage">
+        <div className="g-stage arena-stage">
           <div className="g-save-status" role="status" aria-live="polite">
             <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
             <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
-          <main className="g-main">
+          <main className="g-main arena-career-content">
             <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
