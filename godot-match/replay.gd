@@ -71,11 +71,19 @@ func center_text(x: float,y: float,value: String,size_px: int,color: Color=Color
 
 func _draw():
 	draw_rect(Rect2(0,0,1280,720),Color("#0a1524"))
-	text_at(Vector2(80,35),"CLUBE CAMPEÃO WORLD  /  REPLAY NATIVO",21,Color("#e6bc70"))
-	text_at(Vector2(920,35),"GODOT 2D  •  BETA",20,Color("#9eb5cf"))
+	draw_rect(Rect2(0,0,1280,103),Color("#101e30"))
+	draw_rect(Rect2(0,101,1280,2),Color("#d9b66c"))
+	text_at(Vector2(80,35),"CLUBE CAMPEÃO WORLD  /  CENTRAL DE LANCES",21,Color("#e6bc70"))
+	text_at(Vector2(995,35),"REPLAY 2D",20,Color("#9eb5cf"))
+	draw_rect(Rect2(44,106,1192,548),Color("#27354a"))
+	for seat in range(60):
+		var sx=52.0+seat*19.6
+		var seat_color=Color("#52647c") if seat%3==0 else Color("#35465f")
+		draw_rect(Rect2(sx,109,12,6),seat_color)
+		draw_rect(Rect2(sx,645,12,6),seat_color)
 	for i in range(10):
 		var stripe=Rect2(field.position+Vector2(field.size.x*i/10.0,0),Vector2(field.size.x/10.0,field.size.y))
-		draw_rect(stripe,Color("#24633f") if i%2==0 else Color("#2c7048"))
+		draw_rect(stripe,Color("#286d49") if i%2==0 else Color("#327d54"))
 	var line_color=Color("#dceee3")
 	draw_rect(field,line_color,false,3)
 	var c=field.get_center()
@@ -107,13 +115,16 @@ func _draw():
 		var shirt=Color.from_string(str(team.get("color","")),Color("#3475d9") if p.side=="home" else Color("#bd3b4d"))
 		var border=Color("#d8eaff") if p.side=="home" else Color("#ffcc6a")
 		draw_ellipse_shadow(pos)
-		draw_circle(pos,15,border)
-		draw_circle(pos,12,shirt)
-		center_text(pos.x,pos.y+5,str(int(p.n)),15,Color.BLACK if shirt.get_luminance()>0.6 else Color.WHITE)
+		draw_circle(pos,16,Color("#122332"))
+		draw_circle(pos,14,border)
+		var kit=PackedVector2Array([pos+Vector2(-7,-11),pos+Vector2(-14,-6),pos+Vector2(-10,1),pos+Vector2(-7,-1),pos+Vector2(-7,11),pos+Vector2(7,11),pos+Vector2(7,-1),pos+Vector2(10,1),pos+Vector2(14,-6),pos+Vector2(7,-11)])
+		draw_colored_polygon(kit,shirt)
+		center_text(pos.x,pos.y+5,str(int(p.n)),12,Color.BLACK if shirt.get_luminance()>0.6 else Color.WHITE)
 	var ball_pos=field_point(lerpf(float(a.ball[0]),float(b.ball[0]),alpha),lerpf(float(a.ball[1]),float(b.ball[1]),alpha))
 	var height=clampf(lerpf(float(a.ball[2]),float(b.ball[2]),alpha)*3,0,20)
 	draw_ellipse_shadow(ball_pos)
 	draw_circle(ball_pos-Vector2(0,height),7,Color.WHITE)
+	draw_circle(ball_pos-Vector2(0,height),2.8,Color("#263445"))
 	draw_arc(ball_pos-Vector2(0,height),7,0,TAU,24,Color("#17202a"),1.5,true)
 	text_at(Vector2(80,686),"LANCE %d / %d" % [i+1,frames.size()],19,Color("#9eb5cf"))
 

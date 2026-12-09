@@ -33,6 +33,8 @@ for existing in main_activity.findall("intent-filter"):
     if any(d.get("{"+ns+"}scheme") in ("@string/custom_url_scheme","com.clubecampeao.world") for d in existing.findall("data")):
         main_activity.remove(existing)
 main_activity.set("{"+ns+"}launchMode","singleTask")
+# The main game and its embedded renderer both use landscape; retain OAuth intent filters.
+main_activity.set("{"+ns+"}screenOrientation","sensorLandscape")
 callback=ET.SubElement(main_activity,"intent-filter")
 ET.SubElement(callback,"action",{"{"+ns+"}name":"android.intent.action.VIEW"})
 for category in ["android.intent.category.DEFAULT","android.intent.category.BROWSABLE"]:
