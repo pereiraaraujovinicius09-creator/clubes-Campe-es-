@@ -10,6 +10,7 @@ import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchW
 type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
  homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;
+ tactics?:import("@/lib/game/tactics").TeamTactics;
  managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
  onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[];positions:Record<string,{x:number;y:number}>;playedMinutes?:Record<string,number>})=>void;onClose:()=>void;
 };
@@ -18,16 +19,17 @@ const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
 type Tab="lances"|"tática"|"elenco"|"dados";
 const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");
 
-export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide="home",boost,onFinish,onClose}:Props){
+export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide="home",boost,tactics,onFinish,onClose}:Props){
  const initial=useMemo(()=>{
   const legacyRoster=(roster??[]).map((p,i)=>({id:seed+"-roster-"+i,name:p.name,pos:(p.pos??"ATA") as SquadInput["pos"],rating:home.rating}));
   const h=buildClub(home,buildSquad(seed+"-home",home.rating,homeSquad??legacyRoster),homeFormation??"4-3-3",boost);
   const a=buildClub(away,buildSquad(seed+"-away",away.rating,awaySquad??[]),awayFormation??"4-4-2");
   const world=createWorld(h,a,seed,managedSide);
+  if(tactics){const club=world.clubs[managedSide];club.tactics=tactics;club.mentality=tactics.mentality;club.pressing=tactics.pressing==="alta"?2:tactics.pressing==="baixa"?0:1;}
   Object.assign(world.clubs.home.anchors,homePositions??{});Object.assign(world.clubs.away.anchors,awayPositions??{});
   (["home","away"] as MatchSide[]).forEach(side=>world.clubs[side].starters.forEach(p=>{const a=world.clubs[side].anchors[p.id];if(a){const x=side==="home"?a.x:100-a.x;world.positions[side][p.id]={x,y:a.y,tx:x,ty:a.y,facing:side==="home"?1:-1};}}));
   return world;
- },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost]);
+ },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost,tactics]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
  const [speed,setSpeed]=useState(1);
@@ -65,7 +67,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const close=()=>{if(world.running||(started&&!world.finished))return;if(world.finished)localStorage.removeItem(key);onClose();};
  const total=world.stats.home.possession+world.stats.away.possession||1;
  const poss=Math.round(world.stats.home.possession/total*100);
- const time=world.minute>90?90:world.minute;
+ const time=world.minute;
  if(!restored)return null;
  return <div className="ccn-overlay">
   <div className="ccn-shell">
@@ -96,10 +98,10 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
       <div><label>PRESSÃO</label><div className="ccn-options">{["BAIXA","MÉDIA","ALTA"].map((m,i)=><button key={m} className={world.clubs[managedSide].pressing===i?"active":""} onClick={()=>changePress(i)}>{m}</button>)}</div></div>
     </div>}
     {tab==="elenco"&&<div className="ccn-live-tactics">
-      <TacticalEditor title={world.clubs[managedSide].name+" · "+world.clubs[managedSide].formation} players={world.clubs[managedSide].starters.map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} bench={world.clubs[managedSide].bench.map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} positions={world.clubs[managedSide].anchors} onMove={(id,point)=>setWorld(w=>moveMatchPlayer(w,managedSide,id,point.x,point.y))} onSwap={(a,b)=>setWorld(w=>{const pa=w.clubs[managedSide].anchors[a]??{x:50,y:50};const pb=w.clubs[managedSide].anchors[b]??{x:50,y:50};let n=moveMatchPlayer(w,managedSide,a,pb.x,pb.y);return moveMatchPlayer(n,managedSide,b,pa.x,pa.y);})} onSubstitute={(outId,inId)=>setWorld(w=>substituteMatch(w,managedSide,outId,inId))}/>
+      <TacticalEditor title={world.clubs[managedSide].name+" · "+world.clubs[managedSide].formation} players={world.clubs[managedSide].starters.map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} bench={world.clubs[managedSide].bench.filter(p=>!world.clubs[managedSide].replacedIds?.includes(p.id)).map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} positions={world.clubs[managedSide].anchors} onMove={(id,point)=>setWorld(w=>moveMatchPlayer(w,managedSide,id,point.x,point.y))} onSwap={(a,b)=>setWorld(w=>{const pa=w.clubs[managedSide].anchors[a]??{x:50,y:50};const pb=w.clubs[managedSide].anchors[b]??{x:50,y:50};let n=moveMatchPlayer(w,managedSide,a,pb.x,pb.y);return moveMatchPlayer(n,managedSide,b,pa.x,pa.y);})} onSubstitute={(outId,inId)=>setWorld(w=>substituteMatch(w,managedSide,outId,inId))}/>
       <div className="ccn-sub-box"><h4>SUBSTITUIÇÕES · {world.clubs[managedSide].substitutions} RESTANTES</h4><p>As alterações feitas aqui entram diretamente na partida.</p></div>
     </div>}
-    {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
+    {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Defesas <b>{world.stats[side].saves??0}</b></p><p>Impedimentos <b>{world.stats[side].offsides??0}</b></p><p>Amarelos / vermelhos <b>{world.stats[side].yellows??0} / {world.stats[side].reds??0}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
    </section>
    {world.finished&&<div className="ccn-result"><Trophy/><b>PARTIDA ENCERRADA</b><strong>{home.short} {world.score.home} x {world.score.away} {away.short}</strong><Button onClick={close}>VOLTAR À CARREIRA</Button></div>}
   </div>
