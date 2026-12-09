@@ -1,3 +1,5 @@
+import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
+import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
 import { ProgressLoading } from "@/components/ui/progress-loading";
@@ -213,7 +215,11 @@ function simulateUserFixture(career: CareerV2) {
   const homeFormation=ownHome?career.formation:"4-4-2",awayFormation=ownHome?"4-4-2":career.formation;
   const home=ownHome?matchEleven(career):bestEleven(nf?aiSquad(career,nf.home):[],homeFormation);
   const away=ownHome?bestEleven(nf?aiSquad(career,nf.away):[],awayFormation):matchEleven(career);
-  const h=matchLineStrength(home,homeFormation),a=matchLineStrength(away,awayFormation);
+  const tactics={...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation};
+  const rival={...DEFAULT_TACTICS,formation:"4-4-2" as const};
+  const hT=ownHome?tactics:rival,aT=ownHome?rival:tactics;
+  const energy=(players:Player[])=>players.reduce((n,p)=>n+(p.energy??100),0)/Math.max(1,players.length);
+  const h=tacticalStrength(matchLineStrength(home,homeFormation),hT,aT,energy(home)),a=tacticalStrength(matchLineStrength(away,awayFormation),aT,hT,energy(away));
   const seed=`${career.season}:${nf?.competitionId??nf?.competition}:${nf?.round}:${nf?.home}:${nf?.away}`;
   const result=simulateDetailedMatch(h.overall,a.overall,seed,{home:h,away:a});
   const goals:Goal[]=[];
@@ -245,6 +251,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as) }}
     homeSquad={order(hs,isHome ? career.formation : '4-4-2',isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? '4-4-2' : career.formation,!isHome?career.lineupIds:undefined)}
     homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} {...(career.lineupPositions ? isHome ? { homePositions: career.lineupPositions } : { awayPositions: career.lineupPositions } : {})} managedSide={isHome ? 'home' : 'away'}
+    tactics={{...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation}}
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}
@@ -413,6 +420,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
 
 function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClose: () => void; actions: React.ReactNode; from?: string }) {
   const t = player.traits;
+  const a=playerAttributes(player);
   return (
     <div className="g-sheet-bg" onClick={onClose}>
       <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
@@ -442,6 +450,7 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
             </>
           )}
         </div>
+        <h4>Atributos simulados · 1–99</h4><div className="g-facts">{([["Velocidade",a.pace],["Passe",a.passing],["Finalização",a.finishing],["Desarme",a.tackling],["Visão",a.vision],["Controle",a.control],["Força",a.strength],["Posicionamento",a.positioning],["Compostura",a.composure],...(player.pos==="GOL"?[["Reflexos",a.reflexes],["Segurança",a.handling]]:[])] as [string,number][]).map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
         {actions}
       </div>
     </div>
