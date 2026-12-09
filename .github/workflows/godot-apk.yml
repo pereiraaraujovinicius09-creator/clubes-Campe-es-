@@ -29,10 +29,15 @@ jobs:
           unzip -q /tmp/templates.zip -d /tmp/godot-templates
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           cp /tmp/godot-templates/templates/android_*.apk "$HOME/.local/share/godot/export_templates/4.3.stable/"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;34.0.0 platforms;android-34'
       - name: Configure Android SDK
         run: |
           set -eux
-          sdkmanager --install 'platform-tools' 'build-tools;34.0.0' 'platforms;android-34'
+          export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.config/godot"
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.config/godot/editor_settings-4.3.tres"
       - name: Restore test-only signing key
