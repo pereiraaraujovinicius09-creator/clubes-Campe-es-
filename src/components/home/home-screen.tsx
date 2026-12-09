@@ -122,7 +122,7 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="arena-home ccw-launcher">
+    <div className="arena-home ccw-launcher world-stadium-launcher">
       <header className="arena-bar">
         <button className="arena-wordmark" onClick={()=>setTab("inicio")}><Trophy size={22}/><span>CLUBE CAMPEÃO <small>WORLD</small></span></button>
         <nav className="arena-nav" aria-label="Menu principal">
@@ -132,13 +132,9 @@ export function HomeScreen() {
         <button className="arena-user" aria-label={user?"Sair da conta":"Entrar na conta"} onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={20}/><span>{user?.email?.split("@")[0]??"Entrar"}</span></button>
       </header>
       <main className="arena-main">
-        {tab==="inicio"&&<motion.div className="ccw-launch-grid" initial={reducedMotion?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.22,ease:"easeOut"}}>
-          <section className="ccw-launch-brand"><span className="ccw-brand-kicker">FOOTBALL MANAGEMENT</span><div className="ccw-launch-emblem"><Trophy size={32}/></div><h1>CLUBE <strong>CAMPEÃO</strong></h1><span className="ccw-world-word">W O R L D</span><p>Seu clube. Suas decisões. Sua história.</p></section>
-          <section className="ccw-launch-careers"><div className="ccw-launch-title"><span><Shield size={17}/> SUAS CARREIRAS</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>
-            <div className="ccw-launch-slots">{slots.length?slots.slice(0,3).map(slot=><button className="ccw-launch-slot" key={slot.id} onClick={()=>openCareer(slot.id)}><Shield size={25}/><span><b>{slot.clubName}</b><small>{slot.name} · {slot.season}</small></span><Play size={17}/></button>):<p>Crie sua primeira carreira e assuma o comando.</p>}</div>
-            <button className="ccw-launch-play" onClick={()=>openCareer()}><Gamepad2 size={20}/>{slots.length?"Continuar carreira":"Iniciar carreira"}<ArrowRight size={19}/></button>
-          </section>
-          <nav className="ccw-launch-links" aria-label="Recursos do jogo"><button onClick={()=>navigate({to:"/career-select"})}><Plus size={21}/><span>Nova carreira</span></button><button onClick={()=>setTab("desafios")}><Target size={21}/><span>Desafios</span><small>{account?.claimedToday.length??0}/{BUX_GOALS.length}</small></button><button onClick={()=>setTab("datapack")}><Database size={21}/><span>DataPack</span></button><button onClick={()=>setTab("bux")}><Coins size={21}/><span>Carteira Bux</span></button></nav>
+        {tab==="inicio"&&<motion.div className="ws-launch" initial={reducedMotion?false:{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{duration:.22}}>
+          <aside className="ws-launch-menu"><span className="ws-launch-kicker">FOOTBALL MANAGEMENT</span><h1>CLUBE<br/>CAMPEÃO<span>WORLD</span></h1><div className="ws-launch-divider"/><button className="ws-gold-action" onClick={()=>openCareer()}><Play size={21}/>{slots.length?"CONTINUAR":"JOGAR"}<ArrowRight size={18}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> Nova carreira</button><button onClick={()=>setTab("desafios")}><Target size={20}/> Desafios diários</button><button onClick={()=>setTab("datapack")}><Database size={20}/> DataPack</button><button onClick={()=>setTab("bux")}><Coins size={20}/> Central Bux</button></aside>
+          <section className="ws-launch-stadium"><div className="ws-launch-watermark">CCW</div><div className="ws-launch-caption"><span>STADIUM EDITION</span><h2>O CLUBE É SEU.</h2><p>Decida. Comande. Conquiste.</p></div><div className="ws-save-dock"><div className="ws-section-head"><span><Shield size={15}/> SUAS CARREIRAS</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div><div className="ws-save-list">{slots.length?slots.map(slot=><button key={slot.id} onClick={()=>openCareer(slot.id)}><Shield size={23}/><span><b>{slot.clubName}</b><small>{slot.name} · {slot.season}</small></span><Play size={16}/></button>):<button onClick={()=>navigate({to:"/career-select"})}><Plus size={24}/><span><b>Nova história</b><small>Escolha seu clube</small></span></button>}</div></div></section>
         </motion.div>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
