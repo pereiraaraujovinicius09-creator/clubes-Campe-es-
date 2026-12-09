@@ -18,7 +18,7 @@ type Props={
 };
 const formations:MatchFormation[]=["4-3-3","4-4-2","3-5-2","5-3-2"];
 const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
-type Tab="lances"|"tática"|"elenco"|"dados";
+type Tab="lances"|"times"|"tática"|"elenco"|"dados";
 const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");
 
 export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide="home",boost,tactics,onFinish,onClose}:Props){
@@ -101,10 +101,11 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
    </div>{replayError&&<small role="alert">{replayError}</small>}
    </div><aside className="arena-live-side"><nav className="ccn-tabs">
-    {([["lances",MessageSquare,"LANCES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
+    {([["lances",MessageSquare,"LANCES"],["times",Users,"TIMES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
    </nav>
    <section className="ccn-panel">
     {tab==="lances"&&<ol className="ccn-feed">{world.events.slice(0,30).map(e=><li key={e.id}><time>{e.minute}′</time><span>{e.text}</span></li>)}</ol>}
+    {tab==="times"&&<div className="ccw-lineups">{(["home","away"] as const).map(side=><section key={side}><h4>{world.clubs[side].name} · {world.clubs[side].formation}</h4>{world.clubs[side].starters.map(p=><div className="ccw-lineup-row" key={p.id}><span>{p.role}</span><b>{p.name}</b><small>{p.rating}</small></div>)}</section>)}</div>}
     {tab==="tática"&&<div className="ccn-tactics">
       <div><label>FORMAÇÃO</label><div className="ccn-options">{formations.map(f=><button key={f} className={world.clubs[managedSide].formation===f?"active":""} onClick={()=>changeFormation(f)}>{f}</button>)}</div></div>
       <div><label>POSTURA</label><div className="ccn-options">{moods.map(m=><button key={m} className={world.clubs[managedSide].mentality===m?"active":""} onClick={()=>changeMood(m)}>{m}</button>)}</div></div>

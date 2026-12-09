@@ -33,7 +33,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
+type Tab = "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
@@ -139,7 +139,7 @@ export function Game({ slotId, userId }: Props) {
   };
 
   return (
-    <div className="g-app g-shell arena-career">
+    <div className="g-app g-shell arena-career ccw-console">
       <header className="g-top arena-career-bar">
         <Crest club={club} size={42} />
         <div className="g-top-info"><b>{club.name}</b><span>{career.manager} · {fmtDate(career.date, { day: "2-digit", month: "short", year: "numeric" })}</span></div>
@@ -149,12 +149,7 @@ export function Game({ slotId, userId }: Props) {
       </header>
 
       <div className="g-workspace arena-workspace">
-        <nav className="g-nav g-side-nav arena-departments" aria-label="Navegação da carreira">
-          {([["inicio",Home,"Início"],["elenco",Shirt,"Elenco"],["calendario",CalendarDays,"Jogos"],["mercado",ArrowLeftRight,"Mercado"],["clube",Building2,"Clube"]] as const).map(([key,Icon,label])=>{
-            const active=tab===key||(key==="elenco"&&["tatica","equipe","treino"].includes(tab))||(key==="calendario"&&tab==="tabela")||(key==="clube"&&["financas","bux"].includes(tab));
-            return <Button variant="ghost" key={key} className={active?"on":""} aria-current={active?"page":undefined} onClick={()=>setTab(key)}><Icon/><span>{label}</span>{key==="mercado"&&career.offers.length>0&&<i className="g-badge">{career.offers.length}</i>}</Button>;
-          })}
-        </nav>
+
 
         <div className="g-stage arena-stage">
           <div className="g-save-status" role="status" aria-live="polite">
@@ -162,8 +157,8 @@ export function Game({ slotId, userId }: Props) {
             <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
-          <main className="g-main arena-career-content">
-            <div className="g-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ treino: 'Treinamento', inicio: 'Visão geral', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
+          <main className="g-main arena-career-content" data-page={tab}>
+            <div className="g-page-heading ccw-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ plantel:'Equipe', gestao:'Clube', temporada:'Temporada', manager:'Manager', treino: 'Treinamento', inicio: 'Central de jogos', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
@@ -185,7 +180,9 @@ export function Game({ slotId, userId }: Props) {
   update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals});
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
-            {(tab === "calendario" || tab === "tabela") && <div style={{display:"grid",gap:24}}><SeasonTab career={career} update={update} calendar /><section style={{display:"grid",gap:12}}><h2 style={{fontSize:20,fontWeight:700}}>Competições</h2><SeasonTab career={career} update={update} /></section></div>}
+            {(["plantel","gestao","temporada","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
+            {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
+            {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
             {(["elenco","equipe","tatica","treino"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
@@ -198,6 +195,12 @@ export function Game({ slotId, userId }: Props) {
             {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
           </main>
         </div>
+        <nav className="ccw-console-nav" aria-label="Navegação da carreira">
+          {([["inicio",Home,"Central",["inicio","mercado"]],["plantel",Shirt,"Equipe",["plantel","elenco","tatica","equipe","treino"]],["gestao",Building2,"Clube",["gestao","clube","financas","bux"]],["temporada",Trophy,"Temporada",["temporada","calendario","tabela"]],["manager",Briefcase,"Manager",["manager"]]] as const).map(([key,Icon,label,children])=>{
+            const active=(children as readonly string[]).includes(tab);
+            return <button key={key} aria-current={active?"page":undefined} onClick={()=>setTab(key)}><Icon size={19}/><span>{label}</span></button>;
+          })}
+        </nav>
       </div>
 
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
@@ -302,65 +305,60 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   if (showPreMatch && nf) {
     return <MatchPreGame career={career} fixture={nf} updateCareer={updateCareer} onBack={() => setShowPreMatch(false)} onPlay={() => { setShowPreMatch(false); onPlay(); }} onSimulate={() => { setShowPreMatch(false); onSimulate(); }} />;
   }
-  return (
-    <div className="g-dashboard-grid">
-      <div className="g-dashboard-main">
-      {nf ? (
-        <section className="g-hero g-match-feature">
-          <img className="g-match-photo" src={stadiumPhoto} alt="Estádio ilustrativo de futebol sob os refletores" width={1280} height={720} />
-          <div className="g-match-eyebrow"><span>PRÓXIMO CONFRONTO</span><small>PARTIDA SIMULADA</small></div>
-          <div className="g-hero-meta"><span>{nf.competition === "cup" ? "COPA SIMULADA" : (nf.competitionName ?? `SÉRIE ${divisionOf(career)}`)} · RODADA {nf.round}</span><span>{fmtDate(nf.date)}</span></div>
-          <div className="g-vs">
-            <div><Crest club={careerClub(career,nf.home)} size={64} /><b>{careerClub(career,nf.home).name}</b></div>
-            <i>VS</i>
-            <div><Crest club={careerClub(career,nf.away)} size={64} /><b>{careerClub(career,nf.away).name}</b></div>
-          </div>
-          <p className="g-hero-sub">{nf.home === career.clubId ? `Em casa · ${careerClub(career,nf.home).stadium}` : `Fora · ${careerClub(career,nf.home).stadium}`}</p>
-          {matchDay ? (
-            <div className="g-stack"><Button className="g-btn g-btn-big g-btn-play" onClick={() => setShowPreMatch(true)}><Play /> JOGAR PARTIDA</Button></div>
-          ) : (
-            <div className="g-row g-next-match-actions">
-              <Button className="g-btn g-btn-play" onClick={onSkip}><FastForward /> IR AO PRÓXIMO JOGO</Button><Button variant="ghost" onClick={onAdvance}>+1 dia</Button>
-              <div className="g-days-until-match"><span>PRÓXIMA PARTIDA EM</span><b>{days} {days === 1 ? "DIA" : "DIAS"}</b></div>
-            </div>
-          )}
-        </section>
-      ) : (
-        <section className="g-hero cc-season-finale"><Trophy size={36}/><h2 className="g-title">{seasonFinished(career) ? "TEMPORADA ENCERRADA" : "RETA FINAL DO CAMPEONATO"}</h2><p className="g-hero-sub">Série {divisionOf(career)} · {pos}º lugar · {row?.pts ?? 0} pontos.</p>{seasonFinished(career) ? <>
+  const xi=matchEleven(career);
+  const energy=Math.round(xi.reduce((n,p)=>n+(p.energy??100),0)/Math.max(1,xi.length));
+  const upcoming=allFixtures(career).filter(f=>f.hg==null&&(f.home===career.clubId||f.away===career.clubId)&&f.home!=="BYE"&&f.away!=="BYE").sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  return <div className="ccw-dashboard">
+    <section className="ccw-panel ccw-team-overview">
+      <div className="ccw-panel-label"><Shirt size={15}/> EQUIPE TITULAR</div>
+      <div className="ccw-team-metrics"><div><b>{career.formation}</b><small>Formação</small></div><div><b>{teamRating(xi,career.formation)}</b><small>GER</small></div><div><b>{energy}%</b><small>Energia</small></div></div>
+      <div className="ccw-energy"><i style={{width:energy+"%"}}/></div>
+      <div className="ccw-panel-actions"><button onClick={()=>goto("elenco")}>Escalação</button><button onClick={()=>goto("tatica")}>Tática</button></div>
+    </section>
+    <section className="ccw-panel ccw-next">
+      {nf?<><div className="ccw-panel-label"><CalendarDays size={15}/> PRÓXIMA PARTIDA <small>{fmtDate(nf.date)}</small></div>
+      <span className="ccw-competition">{nf.competitionName??("Série "+divisionOf(career))}</span>
+      <div className="ccw-fixture"><div><Crest club={careerClub(career,nf.home)} size={42}/><b>{careerClub(career,nf.home).name}</b></div><strong>×</strong><div><Crest club={careerClub(career,nf.away)} size={42}/><b>{careerClub(career,nf.away).name}</b></div></div>
+      <div className="ccw-panel-actions">{matchDay?<><button className="ccw-primary" onClick={()=>setShowPreMatch(true)}><Play size={16}/> JOGAR PARTIDA</button><button onClick={onSimulate}>Simular</button></>:<><button className="ccw-primary" onClick={onSkip}><FastForward size={16}/> Avançar ao jogo</button><button onClick={onAdvance}>+1 dia</button></>}</div></>:<section className="g-hero cc-season-finale"><Trophy size={36}/><h2 className="g-title">{seasonFinished(career) ? "TEMPORADA ENCERRADA" : "RETA FINAL DO CAMPEONATO"}</h2><p className="g-hero-sub">Série {divisionOf(career)} · {pos}º lugar · {row?.pts ?? 0} pontos.</p>{seasonFinished(career) ? <>
   <div className="cc-season-awards"><div><small>CAMPEÃO DA DIVISÃO</small>{table[0]&&<><Crest club={careerClub(career,table[0].clubId)} size={48}/><b>{careerClub(career,table[0].clubId).name}</b></>}</div><div><small>SEU CLUBE</small><strong>{pos}º</strong><b>{row?.pts??0} pontos</b></div></div>
   <p>{played} partidas · {wins} vitórias · {draws} empates · {losses} derrotas</p><p>Gols: {goalsFor} marcados, {goalsAgainst} sofridos · Caixa: {money(career.balance)}</p>
   <h3>Destaques da divisão</h3>{leaders(allFixtures(career).filter(f=>f.competition!=="cup"&&(f.division??f.competitionId??"A")===divisionOf(career))).slice(0,3).map(p=><p key={p.playerId}>{p.player} · {p.goals} gols · {p.assists} assistências</p>)}
   <Button variant="outline" onClick={()=>goto("tabela")}>Ver classificação final</Button><Button className="g-btn g-btn-play" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button>
- </> : <><p>Seu clube não tem mais partidas agendadas. Finalize os jogos restantes e processe o calendário normal, incluindo salários e contratos.</p><Button className="g-btn g-btn-play" onClick={()=>updateCareer(advanceToSeasonEnd(career))}><FastForward /> CONCLUIR JOGOS RESTANTES</Button><Button variant="ghost" onClick={onAdvance}>Avançar um dia</Button></>}</section>
-      )}
+ </> : <><p>Seu clube não tem mais partidas agendadas. Finalize os jogos restantes e processe o calendário normal, incluindo salários e contratos.</p><Button className="g-btn g-btn-play" onClick={()=>updateCareer(advanceToSeasonEnd(career))}><FastForward /> CONCLUIR JOGOS RESTANTES</Button><Button variant="ghost" onClick={onAdvance}>Avançar um dia</Button></>}</section>}
+    </section>
+    <section className="ccw-panel ccw-ranking"><div className="ccw-panel-label"><Trophy size={15}/> CAMPANHA</div><div className="ccw-mini-metrics"><b>{pos>0?pos+"º":"—"} <small>posição</small></b><b>{row?.pts??0} <small>pontos</small></b><b>{wins}V {draws}E {losses}D</b></div><div className="ccw-form">{recent.map((f,i)=>{const own=f.home===career.clubId?f.hg!:f.ag!,rival=f.home===career.clubId?f.ag!:f.hg!;const result=own>rival?"V":own<rival?"D":"E";return <i className={"ccw-form-"+result} key={f.id??i}>{result}</i>;})}<button onClick={()=>goto("tabela")}>Classificação ›</button></div></section>
+    <section className="ccw-panel ccw-schedule"><div className="ccw-panel-label"><CalendarDays size={15}/> AGENDA <button onClick={()=>goto("calendario")}>Abrir ›</button></div>{upcoming.map((f,i)=>{const other=careerClub(career,f.home===career.clubId?f.away:f.home);return <div className="ccw-agenda-row" key={f.id??i}><time>{f.date.slice(8,10)}/{f.date.slice(5,7)}</time><Crest club={other} size={20}/><b>{other.name}</b><small>{f.home===career.clubId?"CASA":"FORA"}</small></div>;})}{!upcoming.length&&<p>Sem jogos agendados.</p>}</section>
+    <section className="ccw-panel ccw-transfers"><div className="ccw-panel-label"><ArrowLeftRight size={15}/> MERCADO</div><b>{career.offers.length} propostas</b><button onClick={()=>goto("mercado")}>Abrir transferências ›</button></section>
+    <section className="ccw-panel ccw-news"><div className="ccw-panel-label"><Newspaper size={15}/> NOTÍCIAS</div>{career.news[0]?<details><summary>{career.news[0].title}</summary><p>{career.news[0].body}</p></details>:<p>Sem novidades.</p>}</section>
+  </div>;
+}
 
-      </div>
-      <aside className="g-dashboard-rail">
-      <section className="cc-home-scoreboard" aria-label="Situação do clube">
-        <button onClick={()=>goto("tabela")}><small>CLASSIFICAÇÃO · LIGA</small><strong>{pos>0?pos+"º":"—"}</strong><span>{row?.pts??0} pts · {row?.p??0} jogos</span></button>
-        <button onClick={()=>goto("clube")}><small>CAIXA</small><strong>{money(career.balance)}</strong><span>Gerenciar clube</span></button>
-      </section>
-      <p className="cc-home-season-line">Todas as competições · {played} jogos ({clubFixtures.filter(f=>f.competition==="cup").length} de copa) · {wins}V {draws}E {losses}D · {goalsFor}–{goalsAgainst} gols · {winRate}% dos pontos</p>
-      <section className="g-card g-form-section">
-        <h3 className="g-h"><Trophy /> MOMENTO DA EQUIPE</h3>
-        <div className="g-form-strip">{recent.length ? recent.map((f, i) => {
-          const own = (f.home === career.clubId ? f.hg : f.ag) ?? 0, rival = (f.home === career.clubId ? f.ag : f.hg) ?? 0;
-          const result = own > rival ? "V" : own < rival ? "D" : "E";
-          return <div key={f.id ?? i}><span className={`g-res g-res-${result}`}>{result}</span><b>{own}–{rival}</b><small>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</small></div>;
-        }) : <p className="g-mini">A temporada está começando.</p>}</div>
-        <Button variant="ghost" className="g-inline-link" onClick={() => goto("calendario")}>VER CALENDÁRIO <CalendarDays /></Button>
-      </section>
-      <section className="g-card g-home-news">
-        <h3 className="g-h"><Newspaper /> BASTIDORES DO CLUBE</h3>
-        <ul className="g-news">
-          {career.news.slice(0, 3).map((n) => (
-            <li key={n.id} className={`g-news-${n.kind}`}><details><summary><b>{n.title}</b></summary><p>{n.body}</p><span>{fmtDate(n.date)}</span></details></li>
-          ))}
-        </ul>
-      </section>
-      </aside>
-    </div>
-  );
+function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Tab)=>void}){
+ const club=careerClub(career,career.clubId);
+ const games=allFixtures(career).filter(f=>f.hg!=null&&f.home!=="BYE"&&f.away!=="BYE"&&(f.home===career.clubId||f.away===career.clubId));
+ const wins=games.filter(f=>f.home===career.clubId?f.hg!>f.ag!:f.ag!>f.hg!).length;
+ const items: {title:string;value:string;detail:string;target:Tab;Icon:typeof Home}[]=tab==="plantel"?[
+ {title:"Elenco",value:career.squad.length+" atletas",detail:"Titulares, reservas e contratos",target:"elenco",Icon:Shirt},
+ {title:"Plano de jogo",value:career.formation,detail:"Formação e instruções",target:"tatica",Icon:Swords},
+ {title:"Treinamento",value:(career.trainingFocus?.length??0)+" selecionados",detail:"Evolução e potencial",target:"treino",Icon:Trophy},
+ {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Funcionários e assistência",target:"equipe",Icon:Briefcase}
+ ]:tab==="gestao"?[
+ {title:"Finanças",value:money(career.balance),detail:"Orçamento, extrato e dívidas",target:"clube",Icon:Wallet},
+ {title:"Estádio e patrocínio",value:club.stadium||"Estádio do clube",detail:career.sponsors.length+" contratos ativos",target:"clube",Icon:Building2},
+ {title:"Mercado",value:career.offers.length+" propostas",detail:"Contratar e negociar atletas",target:"mercado",Icon:ArrowLeftRight},
+ {title:"Central Bux",value:"Recompensas",detail:"Itens e metas diárias",target:"bux",Icon:Coins}
+ ]:tab==="temporada"?[
+ {title:"Competições",value:"Série "+divisionOf(career),detail:"Classificação, fases e estatísticas",target:"tabela",Icon:Trophy},
+ {title:"Calendário",value:fmtDate(career.date),detail:"Todos os confrontos",target:"calendario",Icon:CalendarDays},
+ {title:"Próxima partida",value:nextFixture(career)?.competitionName??"Agenda do clube",detail:"Preparação e jogos",target:"inicio",Icon:Play},
+ {title:"Mercado mundial",value:"Transferências",detail:"Pesquisa e propostas",target:"mercado",Icon:ArrowLeftRight}
+ ]:[
+ {title:"Seu clube",value:club.name,detail:"Gerencie seu trabalho",target:"gestao",Icon:Building2},
+ {title:"Histórico da temporada",value:games.length+" jogos · "+wins+" vitórias",detail:"Resultados e classificação",target:"tabela",Icon:Trophy},
+ {title:"Desenvolvimento",value:"Plano de treino",detail:"Acompanhe a evolução do elenco",target:"treino",Icon:Shirt},
+ {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Monte sua equipe",target:"equipe",Icon:Briefcase}
+ ];
+ return <div className="ccw-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><Briefcase size={30}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
 }
 
 const POS_ORDER: Pos[] = ["GOL", "DEF", "MEI", "ATA"];

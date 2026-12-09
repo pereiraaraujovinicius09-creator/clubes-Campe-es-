@@ -2040,3 +2040,140 @@ body{margin:0;min-width:0;overflow-x:hidden;background:var(--ccw-bg);}
  .ccn-overlay .arena-broadcast{display:flex;flex-direction:column;}
  .arena-broadcast .arena-live-side{width:100%;max-height:none;}
 }
+
+/* World Console: game-first screens, compact HUD and persistent bottom navigation. */
+.ccw-console,.ccw-launcher{--wc-bg:#101827;--wc-panel:#1a2940;--wc-line:#536984;--wc-text:#f2f6fb;--wc-muted:#a7bdd5;--wc-highlight:#d9e5ff;--wc-primary:#f1ce8b;}
+.ccw-console.g-shell,.ccw-launcher.arena-home{background:radial-gradient(ellipse at 15% 0,#263b58,transparent 65%),#101827;}
+.ccw-console.g-shell .arena-career-bar{background:linear-gradient(90deg,#253d5b,#1a2a42);border-bottom:1px solid #67809a;min-height:54px;padding:6px 16px;position:static;}
+.ccw-console .g-top-info b{font-size:15px;letter-spacing:0;color:#fff;}
+.ccw-console .g-top-info span{font-size:11px;}
+.ccw-console .g-top-season{margin-left:auto;}
+.ccw-console.g-shell .arena-workspace{display:flex;flex-direction:column;min-height:0;max-width:none;}
+.ccw-console.g-shell .arena-stage{width:100%;max-width:none;min-width:0;flex:1;}
+.ccw-console.g-shell .g-save-status{min-height:18px;height:auto;padding:2px 15px;font-size:10px;}
+.ccw-console.g-shell .arena-career-content{width:100%;max-width:none;padding:5px 14px 12px;}
+.ccw-console.g-shell .ccw-page-heading{display:none;}
+.ccw-console .ccw-console-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:7px 14px;background:#132034;border-top:1px solid #536984;position:sticky;bottom:0;z-index:40;}
+.ccw-console-nav button{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #5a718d;border-radius:7px;background:#21344e;color:#ecf3ff;font-size:13px;font-weight:750;}
+.ccw-console-nav button[aria-current=page]{background:#dce8ff;color:#17273d;border-color:#e7efff;}
+.ccw-console-nav button:active,.ccw-panel button:active,.ccw-department-card:active{filter:brightness(.86);}
+.ccw-dashboard{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1.45fr);grid-template-areas:"team team next" "rank transfer next" "news news schedule";gap:8px;align-items:stretch;}
+.ccw-panel{background:linear-gradient(140deg,#243852,#1a2940);border:1px solid #536984;border-radius:8px;padding:10px 12px;min-width:0;color:#f2f6fb;text-align:left;}
+.ccw-panel-label{display:flex;align-items:center;gap:6px;font-weight:800;font-size:11px;color:#b5cbe3;letter-spacing:.025em;min-width:0;}
+.ccw-panel-label svg{flex:none;color:#91b6de;}
+.ccw-panel-label small,.ccw-panel-label button{margin-left:auto;}
+.ccw-panel button,.ccw-form button{background:#324d6e;color:#f5f8ff;border:1px solid #6682a0;border-radius:6px;min-height:38px;padding:6px 9px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;}
+.ccw-panel .ccw-primary{background:#f1ce8b;color:#1d2938;border-color:#f5dca9;font-weight:850;}
+.ccw-team-overview{grid-area:team;display:grid;gap:6px;}
+.ccw-team-metrics{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;}
+.ccw-team-metrics>div{display:grid;gap:2px;}
+.ccw-team-metrics b{font-size:20px;line-height:1.05;letter-spacing:-.025em;}
+.ccw-team-metrics small,.ccw-mini-metrics small{font-size:10px;color:#b1c5dc;}
+.ccw-energy{height:5px;background:#111c30;border-radius:3px;overflow:hidden;}
+.ccw-energy i{display:block;height:100%;background:#e9c786;}
+.ccw-panel-actions{display:flex;gap:7px;align-items:center;}
+.ccw-panel-actions button{flex:1;min-width:0;white-space:normal;}
+.ccw-next{grid-area:next;display:flex;flex-direction:column;gap:7px;justify-content:center;}
+.ccw-competition{font-size:12px;font-weight:700;color:#f1ce8b;}
+.ccw-fixture{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;flex:1;}
+.ccw-fixture>div{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;}
+.ccw-fixture b{font-size:13px;line-height:1.15;overflow-wrap:anywhere;}
+.ccw-fixture>strong{color:#9eb6cf;font-size:20px;}
+.ccw-ranking{grid-area:rank;display:grid;gap:6px;}
+.ccw-mini-metrics{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;}
+.ccw-mini-metrics b{white-space:nowrap;}
+.ccw-form{display:flex;align-items:center;gap:3px;flex-wrap:wrap;}
+.ccw-form i{font:800 10px system-ui;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#56718a;}
+.ccw-form .ccw-form-V{background:#357866;}.ccw-form .ccw-form-D{background:#9b505b;}
+.ccw-form button{margin-left:auto;min-height:30px;font-size:10px;}
+.ccw-transfers{grid-area:transfer;display:grid;gap:5px;}
+.ccw-transfers>b{font-size:14px;}
+.ccw-transfers>button{min-height:32px;font-size:11px;}
+.ccw-schedule{grid-area:schedule;display:grid;gap:4px;}
+.ccw-schedule .ccw-panel-label button{min-height:29px;font-size:10px;padding:3px 6px;}
+.ccw-agenda-row{display:grid;grid-template-columns:42px 20px minmax(0,1fr) auto;gap:5px;align-items:center;font-size:11px;}
+.ccw-agenda-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ccw-agenda-row small{font-size:9px;color:#a7bdd5;}
+.ccw-news{grid-area:news;display:grid;gap:6px;}
+.ccw-news details,.ccw-news p{font-size:12px;}
+.ccw-news summary{cursor:pointer;}
+.ccw-department-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:center;min-height:100%;}
+.ccw-department-card{position:relative;display:grid;gap:9px;min-height:110px;align-content:center;}
+.ccw-department-card>span{display:flex;align-items:center;gap:9px;color:#b9cfe5;font-size:13px;font-weight:750;}
+.ccw-department-card>b{font-size:20px;line-height:1.15;overflow-wrap:anywhere;}
+.ccw-department-card>small{color:#bdcce0;font-size:12px;}
+.ccw-department-card>i{position:absolute;right:13px;top:11px;font-size:21px;font-style:normal;color:#b1c5dc;}
+.ccw-manager-banner{grid-column:1/-1;display:flex;gap:12px;align-items:center;}
+.ccw-manager-banner>div{flex:1;}
+.ccw-manager-banner small{font-size:10px;color:#b1c5dc;}
+.ccw-manager-banner h2{font-size:18px;font-weight:850;}
+.ccw-launcher .arena-bar{background:#132034;border-bottom:1px solid #536984;position:static;}
+.ccw-launcher .arena-wordmark small{color:#d9e5ff;}
+.ccw-launcher .arena-main{padding:12px 16px;}
+.ccw-launch-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:calc(100dvh - 84px);}
+.ccw-launch-brand{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0;padding:14px;border:1px solid #526984;border-radius:9px;overflow:hidden;background:linear-gradient(125deg,#101827ef,#233c59a0),url("./assets/career-stadium.jpg") center/cover;}
+.ccw-launch-emblem{display:grid;place-items:center;width:58px;height:58px;background:#dce8ff;color:#17273d;border-radius:17px;transform:rotate(-5deg);margin:7px 0;}
+.ccw-brand-kicker{font-size:10px;letter-spacing:.18em;color:#b8cce5;font-weight:800;}
+.ccw-launch-brand h1{font-size:clamp(28px,4.4vw,62px);line-height:.93;letter-spacing:-.06em;font-weight:950;font-style:italic;margin:6px 0;}
+.ccw-launch-brand h1 strong{display:block;color:#f1ce8b;}
+.ccw-world-word{font-size:13px;font-weight:800;color:#d5e6ff;}
+.ccw-launch-brand p{font-size:12px;color:#d4e1f1;margin:9px 0 0;}
+.ccw-launch-careers{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px;background:#1c2d45;border:1px solid #536984;border-radius:9px;}
+.ccw-launch-title{display:flex;justify-content:space-between;align-items:center;gap:7px;font-size:12px;font-weight:800;}
+.ccw-launch-title span{display:flex;gap:7px;align-items:center;color:#c6d8ef;}
+.ccw-launch-title button{min-height:40px;font-size:12px;padding:5px 8px;color:#dce8ff;}
+.ccw-launch-slots{display:grid;gap:6px;flex:1;min-height:0;overflow:auto;align-content:start;}
+.ccw-launch-slots>p{font-size:13px;color:#b5c8e0;}
+.ccw-launch-slot{display:flex;align-items:center;gap:9px;min-height:48px;background:#293f5c;border:1px solid #5a718d;border-radius:7px;padding:7px 9px;text-align:left;}
+.ccw-launch-slot>span{min-width:0;flex:1;display:grid;gap:3px;}
+.ccw-launch-slot b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ccw-launch-slot small{font-size:11px;color:#b9cde3;}
+.ccw-launch-play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:45px;background:#f1ce8b;border:1px solid #f5dca9;border-radius:7px;color:#1d2938;font-size:14px;font-weight:850;}
+.ccw-launch-links{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.ccw-launch-links button{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;background:#263b57;border:1px solid #536984;border-radius:7px;font-size:12px;font-weight:750;}
+.ccw-launch-links button small{font-size:10px;color:#c1d3e8;}
+.ccw-lineups{display:grid;gap:10px;}
+.ccw-lineups h4{font-size:12px;font-weight:800;color:#c4ddff;margin:0 0 4px;}
+.ccw-lineup-row{display:grid;grid-template-columns:28px minmax(0,1fr) 22px;gap:4px;padding:4px 0;border-bottom:1px solid #53698455;font-size:11px;}
+.ccw-lineup-row span{color:#a8c0dc;font-size:10px;}.ccw-lineup-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(orientation:landscape) and (min-width:600px) and (max-height:540px){
+ .ccw-console.g-shell{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);}
+ .ccw-console.g-shell .arena-career-bar{flex:0 0 auto;min-height:48px;padding:4px 12px;gap:8px;}
+ .ccw-console.g-shell .arena-career-bar .g-top-info b{font-size:13px;}
+ .ccw-console.g-shell .arena-workspace{flex:1;min-height:0;overflow:hidden;}
+ .ccw-console.g-shell .arena-stage{min-height:0;overflow:auto;flex:1;}
+ .ccw-console.g-shell .arena-career-content{padding:4px 10px 8px;}
+ .ccw-console .ccw-console-nav{flex:none;position:static;padding:5px 10px max(5px,env(safe-area-inset-bottom));gap:6px;}
+ .ccw-console .ccw-console-nav button{min-height:44px;font-size:12px;}
+ .ccw-dashboard{gap:6px;}
+ .ccw-panel{padding:7px 9px;}
+ .ccw-panel-label{font-size:10px;}
+ .ccw-team-metrics b{font-size:17px;}
+ .ccw-panel-actions button{min-height:40px;font-size:11px;}
+ .ccw-next{gap:5px;}
+ .ccw-fixture b{font-size:12px;}
+ .ccw-fixture svg,.ccw-fixture img{max-height:36px;}
+ .ccw-department-grid{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));}
+ .ccw-department-card{min-height:92px;gap:5px;}
+ .ccw-department-card>b{font-size:17px;}
+ .ccw-department-card>small{font-size:11px;}
+ .ccw-launcher .arena-main{padding:8px 10px;}
+ .ccw-launcher .arena-bar{min-height:52px;}
+ .ccw-launch-grid{height:calc(100dvh - 68px);min-height:0;gap:7px;}
+ .ccw-launch-brand{padding:8px;}
+ .ccw-launch-brand h1{font-size:clamp(26px,4.5vw,48px);}
+ .ccw-launch-emblem{width:43px;height:43px;margin:3px 0;border-radius:10px;}
+ .ccw-launch-emblem svg{width:24px;height:24px;}
+ .ccw-launch-careers{padding:8px;gap:5px;}
+ .ccw-launch-title button{min-height:32px;}
+ .ccw-launch-slot{min-height:42px;}
+ .ccw-launch-links button{min-height:44px;}
+ .arena-broadcast .ccn-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(orientation:portrait) and (max-width:650px){
+ .ccw-dashboard{grid-template-columns:1fr;grid-template-areas:"next" "team" "rank" "transfer" "schedule" "news";}
+ .ccw-console-nav button{flex-direction:column;font-size:10px;}
+ .ccw-launch-grid{grid-template-columns:1fr;grid-template-rows:auto;}
+ .ccw-launch-links{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .ccw-department-grid{grid-template-columns:1fr;}
+}
