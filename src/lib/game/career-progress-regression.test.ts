@@ -7,7 +7,7 @@ import {addDays,refreshMarket,applyDiscipline,computeTable,nextFixture} from "./
 import {describe, expect, it} from "vitest";
 import {advanceDay, advanceToMatch, completeRound, createCareer, matchEleven, matchLineStrength, developPlayer} from "./career";
 import {initializeSeason, seasonTable} from "./seasons";
-import {simulateMatch,simulateDetailedMatch} from "../career/simulation";
+import {simulateMatch,simulateDetailedMatch,calibrationSample,CALIBRATION_REFERENCE} from "../career/simulation";
 
 describe("career progression",()=>{
   it("tracks training separately from match minutes and persists starter minutes",()=>{
@@ -200,4 +200,32 @@ describe("persistent reports and competition regulations",()=>{
    const rows=computeTable(matches,["chapecoense","flamengo","corinthians","palmeiras"],{points:[3,1,0],tiebreakers:["headToHeadPoints","goalDifference"]});
    expect(rows[0]?.clubId).toBe("chapecoense");
  });
+});
+
+describe("statistical calibration",()=>{
+ it("compares 10000 synthetic matches to the 2024 Brazilian men's league",()=>{
+   const s=calibrationSample(10000),r=CALIBRATION_REFERENCE;
+   console.info("CALIBRATION_FAST",JSON.stringify({...s,goalsPerMatch:s.goals/s.matches,shotsPerMatch:s.shots/s.matches,homeRate:s.homeWins/s.matches,drawRate:s.draws/s.matches,awayRate:s.awayWins/s.matches}));
+   expect(Math.abs(s.goals/s.matches-r.goals/r.matches)).toBeLessThan(.12);
+   expect(Math.abs(s.homeWins/s.matches-r.homeWins/r.matches)).toBeLessThan(.045);
+   expect(Math.abs(s.draws/s.matches-r.draws/r.matches)).toBeLessThan(.04);
+   expect(Math.abs(s.awayWins/s.matches-r.awayWins/r.matches)).toBeLessThan(.045);
+ });
+ it("uses identical goals in quick and background simulations for identical inputs",()=>{
+   for(let i=0;i<200;i++){
+     const a=simulateMatch(74,77,"shared:"+i),b=simulateDetailedMatch(74,77,"shared:"+i);
+     expect([a.homeGoals,a.awayGoals]).toEqual([b.homeGoals,b.awayGoals]);
+   }
+ });
+ it("reports a diagnostic sample of 12 complete live matches",()=>{
+   const sum={goals:0,shots:0,fouls:0,corners:0,yellows:0,reds:0,homeWins:0,draws:0,awayWins:0};
+   for(let i=0;i<12;i++){
+    const w=simulateFullMatch(createWorld(buildClub({name:"Casa",short:"CAS",color:"#fff",rating:75},buildSquad("home-"+i,75),"4-3-3"),buildClub({name:"Fora",short:"FOR",color:"#222",rating:75},buildSquad("away-"+i,75),"4-4-2"),"live-calibration:"+i,"home"));
+    expect(w.finished).toBe(true);
+    sum.goals+=w.score.home+w.score.away;
+    if(w.score.home>w.score.away)sum.homeWins++;else if(w.score.home===w.score.away)sum.draws++;else sum.awayWins++;
+    for(const side of ["home","away"] as const){const s=w.stats[side];sum.shots+=s.shots;sum.fouls+=s.fouls;sum.corners+=s.corners;sum.yellows+=s.yellows??0;sum.reds+=s.reds??0;}
+   }
+   console.info("CALIBRATION_LIVE_DIAGNOSTIC",JSON.stringify(sum));
+ },60000);
 });
