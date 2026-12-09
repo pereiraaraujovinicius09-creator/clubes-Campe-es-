@@ -240,7 +240,29 @@ function tickBall(w:MatchWorld){
   b.x=pos.x+(s==="home"?1.2:-1.2);b.y=pos.y+1.4;b.z=.4;
   if(b.y>100||b.y<0){restartPlay(w,opposite(s),"throwin",b.x,b.y);return;}
   if(b.x>100||b.x<0){const attacking=(b.x>100&&s==="home")||(b.x<0&&s==="away");restartPlay(w,opposite(s),attacking?"goalkick":"corner",b.x>100?99:1,attacking?50:b.y<50?1:99);return;}
-  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);if(challenger&&challenger.d<3.4&&rng(w)<.018+challenger.p.tackling/1600){w.stats[def].tackles++;const foul=rng(w)<.22;if(foul){log(w,"foul",`${challenger.p.name} comete falta em ${carrier.name}.`,def);w.stats[def].fouls++;if(rng(w)<.2){if(challenger.p.yellow){challenger.p.red=true;w.stats[def].reds=(w.stats[def].reds??0)+1;log(w,"red",`Segundo amarelo! ${challenger.p.name} é expulso.`,def);}else{challenger.p.yellow=true;w.stats[def].yellows=(w.stats[def].yellows??0)+1;log(w,"yellow",`Cartão amarelo para ${challenger.p.name}.`,def);}}const inBox=local(b.x,s)>84&&Math.abs(b.y-50)<30;restartPlay(w,s,inBox?"penalty":"freekick",inBox?(s==="home"?89:11):b.x,inBox?50:b.y, inBox?undefined:carrier.id);return;}else log(w,"tackle",`${challenger.p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,challenger.p);return;}
+  const def=opposite(s);const challenger=closest(w,def,b.x,b.y);
+  if(challenger){
+   // A foul and a clean dispossession are distinct outcomes of a duel.
+   const defending=w.clubs[def],p=challenger.p;
+   const reach=7.5+defending.pressing*.6;
+   const pressure=clamp(1-challenger.d/reach,0,1);
+   const foulChance=pressure*(.085+defending.pressing*.012)*(1+(75-p.tackling)*.009)*(1+(100-p.energy)*.004);
+   if(pressure>0&&rng(w)<foulChance){
+    w.stats[def].fouls++;
+    log(w,"foul",`${p.name} comete falta em ${carrier.name}.`,def);
+    if(rng(w)<.20){
+      w.stats[def].yellows=(w.stats[def].yellows??0)+1;
+      if(p.yellow){p.red=true;w.stats[def].reds=(w.stats[def].reds??0)+1;log(w,"red",`Segundo amarelo! ${p.name} é expulso.`,def);}
+      else{p.yellow=true;log(w,"yellow",`Cartão amarelo para ${p.name}.`,def);}
+    }
+    const inBox=local(b.x,s)>84&&Math.abs(b.y-50)<30;
+    restartPlay(w,s,inBox?"penalty":"freekick",inBox?(s==="home"?89:11):b.x,inBox?50:b.y,inBox?undefined:carrier.id);
+    return;
+   }
+   if(challenger.d<3.4&&rng(w)<.018+p.tackling/1600){
+     w.stats[def].tackles++;log(w,"tackle",`${p.name} rouba a bola de ${carrier.name}.`,def);changeOwner(w,def,p);return;
+   }
+  }
   decideWithBall(w,s,carrier);return;
  }
  const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose)changeOwner(w,side,loose.p);
