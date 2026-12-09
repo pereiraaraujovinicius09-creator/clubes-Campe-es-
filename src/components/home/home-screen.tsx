@@ -133,7 +133,7 @@ export function HomeScreen() {
         <nav className="arena-nav" aria-label="Menu principal">
           {navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>id==="carreira"?openCareer():setTab(id)}><Icon size={17}/>{label}</button>)}
         </nav>
-        <button className="arena-balance" onClick={()=>setTab("bux")}><Coins size={17}/>{account?.balance.toLocaleString("pt-BR")??"—"}</button>
+        <button className="arena-balance" aria-label="Central Bux" onClick={()=>setTab("bux")}><Coins size={17}/><span>{account?.balance.toLocaleString("pt-BR")??"—"}</span></button>
         <button className="arena-user" aria-label={user?"Sair da conta":"Entrar na conta"} onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={20}/><span>{user?.email?.split("@")[0]??"Entrar"}</span></button>
       </header>
       <main className="arena-main">

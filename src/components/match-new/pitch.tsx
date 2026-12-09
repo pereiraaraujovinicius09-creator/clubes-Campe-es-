@@ -22,7 +22,7 @@ export function NewPitch({world,onPlayer}:Props){
   const path=(c:CanvasRenderingContext2D,pts:number[][],fill?:string,stroke?:string)=>{c.beginPath();pts.forEach(([x,y],i)=>{const p=project(x!,y!);if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=Math.max(1,W/580);c.stroke();}};
   const rect=(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,fill?:string,stroke?:string)=>path(c,[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],fill,stroke);
   const rebuild=()=>{
-   const b=el.getBoundingClientRect();W=Math.max(1,b.width);H=Math.max(1,b.height);dpr=Math.min(window.devicePixelRatio||1,1.5);
+   const b=el.getBoundingClientRect();W=Math.max(1,b.width);H=Math.max(1,b.height);dpr=Math.min(window.devicePixelRatio||1,2);
    el.width=bg.width=Math.round(W*dpr);el.height=bg.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);bc.setTransform(dpr,0,0,dpr,0,0);
    bc.fillStyle="#142029";bc.fillRect(0,0,W,H);
    // Cached stands, alternating pitch stripes and projected field lines.
@@ -44,9 +44,7 @@ export function NewPitch({world,onPlayer}:Props){
    // Goal/restart teleports should snap rather than animate across the entire field.
    if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
    pan+=(clamp((bx-50)*W*.0012,-W*.06,W*.06)-pan)*(1-Math.exp(-dt/320));
-   ctx.save();ctx.translate(-pan,0);ctx.drawImage(bg,0,0,W,H);
-   // Draw extra edge pixels to keep the small camera pan from leaving stale frames.
-   ctx.restore();ctx.fillStyle="#142029";ctx.fillRect(0,0,W,H);ctx.save();
+   ctx.fillStyle="#142029";ctx.fillRect(0,0,W,H);ctx.save();
    const zoom=1.06;ctx.translate(W/2-pan,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(bg,0,0,W,H);
    const list:{a:Actor;p:MatchWorld["clubs"]["home"]["starters"][number];shirt:string;secondary:string;moving:boolean}[]=[];
    const active=new Set<string>();

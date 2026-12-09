@@ -92,13 +92,14 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
    </header>
    <div className="arena-live-view"><div className="ccn-momentum"><i style={{width:`${50+world.momentum/2}%`}}/></div>
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})}/>
-   {godotReplayAvailable()&&<div className="ccn-control-row"><Button variant="outline" onClick={()=>void launchReplay()}>REPLAY 2D · GODOT (BETA)</Button>{replayError&&<small role="alert">{replayError}</small>}</div>}
+   
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
    <div className="ccn-control-row">
-    <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":world.minute===45?"RETOMAR":"COMEÇAR"}</Button>
+    <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":started?"RETOMAR":"COMEÇAR"}</Button>
     <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
+    {godotReplayAvailable()&&<Button variant="outline" onClick={()=>void launchReplay()} title="Replay nativo Godot">Replay</Button>}
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
-   </div>
+   </div>{replayError&&<small role="alert">{replayError}</small>}
    </div><aside className="arena-live-side"><nav className="ccn-tabs">
     {([["lances",MessageSquare,"LANCES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
    </nav>
