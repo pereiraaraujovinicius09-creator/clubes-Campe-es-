@@ -173,20 +173,53 @@ export function makeFixtures(seed: string, clubIds?: string[]): Fixture[] {
 
 // ---------- table ----------
 export type Row = { clubId: string; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; form: ("V" | "E" | "D")[] };
-export function computeTable(fixtures: Fixture[], ids?: string[]): Row[] {
-  const participants = ids ?? (fixtures.length ? [...new Set(fixtures.flatMap(f => [f.home, f.away]))] : CLUBS.map(c => c.id));
+export const DEFAULT_TIEBREAKERS=["wins","goalDifference","goalsFor"] as const;
+export const IMPLEMENTED_TIEBREAKERS=["wins","goalDifference","goalsFor","awayWins","headToHeadPoints","headToHeadGoalDifference","headToHeadAwayGoals"] as const;
+type TableRules=Pick<import('./datapack').CompetitionRules,"points"|"tiebreakers">;
+export function computeTable(fixtures: Fixture[], ids?: string[], rules?:TableRules): Row[] {
+  const participants = (ids ?? (fixtures.length ? [...new Set(fixtures.flatMap(f => [f.home, f.away]))] : CLUBS.map(c => c.id))).filter(id=>id!=="BYE");
   const rows = new Map<string, Row>(participants.map(id => [id, { clubId: id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] }]));
-  for (const f of fixtures) {
-    if (f.hg == null || f.ag == null) continue;
-    const h = rows.get(f.home), a = rows.get(f.away);
-    if (!h || !a) continue;
-    h.p++; a.p++; h.gf += f.hg; h.ga += f.ag; a.gf += f.ag; a.ga += f.hg;
-    if (f.hg > f.ag) { h.w++; h.pts += 3; a.l++; h.form.push("V"); a.form.push("D"); }
-    else if (f.hg < f.ag) { a.w++; a.pts += 3; h.l++; h.form.push("D"); a.form.push("V"); }
-    else { h.d++; a.d++; h.pts++; a.pts++; h.form.push("E"); a.form.push("E"); }
+  const [win,draw,loss]=rules?.points??[3,1,0];
+  const played=fixtures.filter(f=>f.hg!=null&&f.ag!=null&&rows.has(f.home)&&rows.has(f.away)).sort((a,b)=>a.date.localeCompare(b.date));
+  const awayWins=new Map<string,number>();
+  for (const f of played) {
+    const h = rows.get(f.home)!, a = rows.get(f.away)!;
+    const hg=f.hg!,ag=f.ag!;
+    h.p++; a.p++; h.gf += hg; h.ga += ag; a.gf += ag; a.ga += hg;
+    if (hg > ag) { h.w++; h.pts += win; a.l++;a.pts+=loss; h.form.push("V"); a.form.push("D"); }
+    else if (hg < ag) { a.w++; a.pts += win; h.l++;h.pts+=loss; awayWins.set(f.away,(awayWins.get(f.away)??0)+1);h.form.push("D"); a.form.push("V"); }
+    else { h.d++; a.d++; h.pts+=draw; a.pts+=draw; h.form.push("E"); a.form.push("E"); }
   }
-  return [...rows.values()].map((r) => ({ ...r, form: r.form.slice(-5) }))
-    .sort((x, y) => y.pts - x.pts || y.w - x.w || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || (dataPackClubCatalog().find(c => c.id === x.clubId)?.name ?? clubById(x.clubId).name).localeCompare(dataPackClubCatalog().find(c => c.id === y.clubId)?.name ?? clubById(y.clubId).name));
+  const names=new Map(dataPackClubCatalog().map(c=>[c.id,c.name]));
+  const fallback=(x:Row,y:Row)=>(names.get(x.clubId)??clubById(x.clubId).name).localeCompare(names.get(y.clubId)??clubById(y.clubId).name)||x.clubId.localeCompare(y.clubId);
+  const criteria=["points",...(rules?.tiebreakers?.length?rules.tiebreakers:DEFAULT_TIEBREAKERS)];
+  const partition=(group:Row[],index:number,headGroup?:Set<string>):Row[]=>{
+    if(group.length<2)return group;
+    if(index>=criteria.length)return [...group].sort(fallback);
+    const criterion=criteria[index]!;
+    const direct=criterion.startsWith("headToHead");
+    // Consecutive head-to-head criteria use the same mini-table of clubs tied at entry.
+    const tied=direct?(headGroup??new Set(group.map(r=>r.clubId))):undefined;
+    const mini=new Map<string,{pts:number;gd:number;away:number}>();
+    if(tied)for(const f of played){
+      if(!tied.has(f.home)||!tied.has(f.away))continue;
+      const h=mini.get(f.home)??{pts:0,gd:0,away:0},a=mini.get(f.away)??{pts:0,gd:0,away:0};
+      const hg=f.hg!,ag=f.ag!;
+      h.pts+=hg>ag?win:hg===ag?draw:loss;a.pts+=ag>hg?win:hg===ag?draw:loss;
+      h.gd+=hg-ag;a.gd+=ag-hg;a.away+=ag;mini.set(f.home,h);mini.set(f.away,a);
+    }
+    const value=(r:Row)=>{
+      switch(criterion){
+        case "points":return r.pts;case "wins":return r.w;case "goalDifference":return r.gf-r.ga;case "goalsFor":return r.gf;case "awayWins":return awayWins.get(r.clubId)??0;
+        case "headToHeadPoints":return mini.get(r.clubId)?.pts??0;case "headToHeadGoalDifference":return mini.get(r.clubId)?.gd??0;case "headToHeadAwayGoals":return mini.get(r.clubId)?.away??0;
+        default:return 0;
+      }
+    };
+    const buckets=new Map<number,Row[]>();
+    for(const r of group){const v=value(r);const same=buckets.get(v)??[];same.push(r);buckets.set(v,same);}
+    return [...buckets].sort(([a],[b])=>b-a).flatMap(([,bucket])=>partition(bucket,index+1,tied));
+  };
+  return partition([...rows.values()].map(r=>({...r,form:r.form.slice(-5)})),0);
 }
 
 // ---------- strength ----------
