@@ -3,7 +3,7 @@ import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, Mat
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const opposite=(s:MatchSide):MatchSide=>s==="home"?"away":"home";
-const emptyStats=():MatchNumbers=>({shots:0,target:0,possession:0,passes:0,completedPasses:0,tackles:0,fouls:0,corners:0,xg:0});
+const emptyStats=():MatchNumbers=>({shots:0,target:0,possession:0,passes:0,completedPasses:0,tackles:0,fouls:0,corners:0,xg:0,saves:0,offsides:0,yellows:0,reds:0});
 const first=["Lucas","Gabriel","Matheus","Rafael","Thiago","Bruno","Diego","Caio","Igor","Vitor","Pedro","André","Renan","Danilo","Felipe","Hugo","Marcos","João"];
 const last=["Silva","Santos","Souza","Oliveira","Pereira","Lima","Costa","Ribeiro","Almeida","Rocha","Martins","Barbosa","Araújo","Teixeira"];
 const formations:Record<MatchFormation,[number,number][]> = {
@@ -227,7 +227,7 @@ function tickBall(w:MatchWorld){
  }
  if(b.mode==="pass"&&b.targetId){
   const target=w.positions[s][b.targetId];if(!target){b.mode="loose";b.targetId=null;return;}
-  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId);if(receiver){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;}return;}const speed=clamp(.23+distance*.045,.8,4.5);
+  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId&&!p.red&&!p.injured);if(receiver){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;}else changeOwner(w,s,null);return;}const speed=clamp(.23+distance*.045,.8,4.5);
   b.x+=dx/distance*speed;b.y+=dy/distance*speed;
   const interceptor=closest(w,opposite(s),b.x,b.y);if(interceptor&&interceptor.d<2.6&&rng(w)<.16){w.stats[opposite(s)].tackles++;log(w,"tackle",`${interceptor.p.name} intercepta o passe!`,opposite(s));changeOwner(w,opposite(s),interceptor.p);return;}
   return;
@@ -259,7 +259,7 @@ export function advanceMatch(previous:MatchWorld):MatchWorld{
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
  if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+Math.pow(1-p.energy/100,2)*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side);}});}
  if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
- if(w.elapsed>=810&&w.half===1){w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)p.energy=Math.min(100,p.energy+3+w.clubs[side].halftimeEnergyBonus);log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
+ if(w.elapsed>=810&&w.half===1){if(w.pendingShot)resolveShot(w);delete w.restart;w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)p.energy=Math.min(100,p.energy+3+w.clubs[side].halftimeEnergyBonus);w.positions={home:emptyPositions(w.clubs.home,"home"),away:emptyPositions(w.clubs.away,"away")};const kicker=w.clubs.away.starters.find(p=>!p.red&&!p.injured&&p.role==="ATA")??w.clubs.away.starters.find(p=>!p.red&&!p.injured);w.ball={x:50,y:50,z:0,side:"away",ownerId:kicker?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620+w.added*18){if(w.pendingShot)resolveShot(w);w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}
  return w;
 }
