@@ -1,0 +1,401 @@
+{
+  "clubs": [
+    {
+      "id": "atletico-mg",
+      "name": "Atlético-MG",
+      "short": "CAM",
+      "city": "Belo Horizonte",
+      "stadium": "Arena MRV",
+      "color": "#1f1f1f",
+      "rating": 76,
+      "balance": 60000000,
+      "capacity": 46000,
+      "debt": 1400000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "bahia",
+      "name": "Bahia",
+      "short": "BAH",
+      "city": "Salvador",
+      "stadium": "Arena Fonte Nova",
+      "color": "#1f6fd1",
+      "rating": 75,
+      "balance": 55000000,
+      "capacity": 47907,
+      "debt": 94000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "botafogo",
+      "name": "Botafogo",
+      "short": "BOT",
+      "city": "Rio de Janeiro",
+      "stadium": "Nilton Santos",
+      "color": "#1a1a1a",
+      "rating": 73,
+      "balance": 70000000,
+      "capacity": 44661,
+      "debt": 950000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "chapecoense",
+      "name": "Chapecoense",
+      "short": "CHA",
+      "city": "Chapecó",
+      "stadium": "Arena Condá",
+      "color": "#16864a",
+      "rating": 70,
+      "balance": 15000000,
+      "capacity": 20000,
+      "debt": 40000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "corinthians",
+      "name": "Corinthians",
+      "short": "COR",
+      "city": "São Paulo",
+      "stadium": "Neo Química Arena",
+      "color": "#f2f2f2",
+      "rating": 74,
+      "balance": 30000000,
+      "capacity": 49205,
+      "debt": 1900000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "coritiba",
+      "name": "Coritiba",
+      "short": "CFC",
+      "city": "Curitiba",
+      "stadium": "Couto Pereira",
+      "color": "#16864a",
+      "rating": 73,
+      "balance": 20000000,
+      "capacity": 40502,
+      "debt": 300000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "cruzeiro",
+      "name": "Cruzeiro",
+      "short": "CRU",
+      "city": "Belo Horizonte",
+      "stadium": "Mineirão",
+      "color": "#1847a8",
+      "rating": 77,
+      "balance": 65000000,
+      "capacity": 61846,
+      "debt": 1000000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "flamengo",
+      "name": "Flamengo",
+      "short": "FLA",
+      "city": "Rio de Janeiro",
+      "stadium": "Maracanã",
+      "color": "#d51f2e",
+      "rating": 79,
+      "balance": 120000000,
+      "capacity": 78838,
+      "debt": 245000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "fluminense",
+      "name": "Fluminense",
+      "short": "FLU",
+      "city": "Rio de Janeiro",
+      "stadium": "Maracanã",
+      "color": "#7a1f3d",
+      "rating": 76,
+      "balance": 40000000,
+      "capacity": 78838,
+      "debt": 186000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "gremio",
+      "name": "Grêmio",
+      "short": "GRE",
+      "city": "Porto Alegre",
+      "stadium": "Arena do Grêmio",
+      "color": "#45a6d8",
+      "rating": 73,
+      "balance": 40000000,
+      "capacity": 55662,
+      "debt": 486000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "internacional",
+      "name": "Internacional",
+      "short": "INT",
+      "city": "Porto Alegre",
+      "stadium": "Beira-Rio",
+      "color": "#d6202f",
+      "rating": 72,
+      "balance": 45000000,
+      "capacity": 50128,
+      "debt": 650000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "mirassol",
+      "name": "Mirassol",
+      "short": "MIR",
+      "city": "Mirassol",
+      "stadium": "Maião",
+      "color": "#f5d000",
+      "rating": 73,
+      "balance": 15000000,
+      "capacity": 15000,
+      "debt": 30000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "palmeiras",
+      "name": "Palmeiras",
+      "short": "PAL",
+      "city": "São Paulo",
+      "stadium": "Allianz Parque",
+      "color": "#16864a",
+      "rating": 79,
+      "balance": 110000000,
+      "capacity": 43713,
+      "debt": 178000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "bragantino",
+      "name": "RB Bragantino",
+      "short": "RBB",
+      "city": "Bragança Paulista",
+      "stadium": "Nabi Abi Chedid",
+      "color": "#ffffff",
+      "rating": 75,
+      "balance": 50000000,
+      "capacity": 17000,
+      "debt": 150000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "remo",
+      "name": "Remo",
+      "short": "REM",
+      "city": "Belém",
+      "stadium": "Baenão",
+      "color": "#1b4e9b",
+      "rating": 71,
+      "balance": 15000000,
+      "capacity": 13500,
+      "debt": 50000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "santos",
+      "name": "Santos",
+      "short": "SAN",
+      "city": "Santos",
+      "stadium": "Vila Belmiro",
+      "color": "#f3f3f3",
+      "rating": 75,
+      "balance": 30000000,
+      "capacity": 16068,
+      "debt": 700000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "sao-paulo",
+      "name": "São Paulo",
+      "short": "SAO",
+      "city": "São Paulo",
+      "stadium": "MorumBIS",
+      "color": "#e2262d",
+      "rating": 75,
+      "balance": 45000000,
+      "capacity": 66795,
+      "debt": 666000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "vasco",
+      "name": "Vasco",
+      "short": "VAS",
+      "city": "Rio de Janeiro",
+      "stadium": "São Januário",
+      "color": "#111111",
+      "rating": 74,
+      "balance": 35000000,
+      "capacity": 21880,
+      "debt": 700000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "vitoria",
+      "name": "Vitória",
+      "short": "VIT",
+      "city": "Salvador",
+      "stadium": "Barradão",
+      "color": "#d6202f",
+      "rating": 73,
+      "balance": 18000000,
+      "capacity": 30793,
+      "debt": 90000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    },
+    {
+      "id": "athletico-pr",
+      "name": "Athletico-PR",
+      "short": "CAP",
+      "city": "Curitiba",
+      "stadium": "Ligga Arena",
+      "color": "#d6202f",
+      "rating": 74,
+      "balance": 35000000,
+      "capacity": 42372,
+      "debt": 500000000,
+      "countryName": "Brasil",
+      "country": 28,
+      "players": []
+    }
+  ],
+  "competitions": [
+    {
+      "id": "demo-a",
+      "name": "Liga Brasil • demonstração",
+      "country": 28,
+      "code": "D1"
+    }
+  ],
+  "stages": [
+    {
+      "id": "demo-a",
+      "competition": "demo-a"
+    }
+  ],
+  "members": [
+    {
+      "stage": "demo-a",
+      "club": "atletico-mg"
+    },
+    {
+      "stage": "demo-a",
+      "club": "bahia"
+    },
+    {
+      "stage": "demo-a",
+      "club": "botafogo"
+    },
+    {
+      "stage": "demo-a",
+      "club": "chapecoense"
+    },
+    {
+      "stage": "demo-a",
+      "club": "corinthians"
+    },
+    {
+      "stage": "demo-a",
+      "club": "coritiba"
+    },
+    {
+      "stage": "demo-a",
+      "club": "cruzeiro"
+    },
+    {
+      "stage": "demo-a",
+      "club": "flamengo"
+    },
+    {
+      "stage": "demo-a",
+      "club": "fluminense"
+    },
+    {
+      "stage": "demo-a",
+      "club": "gremio"
+    },
+    {
+      "stage": "demo-a",
+      "club": "internacional"
+    },
+    {
+      "stage": "demo-a",
+      "club": "mirassol"
+    },
+    {
+      "stage": "demo-a",
+      "club": "palmeiras"
+    },
+    {
+      "stage": "demo-a",
+      "club": "bragantino"
+    },
+    {
+      "stage": "demo-a",
+      "club": "remo"
+    },
+    {
+      "stage": "demo-a",
+      "club": "santos"
+    },
+    {
+      "stage": "demo-a",
+      "club": "sao-paulo"
+    },
+    {
+      "stage": "demo-a",
+      "club": "vasco"
+    },
+    {
+      "stage": "demo-a",
+      "club": "vitoria"
+    },
+    {
+      "stage": "demo-a",
+      "club": "athletico-pr"
+    }
+  ],
+  "logos": {}
+}
