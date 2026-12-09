@@ -11,7 +11,8 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
@@ -25,6 +26,7 @@ export type CareerV2 = {
   /** Progresso das metas diárias de Bux (dia real do Brasil). */
   buxDaily?: import("./bux").DailyProgress;
   trainingFocus?: string[];
+  trainingIntensity?: 'recovery'|'normal'|'high';
   manager: string;
   clubId: string;
   season: string;
@@ -198,9 +200,24 @@ export function bestEleven(squad: Player[], formation: CareerV2["formation"] = "
   return pick;
 }
 /** One lineup source for quick matches, minutes and formation strength. */
+export function disciplineKey(f:Fixture|undefined){return f?.competitionId??(f?.competition==="cup"?"cup":f?.division??"A");}
+export function eligiblePlayers(c:CareerV2):Player[]{
+  const key=disciplineKey(nextFixture(c));
+  return c.squad.filter(p=>!p.injured&&!(p.discipline?.[key]?.ban));
+}
 export function matchEleven(c: CareerV2): Player[] {
-  const manual=[...new Set(c.lineupIds??[])].map(id=>c.squad.find(p=>p.id===id)).filter((p):p is Player=>!!p&&!p.injured);
-  return manual.length===11?manual:bestEleven(c.squad,c.formation);
+  const eligible=eligiblePlayers(c);
+  const manual=[...new Set(c.lineupIds??[])].map(id=>eligible.find(p=>p.id===id)).filter((p):p is Player=>!!p);
+  return manual.length===11?manual:bestEleven(eligible,c.formation);
+}
+/** Generic simulated discipline: one match after a red or three accumulated yellows. */
+export function applyDiscipline(p:Player,key:string,cards?:{yellow:boolean;red:boolean}):Player{
+ const prior=p.discipline?.[key]??{yellow:0,ban:0};
+ let yellow=prior.yellow,ban=Math.max(0,prior.ban-1);
+ if(cards?.red){ban=Math.max(ban,1);}
+ else if(cards?.yellow){yellow++;if(yellow>=3){yellow=0;ban=Math.max(ban,1);}}
+ if(!p.discipline&&!cards)return p;
+ return {...p,discipline:{...p.discipline,[key]:{yellow,ban}}};
 }
 export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]) {
   const [d,m,a]=formation.split("-").map(Number);
@@ -315,8 +332,11 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
     if(p.injured || (p.energy??100)<50)return ensurePotential(p);
     const focus=next.trainingFocus?.includes(p.id)??false;
-    const minutes=focus?75:45;
-    return developPlayer({...p,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},focus?7:3);
+    const load=next.trainingIntensity??'normal';
+    if(load==='recovery'&&!focus)return p;
+    const minutes=load==='recovery'?30:load==='high'?(focus?90:60):(focus?75:45);
+    const energy=Math.max(0,(p.energy??100)-(load==='high'?2:0));
+    return developPlayer({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},(focus?7:3)*(load==='high'?1.2:load==='recovery'?0.5:1));
   });
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
   simulateDue(next, next.date);
@@ -365,7 +385,7 @@ export function advanceToMatch(c: CareerV2) {
 }
 
 /** Record the user's match and simulate every other game of that round. */
-export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>): CareerV2 {
+export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>, cards?:MatchDiscipline): CareerV2 {
   const nf = nextFixture(c);
   if (!nf) return c;
   const next: CareerV2 = structuredClone(c);
@@ -377,7 +397,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const won = nf.home === c.clubId ? hg > ag : ag > hg;
   next.squad = next.squad.map(p=>{
     const minutes=Math.max(0,Math.min(90,Math.round(playedMinutes ? (playedMinutes[p.id]??0) : starters.has(p.id)?90:0)));
-    const updated={...ensureTraits(p),minutesPlayed:(p.minutesPlayed??0)+minutes};
+    const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(!playedMinutes&&minutes)updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
