@@ -1,0 +1,61 @@
+name: APK direto para celular
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/direct-test-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download verified hybrid APK
+        run: |
+          mkdir -p /tmp/original /tmp/download
+          gh run download 48417365643 -n ClubeCampeaoWorld-Original-APK -D /tmp/original
+          test -s /tmp/original/ClubeCampeaoWorld.apk
+      - name: Publish original APK without outer ZIP
+        run: |
+          gh release create android-godot-test-48417365643 /tmp/original/ClubeCampeaoWorld.apk --target 1f67e31fc9299d60d5ed2fa82c7081411986e477 --prerelease --title "Clube Campeão World + Godot - teste" --notes "APK de teste já compilado e assinado. Replay Godot experimental. Instalação e funcionamento no dispositivo ainda não validados."
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - uses: actions/cache/restore@v4
+        id: signing
+        with:
+          path: ~/.android/ccw-original-test.jks
+          key: ccw-original-android-test-v1
+      - name: Produce smaller ARM64 APK using original test signature
+        if: steps.signing.outputs.cache-hit == 'true'
+        run: |
+          set -eo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs /tmp/original/ClubeCampeaoWorld.apk > /tmp/original-cert
+          python3 - <<'PY'
+          import zipfile
+          source='/tmp/original/ClubeCampeaoWorld.apk'
+          target='/tmp/arm64-unsigned.apk'
+          with zipfile.ZipFile(source) as src, zipfile.ZipFile(target,'w',allowZip64=False) as dst:
+              for entry in src.infolist():
+                  name=entry.filename
+                  if name.startswith('lib/') and not name.startswith('lib/arm64-v8a/'):
+                      continue
+                  if name.upper().startswith('META-INF/') and name.upper().endswith(('.RSA','.DSA','.EC','.SF','MANIFEST.MF')):
+                      continue
+                  dst.writestr(entry,src.read(entry))
+          PY
+          "$tools/zipalign" -P 16 -f 4 /tmp/arm64-unsigned.apk /tmp/arm64-aligned.apk
+          "$tools/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/download/ClubeCampeaoWorld-ARM64.apk /tmp/arm64-aligned.apk
+          "$tools/apksigner" verify --print-certs /tmp/download/ClubeCampeaoWorld-ARM64.apk > /tmp/arm64-cert
+          diff <(grep 'certificate SHA-256 digest' /tmp/original-cert) <(grep 'certificate SHA-256 digest' /tmp/arm64-cert)
+          gh release upload android-godot-test-48417365643 /tmp/download/ClubeCampeaoWorld-ARM64.apk
