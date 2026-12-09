@@ -1,0 +1,67 @@
+name: APK original Clube Campeão
+on:
+  push:
+    branches: [main]
+    paths: ['src/**','native/**','public/**','vite.android.config.ts','package.json','bun.lock','bun.lockb','.github/workflows/ccw-original-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ccw-original-android
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install original game dependencies
+        run: bun install --frozen-lockfile
+      - name: Install Android shell
+        run: npm --prefix native install --no-audit --no-fund
+      - name: Test original game engine
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts
+      - name: Bundle original application
+        run: |
+          bunx --no-install vite build --config vite.android.config.ts --mode android
+          test -s native/www/index.html
+          test -d native/www/assets
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - name: Create Android project
+        working-directory: native
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Restore test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/ccw-original-test.jks
+          key: ccw-original-android-test-v1
+      - name: Build and sign APK
+        run: |
+          mkdir -p "$HOME/.android" /tmp/apk
+          if [ ! -f "$HOME/.android/ccw-original-test.jks" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/ccw-original-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CCW Original Test,O=Development,C=BR"
+          fi
+          cd native/android
+          sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/apk/ClubeCampeaoWorld.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClubeCampeaoWorld-Original-APK
+          path: /tmp/apk/ClubeCampeaoWorld.apk
+          retention-days: 30
