@@ -13,7 +13,7 @@ import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup,
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
-export type Fixture = { round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
+export type Fixture = { report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
 
@@ -385,7 +385,7 @@ export function advanceToMatch(c: CareerV2) {
 }
 
 /** Record the user's match and simulate every other game of that round. */
-export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>, cards?:MatchDiscipline): CareerV2 {
+export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>, cards?:MatchDiscipline, report?:import('./match-report').MatchReport): CareerV2 {
   const nf = nextFixture(c);
   if (!nf) return c;
   const next: CareerV2 = structuredClone(c);
@@ -393,6 +393,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const target = allFixtures(next).find(f => f.hg == null && f.ag == null && f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition && f.competitionId === nf.competitionId && f.id === nf.id);
   if (!target) return c;
   recordFixture(next, target, hg, ag, goals);
+  if(report)target.report=structuredClone(report);
   const starters = new Set(matchEleven(c).map(p=>p.id));
   const won = nf.home === c.clubId ? hg > ag : ag > hg;
   next.squad = next.squad.map(p=>{
