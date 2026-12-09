@@ -57,7 +57,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
   if(world.finished&&!finished.current){finished.current=true;
  const total=world.stats.home.possession+world.stats.away.possession||1;
  const homePoss=Math.round(world.stats.home.possession/total*100);
- const report:MatchReport={version:1,mode:"live",home:{...world.stats.home,possession:homePoss,formation:world.clubs.home.formation},away:{...world.stats.away,possession:100-homePoss,formation:world.clubs.away.formation}};
+ const report:MatchReport={version:1,mode:"live",shots:world.shotHistory,home:{...world.stats.home,possession:homePoss,formation:world.clubs.home.formation},away:{...world.stats.away,possession:100-homePoss,formation:world.clubs.away.formation}};
  onFinish({home:world.score.home,away:world.score.away,goals:world.goals,report,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:world.clubs[managedSide].starters.map(p=>p.id),positions:world.clubs[managedSide].anchors,playedMinutes:Object.fromEntries(Object.entries(world.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries([...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))});}
  },[world.finished,onFinish]);
  useEffect(()=>{
