@@ -1,4 +1,5 @@
 import "../arena.css";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Database, FileJson, Gamepad2, Play, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, Upload, UserRound } from "lucide-react";
@@ -15,6 +16,7 @@ import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clea
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
 
 export function HomeScreen() {
+  const reducedMotion=useReducedMotion();
   const navigate = useNavigate();
   const { user, ready, signOut } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
@@ -137,14 +139,14 @@ export function HomeScreen() {
         <button className="arena-user" aria-label={user?"Sair da conta":"Entrar na conta"} onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={20}/><span>{user?.email?.split("@")[0]??"Entrar"}</span></button>
       </header>
       <main className="arena-main">
-        {tab==="inicio"&&<div className="ccw-launch-grid">
+        {tab==="inicio"&&<motion.div className="ccw-launch-grid" initial={reducedMotion?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} transition={{duration:.22,ease:"easeOut"}}>
           <section className="ccw-launch-brand"><span className="ccw-brand-kicker">FOOTBALL MANAGEMENT</span><div className="ccw-launch-emblem"><Trophy size={32}/></div><h1>CLUBE <strong>CAMPEÃO</strong></h1><span className="ccw-world-word">W O R L D</span><p>Seu clube. Suas decisões. Sua história.</p></section>
           <section className="ccw-launch-careers"><div className="ccw-launch-title"><span><Shield size={17}/> SUAS CARREIRAS</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>
             <div className="ccw-launch-slots">{slots.length?slots.slice(0,3).map(slot=><button className="ccw-launch-slot" key={slot.id} onClick={()=>openCareer(slot.id)}><Shield size={25}/><span><b>{slot.clubName}</b><small>{slot.name} · {slot.season}</small></span><Play size={17}/></button>):<p>Crie sua primeira carreira e assuma o comando.</p>}</div>
             <button className="ccw-launch-play" onClick={()=>openCareer()}><Gamepad2 size={20}/>{slots.length?"Continuar carreira":"Iniciar carreira"}<ArrowRight size={19}/></button>
           </section>
           <nav className="ccw-launch-links" aria-label="Recursos do jogo"><button onClick={()=>navigate({to:"/career-select"})}><Plus size={21}/><span>Nova carreira</span></button><button onClick={()=>setTab("desafios")}><Target size={21}/><span>Desafios</span><small>{account?.claimedToday.length??0}/{BUX_GOALS.length}</small></button><button onClick={()=>setTab("datapack")}><Database size={21}/><span>DataPack</span></button><button onClick={()=>setTab("bux")}><Coins size={21}/><span>Carteira Bux</span></button></nav>
-        </div>}
+        </motion.div>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
           {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">

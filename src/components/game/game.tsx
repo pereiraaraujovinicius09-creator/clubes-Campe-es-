@@ -3,6 +3,7 @@ import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
 import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
+import { motion, useReducedMotion } from "motion/react";
 import "../arena.css";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
@@ -41,6 +42,7 @@ const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short
 type Props = { slotId: string | null; userId: string | null };
 
 export function Game({ slotId, userId }: Props) {
+  const reducedMotion = useReducedMotion();
   const [career, setCareer] = useState<CareerV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -157,7 +159,7 @@ export function Game({ slotId, userId }: Props) {
             <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
-          <main className="g-main arena-career-content" data-page={tab}>
+          <motion.main key={tab} className="g-main arena-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
             <div className="g-page-heading ccw-page-heading"><div><span className="g-page-kicker">CENTRAL DO TREINADOR</span><h1>{({ plantel:'Equipe', gestao:'Clube', temporada:'Temporada', manager:'Manager', treino: 'Treinamento', inicio: 'Central de jogos', calendario: 'Calendário', tabela: 'Calendário', elenco: 'Meu Plantel', mercado: 'Mercado de transferências', clube: 'Diretoria', financas: 'Diretoria', tatica: 'Meu Plantel', equipe: 'Meu Plantel', bux: 'BUX Diário' })[tab]}</h1><p>{club.name} <i /> Temporada {career.season}</p></div><span>SÉRIE {divisionOf(career)}</span></div>
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
@@ -193,7 +195,7 @@ export function Game({ slotId, userId }: Props) {
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
             {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
-          </main>
+          </motion.main>
         </div>
         <nav className="ccw-console-nav" aria-label="Navegação da carreira">
           {([["inicio",Home,"Central",["inicio","mercado"]],["plantel",Shirt,"Equipe",["plantel","elenco","tatica","equipe","treino"]],["gestao",Building2,"Clube",["gestao","clube","financas","bux"]],["temporada",Trophy,"Temporada",["temporada","calendario","tabela"]],["manager",Briefcase,"Manager",["manager"]]] as const).map(([key,Icon,label,children])=>{

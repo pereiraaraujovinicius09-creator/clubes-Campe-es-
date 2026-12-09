@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MatchSide, MatchWorld } from "@/lib/match-new/model";
 
 type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void};
@@ -6,7 +6,7 @@ type Actor={id:string;side:MatchSide;x:number;y:number;phase:number};
 type Hit={id:string;side:MatchSide;x:number;y:number;r:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const color=(value:string,fallback:string)=>/^#[0-9a-f]{3,8}$/i.test(value)?value:fallback;
-export function NewPitch({world,onPlayer}:Props){
+function CanvasPitch({world,onPlayer}:Props){
  const canvas=useRef<HTMLCanvasElement>(null);
  const latest=useRef(world);
  const actors=useRef(new Map<string,Actor>());
@@ -69,4 +69,11 @@ export function NewPitch({world,onPlayer}:Props){
   raf=requestAnimationFrame(frame);return()=>{cancelAnimationFrame(raf);observer.disconnect();};
  },[]);
  return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● CÂMERA TV</span></div>;
+}
+
+export function NewPitch(props:Props){
+ const [Renderer,setRenderer]=useState<null|typeof import("./pixi-pitch").PixiPitch>(null);
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>{let active=true;void import("./pixi-pitch").then(m=>{if(active)setRenderer(()=>m.PixiPitch);}).catch(()=>{if(active)setFailed(true);});return()=>{active=false;};},[]);
+ return Renderer&&!failed?<Renderer {...props} onFailure={()=>setFailed(true)}/>:<CanvasPitch {...props}/>;
 }

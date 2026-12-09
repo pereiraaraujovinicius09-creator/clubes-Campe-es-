@@ -2177,3 +2177,32 @@ body{margin:0;min-width:0;overflow-x:hidden;background:var(--ccw-bg);}
  .ccw-launch-links{grid-template-columns:repeat(2,minmax(0,1fr));}
  .ccw-department-grid{grid-template-columns:1fr;}
 }
+
+/* WORLD BLACK & GOLD — React UI + Pixi field. */
+:root,.dark{--ccw-bg:#0d0f12;--ccw-panel:#191b20;--ccw-raised:#25282d;--ccw-border:#4c4841;--ccw-text:#f5f3ed;--ccw-muted:#c3c1bd;--ccw-blue:#e9c47e;--ccw-action:#f3d99f;--ccw-radius:9px;--primary:#e9c47e;--primary-foreground:#17140e;--accent:#f3d99f;--accent-foreground:#17140e;}
+.ccw-console,.ccw-launcher{--wc-bg:#0d0f12;--wc-panel:#191b20;--wc-line:#4c4841;--wc-text:#f5f3ed;--wc-muted:#c3c1bd;--wc-highlight:#f3d99f;--wc-primary:#e9c47e;}
+.ccw-console.g-shell,.ccw-launcher.arena-home,.ccn-overlay{background:radial-gradient(ellipse at 85% -20%,#373022,transparent 52%),#0d0f12;color:#f5f3ed;}
+.ccw-console.g-shell .arena-career-bar,.ccw-launcher .arena-bar,.ccw-console .ccw-console-nav{background:#191b20;border-color:#66563c;}
+.ccw-panel,.ccw-launch-careers,.ccw-console .g-card,.ccw-console .g-tile{background:linear-gradient(145deg,#25272b,#191b20);border-color:#504b42;box-shadow:none;}
+.ccw-panel-label,.ccw-panel-label svg,.ccw-launch-title span,.ccw-department-card>span,.ccw-manager-banner small{color:#e9c47e;}
+.ccw-panel button,.ccw-console-nav button,.ccw-launch-links button,.ccw-launch-slot{background:#282a2e;border-color:#5b554a;color:#f5f3ed;}
+.ccw-panel .ccw-primary,.ccw-console-nav button[aria-current=page],.ccw-launch-play,.ccw-launch-emblem,
+:is(.arena-home,.arena-career,.cs-app,.ccn-overlay) [data-cc-button="default"]:not(.fcm-row),.arena-career.g-shell .g-btn-play,.arena-broadcast .ccn-play{background:linear-gradient(180deg,#f3d99f,#d7ad63)!important;border-color:#f4dfb3!important;color:#1b1710!important;}
+.ccw-launch-brand{background:linear-gradient(125deg,#0d0f12f5,#16161680),url("./assets/career-stadium.jpg") center/cover;border-color:#66563c;}
+.ccw-brand-kicker,.ccw-world-word,.ccw-launch-title button,.ccw-launcher .arena-wordmark small{color:#e9c47e;}
+.ccw-launch-slot small,.ccw-launch-brand p,.ccw-launch-slots>p,.ccw-department-card>small,.ccw-team-metrics small,.ccw-mini-metrics small{color:#c3c1bd;}
+.ccw-launcher .arena-wordmark>svg,.ccw-launcher .arena-balance,.ccw-launcher .arena-user,.ccw-launcher .arena-nav>button[aria-current=page]{background:#292820;border-color:#68583c;color:#f3d99f;}
+.ccw-console.g-shell .g-cash{background:#2c2820;border-color:#6e5b3e;color:#f3d99f;}
+.ccw-console .g-seg button.on,.arena-broadcast .ccn-tabs button.active,.arena-broadcast .ccn-options button.active{background:#393122;color:#f3d99f;border-color:#b9985f;}
+:is(.arena-home,.arena-career,.cs-app,.ccn-overlay) [data-cc-button="outline"]:not(.fcm-row){background:#24262a;color:#f5f3ed;border-color:#5d574c;}
+.ccn-overlay .arena-broadcast,.arena-broadcast .arena-live-side,.arena-broadcast .ccn-panel,.arena-broadcast .ccn-tabs{background:#15171b;}
+.arena-broadcast .ccn-broadcast-score,.arena-broadcast .ccn-control-row,.arena-broadcast .arena-live-side{background:#212329;border-color:#62543c;}
+.arena-broadcast .ccn-score-clock{background:#e9c47e;color:#19150e;}
+.arena-broadcast .ccn-score-mid span,.ccw-lineups h4{color:#e9c47e;}
+.arena-broadcast .ccn-tabs button{background:#27292d;border-color:#504b42;color:#e0dfdb;}
+.ccw-pixi-field{height:auto;aspect-ratio:1.86;position:relative;min-height:0;}
+.ccw-pixi-host{position:absolute;inset:0;overflow:hidden;}
+.ccw-pixi-host canvas{touch-action:none;}
+.ccw-pixi-mark{position:absolute;right:8px;top:9px;pointer-events:none;color:#f5e0b0;background:#111111c9;border:1px solid #b9985f;padding:4px 7px;border-radius:4px;font-size:10px;font-weight:800;}
+@media(orientation:landscape) and (min-width:600px) and (max-height:540px){.arena-broadcast .ccw-pixi-field{flex:1;min-height:105px;aspect-ratio:auto;}}
+@media(prefers-reduced-motion:reduce){.ccw-console *,.ccw-launcher *{scroll-behavior:auto!important;}}

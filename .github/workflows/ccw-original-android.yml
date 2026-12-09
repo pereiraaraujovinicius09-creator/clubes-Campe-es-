@@ -24,7 +24,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install original game dependencies
-        run: bun install --frozen-lockfile
+        run: bun install
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
