@@ -15,10 +15,18 @@ with gradle.open("a") as f:
     f.write('\n dependencies { implementation "org.godotengine:godot:4.3.0.stable" }\n')
 ns="http://schemas.android.com/apk/res/android"
 ET.register_namespace("android",ns)
+tools_ns="http://schemas.android.com/tools"
+ET.register_namespace("tools",tools_ns)
 manifest=src/"AndroidManifest.xml"
 tree=ET.parse(manifest)
 application=tree.getroot().find("application")
 assert application is not None
+# Preserve Capacitor FileProvider. Godot replay does not use file sharing.
+# The manifest merger combines providers by class name, so override the conflicting metadata only.
+for provider in application.findall("provider"):
+    for meta in provider.findall("meta-data"):
+        if meta.get("{"+ns+"}name") == "android.support.FILE_PROVIDER_PATHS":
+            meta.set("{"+tools_ns+"}replace", "android:resource")
 activity=ET.SubElement(application,"activity",{
     "{"+ns+"}name":".ReplayActivity",
     "{"+ns+"}exported":"false",

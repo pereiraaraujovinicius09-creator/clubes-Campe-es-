@@ -12,7 +12,7 @@ var play_btn: Button
 var restart_btn: Button
 
 func _ready():
-	bridge = Engine.get_singleton("CCWReplay")
+	bridge = Engine.get_singleton("CCWReplay") if Engine.has_singleton("CCWReplay") else null
 	if bridge:
 		var parsed = JSON.parse_string(bridge.getReplay())
 		if parsed is Dictionary and parsed.get("version") == 1 and parsed.get("frames") is Array:
