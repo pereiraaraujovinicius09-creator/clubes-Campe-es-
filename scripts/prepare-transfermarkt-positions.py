@@ -2,8 +2,8 @@
 import csv,gzip,json,io,urllib.request,pathlib,re
 target=pathlib.Path("src/lib/game/data/transfermarkt-positions.json")
 sources=[
- ("https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/players.csv.gz","2026-07-06","dcaribou"),
- ("https://raw.githubusercontent.com/salimt/football-datasets/da9227e1f42baf74561324290dbf1ad2e3c00edd/datalake/transfermarkt/player_profiles/player_profiles.csv","snapshot date unspecified","salimt")
+ ("https://raw.githubusercontent.com/salimt/football-datasets/da9227e1f42baf74561324290dbf1ad2e3c00edd/datalake/transfermarkt/player_profiles/player_profiles.csv","snapshot date unspecified","salimt"),
+ ("https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data/players.csv.gz","2026-07-06","dcaribou")
 ]
 for url,date,kind in sources:
     try:

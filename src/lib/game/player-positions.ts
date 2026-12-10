@@ -17,17 +17,17 @@ export function parseRole(raw:unknown):Role|undefined{
  if(typeof raw==="string"&&/\s[-–]\s/.test(raw)){const tail=raw.split(/\s[-–]\s/).at(-1);const role=parseRole(tail);if(role)return role;}
  if(typeof raw==="string"&&/[/;,|]/.test(raw))return raw.split(/[/;,|]/).map(parseRole).find(Boolean);
  if(/^(gol|gk|gr|goleiro|goalkeeper|keeper|portero)$/.test(p))return "GOL";
- if(/^(ld|rb|rwb|dl d|df d|d r|right back|right wing back|lateral dir|lateral direito|lateral derecha|lateral derecho|ala direito)$/.test(p))return "LD";
- if(/^(le|lb|lwb|dl e|df e|d l|left back|left wing back|lateral esq|lateral esquerdo|lateral izquierdo|ala esquerdo)$/.test(p))return "LE";
+ if(/^(ld|rb|rwb|dl d|df d|d r|right back|right wing back|lateral dir|lateral direito|lateral derecha|lateral derecho|defesa direito|ala direito)$/.test(p))return "LD";
+ if(/^(le|lb|lwb|dl e|df e|d l|left back|left wing back|lateral esq|lateral esquerdo|lateral izquierdo|defesa esquerdo|ala esquerdo)$/.test(p))return "LE";
  if(/^(zag|zagueiro|dc|cb|d c|centre back|center back|central defender|zagueiro|zagueiro central|defesa central|central back|defensor central)$/.test(p))return "ZAG";
- if(/^(vol|cdm|dm|dmc|m d|volante|defensive midfielder|defensive midfield|defensives mittelfeld|medio defensivo|medio de contencao|trinco|pivote)$/.test(p))return "VOL";
- if(/^(mc|cm|central midfielder|central midfield|zentrales mittelfeld|meio campista central|medio centro|meia central)$/.test(p))return "MC";
- if(/^(mei|cam|am|amc|meia atacante|meia ofensivo|attacking midfield|offensives mittelfeld|attacking midfielder|medio ofensivo|enganche)$/.test(p))return "MEI";
+ if(/^(vol|cdm|dm|dmc|m d|volante|defensive midfielder|defensive midfield|defensives mittelfeld|medio defensivo|medio de contencao|meio campo defensivo|meia defensivo|trinco|pivote)$/.test(p))return "VOL";
+ if(/^(mc|cm|central midfielder|central midfield|zentrales mittelfeld|meio campista central|meio campo central|meio central|medio centro|meia central)$/.test(p))return "MC";
+ if(/^(mei|cam|am|amc|meia atacante|meia ofensivo|meio campo ofensivo|medio ofensivo|attacking midfield|offensives mittelfeld|attacking midfielder|medio ofensivo|enganche)$/.test(p))return "MEI";
  if(/^(md|rm|right midfielder|right midfield|meia direita|meia direito)$/.test(p))return "MD";
  if(/^(me|lm|left midfielder|left midfield|meia esquerda|meia esquerdo)$/.test(p))return "ME";
- if(/^(pd|rw|right winger|right wing|ponta direita|ponta direito|extremo direito)$/.test(p))return "PD";
- if(/^(pe|lw|left winger|left wing|ponta esquerda|ponta esquerdo|extremo esquerdo)$/.test(p))return "PE";
- if(/^(ca|sa|ss|st|cf|striker|centre forward|center forward|centroavante|avancado centro|segundo atacante|seg atacante|second striker|delantero centro)$/.test(p))return "CA";
+ if(/^(pd|rw|right winger|right wing|ponta direita|ponta direito|extremo direito|extremo direita)$/.test(p))return "PD";
+ if(/^(pe|lw|left winger|left wing|ponta esquerda|ponta esquerdo|extremo esquerdo|extremo esquerda)$/.test(p))return "PE";
+ if(/^(ca|sa|ss|st|cf|striker|centre forward|center forward|centroavante|avancado centro|ponta de lanca|segundo atacante|seg atacante|second striker|delantero centro)$/.test(p))return "CA";
  return undefined;
 }
 export function parseGroup(raw:unknown):Pos|undefined{

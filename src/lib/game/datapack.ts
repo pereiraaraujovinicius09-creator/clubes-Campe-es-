@@ -91,7 +91,7 @@ function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string
     const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall ?? row.overallRating ?? row.general ?? row.ability, 60)));
     const player: Player = {
       id, name, clubId, ...positionFromRow(row,dictionary),
-      age, rating,
+      age, ageUnknown: !Number.isFinite(Number(row.age ?? row.idade)) || Number(row.age ?? row.idade)<=0, rating,
       value: Math.max(0, numberValue(row.value ?? row.marketValue??row.marketvalue??row.market_value??row.valor, marketValue(rating,age))),
       wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
       real: true,
