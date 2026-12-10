@@ -16,8 +16,10 @@ describe("Mobile club office",()=>{
  render(<ClubTab career={c} update={vi.fn()} initialSub="noticias"/>);
  expect(screen.getByText("Central de imprensa")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Resultados",exact:true}));
- expect(screen.getByText(/Corinthians vence Flamengo/)).toBeTruthy();
+ expect(screen.getByRole("heading",{name:/Corinthians vence Flamengo/})).toBeTruthy();
  });
  it("displays ticket prices in reais and opens the stadium directly",()=>{const c=createCareer("Teste","corinthians"),update=vi.fn();render(<ClubTab career={c} update={update} initialSub="estadio"/>);expect(screen.getByText("R$ 60")).toBeTruthy();expect(screen.getByText("Próximo jogo em casa")).toBeTruthy();expect(screen.getByText("Receita de ingressos registrada")).toBeTruthy();});
  it("only exposes fictitious capital in sandbox careers",()=>{const c=createCareer("Teste","corinthians");const {rerender}=render(<ClubTab career={c} update={vi.fn()} initialSub="financas"/>);expect(screen.queryByRole("tab",{name:"Aportes"})).toBeNull();rerender(<ClubTab career={{...c,financeMode:"sandbox"}} update={vi.fn()} initialSub="financas"/>);expect(screen.getByRole("tab",{name:"Aportes"})).toBeTruthy();});
 });
+
+it("opens news as a two-pane reader and selects an article without changing the career",()=>{const c=createCareer("Teste","corinthians");c.news=[{id:"test-one",date:c.date,kind:"info",title:"Comunicado de teste",body:"Primeira matéria"},{id:"test-two",date:c.date,kind:"info",title:"Segundo comunicado",body:"Segunda matéria"}];const original=JSON.stringify(c);render(<ClubTab career={c} update={vi.fn()} initialSub="noticias"/>);fireEvent.click(screen.getByRole("button",{name:"Ler notícia: Segundo comunicado"}));expect(screen.getByText("Segunda matéria")).toBeTruthy();expect(JSON.stringify(c)).toBe(original);});

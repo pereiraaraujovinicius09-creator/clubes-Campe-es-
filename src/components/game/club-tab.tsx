@@ -29,15 +29,15 @@ function Seg<T extends string>({value,onChange,items}:{value:T;onChange:(v:T)=>v
 function Action({children,onClick,disabled=false,secondary=false}:{children:ReactNode;onClick:()=>void;disabled?:boolean;secondary?:boolean}){return <button className={"cm-action"+(secondary?" secondary":"")} disabled={disabled} onClick={onClick}>{children}</button>;}
 function Bar({value}:{value:number}){return <div className="cm-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}
 function useClub(){const [sub,setSub]=useState<Sub>("diretoria");return{sub,setSub};}
-export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props&{userId?:string|null;initialSub?:Sub}){
+export function ClubTab({career,update,userId=null,initialSub="diretoria",onCareerArea}:Props&{userId?:string|null;initialSub?:Sub;onCareerArea?:(area:"projeto"|"planejamento"|"manager")=>void}){
  const [sub,setSub]=useState<Sub>(initialSub);const content=useRef<HTMLDivElement>(null);const club=careerClub(career,career.clubId);
- useEffect(()=>{const node=content.current;if(node){node.scrollTop=0;const stage=node.closest<HTMLElement>(".reboot-career-stage");if(stage)stage.scrollTop=0;}},[sub]);
+ useEffect(()=>{const node=content.current;if(node){node.scrollTop=0;const stage=node.closest<HTMLElement>(".cc-fc-stage");if(stage)stage.scrollTop=0;}},[sub]);
  useEffect(()=>{const back=(e:Event)=>{if(sub!=="diretoria"){e.preventDefault();setSub("diretoria");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
- return <div className="cm-office">
+ return <div className="cm-office" data-club-view={sub}>
  <header className="cm-header"><Crest club={club} size={36}/><div><span>DEPARTAMENTO DO CLUBE</span><h2>{club.name}</h2></div><div className="cm-header-cash"><small>CAIXA DISPONÍVEL</small><b>{money(career.balance)}</b></div>{sub!=="diretoria"&&<button className="cm-back" onClick={()=>setSub("diretoria")} aria-label="Voltar à diretoria"><ChevronLeft size={18}/> Diretoria</button>}</header>
  <nav className="cm-nav" aria-label="Setores do clube">{departments.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>setSub(id)}><Icon size={17}/><span>{label}</span>{id==="patrocinio"&&career.sponsorOffers.length>0&&<i>{career.sponsorOffers.length}</i>}</button>)}</nav>
  <div className="cm-body" ref={content} key={sub}>
- {sub==="diretoria"&&<Board career={career} goto={setSub} stadiumName={club.stadium}/>}
+ {sub==="diretoria"&&<Board career={career} goto={setSub} stadiumName={club.stadium} onCareerArea={onCareerArea}/>}
  {sub==="noticias"&&<ClubNews career={career}/>}
  {sub==="financas"&&<Finances career={career} update={update}/>}
  {sub==="divida"&&<Debt career={career} update={update}/>}
@@ -48,11 +48,11 @@ export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props
  {sub==="fontes"&&<div className="cm-source-view"><Sources career={career}/></div>}
  </div></div>;
 }
-function Board({career:c,goto,stadiumName}:{career:CareerV2;goto:(s:Sub)=>void;stadiumName:string}){
+function Board({career:c,goto,stadiumName,onCareerArea}:{career:CareerV2;goto:(s:Sub)=>void;stadiumName:string;onCareerArea?:(area:"projeto"|"planejamento"|"manager")=>void}){
  const fixed=weeklyFixed(c),reserve=cashReserve(c),coverage=c.balance>=reserve,played=allFixtures(c).filter(f=>f.hg!=null&&f.ag!=null&&(f.home===c.clubId||f.away===c.clubId)),wins=played.filter(f=>f.home===c.clubId?f.hg!>f.ag!:f.ag!>f.hg!).length;
  const tiles=[["noticias",BookOpen,"Notícias",clubNews(c)[0]?.title??"Sem notícias","Central de imprensa"],["financas",Wallet,"Tesouraria",money(transferRemaining(c)),"Verba de transferências"],["divida",Landmark,"Dívidas",money(c.debt),"Contratos e negociação"],["patrocinio",Handshake,"Comercial",c.sponsorOffers.length+" propostas",c.sponsors.length+" contratos ativos"],["estadio",Building2,"Estádio",c.stadium.capacity.toLocaleString("pt-BR")+" lugares",stadiumName],["staff",Users,"Funcionários",(c.staff?.length??0)+" profissionais","Comissão técnica"],["fontes",BookOpen,"Documentos","Dados do clube","Referências financeiras"]] as const;
  return <div className="cm-board"><div className="cm-board-summary"><div className="cm-board-intro"><span>RELATÓRIO DA DIRETORIA · {c.season}</span><h3>Gestão do clube</h3><p>{c.manager} · {fmtDate(c.date)}</p></div><Metric label="Situação do caixa" value={coverage?"Reserva coberta":"Atenção ao caixa"} detail={"Reserva: "+money(reserve)} tone={coverage?"good":"bad"}/><Metric label="Saldo fixo semanal" value={money(fixed.net)} tone={fixed.net>=0?"good":"bad"}/><Metric label="Desempenho na temporada" value={played.length?Math.round(wins/played.length*100)+"% vitórias":"Sem jogos"} detail={played.length+" partidas"}/></div>
- <div className="cm-dept-grid">{tiles.map(([id,Icon,title,value,detail])=><button key={id} className="cm-dept-tile" onClick={()=>goto(id)}><Icon size={21}/><div><span>{title}</span><b>{value}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div>
+ <div className="cm-dept-grid">{onCareerArea&&([["projeto",Trophy,"Projeto do técnico","Metas e decisões"],["planejamento",Briefcase,"Planejamento","Olheiros e contratos"],["manager",Users,"Perfil do técnico","Histórico e identidade"]] as const).map(([id,Icon,title,detail])=><button className="cm-dept-tile" key={id} onClick={()=>onCareerArea(id)}><Icon size={21}/><div><span>{title}</span><b>{detail}</b></div><ChevronRight size={16}/></button>)}{tiles.map(([id,Icon,title,value,detail])=><button key={id} className="cm-dept-tile" onClick={()=>goto(id)}><Icon size={21}/><div><span>{title}</span><b>{value}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div>
  <p className="cm-note">Indicadores calculados a partir da carreira, não uma avaliação oficial do clube real.</p></div>;
 }
 function Finances({career:c,update}:Props){
@@ -131,7 +131,11 @@ function Sources({ career }: { career: CareerV2 }) {
   );
 }
 
-function ClubNews({career}:{career:CareerV2}){
- const [filter,setFilter]=useState("all");const items=clubNews(career).filter(n=>filter==="all"||n.kind===filter);
- return <section className="cm-panel"><h3>Central de imprensa</h3><p>Notícias geradas pelos acontecimentos desta carreira.</p><div className="cm-segments">{[["all","Todas"],["result","Resultados"],["info","Clube"],["offer","Propostas"],["transfer","Mercado"]].map(([key,label])=><button key={key} aria-selected={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div><div className="cm-facts">{items.map(n=><article key={n.id} style={{padding:"8px",borderBottom:"1px solid #444"}}><small>{fmtDate(n.date)} · {n.kind==="result"?"PARTIDA":n.kind==="offer"?"PROPOSTA":n.kind==="transfer"?"MERCADO":"CLUBE"}</small><h4 style={{fontWeight:850,fontSize:"12px",margin:"4px 0"}}>{n.title}</h4><p style={{fontSize:"11px",lineHeight:1.4}}>{n.body}</p></article>)}</div>{!items.length&&<p>Nenhuma notícia nesta categoria.</p>}</section>;
+export function ClubNews({career}:{career:CareerV2}){
+ const [filter,setFilter]=useState("all"),[selected,setSelected]=useState<string|null>(null);
+ const items=clubNews(career).filter(n=>filter==="all"||n.kind===filter);
+ const article=items.find(n=>n.id===selected)??items[0];
+ const kind=(k:string)=>k==="result"?"PARTIDA":k==="offer"?"PROPOSTA":k==="transfer"?"MERCADO":"CLUBE";
+ const club=careerClub(career,career.clubId);
+ return <section className="cc-press-room"><header className="cc-press-heading"><div><small>NOTÍCIAS DA CARREIRA</small><h2>Central de imprensa</h2></div><span>{items.length} notícias · {fmtDate(career.date)}</span></header><nav className="cm-segments cc-press-filters" aria-label="Categorias de notícias">{[["all","Todas"],["result","Resultados"],["info","Clube"],["offer","Propostas"],["transfer","Mercado"]].map(([key,label])=><button key={key} aria-selected={filter===key} onClick={()=>{setFilter(key);setSelected(null);}}>{label}</button>)}</nav><div className="cc-press-grid"><aside className="cc-press-list" aria-label="Notícias disponíveis">{items.map(n=><button key={n.id} aria-pressed={article?.id===n.id} onClick={()=>setSelected(n.id)} aria-label={"Ler notícia: "+n.title}><span><small>{kind(n.kind)} · {fmtDate(n.date)}</small><b>{n.title}</b></span><ChevronRight size={15}/></button>)}{!items.length&&<p>Nenhuma notícia nesta categoria.</p>}</aside><article className="cc-press-story" aria-label="Notícia selecionada">{article?<><div className="cc-press-banner"><Crest club={club} size={57}/><div><small>{kind(article.kind)}</small><b>{club.name}</b></div></div><div className="cc-press-copy"><small>{fmtDate(article.date)} · ACONTECIMENTOS DA CARREIRA</small><h3>{article.title}</h3><p>{article.body}</p></div></>:<div className="cc-press-copy"><h3>Sem notícias</h3><p>Novos acontecimentos aparecerão aqui conforme sua carreira avança.</p></div>}</article></div></section>;
 }

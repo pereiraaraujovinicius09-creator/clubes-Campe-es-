@@ -35,7 +35,7 @@ import { LiveMatch } from "@/components/live-match";
 import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
 import { ovrTier } from "@/lib/game/ovr-tier";
 import { Crest } from "./onboarding";
-import { ClubTab } from "./club-tab";
+import { ClubTab,ClubNews } from "./club-tab";
 import {clubNews} from "@/lib/game/club-news";
 import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
@@ -125,7 +125,7 @@ export function Game({ slotId, userId }: Props) {
     queueSave(next);
   };
 
-  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(finishing.current){if(busyKind==="calendar"||busyKind==="date")cancelCalendar.current=true;return;}if(quickSimulation){setQuickSimulation(null);return;}if(live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux","noticias","estadio"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,quickSimulation,busyKind,navigate]);
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(finishing.current){if(busyKind==="calendar"||busyKind==="date")cancelCalendar.current=true;return;}if(quickSimulation){setQuickSimulation(null);return;}if(live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux","estadio"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,quickSimulation,busyKind,navigate]);
   if(busy&&busyKind==="new-season")return <ProgressLoading title="NOVA TEMPORADA" description="Organizando resultados, acessos, elencos e o calendário. Sua carreira anterior permanece salva." stage={transitionStage}/>;
   if(busy&&busyKind==="date")return <div className="cc-calendar-pacing"><ProgressLoading title="SIMULANDO ATÉ A DATA ESCOLHIDA" description={`Destino: ${fmtDate(dateTarget,{day:"2-digit",month:"2-digit",year:"numeric"})}. Partidas, treinos, contratos e finanças são processados normalmente.`} stage={`${closingProgress.date} · ${closingProgress.remaining} dias · ${dateMatches} partidas do seu clube`} progress={closingProgress.percent}/><Button className="cc-calendar-stop" onClick={()=>{cancelCalendar.current=true;}}>PARAR E SALVAR</Button></div>;
   if(busy&&busyKind==="calendar")return <div className="cc-calendar-pacing"><ProgressLoading title="AVANÇANDO CALENDÁRIO" description="Processando treinos, mercado, salários e partidas do dia." stage={`${closingProgress.date} · ${closingProgress.remaining} dias até o objetivo`} progress={closingProgress.percent}/><Button className="cc-calendar-stop" onClick={()=>{cancelCalendar.current=true;}}>PARAR NO DIA ATUAL</Button></div>;
@@ -265,7 +265,8 @@ export function Game({ slotId, userId }: Props) {
             {tab === "treino" && <TrainingTab career={career} update={update} />}
             {(tab==="elenco"||tab==="escalacao")&&<SquadOffice key={tab} career={career} update={update} initialView={tab==="escalacao"?"escalacao":"plantel"}/>}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {(["clube","financas","gestao","bux","noticias","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab} career={career} update={update} userId={userId} initialSub={tab==="estadio"?"estadio":tab==="noticias"?"noticias":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
+            {tab==="noticias"&&<ClubNews career={career}/>}
+            {(["clube","financas","gestao","bux","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab} career={career} update={update} userId={userId} onCareerArea={setTab} initialSub={tab==="estadio"?"estadio":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
           </motion.main>
@@ -407,13 +408,13 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  {title:"Competições",value:"Série "+divisionOf(career),detail:"Classificação, fases e estatísticas",target:"tabela",Icon:Trophy},
  {title:"Calendário",value:fmtDate(career.date),detail:"Todos os confrontos",target:"calendario",Icon:CalendarDays},
  {title:"Próxima partida",value:nextFixture(career)?.competitionName??"Agenda do clube",detail:"Preparação e jogos",target:"inicio",Icon:Play},
- {title:"Mercado mundial",value:"Transferências",detail:"Pesquisa e propostas",target:"mercado",Icon:ArrowLeftRight}
+ {title:"Desempenho da temporada",value:games.length+" jogos",detail:wins+" vitórias · estatísticas",target:"desempenho",Icon:ListOrdered}
  ]:[
  {title:"Seu clube",value:club.name,detail:"Gerencie seu trabalho",target:"gestao",Icon:Building2},
  {title:"Histórico da temporada",value:games.length+" jogos · "+wins+" vitórias",detail:"Resultados e classificação",target:"tabela",Icon:Trophy},
  {title:"Desenvolvimento",value:"Plano de treino",detail:"Acompanhe a evolução do elenco",target:"treino",Icon:Shirt},
  {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Monte sua equipe",target:"equipe",Icon:Briefcase}
  ];
- return <div className="ccw-department-grid cc-fc-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
+ return <div className="cc-fc-department-hub"><header className="cc-fc-department-heading"><div><small>MODO CARREIRA · {career.season}</small><h2>{tab==="plantel"?"Gestão do elenco":tab==="temporada"?"Temporada":tab==="manager"?"Perfil do técnico":"Clube"}</h2></div><Crest club={club} size={32}/><span>{club.name}</span></header><div className="ccw-department-grid cc-fc-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div></div>;
 }
 
