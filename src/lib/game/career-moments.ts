@@ -39,8 +39,8 @@ export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
   const previous=fixturesByCompetition(before),oldChamp=champions(before,previous);
   for(const id of champions(next,groups))if(!oldChamp.has(id)){const name=title(next,id,groups.get(id)!);add({id:next.season+"|champion|"+id,kind:"champion",date:next.date,title:"É CAMPEÃO!",detail:name+" · Temporada "+next.season,competition:name});}
   for(const [id,rows] of groups){
-   const old=previous.get(id)??[],oldPhases=new Set(old.filter(f=>own(before,f)).map(phase)),oldPlayed=old.some(f=>own(before,f)&&f.hg!=null);
-   if(!oldPlayed&&!old.some(f=>f.hg!=null&&f.ag!=null))continue;
+   const old=previous.get(id)??[],oldPhases=new Set(old.filter(f=>own(before,f)).map(phase));
+   if(!old.length||!rows.some(f=>f.hg!=null&&f.ag!=null&&f.away!=="BYE"))continue;
    const newStages=[...new Set(rows.filter(f=>own(next,f)&&f.formatPhase&&f.hg==null).map(phase))].filter(p=>!oldPhases.has(p)&&/oitavas|quartas|semi|final|playoff|decisiva|repescagem|fase regular|pre.libertadores [23]|eliminatoria/i.test(norm(p)));
    for(const p of newStages){const name=title(next,id,rows);add({id:next.season+"|advance|"+id+"|"+p,kind:"advance",date:next.date,title:"CLASSIFICADO!",detail:name+" · "+p,competition:name});}
   }

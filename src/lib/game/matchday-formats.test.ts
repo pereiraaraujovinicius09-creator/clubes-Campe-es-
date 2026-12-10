@@ -168,5 +168,14 @@ describe("MATCHDAY competition formats",()=>{
  const won=queueMoments(advanced,finished);expect(won.moments?.pending.filter(e=>e.kind==="champion")).toHaveLength(1);
  expect(queueMoments(won,won).moments?.pending.filter(e=>e.kind==="champion")).toHaveLength(1);
  });
+ it("queues a joint star presentation and an important departure only after a completed transfer",()=>{
+ const c=createCareer("Teste","corinthians"),star={...c.squad[0]!,id:"new-star",name:"Estrela",rating:90,clubId:c.clubId};
+ const base={...c,moments:{initialized:true,pending:[],seen:[]}};
+ const tr={id:"tr1",date:c.date,player:star.name,playerId:star.id,from:"flamengo",to:c.clubId,kind:"buy" as const,fee:100,wage:10,ai:false};
+ const joined=queueMoments(base,{...base,squad:[...base.squad,star],transferHistory:[tr]});
+ expect(joined.moments?.pending.some(e=>e.kind==="signing"&&e.player===star.name)).toBe(true);
+ const sold=queueMoments(joined,{...joined,squad:joined.squad.filter(x=>x.id!==star.id),transferHistory:[{...tr,id:"tr2",from:c.clubId,to:"flamengo"},tr]});
+ expect(sold.moments?.pending.some(e=>e.kind==="sale"&&e.player===star.name)).toBe(true);
+ });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

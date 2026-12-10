@@ -100,7 +100,7 @@ export function Game({ slotId, userId }: Props) {
   };
 
   const update = (c: CareerV2) => {
-    const next=queueMoments(career,c);
+    const next=career&&c.date===career.date&&c.seasonState===career.seasonState&&c.fixtures===career.fixtures&&c.transferHistory===career.transferHistory&&c.moments===career.moments?c:queueMoments(career,c);
     setCareer(next);
     queueSave(next);
   };
