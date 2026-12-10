@@ -1,4 +1,4 @@
-import {FORMATIONS} from "@/lib/game/player-positions";
+import {FORMATIONS,formationSlots,normalizeFormation} from "@/lib/game/player-positions";
 import { captureReplayFrame, openGodotReplay, godotReplayAvailable, type ReplayFrame } from "@/lib/match-new/godot-replay";
 import type { MatchReport } from "@/lib/game/match-report";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import { TacticalEditor } from "@/components/game/tactical-editor";
 import "@/components/match-new/match.css";
-import { advanceMatchBatch, buildClub, buildSquad, createWorld, moveMatchPlayer, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
+import { advanceMatchBatch, buildClub, buildSquad, createWorld, swapMatchSlots, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
 
 type Props={
@@ -53,7 +53,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  useEffect(()=>{const pause=()=>{const paused={...latestWorld.current,running:false};try{localStorage.setItem(key,JSON.stringify(paused));}catch{}setWorld(w=>({...w,running:false}));};const visibility=()=>{if(document.hidden)pause();};const back=(event:Event)=>{event.preventDefault();pause();if(!latestWorld.current.elapsed&&!latestWorld.current.running)onClose();};window.addEventListener("ccw-app-pause",pause);window.addEventListener("ccw-android-back",back);document.addEventListener("visibilitychange",visibility);return()=>{window.removeEventListener("ccw-app-pause",pause);window.removeEventListener("ccw-android-back",back);document.removeEventListener("visibilitychange",visibility);};},[key,onClose]);
 
  useEffect(()=>{
-  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){(["home","away"] as MatchSide[]).forEach(side=>{parsed.clubs[side].anchors??={};parsed.clubs[side].starters.forEach(p=>{if(!parsed.clubs[side].anchors[p.id]){const pos=parsed.positions[side][p.id];parsed.clubs[side].anchors[p.id]={x:side==="home"?(pos?.x??50):100-(pos?.x??50),y:pos?.y??50};}});});parsed.running=false;setWorld(parsed);setStarted(parsed.elapsed>0);}}}catch{}
+  try{const raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw) as MatchWorld;if(parsed?.clubs&&parsed?.ball&&parsed?.positions){(["home","away"] as MatchSide[]).forEach(side=>{const club=parsed.clubs[side];club.formation=normalizeFormation(club.formation);const slots=formationSlots(club.formation);club.anchors=Object.fromEntries(club.starters.map((p,i)=>[p.id,{...slots[i]!.point}]));});parsed.running=false;setWorld(parsed);setStarted(parsed.elapsed>0);}}}catch{}
   setRestored(true);
  },[key]);
  useEffect(()=>{if(restored&&(!world.running||world.elapsed%18===0)){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
@@ -115,7 +115,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
       <div><label>PRESSÃO</label><div className="ccn-options">{["BAIXA","MÉDIA","ALTA"].map((m,i)=><button key={m} className={world.clubs[managedSide].pressing===i?"active":""} onClick={()=>changePress(i)}>{m}</button>)}</div></div>
     </div>}
     {tab==="elenco"&&<div className="ccn-live-tactics">
-      <TacticalEditor title={world.clubs[managedSide].name+" · "+world.clubs[managedSide].formation} players={world.clubs[managedSide].starters.map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} bench={world.clubs[managedSide].bench.filter(p=>!world.clubs[managedSide].replacedIds?.includes(p.id)).map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} positions={world.clubs[managedSide].anchors} onMove={(id,point)=>setWorld(w=>moveMatchPlayer(w,managedSide,id,point.x,point.y))} onSwap={(a,b)=>setWorld(w=>{const pa=w.clubs[managedSide].anchors[a]??{x:50,y:50};const pb=w.clubs[managedSide].anchors[b]??{x:50,y:50};let n=moveMatchPlayer(w,managedSide,a,pb.x,pb.y);return moveMatchPlayer(n,managedSide,b,pa.x,pa.y);})} onSubstitute={(outId,inId)=>setWorld(w=>substituteMatch(w,managedSide,outId,inId))}/>
+      <TacticalEditor title={world.clubs[managedSide].name+" · "+world.clubs[managedSide].formation} formation={world.clubs[managedSide].formation} players={world.clubs[managedSide].starters.map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} bench={world.clubs[managedSide].bench.filter(p=>!world.clubs[managedSide].replacedIds?.includes(p.id)).map(p=>({id:p.id,name:p.name,pos:p.role,rating:p.rating,number:p.number,energy:p.energy,injured:p.injured}))} positions={world.clubs[managedSide].anchors} onSwap={(a,b)=>setWorld(w=>swapMatchSlots(w,managedSide,a,b))} onSubstitute={(outId,inId)=>setWorld(w=>substituteMatch(w,managedSide,outId,inId))}/>
       <div className="ccn-sub-box"><h4>SUBSTITUIÇÕES · {world.clubs[managedSide].substitutions} RESTANTES</h4><p>As alterações feitas aqui entram diretamente na partida.</p></div>
     </div>}
     {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Defesas <b>{world.stats[side].saves??0}</b></p><p>Impedimentos <b>{world.stats[side].offsides??0}</b></p><p>Amarelos / vermelhos <b>{world.stats[side].yellows??0} / {world.stats[side].reds??0}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}

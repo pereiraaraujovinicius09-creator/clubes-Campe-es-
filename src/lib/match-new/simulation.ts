@@ -308,7 +308,16 @@ export function advanceMatchBatch(previous:MatchWorld,count:number):MatchWorld{
 export function advanceMatch(previous:MatchWorld):MatchWorld{return advanceMatchBatch(previous,1);}
 export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
  if(w.finished||Object.entries(patch).every(([key,value])=>w.clubs[s][key as keyof MatchClub]===value))return w;
- const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.anchors={};club.starters.forEach((p,i)=>{const [x,y]=formations[normalizeFormation(patch.formation)][i]??[50,50];club.anchors[p.id]={x,y};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
+ const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.formation=normalizeFormation(patch.formation);const slots=formationSlots(club.formation),old=[...club.starters],ordered:typeof old=[];const used=new Set<string>();for(const slot of slots){const player=old.find(p=>!used.has(p.id)&&p.role===slot.group)??old.find(p=>!used.has(p.id)&&p.role!=="GOL")??old.find(p=>!used.has(p.id));if(player){ordered.push(player);used.add(player.id);}}club.starters=ordered;club.anchors={};club.starters.forEach((p,i)=>{club.anchors[p.id]={...slots[i]!.point};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
+}
+export function swapMatchSlots(w:MatchWorld,side:MatchSide,a:string,b:string):MatchWorld{
+ const club=w.clubs[side],i=club.starters.findIndex(p=>p.id===a),j=club.starters.findIndex(p=>p.id===b);
+ if(w.finished||i<0||j<0||i===j||club.starters[i]!.red||club.starters[j]!.red)return w;
+ const next=structuredClone(w),c=next.clubs[side],slots=formationSlots(c.formation);
+ [c.starters[i],c.starters[j]]=[c.starters[j]!,c.starters[i]!];
+ c.anchors=Object.fromEntries(c.starters.map((p,k)=>[p.id,{...slots[k]!.point}]));
+ log(next,"tactic","Troca de posições: "+c.starters[i]!.name+" / "+c.starters[j]!.name,side);
+ return next;
 }
 export function moveMatchPlayer(w:MatchWorld,s:MatchSide,id:string,x:number,y:number):MatchWorld{
  if(w.finished||!Number.isFinite(x)||!Number.isFinite(y))return w;

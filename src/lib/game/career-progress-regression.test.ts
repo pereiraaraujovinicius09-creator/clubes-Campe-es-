@@ -1,7 +1,7 @@
 import {FORMATIONS,formationSlots} from "./player-positions";
 import {gateIncome,money,ensureFields} from "./career";
 import {book,monthStatement} from "./finance";
-import {buildSquad,buildClub,createWorld,simulateFullMatch,substituteMatch,advanceMatch} from "../match-new/simulation";
+import {buildSquad,buildClub,createWorld,simulateFullMatch,substituteMatch,advanceMatch,swapMatchSlots,setMatchTactic} from "../match-new/simulation";
 import {playerAttributes} from "./player-traits";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
 import {acceptNegotiation, askingFee, proposeDeal, processMarketDay, renewContract, negotiationPlayer, counterIncomingOffer} from "./transfers";
@@ -19,9 +19,9 @@ describe("career progression",()=>{
     const next=ensureFields(old);
     expect(next.formation).toBe("4-4-2");expect(next.clubId).toBe(c.clubId);expect(next.balance).toBe(c.balance);
     expect(matchEleven(next)).toHaveLength(11);
-    expect(FORMATIONS).toHaveLength(11);
+    expect(FORMATIONS).toHaveLength(15);
   });
-  it("supports eleven formations in both lineup selection and 2D kickoff",()=>{
+  it("supports fifteen formations in both lineup selection and 2D kickoff",()=>{
     const c=createCareer("Teste","corinthians");
     for(const formation of FORMATIONS){
       const slots=formationSlots(formation);expect(slots).toHaveLength(11);
@@ -32,6 +32,25 @@ describe("career progression",()=>{
       expect(Object.keys(club.anchors)).toHaveLength(11);
       expect(Object.values(club.anchors).every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))).toBe(true);
     }
+  });
+  it("uses staggered wingbacks, compact centre-backs and a real midfield diamond",()=>{
+    const five=formationSlots("5-3-2"),three=formationSlots("3-5-2"),six=formationSlots("3-6-1");
+    expect(five[1]!.point.x).toBeGreaterThan(five[2]!.point.x);
+    expect(three[4]!.point.y).toBeLessThan(three[5]!.point.y);
+    expect(three[6]!.point.x).toBeGreaterThan(three[5]!.point.x);
+    expect(six.filter(s=>s.group==="MEI")).toHaveLength(6);
+    expect(formationSlots("4-4-1-1").slice(-2).map(s=>s.point.y)).toEqual([50,50]);
+    expect(FORMATIONS).toContain("3-4-2-1");expect(FORMATIONS).toContain("4-5-1");
+  });
+  it("keeps fixed slot order after live swaps and tactical changes",()=>{
+    const club={name:"Teste",short:"TST",color:"#111111",rating:70};
+    const world=createWorld(buildClub(club,buildSquad("h",70),"4-3-3"),buildClub(club,buildSquad("a",70),"4-4-2"),"layout");
+    const [a,b]=world.clubs.home.starters.slice(1,3);
+    const next=swapMatchSlots(world,"home",a!.id,b!.id);
+    expect(next.clubs.home.starters[1]!.id).toBe(b!.id);
+    expect(next.clubs.home.anchors[b!.id]).toEqual(formationSlots("4-3-3")[1]!.point);
+    const changed=setMatchTactic(next,"home",{formation:"3-4-2-1"});
+    expect(changed.clubs.home.starters.every((p,i)=>JSON.stringify(changed.clubs.home.anchors[p.id])===JSON.stringify(formationSlots("3-4-2-1")[i]!.point))).toBe(true);
   });
   it("repairs zero ticket prices and capacity and records home receipts once",()=>{
     let c=ensureFields(createCareer("Teste","corinthians"));

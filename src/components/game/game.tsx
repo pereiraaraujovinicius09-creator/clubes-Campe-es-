@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import stadiumPhoto from "@/assets/career-stadium.jpg";
 import { TacticalEditor } from "./tactical-editor";
+import {normalizeFormation} from "@/lib/game/player-positions";
 import {lineupCoordinates,swapLineup,substituteLineup} from "@/lib/game/lineup-office";
 import { simulateDetailedMatch } from "@/lib/career/simulation";
 import { loadSlotCareer, saveSlotCareer, getSlotSaveStatus, subscribeSlotSave, retrySlotSave, setActiveSlot, type SaveStatus } from "@/lib/game/career-slot-storage";
@@ -195,7 +196,8 @@ export function Game({ slotId, userId }: Props) {
  </div>{quickResult.gate&&<div className="cc-match-receipt"><Wallet size={17}/><div><b>{money(quickResult.gate.income)}</b><small>Bilheteria recebida · {quickResult.gate.attendance.toLocaleString("pt-BR")} torcedores · {money(quickResult.gate.ticketPrice)} por ingresso</small></div></div>}<details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
       {!live&&!quickResult&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
-        const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
+        const formation=normalizeFormation((nf?.home===career.clubId?report?.home.formation:report?.away.formation)??career.formation);
+        const nextCareer = { ...career, formation, teamTactics:career.teamTactics?{...career.teamTactics,formation}:career.teamTactics, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
         update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards, report));
       }} onClose={() => setLive(null)} />}
     </div>
