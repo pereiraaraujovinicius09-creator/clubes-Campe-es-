@@ -8,3 +8,14 @@ export function visibleMatchStats(shots:NonNullable<MatchReport["shots"]>,minute
  return {home:side("home"),away:side("away"),visible};
 }
 export const waitForUI=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
+
+// Bulk simulation: roughly 3.3 seconds per calendar day, never deliberately
+// paced beyond 20 minutes. Actual computation may take longer on slow devices.
+export const MAX_DATE_SIMULATION_MS=20*60*1000;
+export function calendarDistance(from:string,to:string):number{
+ const n=Math.round((Date.parse(to)-Date.parse(from))/86400000);
+ return Number.isFinite(n)?Math.max(0,n):0;
+}
+export function dateSimulationDuration(from:string,to:string):number{
+ return Math.min(MAX_DATE_SIMULATION_MS,calendarDistance(from,to)*3300);
+}

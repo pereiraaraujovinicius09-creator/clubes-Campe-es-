@@ -1,0 +1,13 @@
+import {describe,it,expect} from "vitest";
+import {createCareer,simulateUntilDate,calendarSimulationMaxDate,type CareerV2,type Fixture} from "./career";
+import {initializeSeason,allFixtures} from "./seasons";
+import {simulateUserFixture} from "./user-fixture";
+import {dateSimulationDuration,MAX_DATE_SIMULATION_MS} from "./season-pace";
+function career():CareerV2{const c=initializeSeason(createCareer("Calendar","corinthians"));c.date="2026-02-01";c.fixtures=[{home:c.clubId,away:"flamengo",round:1,date:"2026-02-02",competition:"league",division:"A"},{home:"santos",away:c.clubId,round:2,date:"2026-02-04",competition:"league",division:"A"},{home:c.clubId,away:"palmeiras",round:3,date:"2026-02-05",competition:"league",division:"A"}];c.seasonState!.cup=[];c.seasonState!.competitionMeta=[];c.seasonState!.competitionFixtures={};return c;}
+const instant=async(_ms:number)=>{};
+describe("simulation until calendar date",()=>{
+ it("scales the pacing up to 20 minutes",()=>{expect(dateSimulationDuration("2026-01-01","2026-01-02")).toBe(3300);expect(dateSimulationDuration("2026-01-01","2026-02-01")).toBe(102300);expect(dateSimulationDuration("2026-01-01","2027-01-01")).toBe(MAX_DATE_SIMULATION_MS);});
+ it("includes matches on the selected day without advancing beyond it",async()=>{const c=career(),before=JSON.stringify(c),saves:string[]=[],progress:number[]=[];const r=await simulateUntilDate(c,"2026-02-04",simulateUserFixture,{wait:instant,onProgress:p=>progress.push(p.percent),onCheckpoint:async s=>{saves.push(s.date);}});expect(r.error).toBeUndefined();expect(r.career.date).toBe("2026-02-04");expect(r.matches).toBe(2);expect(r.career.fixtures.slice(0,2).every(f=>f.hg!=null&&f.report)).toBe(true);expect(r.career.fixtures[2]?.hg).toBeUndefined();expect(saves).toEqual(["2026-02-02","2026-02-04"]);expect(JSON.stringify(c)).toBe(before);expect(progress.at(-1)).toBe(100);});
+ it("stops and returns completed progress without simulating future matches",async()=>{const c=career();let stop=false;const r=await simulateUntilDate(c,"2026-02-05",simulateUserFixture,{wait:instant,shouldStop:()=>stop,onCheckpoint:async()=>{stop=true;}});expect(r.stopped).toBe(true);expect(r.matches).toBe(1);expect(r.career.fixtures[1]?.hg).toBeUndefined();});
+ it("rejects backwards and out-of-season targets",async()=>{const c=career();expect(calendarSimulationMaxDate(c)).toBe("2026-12-31");expect((await simulateUntilDate(c,"2026-01-01",simulateUserFixture,{wait:instant})).error).toBeTruthy();expect((await simulateUntilDate(c,"2027-02-01",simulateUserFixture,{wait:instant})).error).toBeTruthy();});
+});

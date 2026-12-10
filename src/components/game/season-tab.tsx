@@ -1,10 +1,11 @@
 import {reportRows} from "@/lib/game/match-report";
 import { useMemo, useState } from 'react';
-import { Trophy } from 'lucide-react';
+import { Trophy, FastForward, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { computeTable, DEFAULT_TIEBREAKERS, IMPLEMENTED_TIEBREAKERS, type CareerV2, type Fixture } from '@/lib/game/career';
+import { computeTable, DEFAULT_TIEBREAKERS, IMPLEMENTED_TIEBREAKERS, calendarSimulationMaxDate, type CareerV2, type Fixture } from '@/lib/game/career';
 import { allFixtures, careerClub, competitionRules, divisionOf, leaders, seasonTable } from '@/lib/game/seasons';
 import { Crest } from './onboarding';
+import {calendarDistance,dateSimulationDuration} from "@/lib/game/season-pace";
 import {LeagueOffice} from "./league-office";
 import {confirmedCompetitionGroups,standingZones,ZONE_LABEL,type ZoneMark} from '@/lib/game/standing-zones';
 function Position({rank,marks=[]}:{rank:number;marks?:ZoneMark[]}){
@@ -16,16 +17,22 @@ function ZoneLegend({zones}:{zones:Record<string,ZoneMark[]>}){
  return <div className="cc-zone-legend"><div>{marks.map(zone=><span key={zone}><i data-zone={zone}/>{ZONE_LABEL[zone]}</span>)}</div><small>Faixas de classificação projetadas · campeão apenas após a decisão.</small></div>;
 }
 
-export function SeasonTab(props: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
+export function SeasonTab(props: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean; onSimulateUntil?:(date:string)=>void }) {
   return props.calendar ? <LegacySeasonTab {...props}/> : <LeagueOffice career={props.career} update={props.update}/>;
 }
-function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
+function LegacySeasonTab({ career, calendar = false,onSimulateUntil }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean;onSimulateUntil?:(date:string)=>void }) {
   const [view, setView] = useState(calendar ? 'jogos' : 'tabela');
   const [selectedDivision, setDivision] = useState(divisionOf(career));
   const [round, setRound] = useState(1);
   const [archive, setArchive] = useState('atual');
   const [calendarMonth, setCalendarMonth] = useState(career.date.slice(0, 7));
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(career.date);
+  const [confirmTarget,setConfirmTarget]=useState(false);
+  const maxSimulationDate=calendarSimulationMaxDate(career);
+  const daysToTarget=calendarDistance(career.date,selectedCalendarDate);
+  const canSimulate=!!onSimulateUntil&&archive==="atual"&&daysToTarget>0&&selectedCalendarDate<=maxSimulationDate;
+  const durationSeconds=Math.ceil(dateSimulationDuration(career.date,selectedCalendarDate)/1000);
+  const estimate=durationSeconds>=60?Math.floor(durationSeconds/60)+" min"+(durationSeconds%60?" "+durationSeconds%60+" s":""):durationSeconds+" s";
   const state = career.seasonState;
   const past = state?.history.find(h => h.year === archive);
   const fixtures = past?.fixtures ?? allFixtures(career).filter(f=>f.competition!=='cup');
@@ -45,7 +52,7 @@ function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; updat
   const monthCount = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0)).getUTCDate();
   const calendarCells = [...Array(monthOffset).fill(null), ...Array.from({ length: monthCount }, (_, i) => i + 1)];
   const monthGames = games.filter(f => f.date.startsWith(calendarMonth)&&f.home!=="BYE"&&f.away!=="BYE");
-  const moveMonth = (amount: number) => { const d = new Date(calendarMonth + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + amount); const next = d.toISOString().slice(0, 7); setCalendarMonth(next); setSelectedCalendarDate(next + '-01'); };
+  const moveMonth = (amount: number) => { const d = new Date(calendarMonth + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + amount); const next = d.toISOString().slice(0, 7); setCalendarMonth(next); setSelectedCalendarDate(next + '-01');setConfirmTarget(false); };
   return <div className="g-stack g-season-screen">
     <section>
       <h3 className="g-h"><Trophy /> TEMPORADA {past?.year ?? career.season}</h3>
@@ -76,9 +83,17 @@ function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; updat
         {calendar ? <div className="cc-calendar">
           <header className="cc-calendar-head"><Button size="icon" variant="outline" onClick={() => moveMonth(-1)} aria-label="Mês anterior">‹</Button><b>{monthName}</b><Button size="icon" variant="outline" onClick={() => moveMonth(1)} aria-label="Próximo mês">›</Button></header>
           <div className="cc-calendar-grid">{['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(d => <span className="cc-calendar-weekday" key={d}>{d}</span>)}
-            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <button type="button" key={date || 'blank-' + i} disabled={!day} onClick={() => day && setSelectedCalendarDate(date)} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (date === selectedCalendarDate ? 'is-selected ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <span className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competitionName ?? (f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round)}</small><span className="cc-calendar-opponent"><Crest club={careerClub(career, f.home === career.clubId ? f.away : f.home)} size={24}/><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong></span><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></span>)}</button>; })}
+            {calendarCells.map((day, i) => { const date = day ? calendarMonth + '-' + String(day).padStart(2,'0') : ''; const dayGames = monthGames.filter(f => f.date === date); return <button type="button" key={date || 'blank-' + i} disabled={!day} onClick={() => {if(day){setSelectedCalendarDate(date);setConfirmTarget(false);}}} className={'cc-calendar-day ' + (date === career.date ? 'is-today ' : '') + (date === selectedCalendarDate ? 'is-selected ' : '') + (dayGames.length ? 'has-game' : '')}><b>{day ?? ''}</b>{dayGames.map(f => <span className="cc-calendar-match" key={f.competition + '-' + f.round + '-' + f.home + '-' + f.away}><small>{f.competitionName ?? (f.competition === 'cup' ? 'COPA' : 'ROD. ' + f.round)}</small><span className="cc-calendar-opponent"><Crest club={careerClub(career, f.home === career.clubId ? f.away : f.home)} size={24}/><strong>{careerClub(career, f.home === career.clubId ? f.away : f.home).short}</strong></span><span>{f.hg == null ? 'VS' : (f.home === career.clubId ? f.hg : f.ag) + '–' + (f.home === career.clubId ? f.ag : f.hg)}</span></span>)}</button>; })}
           </div>
           <div className="cc-calendar-summary"><span>{monthGames.length} jogos no mês</span><span>{monthGames.filter(f=>f.hg!=null).length} disputados</span><span>{monthGames.filter(f=>f.hg==null).length} restantes</span></div>
+          {onSimulateUntil&&archive==="atual"&&<section className="cc-date-sim-box">
+            <header><CalendarDays size={19}/><b>SIMULAR ATÉ UMA DATA</b></header>
+            <label>Data escolhida<input type="date" aria-label="Data final da simulação" value={selectedCalendarDate} min={career.date} max={maxSimulationDate} onChange={e=>{if(e.target.value){setSelectedCalendarDate(e.target.value);setCalendarMonth(e.target.value.slice(0,7));setConfirmTarget(false);}}}/></label>
+            {canSimulate?<><div className="cc-date-sim-metrics"><span><small>Dias a avançar</small><b>{daysToTarget}</b></span><span><small>Tempo estimado</small><b>{estimate}</b></span><span><small>Jogos já marcados</small><b>{games.filter(f=>f.hg==null&&f.date<=selectedCalendarDate&&f.home!=="BYE"&&f.away!=="BYE").length}</b></span></div>
+            <p>As partidas do seu clube até a data escolhida serão simuladas automaticamente, incluindo novas fases de copas. Você pode parar e salvar a qualquer momento.</p>
+            <Button className="g-btn g-btn-play" onClick={()=>setConfirmTarget(true)}><FastForward size={17}/> SIMULAR ATÉ ESTA DATA</Button></>:<p>Escolha um dia futuro no calendário da temporada atual.</p>}
+            {confirmTarget&&canSimulate&&<div className="cc-date-confirm" role="dialog" aria-label="Confirmar simulação"><b>Simular até {selectedCalendarDate.split("-").reverse().join("/")}?</b><p>Você não poderá escolher os resultados das partidas simuladas. O progresso será salvo automaticamente.</p><div><Button variant="outline" onClick={()=>setConfirmTarget(false)}>Voltar</Button><Button onClick={()=>{setConfirmTarget(false);onSimulateUntil(selectedCalendarDate);}}>CONFIRMAR</Button></div></div>}
+          </section>}
           <h4 className="cc-calendar-day-title">COMPROMISSOS DO DIA</h4>
           {monthGames.some(f => f.date === selectedCalendarDate) ? <FixtureList career={career} fixtures={monthGames.filter(f => f.date === selectedCalendarDate)} /> : <p className="g-mini">Nenhuma partida marcada para este dia.</p>}
         </div> : <FixtureList career={career} fixtures={games} />}
