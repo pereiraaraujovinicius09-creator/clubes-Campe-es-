@@ -1,6 +1,7 @@
-import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica} from "./matchday-formats";
+import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
+import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount} from "./competition-qualification";
 import { CLUBS, clubById, type Club } from './clubs';
-import { dataPackClubCatalog, dataPackCompetitionCatalog } from './datapack';
+import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
 import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
@@ -366,6 +367,9 @@ function brazilCupRound(ids:string[],round:number,year:string,id:string,name:str
  return first.flatMap(f=>f.away==='BYE'?[f]:[{...f,id:f.id+'-ida'},{...f,id:f.id+'-volta',home:f.away,away:f.home,date:addDays(f.date,7)}]);
 }
 function brazilCupEntrants(ids:string[],round:number):string[]{
+ // MATCHDAY specifies 128 participants and knockout, not the precise entrance tiers.
+ // A new full 128-club bracket keeps every participant in the competition.
+ if(ids.length===128)return round===1?ids:[];
  const top=new Set(dataPackCompetitionCatalog().find(x=>x.id==='1410')?.teamIds??[]);
  const lower=ids.filter(id=>!top.has(id));
  return round===1?lower.slice(0,28):round===2?lower.slice(28,102):round===3?lower.slice(102):round===5?ids.filter(id=>top.has(id)):[];
@@ -530,6 +534,18 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     // Six D promotions require six C relegations to preserve the 24-club C.
     // The supplied guide does not specify the relegation count; use this explicit simulation rule.
     if(third?.teamIds.length===24&&fourth?.teamIds.length===96)queueSwap(third,fourth,6,true);
+    for(const a of importedLeagues){
+      const tier=countryLeagueTier(a);if(!tier||!a.country||/brasileir/.test(normal(a.name)))continue;
+      const b=importedLeagues.find(x=>x.country===a.country&&countryLeagueTier(x)===tier+1);
+      if(!b)continue;
+      const count=directExchangeCount(a,b);if(!count)continue;
+      const ar=c.seasonState?.competitionFixtures?.[a.id]??[],br=c.seasonState?.competitionFixtures?.[b.id]??[];
+      if(!ar.length||!br.length||ar.some(f=>f.hg==null)||br.some(f=>f.hg==null))continue;
+      const p=matchdayFormat(b);
+      const up=p?.promotionPairs?promotedByPlayoff(b,br):rankedLeague(b,br).slice(0,count);
+      const down=rankedLeague(a,ar).slice(-count);
+      if(up.length===count&&new Set(up).size===count&&down.length===count&&up.every(id=>b.teamIds.includes(id))&&down.every(id=>a.teamIds.includes(id)))swaps.push({upper:a,lower:b,up,down});
+    }
     const history=state.history.at(-1)!;
     if(swaps.length){history.promoted=[];history.relegated=[];}
     for(const {upper,lower,up,down} of swaps){
@@ -537,6 +553,11 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
       state.divisions[upper.id]=upper.teamIds;state.divisions[lower.id]=lower.teamIds;
       history.promoted.push(...up);history.relegated.push(...down);
     }
+  }
+  if(state.competitionMeta?.length){
+    const countries=new Map(dataPackClubDirectory().map(x=>[x.id,x.country]));
+    for(const league of c.seasonState?.competitionMeta??[])if(league.type==="league"&&league.country)for(const id of league.teamIds)if(!countries.has(id))countries.set(id,league.country);
+    renewContinentalPlaces(state.competitionMeta,c.seasonState?.competitionMeta??[],c.seasonState?.competitionFixtures??{},countries);
   }
   state.calendarRevision=8;
   next.season = nextYear;
@@ -560,6 +581,35 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.cup = [];
     for (const comp of importedCups) {
       if(/recopa/i.test(comp.name))continue;
+      const n=comp.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+      const supercup=/supercopa|super cup|supercup|superta[cç]a|supercoppa|supercoupe|community shield|trophee des champions|johan cruyff shield/.test(n);
+      if(supercup){
+        const old=c.seasonState?.competitionMeta??[],oldRows=c.seasonState?.competitionFixtures??{};
+        let entrants:string[]=[];
+        if(/uefa/.test(n)){
+          const champions=old.find(x=>x.type==="international"&&/champions league/i.test(x.name)&&!/afc|caf|concacaf|ofc/i.test(x.name));
+          const europa=old.find(x=>x.type==="international"&&/europa league/i.test(x.name));
+          entrants=[champions?championOf(oldRows[champions.id]??[]):undefined,europa?championOf(oldRows[europa.id]??[]):undefined].filter((v):v is string=>!!v);
+        }else if(/caf/.test(n)){
+          const first=old.find(x=>/caf.*champions league/i.test(x.name)),second=old.find(x=>/caf.*confederation cup/i.test(x.name));
+          entrants=[first?championOf(oldRows[first.id]??[]):undefined,second?championOf(oldRows[second.id]??[]):undefined].filter((v):v is string=>!!v);
+        }else{
+          const league=old.find(x=>countryLeagueTier(x)===1&&x.country===comp.country);
+          const main=old.find(x=>x.type==="cup"&&x.country===comp.country&&/copa do brasil|fa cup|dfb.pokal|copa del rey|coppa italia|coupe de france|ta[cç]a de portugal|knvb beker|king.s cup|emperor.s cup|copa chile|copa ecuador|copa paraguay|copa argentina/i.test(x.name)&&!/super/i.test(x.name));
+          if(league&&(oldRows[league.id]??[]).length&&main){
+            const top=rankedLeague(league,oldRows[league.id]??[]);
+            const winner=championOf(oldRows[main.id]??[]);
+            if(winner){
+              const four=/espana|españa|italian|italiana|saudi|turkcell|egyptian|egito/.test(n);
+              const finals=(oldRows[main.id]??[]).filter(x=>x.formatPhase==="Final"||x.round===Math.max(...(oldRows[main.id]??[]).map(y=>y.round)));
+              const last=finals.find(x=>x.id?.endsWith("-volta"))??finals[0];
+              const runner=last?.winner===last?.home?last?.away:last?.home;
+              entrants=[...new Set([top[0],winner,...(four?[top[1],runner,top[2],top[3]]:[top[1]])].filter((id):id is string=>!!id&&id!=="BYE"))].slice(0,four?4:2);
+            }
+          }
+        }
+        if(entrants.length>=2&&entrants.every(id=>state.clubs.some(x=>x.id===id)))comp.teamIds=entrants;
+      }
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
       if (ids.length >= 2) state.competitionFixtures![comp.id] = initialFormat(comp,ids,next.season,nextStart,linkedSouthAmerica(importedCups)) ?? (isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : /copa do brasil/i.test(comp.name)?brazilCupRound(brazilCupEntrants(ids,1),1,next.season,comp.id,comp.name):cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name })));
     }

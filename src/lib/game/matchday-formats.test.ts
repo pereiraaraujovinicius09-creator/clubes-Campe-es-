@@ -1,6 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
+import {renewContinentalPlaces,directExchangeCount,championOf} from "./competition-qualification";
 const comp=(name:string,size:number,type:DataPackCompetition["type"]="league"):DataPackCompetition=>({id:"test",name,type,teamIds:Array.from({length:size},(_,i)=>"team"+i),raw:{}});
 describe("MATCHDAY competition formats",()=>{
  it("supports one, three and four turns with no duplicate round fixtures",()=>{const ids=comp("League",10).teamIds;for(const turns of [1,3,4]){const fs=repeatedLeague(ids,"2027","x","2027-01-01",turns);expect(fs.length).toBe(45*turns);expect(new Set(fs.map(f=>f.round)).size).toBe(9*turns);}});
@@ -19,5 +20,15 @@ describe("MATCHDAY competition formats",()=>{
  const playoff=nextFormat(sul,a,"2027","2027-06-01",l);expect(playoff.length).toBe(16);expect(new Set(playoff.flatMap(f=>[f.home,f.away])).size).toBe(16);a.push(...playoff);settle(a);expect(nextFormat(sul,a,"2027","2027-07-01",l).length).toBe(16);
  });
  it("uses eleven first-round ties and five byes in the Concacaf Champions Cup",()=>{const p=comp("Concacaf Champions Cup",27,"international"),fs=initialFormat(p,p.teamIds,"2027","2027-02-01")!;expect(fs.length).toBe(22);fs.forEach(f=>{f.hg=1;f.ag=0;f.winner=f.home;});expect(nextFormat(p,fs,"2027","2027-03-01").length).toBe(16);});
+ it("updates continental berths from completed local standings without duplicate entrants",()=>{
+ const league={...comp("Brasileirão Série A",20),country:"Brasil",raw:{code:"D1"}};
+ const lib={...comp("Libertadores",47,"international"),id:"lib",teamIds:[...league.teamIds.slice(10,16),...Array.from({length:41},(_,i)=>"foreign"+i)]};
+ const sul={...comp("Sul-Americana",44,"international"),id:"sul",teamIds:[...league.teamIds.slice(16,20),...league.teamIds.slice(8,10),...Array.from({length:38},(_,i)=>"other"+i)]};
+ const rows=repeatedLeague(league.teamIds,"2027",league.id,"2027-01-01",2);rows.forEach(f=>{f.hg=Number(f.home.slice(4))<Number(f.away.slice(4))?1:0;f.ag=1-f.hg;});
+ const countries=new Map(league.teamIds.map(id=>[id,"Brasil"]));renewContinentalPlaces([lib,sul],[league,lib,sul],{[league.id]:rows},countries);
+ expect(lib.teamIds.slice(0,6)).toEqual(league.teamIds.slice(0,6));expect(sul.teamIds.slice(0,6)).toEqual(league.teamIds.slice(6,12));expect(lib.teamIds.length).toBe(47);expect(sul.teamIds.length).toBe(44);expect(lib.teamIds.filter(id=>sul.teamIds.includes(id))).toEqual([]);
+ });
+ it("uses three relegation places for Premier League and four for League One",()=>{const lower={...comp("Championship",24),country:"Inglaterra"};expect(directExchangeCount({...comp("Premier League",20),country:"Inglaterra"},lower)).toBe(3);expect(directExchangeCount({...comp("League One",24),country:"Inglaterra"},lower)).toBe(4);});
+ it("resolves aggregate champions from the second leg rather than the first",()=>{const p=comp("Cup",2,"cup"),rows=[{home:p.teamIds[0],away:p.teamIds[1],round:1,date:"2027-01-01",id:"final-ida",formatPhase:"Final",competition:"cup" as const,hg:1,ag:0,winner:p.teamIds[0]},{home:p.teamIds[1],away:p.teamIds[0],round:2,date:"2027-01-08",id:"final-volta",formatPhase:"Final",competition:"cup" as const,hg:2,ag:0,winner:p.teamIds[1]}];expect(championOf(rows)).toBe(p.teamIds[1]);});
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
