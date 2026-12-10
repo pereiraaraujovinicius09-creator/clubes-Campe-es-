@@ -1,0 +1,49 @@
+import type {Fixture} from "./career";
+export type DrawClub={id:string;rating:number;country?:string;city?:string};
+const norm=(x:string|undefined)=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+export function drawRandom(seed:string){
+ let n=2166136261;for(let i=0;i<seed.length;i++)n=Math.imul(n^seed.charCodeAt(i),16777619);
+ return ()=>{n=(n+0x6D2B79F5)|0;let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};
+}
+export function shuffled<T>(ids:T[],random:()=>number):T[]{const a=[...ids];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j]!,a[i]!];}return a;}
+export function balancedGroupDraw(clubs:DrawClub[],count:number,seed:string,continental=false):string[][]{
+ if(!Number.isInteger(count)||count<1||count>clubs.length||clubs.length%count||new Set(clubs.map(c=>c.id)).size!==clubs.length)throw Error("Participantes incompatíveis com os grupos.");
+ const random=drawRandom(seed),ranked=shuffled(clubs,random).sort((a,b)=>b.rating-a.rating);
+ const groups:DrawClub[][]=Array.from({length:count},()=>[]);
+ // One club from each strength pot. Search multiple seeded valid allocations and
+ // retain the smallest number of same-country/city conflicts; no duplicate clubs.
+ let best:string[][]|undefined,bestCost=Infinity;
+ const clash=(a:DrawClub,b:DrawClub)=>continental?(norm(a.country)&&norm(a.country)===norm(b.country)?1:0):(norm(a.city)&&norm(a.city)===norm(b.city)?1:0);
+ for(let attempt=0;attempt<24;attempt++){
+  groups.forEach(g=>g.length=0);let cost=0;
+  for(let p=0;p<ranked.length/count;p++){
+   const pot=shuffled(ranked.slice(p*count,(p+1)*count),random),available=shuffled(Array.from({length:count},(_,i)=>i),random);
+   for(const club of pot){available.sort((a,b)=>groups[a]!.reduce((v,x)=>v+clash(club,x),0)-groups[b]!.reduce((v,x)=>v+clash(club,x),0));const i=available.shift()!;cost+=groups[i]!.reduce((v,x)=>v+clash(club,x),0);groups[i]!.push(club);}
+  }
+  if(cost<bestCost){best=groups.map(g=>g.map(c=>c.id));bestCost=cost;}
+  if(cost===0)break;
+ }
+ return best!;
+}
+export type FixtureGroup={key:string;phase:string;name:string;ids:string[];fixtures:Fixture[]};
+export function fixtureGroups(rows:Fixture[]):FixtureGroup[]{
+ const league=rows.filter(f=>f.competition!=="cup"&&f.home!=="BYE"&&f.away!=="BYE"),map=new Map<string,FixtureGroup>();
+ for(const f of league){if(f.formatGroup==="Interconferência")continue;
+  const phase=f.formatPhase??"Fase regular",name=f.formatGroup??"Tabela geral",key=phase+"|"+name;
+  const g=map.get(key)??{key,phase,name,ids:[],fixtures:[]};g.fixtures.push(f);map.set(key,g);
+ }
+ const result:FixtureGroup[]=[];
+ for(const g of map.values()){
+  // Old saves may have genuine separate groups but no group labels. Recover
+  // only disconnected components; do not infer groups from a connected league.
+  if(g.name==="Tabela geral"){
+   const adjacent=new Map<string,Set<string>>();
+   for(const f of g.fixtures){if(!adjacent.has(f.home))adjacent.set(f.home,new Set());if(!adjacent.has(f.away))adjacent.set(f.away,new Set());adjacent.get(f.home)!.add(f.away);adjacent.get(f.away)!.add(f.home);}
+   const seen=new Set<string>(),components:string[][]=[];
+   for(const id of adjacent.keys()){if(seen.has(id))continue;const stack=[id],ids:string[]=[];seen.add(id);while(stack.length){const x=stack.pop()!;ids.push(x);for(const y of adjacent.get(x)??[]){if(!seen.has(y)){seen.add(y);stack.push(y);}}}components.push(ids);}
+   if(components.length>1){components.forEach((ids,i)=>{const set=new Set(ids),name="Grupo "+String.fromCharCode(65+i);result.push({key:g.phase+"|"+name,phase:g.phase,name,ids,fixtures:g.fixtures.filter(f=>set.has(f.home)&&set.has(f.away))});});continue;}
+  }
+  g.ids=[...new Set(g.fixtures.flatMap(f=>[f.home,f.away]))];result.push(g);
+ }
+ return result.sort((a,b)=>Math.min(...a.fixtures.map(f=>f.round))-Math.min(...b.fixtures.map(f=>f.round))||a.name.localeCompare(b.name,"pt-BR",{numeric:true}));
+}

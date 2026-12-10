@@ -1,5 +1,6 @@
 import {addDays,computeTable,type Fixture} from "./career";
-import {dataPackClubDirectory,type DataPackCompetition} from "./datapack";
+import {dataPackClubDirectory,dataPackClubCatalog,type DataPackCompetition} from "./datapack";
+import {balancedGroupDraw,drawRandom,shuffled} from "./competition-draw";
 import {roundRobin} from "./seasons";
 // Profiles from the supplied MATCHDAY 2026/27 guide. Match counts gate activation;
 // incomplete memberships retain their existing calendar instead of inventing clubs.
@@ -122,8 +123,19 @@ function sulSeeds(comp:DataPackCompetition,ids=comp.teamIds){
  const national=[...byCountry.entries()].every(([key,list])=>key&&list.length%2===0);
  return {direct:ids.filter(id=>!prelim.includes(id)),prelim,pairs:national?[...byCountry.values()].flatMap(pair):pair(prelim)};
 }
+function drawPartition(comp:DataPackCompetition,ids:string[],count:number,year:string,phase:string):string[][]{
+ const staged=(comp.stages??[]).map(x=>[...new Set(x.teamIds)].filter(id=>ids.includes(id))).filter(x=>x.length===ids.length/count);
+ if(staged.length===count&&new Set(staged.flat()).size===ids.length)return staged;
+ if(count<2)return [ids];
+ // Fixed regional domestic divisions retain the pack's ordering when no
+ // geographical membership is supplied. Actual drawn competitions use pots.
+ const n=norm(comp.name),drawn=comp.type!=="league"||/brasileir.*serie d|serie d.*brasileir|primera division|liga profesional/.test(n);
+ if(!drawn)return Array.from({length:count},(_,i)=>ids.filter((_,j)=>j%count===i));
+ const clubs=new Map(dataPackClubCatalog().map(c=>[c.id,c])),countries=new Map(dataPackClubDirectory().map(x=>[x.id,x.country]));
+ return balancedGroupDraw(ids.map(id=>({id,rating:clubs.get(id)?.rating??50,city:clubs.get(id)?.city,country:countries.get(id)})),count,year+"|"+comp.id+"|"+phase,comp.type==="international");
+}
 function drawGroups(comp:DataPackCompetition,ids:string[],count:number,year:string,start:string,round=1,turns=2,phase="Fase regular"):Fixture[]{
- const groups=Array.from({length:count},(_,i)=>ids.filter((_,j)=>j%count===i));
+ const groups=drawPartition(comp,ids,count,year,phase);
  return groups.flatMap((group,i)=>tag(repeatedLeague(group,year,comp.id,start,turns).map(f=>({...f,round:f.round+round-1})),comp,phase,"Grupo "+String.fromCharCode(65+i)));
 }
 function groupRanks(comp:DataPackCompetition,rows:Fixture[]):string[][]{
@@ -153,11 +165,10 @@ export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,
   const regions=staged.length===2&&new Set(staged.flat()).size===32?staged:[ids.slice(0,16),ids.slice(16)];
   return regions.flatMap((region,i)=>tag(leaguePhase(region,comp.id,start,p.swiss!),comp,"Fase de liga",i===0?"Oeste":"Leste"));
  }
- if(p.swiss)return tag(leaguePhase(ids,comp.id,start,p.swiss),comp,"Fase de liga");
+ if(p.swiss)return tag(leaguePhase(shuffled(ids,drawRandom(year+"|"+comp.id+"|league")),comp.id,start,p.swiss),comp,"Fase de liga");
  const groups=p.groups??1;
  // Use actual stage memberships where the pack supplies a complete nonoverlapping partition.
- const staged=(comp.stages??[]).map(x=>[...new Set(x.teamIds)].filter(id=>ids.includes(id))).filter(x=>x.length===ids.length/groups);
- const partition=staged.length===groups&&new Set(staged.flat()).size===ids.length?staged:Array.from({length:groups},(_,i)=>ids.filter((_,j)=>j%groups===i));
+ const partition=drawPartition(comp,ids,groups,year,"Fase regular");
  return partition.flatMap((group,i)=>tag(repeatedLeague(group,year,comp.id,start,p.turns),comp,"Fase regular",groups>1?"Grupo "+String.fromCharCode(65+i):undefined));
 }
 const rank=(rows:Fixture[],ids:string[],comp:DataPackCompetition)=>computeTable(rows,ids,comp.rules).map(x=>x.clubId);

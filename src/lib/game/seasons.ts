@@ -44,6 +44,19 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   // Legacy demo matches omitted competition; retain scores and normalize only missing fields.
   if(c.fixtures.some(f=>!f.competition)) c={...c,fixtures:c.fixtures.map(f=>f.competition?f:{...f,competition:'league',division:f.division??'A'})};
   if (c.seasonState) {
+    // Update only untouched group calendars. Played matches, confirmed groups
+    // in active competitions and phase qualification results remain immutable.
+    if(c.seasonState.calendarRevision===8){
+      const next=structuredClone(c),state=next.seasonState!;let changed=false;
+      for(const comp of state.competitionMeta??[]){
+        const rows=state.competitionFixtures?.[comp.id],p=matchdayFormat(comp);
+        if(!rows?.length||!p?.groups||p.groups<2||p.mls||p.regionalSwiss||rows.some(f=>f.hg!=null||f.ag!=null||f.competition==="cup"))continue;
+        if(new Set(rows.map(f=>f.formatPhase??"Fase regular")).size!==1)continue;
+        const generated=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,1),linkedSouthAmerica(state.competitionMeta??[]));
+        if(generated?.length&&generated.every(f=>f.competition!=="cup")&&generated.length===rows.length){state.competitionFixtures![comp.id]=generated;changed=true;}
+      }
+      state.calendarRevision=9;if(changed)interleaveCalendar(allFixtures(next),addDays(c.date,1));c=next;
+    }
     if((c.seasonState.calendarRevision??0)>=6&&(c.seasonState.calendarRevision??0)<8){
       const next=structuredClone(c),state=next.seasonState!;let changed=false;
       const valid=new Set(dataPackClubCatalog().map(x=>x.id));
@@ -187,7 +200,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, calendarRevision: 8, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
+  next.seasonState = { schema: 1, calendarRevision: 9, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
@@ -575,7 +588,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     for(const league of c.seasonState?.competitionMeta??[])if(league.type==="league"&&league.country)for(const id of league.teamIds)if(!countries.has(id))countries.set(id,league.country);
     renewContinentalPlaces(state.competitionMeta,c.seasonState?.competitionMeta??[],c.seasonState?.competitionFixtures??{},countries);
   }
-  state.calendarRevision=8;
+  state.calendarRevision=9;
   next.season = nextYear;
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;

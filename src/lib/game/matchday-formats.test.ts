@@ -2,6 +2,7 @@ import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
+import {balancedGroupDraw,fixtureGroups} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
 import {renewContinentalPlaces,directExchangeCount,championOf,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 const comp=(name:string,size:number,type:DataPackCompetition["type"]="league"):DataPackCompetition=>({id:"test",name,type,teamIds:Array.from({length:size},(_,i)=>"team"+i),raw:{}});
@@ -78,6 +79,18 @@ describe("MATCHDAY competition formats",()=>{
  const p={...comp("Premier League",20),country:"England"},rows=repeatedLeague(p.teamIds,"2027",p.id,"2027-01-01",2);
  const c={clubId:"team0",seasonState:{competitionMeta:[p]}} as unknown as CareerV2;
  expect(Object.values(standingZones(c,p.id,computeTable(rows,p.teamIds),rows)).flat().some(x=>x.zone==="lib")).toBe(false);
+ });
+ it("draws balanced, stable groups from strength pots without repeated clubs",()=>{
+ const clubs=Array.from({length:32},(_,i)=>({id:"c"+i,rating:100-i,country:"country"+i%8}));
+ const groups=balancedGroupDraw(clubs,8,"2027",true);
+ expect(groups).toEqual(balancedGroupDraw(clubs,8,"2027",true));expect(groups).not.toEqual(balancedGroupDraw(clubs,8,"2028",true));
+ expect(new Set(groups.flat()).size).toBe(32);for(const g of groups){expect(g.length).toBe(4);expect(new Set(g.map(id=>Math.floor(Number(id.slice(1))/8))).size).toBe(4);expect(new Set(g.map(id=>Number(id.slice(1))%8)).size).toBe(4);}
+ });
+ it("recovers old unlabeled groups and preserves existing scores",()=>{
+ const p=comp("Brasileirão Série D",96),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
+ expect(fixtureGroups(rows).length).toBe(16);expect(fixtureGroups(rows).every(g=>g.ids.length===6)).toBe(true);
+ const legacy=rows.map(f=>({...f,formatGroup:undefined,hg:2,ag:1}));
+ const groups=fixtureGroups(legacy);expect(groups.length).toBe(16);expect(groups.every(g=>g.ids.length===6&&g.fixtures.every(f=>f.hg===2))).toBe(true);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
