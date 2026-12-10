@@ -107,7 +107,7 @@ export const linkedSouthAmerica=(scope:DataPackCompetition[])=>{const lib=scope.
 function phaseMembers(comp:DataPackCompetition,ids:string[],size:number,pattern:RegExp):string[]|undefined{
  return (comp.stages??[]).map(s=>({name:norm(s.name),ids:[...new Set(s.teamIds)].filter(id=>ids.includes(id))})).find(s=>s.ids.length===size&&pattern.test(s.name))?.ids;
 }
-function libSeeds(comp:DataPackCompetition,ids=comp.teamIds){
+export function libSeeds(comp:DataPackCompetition,ids=comp.teamIds){
  const first=phaseMembers(comp,ids,6,/primeira|first|fase 1|phase 1|qualif.*1/)??ids.slice(-6);
  const pool=ids.filter(id=>!first.includes(id));
  const second=phaseMembers(comp,pool,13,/segunda|second|fase 2|phase 2|qualif.*2/)??pool.slice(-13);

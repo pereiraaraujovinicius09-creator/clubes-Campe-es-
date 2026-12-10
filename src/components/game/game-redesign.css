@@ -424,3 +424,25 @@
 .cc-quick-result{max-height:calc(100dvh - 24px);overflow-y:auto;gap:10px}.cc-result-stats{width:100%;display:grid;gap:0}.cc-result-stats>div{display:grid;grid-template-columns:1fr 2.6fr 1fr;align-items:center;padding:8px 5px;border-bottom:1px solid #ffffff18;gap:6px}.cc-result-stats span{font-size:12px;color:#b5c1d4}.cc-result-stats b{font-variant-numeric:tabular-nums;color:#f4e2b0}.cc-result-details{width:100%;text-align:left;padding:10px 0;border-bottom:1px solid #ffffff18;font-size:12px;color:#c4d0e0}.cc-result-details summary{cursor:pointer;font-weight:700;padding:6px 0;color:#f0cd80}.cc-result-details p{margin:8px 0;line-height:1.5}
 
 .g-shell .cc-season-finale{display:grid;align-content:start;gap:12px;min-height:0;background:linear-gradient(145deg,#253044,#101925)}.cc-season-finale>svg{color:#e4b957}.cc-season-finale p{margin:0;color:#c1ccdb;font-size:13px}.cc-season-finale h3{font-size:14px;margin:4px 0}.cc-season-awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0;border-block:1px solid #ffffff1a}.cc-season-awards>div{display:grid;justify-items:center;align-content:start;gap:8px;text-align:center}.cc-season-awards small{font-size:10px;color:#d8be82}.cc-season-awards strong{font-size:34px;color:#f0d58f}.cc-season-awards b{font-size:14px;overflow-wrap:anywhere}.cc-season-finale>button{min-height:44px;white-space:normal}
+
+/* Competition positions: independent of the current club's highlight. */
+[data-zone="champion"]{--cc-zone:#d4a72c}
+[data-zone="lib"],[data-zone="uefa"]{--cc-zone:#326ce5}
+[data-zone="pre"]{--cc-zone:#59c8fa}
+[data-zone="sul"]{--cc-zone:#f5df40}
+[data-zone="reb"]{--cc-zone:#ef4444}
+[data-zone="promotion"]{--cc-zone:#39b981}
+[data-zone="playoff"]{--cc-zone:#a78bfa}
+[data-zone="europa"]{--cc-zone:#f49a42}
+[data-zone="conference"],[data-zone="qualify"]{--cc-zone:#70b7a8}
+.g-shell .g-tr[data-zone]{border-left:4px solid var(--cc-zone)!important}
+.g-shell .g-tr[data-zone] .cc-zone-position{color:var(--cc-zone);font-weight:950}
+.cc-zone-position{position:relative;display:flex;align-items:center;justify-content:center;min-height:26px;flex-direction:column;gap:2px}
+.cc-zone-dots{display:flex;gap:2px;justify-content:center}
+.cc-zone-dots i{width:5px;height:5px;border-radius:50%;background:var(--cc-zone)}
+.cc-zone-legend{display:grid;gap:5px;padding:8px 6px;color:#b7bdc7;font-size:10px}
+.cc-zone-legend>div{display:flex;flex-wrap:wrap;gap:6px 14px}
+.cc-zone-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cc-zone-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--cc-zone)}
+.cc-zone-legend small{font-size:9px;color:#a3a9b4}
+.g-shell .cc-group-table .g-tr{grid-template-columns:28px minmax(100px,1fr) 50px 50px;text-align:left}

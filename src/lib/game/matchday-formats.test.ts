@@ -1,6 +1,8 @@
 import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
+import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
+import {computeTable,type CareerV2,type Fixture} from "./career";
 import {renewContinentalPlaces,directExchangeCount,championOf,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 const comp=(name:string,size:number,type:DataPackCompetition["type"]="league"):DataPackCompetition=>({id:"test",name,type,teamIds:Array.from({length:size},(_,i)=>"team"+i),raw:{}});
 describe("MATCHDAY competition formats",()=>{
@@ -57,5 +59,25 @@ describe("MATCHDAY competition formats",()=>{
  expect(formatFinished(p,rows)).toBe(true);expect(rows.filter(f=>f.formatPhase==="Semifinais").length).toBe(4);expect(rows.filter(f=>f.formatPhase==="Final").length).toBe(1);expect(new Set(rows.flatMap(f=>[f.home,f.away])).size).toBe(92);
  });
  it("keeps MLS at 34 regular matches per club",()=>{const p=comp("MLS",30),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;expect(rows.length).toBe(510);for(const id of p.teamIds)expect(rows.filter(f=>f.home===id||f.away===id).length).toBe(34);});
+ it("filters competitions by current saved membership and newly qualified fixtures",()=>{
+ const own={...comp("Liga",4),id:"own"},other={...comp("Other",4),id:"other",teamIds:["a","b","c","d"]};
+ const cup={...comp("Cup",4,"cup"),id:"cup",teamIds:["team0","x","y","z"]};
+ const make=(id:string,home:string,away:string):Fixture=>({home,away,round:1,date:"2027-01-01",competitionId:id,competition:"league"});
+ const c={clubId:"team0",seasonState:{competitionMeta:[own,other,cup],divisions:{own:own.teamIds}}} as unknown as CareerV2;
+ const fs=[make("own","team1","team2"),make("other","a","b"),make("cup","x","y"),make("qualified","team0","q")];
+ expect(confirmedCompetitionGroups(c,fs).map(([id])=>id)).toEqual(["own","cup","qualified"]);expect(confirmedCompetitionGroups(c,fs,true).map(([id])=>id)).toEqual(["qualified"]);
+ });
+ it("shows Brazil A projected zones and only marks the champion after the season",()=>{
+ const p={...comp("Brasileirão Série A",20),id:"1410",country:"Brasil"},rows=repeatedLeague(p.teamIds,"2027",p.id,"2027-01-01",2);
+ const c={clubId:"team0",seasonState:{competitionMeta:[p],divisions:{[p.id]:p.teamIds}}} as unknown as CareerV2;
+ const table=computeTable(rows,p.teamIds);let marks=standingZones(c,p.id,table,rows);
+ expect(marks[table[0].clubId].map(x=>x.zone)).toEqual(["lib"]);expect(marks[table[4].clubId][0].zone).toBe("pre");expect(marks[table[6].clubId][0].zone).toBe("sul");expect(marks[table[16].clubId][0].zone).toBe("reb");
+ rows.forEach(f=>{f.hg=1;f.ag=0;});marks=standingZones(c,p.id,table,rows);expect(marks[table[0].clubId].map(x=>x.zone)).toEqual(["champion","lib"]);
+ });
+ it("does not mark non-South-American top leagues with Libertadores colors",()=>{
+ const p={...comp("Premier League",20),country:"England"},rows=repeatedLeague(p.teamIds,"2027",p.id,"2027-01-01",2);
+ const c={clubId:"team0",seasonState:{competitionMeta:[p]}} as unknown as CareerV2;
+ expect(Object.values(standingZones(c,p.id,computeTable(rows,p.teamIds),rows)).flat().some(x=>x.zone==="lib")).toBe(false);
+ });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
