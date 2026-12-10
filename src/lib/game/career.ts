@@ -13,6 +13,7 @@ import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, 
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
+import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
@@ -24,6 +25,7 @@ export type Offer = { id: string; playerId: string; fromClub: string; fee: numbe
 
 export type CareerV2 = {
   version: 2;
+  clubLife?:ClubLife;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
   annualStats?: {year:string;matches:number;players:Record<string,import("./annual-awards").AnnualStat>};
   annualAwards?: Record<string,import("./annual-awards").AnnualAwards>;
@@ -398,6 +400,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
+  tickClubLife(next,careerClub(next,next.clubId).rating);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
     next.stadium.capacity += next.stadium.building.seats; next.stadium.level += 1;
@@ -527,6 +530,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
   const oppClub = careerClub(c,isHome ? nf.away : nf.home);
+  if(nf.home!=="BYE"&&nf.away!=="BYE")recordClubLife(next,my,opp,playedMinutes??Object.fromEntries([...starters].map(id=>[id,90])),club.rating,oppClub.rating);
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   if(!advanceAfter)return next;
@@ -637,6 +641,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
     next.teamTactics=next.teamTactics?{...next.teamTactics,playerInstructions:{}}:next.teamTactics;
   }
   if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));
+  next.clubLife=clubLife(next,club.rating);
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset
   return next;
@@ -771,7 +776,7 @@ export function gateIncome(c: CareerV2,fixture?:Fixture) {
  const stage=fixture?.formatPhase??"";
  const demand=.72+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
  const priceFactor=Math.max(.2,Math.min(1.18,1.23-ticketPrice/250));
- const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,demand*priceFactor)))));
+ const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c))*priceFactor)))));
  return {attendance,fill:attendance/capacity,income:attendance*ticketPrice,ticketPrice};
 }
 export function nextHomeFixture(c:CareerV2){return allFixtures(c).find(f=>f.home===c.clubId&&f.away!=="BYE"&&f.hg==null);}

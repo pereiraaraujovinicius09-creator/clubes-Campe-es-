@@ -10,6 +10,7 @@ import { agePlayer, addDays, advanceDay, advanceDaySteps, aiSquad, bestEleven, m
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
 import { brDay, trackSeason } from './bux';
+import {clubLife} from "./club-life";
 
 export type Goal = { clubId: string; playerId: string; player: string; assistId?: string; assist?: string; minute: number };
 export type SeasonArchive = { year: string; divisions: Record<string, string[]>; fixtures: Fixture[]; cup: Fixture[]; tables: Record<string, Row[]>; relegated: string[]; promoted: string[]; cupWinner?: string; leaders: Leader[] };
@@ -710,6 +711,7 @@ function* startNextSeasonSteps(c: CareerV2, today: string = brDay(),stage:(text:
   next.annualAwards={...next.annualAwards,[c.season]:c.annualAwards?.[c.season]??calculateAwards(c,allFixtures(c))};
   next.annualStats={year:nextYear,matches:0,players:{}};
   next.season = nextYear;
+  next.clubLife=clubLife(next,careerClub(next,next.clubId).rating);
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;
   delete state.reference;
