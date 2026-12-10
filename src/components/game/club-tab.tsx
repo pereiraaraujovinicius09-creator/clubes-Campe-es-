@@ -1,303 +1,91 @@
-import { confirmAction,handleExternalLink } from "@/lib/platform-services";
-import { useState } from "react";
-import { Landmark, Building2, Handshake, Wallet, Hammer, Ticket, BookOpen, PiggyBank, ExternalLink, Coins, Briefcase } from "lucide-react";
-import { toast } from "sonner";
-import { clubById } from "@/lib/game/clubs";
-import { EXPANSION, SPONSOR_EXIT_FEE, acceptSponsor, cancelSponsor, counterSponsor, expandStadium, gateIncome, money, payDebt, sponsorExitFee, type CareerV2 } from "@/lib/game/career";
-import { cashReserve, injectClubCapital, requestDebtNegotiation, CAPITAL_LIMIT, CATEGORY_LABEL, EXPENSE, INCOME, LOAN_OPTIONS, OVERDRAFT_RATE, STRUCTURAL_DEBT, finance, installment, loanCapacity, monthStatement, monthlyInstallments, payroll, reallocateBudget, takeLoan, transferRemaining, weeklyFixed } from "@/lib/game/finance";
-import { BuxShop } from "./bux-shop";
-import { StaffTab } from "./staff-tab";
-import { DEBT_PENDING, DEBT_REFERENCES, SECTOR_WEIGHTS_2025, SOURCES, SPONSOR_MAP_2025, STATUS_LABEL, sourceById, type DataStatus } from "@/lib/game/finance-data";
-
-type Sub = "financas" | "divida" | "estadio" | "patrocinio" | "bux" | "fontes" | "staff";
-type Props = { career: CareerV2; update: (c: CareerV2) => void };
-
-export function Tag({ status }: { status: DataStatus }) {
-  return <em className={`g-src g-src-${status}`}>{STATUS_LABEL[status]}</em>;
+import "./club-mobile.css";
+import { useEffect,useRef,useState,type ReactNode } from "react";
+import { Landmark,Building2,Handshake,Wallet,Hammer,Ticket,BookOpen,PiggyBank,ExternalLink,Coins,Briefcase,ChevronRight,ChevronLeft,LayoutDashboard,TrendingUp,TrendingDown,Users,Trophy,CalendarDays,ShieldCheck } from "lucide-react";
+import {toast} from "sonner";
+import {confirmAction,handleExternalLink} from "@/lib/platform-services";
+import {clubById} from "@/lib/game/clubs";
+import {dataPackClubCatalog} from "@/lib/game/datapack";
+import {EXPANSION,SPONSOR_EXIT_FEE,acceptSponsor,cancelSponsor,counterSponsor,expandStadium,gateIncome,money,payDebt,sponsorExitFee,type CareerV2} from "@/lib/game/career";
+import {cashReserve,injectClubCapital,requestDebtNegotiation,CAPITAL_LIMIT,CATEGORY_LABEL,EXPENSE,INCOME,LOAN_OPTIONS,OVERDRAFT_RATE,STRUCTURAL_DEBT,finance,installment,loanCapacity,monthStatement,monthlyInstallments,payroll,reallocateBudget,takeLoan,transferRemaining,weeklyFixed} from "@/lib/game/finance";
+import {BuxShop} from "./bux-shop";
+import {StaffTab} from "./staff-tab";
+import {Crest} from "./onboarding";
+import {DEBT_PENDING,DEBT_REFERENCES,SECTOR_WEIGHTS_2025,SOURCES,SPONSOR_MAP_2025,STATUS_LABEL,sourceById,type DataStatus} from "@/lib/game/finance-data";
+type Sub="diretoria"|"financas"|"divida"|"estadio"|"patrocinio"|"staff"|"bux"|"fontes";
+type Props={career:CareerV2;update:(c:CareerV2)=>void};
+const fmtDate=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("pt-BR",{timeZone:"UTC"});
+const monthName=(k:string)=>new Date(k+"-15T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"});
+const apply=(r:{career:CareerV2;error?:string},update:Props["update"],ok:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(ok);}};
+export function Tag({status}:{status:DataStatus}){return <em className={"g-src g-src-"+status}>{STATUS_LABEL[status]}</em>;}
+const departments=[
+ ["diretoria",LayoutDashboard,"Diretoria"],["financas",Wallet,"Finanças"],["divida",Landmark,"Dívidas"],["patrocinio",Handshake,"Patrocínios"],["estadio",Building2,"Estádio"],["staff",Users,"Equipe"],["bux",Coins,"Bux"],["fontes",BookOpen,"Referências"]
+] as const;
+function Metric({label,value,detail,tone}:{label:string;value:ReactNode;detail?:ReactNode;tone?:string}){return <div className="cm-metric" data-tone={tone}><small>{label}</small><strong>{value}</strong>{detail&&<span>{detail}</span>}</div>;}
+function Panel({title,children,wide=false}:{title:string;children:ReactNode;wide?:boolean}){return <section className={"cm-panel"+(wide?" cm-wide":"")}><h3>{title}</h3>{children}</section>;}
+function Facts({rows}:{rows:[string,ReactNode][]}){return <div className="cm-facts">{rows.map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;}
+function Seg<T extends string>({value,onChange,items}:{value:T;onChange:(v:T)=>void;items:readonly (readonly [T,string])[]}){return <div className="cm-segments" role="tablist">{items.map(([id,label])=><button key={id} role="tab" aria-selected={value===id} onClick={()=>onChange(id)}>{label}</button>)}</div>;}
+function Action({children,onClick,disabled=false,secondary=false}:{children:ReactNode;onClick:()=>void;disabled?:boolean;secondary?:boolean}){return <button className={"cm-action"+(secondary?" secondary":"")} disabled={disabled} onClick={onClick}>{children}</button>;}
+function Bar({value}:{value:number}){return <div className="cm-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}
+function useClub(){const [sub,setSub]=useState<Sub>("diretoria");return{sub,setSub};}
+export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props&{userId?:string|null;initialSub?:Sub}){
+ const [sub,setSub]=useState<Sub>(initialSub);const content=useRef<HTMLDivElement>(null);const club=dataPackClubCatalog().find(c=>c.id===career.clubId)??clubById(career.clubId);
+ useEffect(()=>{content.current?.scrollTo({top:0});},[sub]);
+ useEffect(()=>{const back=(e:Event)=>{if(sub!=="diretoria"){e.preventDefault();setSub("diretoria");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
+ return <div className="cm-office">
+ <header className="cm-header"><Crest club={club} size={36}/><div><span>DEPARTAMENTO DO CLUBE</span><h2>{club.name}</h2></div><div className="cm-header-cash"><small>CAIXA DISPONÍVEL</small><b>{money(career.balance)}</b></div>{sub!=="diretoria"&&<button className="cm-back" onClick={()=>setSub("diretoria")} aria-label="Voltar à diretoria"><ChevronLeft size={18}/> Diretoria</button>}</header>
+ <nav className="cm-nav" aria-label="Setores do clube">{departments.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>setSub(id)}><Icon size={17}/><span>{label}</span>{id==="patrocinio"&&career.sponsorOffers.length>0&&<i>{career.sponsorOffers.length}</i>}</button>)}</nav>
+ <div className="cm-body" ref={content} key={sub}>
+ {sub==="diretoria"&&<Board career={career} goto={setSub} stadiumName={club.stadium}/>}
+ {sub==="financas"&&<Finances career={career} update={update}/>}
+ {sub==="divida"&&<Debt career={career} update={update}/>}
+ {sub==="patrocinio"&&<Sponsors career={career} update={update}/>}
+ {sub==="estadio"&&<Stadium career={career} update={update} stadiumName={club.stadium} city={club.city}/>}
+ {sub==="staff"&&<StaffTab career={career} update={update}/>}
+ {sub==="bux"&&<BuxShop career={career} update={update} userId={userId}/>}
+ {sub==="fontes"&&<div className="cm-source-view"><Sources career={career}/></div>}
+ </div></div>;
 }
-const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC" });
-const monthName = (k: string) => new Date(`${k}-15T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
-const apply = (r: { career: CareerV2; error?: string | undefined }, update: Props["update"], ok: string) => { if (r.error) toast.error(r.error); else { update(r.career); toast.success(ok); } };
-
-export function ClubTab({ career, update, userId = null, initialSub = "financas" }: Props & { userId?: string | null; initialSub?: Sub }) {
-  const [sub, setSub] = useState<Sub>(initialSub);
-  const club = clubById(career.clubId);
-  return (
-    <div className="g-stack g-club-screen new-finance-hub">
-      <div className="g-seg g-seg-icons">
-        {([...([["financas", Wallet, "Finanças"], ["divida", Landmark, "Dívidas"]] as const), ...([["estadio", Building2, "Estádio"], ["patrocinio", Handshake, "Patrocínio"]] as const)]).map(([k, Icon, l]) => (
-          <button key={k} className={sub === k ? "on" : ""} onClick={() => setSub(k)}>
-            <Icon />{l}
-          </button>
-        ))}
-      </div>
-      {sub === "financas" && <Finances career={career} update={update} />}
-      {sub === "divida" && <Debt career={career} update={update} />}
-      {sub === "estadio" && <Stadium career={career} update={update} stadiumName={club.stadium} city={club.city} />}
-      {sub === "patrocinio" && <Sponsors career={career} update={update} />}
-      {sub === "bux" && <BuxShop career={career} update={update} userId={userId} />}
-      {sub === "staff" && <StaffTab career={career} update={update} />}
-      {sub === "fontes" && <Sources career={career} />}
-    </div>
-  );
+function Board({career:c,goto,stadiumName}:{career:CareerV2;goto:(s:Sub)=>void;stadiumName:string}){
+ const fixed=weeklyFixed(c),reserve=cashReserve(c),coverage=c.balance>=reserve,played=c.fixtures.filter(f=>f.hg!=null&&f.ag!=null&&(f.home===c.clubId||f.away===c.clubId)),wins=played.filter(f=>f.home===c.clubId?f.hg!>f.ag!:f.ag!>f.hg!).length;
+ const tiles=[["financas",Wallet,"Tesouraria",money(transferRemaining(c)),"Verba de transferências"],["divida",Landmark,"Dívidas",money(c.debt),"Contratos e negociação"],["patrocinio",Handshake,"Comercial",c.sponsorOffers.length+" propostas",c.sponsors.length+" contratos ativos"],["estadio",Building2,"Estádio",c.stadium.capacity.toLocaleString("pt-BR")+" lugares",stadiumName],["staff",Users,"Funcionários",(c.staff?.length??0)+" profissionais","Comissão técnica"],["fontes",BookOpen,"Documentos","Dados do clube","Referências financeiras"]] as const;
+ return <div className="cm-board"><div className="cm-board-summary"><div className="cm-board-intro"><span>RELATÓRIO DA DIRETORIA · {c.season}</span><h3>Gestão do clube</h3><p>{c.manager} · {fmtDate(c.date)}</p></div><Metric label="Situação do caixa" value={coverage?"Reserva coberta":"Atenção ao caixa"} detail={"Reserva: "+money(reserve)} tone={coverage?"good":"bad"}/><Metric label="Saldo fixo semanal" value={money(fixed.net)} tone={fixed.net>=0?"good":"bad"}/><Metric label="Desempenho na temporada" value={played.length?Math.round(wins/played.length*100)+"% vitórias":"Sem jogos"} detail={played.length+" partidas"}/></div>
+ <div className="cm-dept-grid">{tiles.map(([id,Icon,title,value,detail])=><button key={id} className="cm-dept-tile" onClick={()=>goto(id)}><Icon size={21}/><div><span>{title}</span><b>{value}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div>
+ <p className="cm-note">Indicadores calculados a partir da carreira, não uma avaliação oficial do clube real.</p></div>;
 }
-
-function Finances({ career, update }: Props) {
-  const f = finance(career);
-  const fx = weeklyFixed(career);
-  const months = Object.keys(f.months).sort().reverse();
-  const [month, setMonth] = useState(months[0] ?? career.date.slice(0, 7));
-  const st = monthStatement(career, month);
-  const b = f.budget;
-  const used = payroll(career);
-  const [capital,setCapital]=useState(10_000_000);
-  return (
-    <>
-      <section className="finance-command"><div><span>TESOURARIA DO CLUBE</span><strong>{money(career.balance)}</strong><small>Caixa disponível</small></div><div><span>DÍVIDA TOTAL</span><strong>{money(career.debt)}</strong><small>Reserva recomendada: {money(cashReserve(career))}</small></div><div><span>RESULTADO FIXO SEMANAL</span><strong>{money(fx.net)}</strong><small>{career.financeMode==="sandbox"?"Modo livre":"Gestão financeira"}</small></div></section>
-      {career.financeMode==="sandbox"&&<section className="g-card finance-capital"><h3 className="g-h"><Coins/> INJETAR CAPITAL</h3><p>Dinheiro exclusivamente fictício. Limite restante nesta temporada: {money(CAPITAL_LIMIT-(f.capitalBySeason?.[career.season]??0))}.</p><div className="finance-capital-options">{[10e6,50e6,100e6,500e6].map(v=><button key={v} aria-pressed={capital===v} onClick={()=>setCapital(v)}>{money(v)}</button>)}</div><button className="g-btn" onClick={()=>apply(injectClubCapital(career,capital),update,"Aporte fictício registrado")}>CONFIRMAR APORTE</button></section>}
-      <section className="g-card">
-        <h3 className="g-h"><Wallet /> FLUXO DE CAIXA</h3>
-        <div className={`g-big-money ${career.balance < 0 ? "g-neg-v" : ""}`}>{money(career.balance)}</div>
-        <div className="g-facts">
-          <div><span>Patrocínios/semana</span><b className="g-pos-v">+{money(fx.sponsors)}</b></div>
-          <div><span>Salários elenco/semana</span><b className="g-neg-v">-{money(fx.wages)}</b></div>
-          <div><span>Funcionários/semana</span><b className="g-neg-v">-{money(fx.staff)}</b></div>
-          <div><span>Manutenção/semana</span><b className="g-neg-v">-{money(fx.upkeep)}</b></div>
-          <div><span>Saldo fixo/semana</span><b className={fx.net >= 0 ? "g-pos-v" : "g-neg-v"}>{money(fx.net)}</b></div>
-          <div><span>Parcelas/mês</span><b className="g-neg-v">-{money(monthlyInstallments(career))}</b></div>
-        </div>
-        <p className="g-mini">Bilheteria e premiação entram a cada jogo. Caixa negativo paga {OVERDRAFT_RATE * 100}% de juros ao mês. <Tag status="simulado" /></p>
-      </section>
-
-      <section className="g-card">
-        <h3 className="g-h"><PiggyBank /> ORÇAMENTO {b.season}</h3>
-        <div className="g-facts">
-          <div><span>Transferências</span><b>{money(b.transfer)}</b></div>
-          <div><span>Disponível</span><b className="g-pos-v">{money(transferRemaining(career))}</b></div>
-          <div><span>Folha mensal aprovada</span><b>{money(b.wagesMonthly)}</b></div>
-          <div><span>Folha atual</span><b className={used > b.wagesMonthly ? "g-neg-v" : ""}>{money(used)}</b></div>
-        </div>
-        <div className="g-progress"><i style={{ width: `${Math.min(100, Math.round((used / Math.max(1, b.wagesMonthly)) * 100))}%` }} /></div>
-        <div className="g-row3">
-          <button className="g-btn g-btn-ghost" onClick={() => apply(reallocateBudget(career, -100_000), update, "R$ 1,2 mi foram para transferências")}>− FOLHA</button>
-          <span className="g-mini g-center">R$ 100 mil/mês ⇄ R$ 1,2 mi</span>
-          <button className="g-btn g-btn-ghost" onClick={() => apply(reallocateBudget(career, 100_000), update, "R$ 100 mil/mês foram para a folha")}>+ FOLHA</button>
-        </div>
-        <p className="g-mini">A diretoria aprova um novo orçamento a cada temporada. Vendas de jogadores voltam para o orçamento de transferências. <Tag status="simulado" /></p>
-      </section>
-
-      <section className="g-card">
-        <h3 className="g-h">DEMONSTRATIVO MENSAL</h3>
-        {months.length > 1 && (
-          <select className="g-select" value={month} onChange={(e) => setMonth(e.target.value)}>
-            {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
-          </select>
-        )}
-        {months.length === 0 ? <p className="g-mini">Nenhuma movimentação ainda. Avance os dias.</p> : (
-          <div className="g-dre">
-            <b className="g-dre-h">Receitas · {monthName(month)}</b>
-            {INCOME.filter((k) => st.rows[k]).map((k) => <div key={k}><span>{CATEGORY_LABEL[k]}</span><span className="g-pos-v">+{money(st.rows[k] ?? 0)}</span></div>)}
-            <div className="g-dre-t"><span>Total de receitas</span><span className="g-pos-v">{money(st.income)}</span></div>
-            <b className="g-dre-h">Despesas</b>
-            {EXPENSE.filter((k) => st.rows[k]).map((k) => <div key={k}><span>{CATEGORY_LABEL[k]}</span><span className="g-neg-v">{money(st.rows[k] ?? 0)}</span></div>)}
-            <div className="g-dre-t"><span>Total de despesas</span><span className="g-neg-v">-{money(st.expense)}</span></div>
-            <div className="g-dre-t g-dre-r"><span>Resultado do mês</span><span className={st.result >= 0 ? "g-pos-v" : "g-neg-v"}>{money(st.result)}</span></div>
-          </div>
-        )}
-      </section>
-
-      <section className="g-card">
-        <h3 className="g-h">ÚLTIMAS SEMANAS</h3>
-        {career.ledger.length === 0 && <p className="g-mini">Nenhuma movimentação ainda.</p>}
-        {career.ledger.map((w) => (
-          <div key={w.week} className="g-ledger">
-            <div className="g-ledger-h"><b>Semana de {new Date(`${w.week}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" })}</b><span className={w.income - w.expense >= 0 ? "g-pos-v" : "g-neg-v"}>{money(w.income - w.expense)}</span></div>
-            {w.items.map((it, i) => <div key={i} className="g-ledger-row"><span>{it.label}</span><span className={it.value >= 0 ? "g-pos-v" : "g-neg-v"}>{it.value >= 0 ? "+" : ""}{money(it.value)}</span></div>)}
-          </div>
-        ))}
-      </section>
-    </>
-  );
+function Finances({career:c,update}:Props){
+ const f=finance(c),fx=weeklyFixed(c),months=Object.keys(f.months).sort().reverse(),[view,setView]=useState<"resumo"|"orcamento"|"extrato"|"aporte">("resumo"),[month,setMonth]=useState(months[0]??c.date.slice(0,7)),[capital,setCapital]=useState(10_000_000),[week,setWeek]=useState(0);
+ const st=monthStatement(c,month),b=f.budget,used=payroll(c),record=c.ledger[week];
+ const tabs:[("resumo"|"orcamento"|"extrato"|"aporte"),string][]=[["resumo","Resumo"],["orcamento","Orçamento"],["extrato","Extrato"]];
+ if(c.financeMode==="sandbox")tabs.push(["aporte","Aportes"]);
+ return <><Seg value={view} onChange={setView} items={tabs}/>
+ {view==="resumo"&&<div className="cm-grid"><Panel title="Posição financeira"><div className="cm-primary-money">{money(c.balance)}</div><Facts rows={[["Reserva de caixa",money(cashReserve(c))],["Dívida total",money(c.debt)],["Verba disponível",money(transferRemaining(c))],["Parcelas mensais",money(monthlyInstallments(c))]]}/></Panel><Panel title="Fluxo semanal"><div className="cm-flow"><Metric label="Receita fixa" value={"+"+money(fx.sponsors)} tone="good"/><Metric label="Despesas fixas" value={"−"+money(fx.wages+fx.staff+fx.upkeep)} tone="bad"/></div><Facts rows={[["Salários do elenco",money(fx.wages)],["Funcionários",money(fx.staff)],["Manutenção",money(fx.upkeep)],["Resultado fixo",<span className={fx.net>=0?"cm-good":"cm-bad"}>{money(fx.net)}</span>]]}/><p className="cm-note">Bilheteria e premiações entram por jogo. Caixa negativo: {OVERDRAFT_RATE*100}% de juros ao mês.</p></Panel></div>}
+ {view==="orcamento"&&<div className="cm-grid"><Panel title={"Orçamento · "+b.season}><Metric label="Disponível para transferências" value={money(transferRemaining(c))}/><Facts rows={[["Orçamento aprovado",money(b.transfer)],["Já comprometido",money(b.transferSpent)]]}/><Bar value={100*b.transferSpent/Math.max(1,b.transfer)}/></Panel><Panel title="Folha salarial"><Metric label="Folha atual por mês" value={money(used)} tone={used>b.wagesMonthly?"bad":undefined}/><Facts rows={[["Limite aprovado",money(b.wagesMonthly)]]}/><Bar value={100*used/Math.max(1,b.wagesMonthly)}/><div className="cm-actions"><Action secondary onClick={()=>apply(reallocateBudget(c,-100_000),update,"Verba transferida para contratações")}>− R$100 mil/mês</Action><Action onClick={()=>apply(reallocateBudget(c,100_000),update,"Folha ampliada")}>+ R$100 mil/mês</Action></div><p className="cm-note">Cada R$100 mil/mês corresponde a R$1,2 milhão do orçamento anual.</p></Panel></div>}
+ {view==="extrato"&&<div className="cm-grid"><Panel title="Demonstrativo mensal"><select aria-label="Mês do extrato" value={month} onChange={e=>setMonth(e.target.value)}>{(months.length?months:[c.date.slice(0,7)]).map(m=><option key={m} value={m}>{monthName(m)}</option>)}</select><div className="cm-flow"><Metric label="Receitas" value={money(st.income)} tone="good"/><Metric label="Despesas" value={money(st.expense)} tone="bad"/></div><Facts rows={[...INCOME.filter(k=>st.rows[k]).map(k=>[CATEGORY_LABEL[k],money(st.rows[k]??0)] as [string,ReactNode]),...EXPENSE.filter(k=>st.rows[k]).map(k=>[CATEGORY_LABEL[k],money(st.rows[k]??0)] as [string,ReactNode]),["Resultado",money(st.result)]]}/></Panel><Panel title="Movimentações da semana">{c.ledger.length?<><select aria-label="Semana do extrato" value={week} onChange={e=>setWeek(Number(e.target.value))}>{c.ledger.map((w,i)=><option key={w.week} value={i}>{fmtDate(w.week)}</option>)}</select><Facts rows={(record?.items??[]).map((it,i)=>[it.label+" · "+(i+1),<span className={it.value>=0?"cm-good":"cm-bad"}>{money(it.value)}</span>])}/></>:<p className="cm-note">Nenhuma movimentação registrada.</p>}</Panel></div>}
+ {view==="aporte"&&<div className="cm-grid"><Panel title="Capital fictício"><Metric label="Limite restante da temporada" value={money(CAPITAL_LIMIT-(f.capitalBySeason?.[c.season]??0))}/><div className="cm-options">{[10e6,50e6,100e6,500e6].map(v=><button key={v} aria-pressed={capital===v} onClick={()=>setCapital(v)}>{money(v)}</button>)}</div><Action onClick={async()=>{if(await confirmAction("Injetar "+money(capital)+" fictícios no caixa?","Aporte de capital"))apply(injectClubCapital(c,capital),update,"Aporte registrado");}}>Confirmar aporte</Action><p className="cm-note">Disponível somente no modo livre. Não utiliza dinheiro real ou Bux.</p></Panel><Panel title="Distribuição do aporte"><Metric label="Reforço de caixa" value={money(capital)}/><Metric label="Acréscimo à verba de transferências" value={money(Math.floor(capital*.6))}/></Panel></div>}
+ </>;
 }
-
-function Debt({ career, update }: Props) {
-  const f = finance(career);
-  const ref = DEBT_REFERENCES[career.clubId];
-  const pending = DEBT_PENDING[career.clubId];
-  const cap = loanCapacity(career);
-  const [months, setMonths] = useState<number>(LOAN_OPTIONS[1].months);
-  const opt = LOAN_OPTIONS.find((o) => o.months === months)!;
-  const [debtId,setDebtId]=useState(f.debts.find(d=>d.balance>0)?.id??"");
-  const [term,setTerm]=useState(180);
-  const debt=f.debts.find(d=>d.id===debtId&&d.balance>0)??f.debts.find(d=>d.balance>0);
-  const [entryPct,setEntryPct]=useState(10);
-  const entry=Math.ceil((debt?.balance??0)*entryPct/100);
-  return (
-    <>
-      <section className="g-card">
-        <h3 className="g-h"><Landmark /> ENDIVIDAMENTO DA CARREIRA</h3>
-        <div className="g-big-money g-neg-v">{money(career.debt)}</div>
-        <div className="g-facts">
-          <div><span>Parcelas deste mês</span><b>{money(monthlyInstallments(career))}</b></div>
-          <div><span>Contratos ativos</span><b>{f.debts.filter((d) => d.balance > 0).length}</b></div>
-        </div>
-        <p className="g-mini">Parcelas fixas (tabela Price) debitadas todo dia 1º. Amortizar antes reduz as próximas parcelas.</p>
-      </section>
-
-      {debt&&<section className="g-card debt-negotiation"><h3 className="g-h"><Handshake/> MESA DE RENEGOCIAÇÃO</h3><p>O credor analisa a proposta em sete dias do jogo. Exige entrada, caixa reservado e receita recorrente suficiente. Não há perdão automático.</p><div className="debt-input-grid"><label>Contrato<select value={debt.id} onChange={e=>setDebtId(e.target.value)}>{f.debts.filter(d=>d.balance>0).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><label>Prazo<select value={term} onChange={e=>setTerm(Number(e.target.value))}>{[36,60,120,180,240,360].map(v=><option key={v} value={v}>{v} meses</option>)}</select></label><label>Entrada<select value={entryPct} onChange={e=>setEntryPct(Number(e.target.value))}>{[5,10,15,20,30,40,50].map(v=><option key={v} value={v}>{v}%</option>)}</select></label></div><div className="g-facts"><div><span>Entrada</span><b>{money(entry)}</b></div><div><span>Parcela estimada</span><b>{money(installment({balance:debt.balance-entry,monthlyRate:Math.max(debt.monthlyRate,.006),installmentsTotal:term,installmentsPaid:0}))}</b></div></div>{f.debtProposal&&<p role="status">{f.debtProposal.status==="pending"?"EM ANÁLISE · "+fmtDate(f.debtProposal.due):f.debtProposal.message}</p>}<button className="g-btn" disabled={f.debtProposal?.status==="pending"} onClick={()=>apply(requestDebtNegotiation(career,debt.id,term,entry),update,"Proposta enviada ao credor")}>ENVIAR PROPOSTA</button></section>}
-      {f.debts.map((d) => {
-        const pct = d.original ? Math.round(((d.original - d.balance) / d.original) * 100) : 100;
-        return (
-          <section key={d.id} className="g-card">
-            <h3 className="g-h">{d.label.toUpperCase()}</h3>
-            <p className="g-mini">Saldo inicial <Tag status={d.status} /> · Juros e prazo <Tag status="simulado" /></p>
-            <div className="g-facts">
-              <div><span>Saldo devedor</span><b className="g-neg-v">{money(d.balance)}</b></div>
-              <div><span>Parcela</span><b>{money(installment(d))}</b></div>
-              <div><span>Juros</span><b>{(d.monthlyRate * 100).toLocaleString("pt-BR")}% ao mês</b></div>
-              <div><span>Parcelas pagas</span><b>{d.installmentsPaid}/{d.installmentsTotal}</b></div>
-            </div>
-            <div className="g-progress"><i style={{ width: `${pct}%` }} /></div>
-            <p className="g-mini">{pct}% quitado · início em {fmtDate(d.startedAt)}. {d.note}</p>
-            <div className="g-row3">
-              {[1_000_000, 5_000_000, 10_000_000].map((v) => (
-                <button key={v} className="g-btn g-btn-ghost" disabled={d.balance <= 0 || Math.min(v, d.balance) > career.balance} onClick={() => apply(payDebt(career, v, d.id), update, `${money(Math.min(v, d.balance))} amortizados`)}>PAGAR {money(Math.min(v, d.balance)).replace("R$ ", "")}</button>
-              ))}
-            </div>
-          </section>
-        );
-      })}
-
-      <section className="g-card">
-        <h3 className="g-h"><PiggyBank /> EMPRÉSTIMO BANCÁRIO</h3>
-        <p className="g-mini">Limite de crédito: <b>{money(cap)}</b> (60% dos patrocínios anuais, descontados empréstimos em aberto). <Tag status="simulado" /></p>
-        <div className="g-seg">
-          {LOAN_OPTIONS.map((o) => <button key={o.months} className={months === o.months ? "on" : ""} onClick={() => setMonths(o.months)}>{o.months}x · {(o.monthlyRate * 100).toLocaleString("pt-BR")}%</button>)}
-        </div>
-        <div className="g-row3">
-          {[5_000_000, 10_000_000, 20_000_000].map((v) => (
-            <button key={v} className="g-btn g-btn-ghost" disabled={v > cap} onClick={() => apply(takeLoan(career, v, months), update, `Empréstimo de ${money(v)} liberado`)}>
-              {money(v).replace("R$ ", "")}<small className="g-btn-sub">{money(installment({ balance: v, monthlyRate: opt.monthlyRate, installmentsTotal: opt.months, installmentsPaid: 0 }))}/mês</small>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="g-card">
-        <h3 className="g-h"><BookOpen /> REFERÊNCIA OFICIAL DO CLUBE</h3>
-        {ref?.value ? (
-          <>
-            <div className="g-facts">
-              <div><span>{ref.metric} {ref.fiscalYear}</span><b>{money(ref.value)}</b></div>
-              <div><span>Entidade</span><b className="g-small-b">{ref.entity}</b></div>
-            </div>
-            <p className="g-mini"><Tag status="oficial" /> {ref.note}</p>
-            <a className="g-link" href={ref.sourceUrl} onClick={e=>handleExternalLink(e,ref.sourceUrl)} target="_blank" rel="noreferrer"><ExternalLink /> {ref.sourceTitle}</a>
-            <p className="g-mini">Consultado em {fmtDate("2026-11-01")}. {ref.metric === "Endividamento líquido" ? "Este valor foi usado como saldo inicial em carreiras novas." : "Por não ser dívida, não substitui o saldo inicial estimado da carreira."}</p>
-          </>
-        ) : (
-          <p className="g-mini"><Tag status="estimativa" /> Nenhum valor oficial verificado para este clube. {pending ?? ""} A dívida da carreira é uma estimativa do jogo.</p>
-        )}
-        <p className="g-mini">Carreiras já existentes mantêm o saldo que tinham; nada foi apagado ou recalculado.</p>
-      </section>
-    </>
-  );
+function Debt({career:c,update}:Props){
+ const f=finance(c),active=f.debts.filter(d=>d.balance>0),[view,setView]=useState<"contratos"|"negociar"|"credito">("contratos"),[id,setId]=useState(active[0]?.id??""),[term,setTerm]=useState(180),[entryPct,setEntryPct]=useState(10),[amount,setAmount]=useState(1e6),[months,setMonths]=useState<number>(24),[loan,setLoan]=useState(5e6);
+ const d=active.find(d=>d.id===id)??active[0],entry=Math.ceil((d?.balance??0)*entryPct/100),opt=LOAN_OPTIONS.find(o=>o.months===months)!,cap=loanCapacity(c),ref=DEBT_REFERENCES[c.clubId];
+ const selectDebt=<select aria-label="Contrato de dívida" value={d?.id??""} onChange={e=>setId(e.target.value)}>{active.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select>;
+ return <><div className="cm-summary-strip"><Metric label="Endividamento" value={money(c.debt)} tone="bad"/><Metric label="Parcelas por mês" value={money(monthlyInstallments(c))}/><Metric label="Contratos ativos" value={active.length}/></div><Seg value={view} onChange={setView} items={[["contratos","Contratos"],["negociar","Renegociar"],["credito","Crédito"]]}/>
+ {view==="contratos"&&<div className="cm-grid"><Panel title="Contrato selecionado">{d?<>{selectDebt}<Metric label="Saldo devedor" value={money(d.balance)} tone="bad"/><Facts rows={[["Parcela",money(installment(d))],["Juros mensais",(d.monthlyRate*100).toLocaleString("pt-BR")+"%"],["Parcelas pagas",d.installmentsPaid+"/"+d.installmentsTotal],["Origem",<Tag status={d.status}/>]]}/><Bar value={100*(d.original-d.balance)/Math.max(1,d.original)}/></>:<p>Não há dívidas ativas.</p>}</Panel><Panel title="Amortização antecipada">{d?<><div className="cm-options">{[1e6,5e6,10e6].map(v=><button key={v} aria-pressed={amount===v} onClick={()=>setAmount(v)}>{money(v)}</button>)}</div><Metric label="Valor a pagar" value={money(Math.min(amount,d.balance))}/><Action disabled={Math.min(amount,d.balance)>c.balance} onClick={async()=>{const value=Math.min(amount,d.balance);if(await confirmAction("Amortizar "+money(value)+" deste contrato?","Pagamento de dívida"))apply(payDebt(c,value,d.id),update,"Pagamento registrado");}}>Pagar dívida</Action><p className="cm-note">A reserva obrigatória é verificada pelo sistema financeiro no modo realista.</p></>:<p>Não há contrato para amortizar.</p>}{ref?.value&&<p className="cm-note">Referência {ref.fiscalYear}: {money(ref.value)} · {ref.metric}. <Tag status="oficial"/></p>}</Panel></div>}
+ {view==="negociar"&&<div className="cm-grid"><Panel title="Mesa de negociação">{d?<>{selectDebt}<label className="cm-label">Prazo<select value={term} onChange={e=>setTerm(Number(e.target.value))}>{[36,60,120,180,240,360].map(v=><option key={v} value={v}>{v} meses</option>)}</select></label><label className="cm-label">Entrada<select value={entryPct} onChange={e=>setEntryPct(Number(e.target.value))}>{[5,10,15,20,30,40,50].map(v=><option key={v} value={v}>{v}%</option>)}</select></label><Facts rows={[["Entrada",money(entry)],["Nova parcela estimada",money(installment({balance:d.balance-entry,monthlyRate:Math.max(d.monthlyRate,.006),installmentsTotal:term,installmentsPaid:0}))]]}/><Action disabled={f.debtProposal?.status==="pending"} onClick={async()=>{if(await confirmAction("Enviar proposta ao credor?","Renegociação"))apply(requestDebtNegotiation(c,d.id,term,entry),update,"Proposta enviada");}}>Enviar proposta</Action></>:<p>Não há dívidas para negociar.</p>}</Panel><Panel title="Resposta do credor"><Metric label="Situação" value={f.debtProposal?.status==="pending"?"Em análise":f.debtProposal?.status==="accepted"?"Aprovada":f.debtProposal?.status==="rejected"?"Recusada":"Sem proposta"}/><p role="status">{f.debtProposal?.status==="pending"?"Resposta prevista: "+fmtDate(f.debtProposal.due):f.debtProposal?.message??"O credor analisa a capacidade de pagamento em sete dias de jogo."}</p><p className="cm-note">Entrada mínima de 5%, reserva de caixa e receitas recorrentes compatíveis. Sem perdão automático.</p></Panel></div>}
+ {view==="credito"&&<div className="cm-grid"><Panel title="Proposta de empréstimo"><Metric label="Limite de crédito" value={money(cap)}/><div className="cm-options">{[5e6,10e6,20e6].map(v=><button key={v} aria-pressed={loan===v} onClick={()=>setLoan(v)}>{money(v)}</button>)}</div><div className="cm-options">{LOAN_OPTIONS.map(o=><button key={o.months} aria-pressed={months===o.months} onClick={()=>setMonths(o.months)}>{o.months}x · {(o.monthlyRate*100).toLocaleString("pt-BR")}%</button>)}</div></Panel><Panel title="Condições do contrato"><Metric label="Parcela mensal" value={money(installment({balance:loan,monthlyRate:opt.monthlyRate,installmentsTotal:months,installmentsPaid:0}))}/><Facts rows={[["Valor solicitado",money(loan)],["Prazo",months+" meses"]]}/><Action disabled={loan>cap} onClick={async()=>{if(await confirmAction("Contratar empréstimo fictício de "+money(loan)+"?","Crédito bancário"))apply(takeLoan(c,loan,months),update,"Empréstimo liberado");}}>Contratar empréstimo</Action><p className="cm-note">Crédito limitado conforme os patrocínios anuais e empréstimos ativos.</p></Panel></div>}
+ </>;
 }
-
-function Stadium({ career, update, stadiumName, city }: Props & { stadiumName: string; city: string }) {
-  const g = gateIncome(career);
-  const naming = career.sponsors.find((s) => s.slot === "Naming rights");
-  return (
-    <>
-      <section className="g-stadium">
-        <div className="g-stadium-art" aria-hidden><i /><i /><i /><i /></div>
-        <div className="g-stadium-info">
-          <span>{city}</span>
-          <h2>{naming ? `${naming.company} Arena` : stadiumName}</h2>
-          <b>{career.stadium.capacity.toLocaleString("pt-BR")} lugares · Nível {career.stadium.level}</b>
-        </div>
-      </section>
-      <section className="g-card">
-        <h3 className="g-h"><Ticket /> INGRESSOS</h3>
-        <div className="g-price-row">
-          <button className="g-btn g-btn-ghost" onClick={() => update({ ...career, stadium: { ...career.stadium, ticketPrice: Math.max(10, career.stadium.ticketPrice - 10) } })}>−</button>
-          <div><b>R$ {career.stadium.ticketPrice}</b><span>preço médio</span></div>
-          <button className="g-btn g-btn-ghost" onClick={() => update({ ...career, stadium: { ...career.stadium, ticketPrice: Math.min(300, career.stadium.ticketPrice + 10) } })}>+</button>
-        </div>
-        <div className="g-facts">
-          <div><span>Público previsto</span><b>{g.attendance.toLocaleString("pt-BR")} ({Math.round(g.fill * 100)}%)</b></div>
-          <div><span>Bilheteria/jogo</span><b className="g-pos-v">{money(g.income)}</b></div>
-        </div>
-        <p className="g-mini">Ingresso caro esvazia o estádio. Boa campanha atrai mais torcida. <Tag status="simulado" /></p>
-      </section>
-      <section className="g-card">
-        <h3 className="g-h"><Hammer /> OBRAS</h3>
-        {career.stadium.building ? (
-          <p className="g-mini">Ampliação de +{career.stadium.building.seats.toLocaleString("pt-BR")} lugares em andamento. Conclusão: {fmtDate(career.stadium.building.until)}.</p>
-        ) : (
-          <button className="g-btn g-btn-big" disabled={career.balance < EXPANSION.cost} onClick={() => apply(expandStadium(career), update, "Obra iniciada!")}>
-            AMPLIAR +{EXPANSION.seats.toLocaleString("pt-BR")} · {money(EXPANSION.cost)}
-          </button>
-        )}
-        <p className="g-mini">Leva {EXPANSION.days} dias. Cada lugar custa R$ 9 por semana de manutenção. <Tag status="simulado" /></p>
-      </section>
-    </>
-  );
+function Stadium({career:c,update,stadiumName,city}:Props&{stadiumName:string;city:string}){
+ const g=gateIncome(c),naming=c.sponsors.find(s=>s.slot==="Naming rights"),[view,setView]=useState<"operacao"|"obras">("operacao");
+ return <><div className="cm-stadium-banner"><div className="cm-stadium-drawing" aria-hidden="true"><i/><i/><i/></div><div><span>{city}</span><h3>{naming?naming.company+" Arena":stadiumName}</h3><b>{c.stadium.capacity.toLocaleString("pt-BR")} lugares · Nível {c.stadium.level}</b></div></div><Seg value={view} onChange={setView} items={[["operacao","Bilheteria"],["obras","Infraestrutura"]]}/>
+ {view==="operacao"?<div className="cm-grid"><Panel title="Preço do ingresso"><div className="cm-ticket-control"><Action secondary disabled={c.stadium.ticketPrice<=10} onClick={()=>update({...c,stadium:{...c.stadium,ticketPrice:Math.max(10,c.stadium.ticketPrice-10)}})}>−</Action><Metric label="Preço médio" value={money(c.stadium.ticketPrice)}/><Action secondary disabled={c.stadium.ticketPrice>=300} onClick={()=>update({...c,stadium:{...c.stadium,ticketPrice:Math.min(300,c.stadium.ticketPrice+10)}})}>+</Action></div><p className="cm-note">Preços mais altos podem reduzir a presença de público.</p></Panel><Panel title="Previsão para o próximo jogo"><div className="cm-flow"><Metric label="Bilheteria prevista" value={money(g.income)} tone="good"/><Metric label="Público" value={g.attendance.toLocaleString("pt-BR")}/></div><Facts rows={[["Ocupação estimada",Math.round(g.fill*100)+"%"]]}/><Bar value={g.fill*100}/></Panel></div>:<div className="cm-grid"><Panel title="Plano de expansão">{c.stadium.building?<><Metric label="Obra em andamento" value={"+"+c.stadium.building.seats.toLocaleString("pt-BR")+" lugares"}/><p>Conclusão em {fmtDate(c.stadium.building.until)}.</p></>:<><Metric label="Nova capacidade" value={(c.stadium.capacity+EXPANSION.seats).toLocaleString("pt-BR")+" lugares"}/><Facts rows={[["Investimento",money(EXPANSION.cost)],["Prazo",EXPANSION.days+" dias"]]}/><Action disabled={c.balance<EXPANSION.cost} onClick={async()=>{if(await confirmAction("Iniciar obra por "+money(EXPANSION.cost)+"?","Expansão do estádio"))apply(expandStadium(c),update,"Obra iniciada");}}>Iniciar expansão</Action></>}</Panel><Panel title="Custos operacionais"><Metric label="Manutenção semanal" value={money(c.stadium.capacity*9)} tone="bad"/><p className="cm-note">O jogo calcula R$9 por lugar, por semana.</p></Panel></div>}
+ </>;
 }
-
-function Sponsors({ career, update }: Props) {
-  const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" });
-  const map = SPONSOR_MAP_2025[career.clubId];
-  return (
-    <>
-      {career.sponsorOffers.length > 0 && (
-        <section className="g-card g-card-hot">
-          <h3 className="g-h"><Handshake /> PROPOSTAS DE EMPRESAS</h3>
-          <ul className="g-offers">
-            {career.sponsorOffers.map((o) => {
-              const current = career.sponsors.find((s) => s.slot === o.slot);
-              return (
-                <li key={o.id}>
-                  <span className="g-logo-co">{o.company.slice(0, 2).toUpperCase()}</span>
-                  <div>
-                    <b>{o.company} <Tag status="simulado" /></b>
-                    <small>{o.slot}{o.sector ? ` · ${o.sector}` : ""} · <strong>{money(o.weekly)}/sem</strong> · {o.weeks} semanas{o.bonusWin ? ` · bônus ${money(o.bonusWin)}/vitória` : ""}{current ? ` · hoje: ${money(current.weekly)}/sem (${current.company})` : ""} · até {fmtDate(o.expires)}</small>
-                  </div>
-                  <div className="g-offer-act">
-                    <button className="g-btn g-btn-sm" onClick={() => { update(acceptSponsor(career, o.id)); toast.success(`Contrato assinado com ${o.company}`); }}>ASSINAR</button>
-                    {!o.countered && <button className="g-btn g-btn-sm g-btn-ghost" onClick={() => { const r = counterSponsor(career, o.id); update(r.career); if (r.accepted) toast.success(`${o.company} aceitou +12%`); else toast.error(`${o.company} desistiu da proposta`); }}>PEDIR +12%</button>}
-                    <button className="g-btn g-btn-sm g-btn-ghost" onClick={() => update({ ...career, sponsorOffers: career.sponsorOffers.filter((x) => x.id !== o.id) })}>RECUSAR</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-      <section className="g-card">
-        <h3 className="g-h"><Handshake /> CONTRATOS ATIVOS</h3>
-        <ul className="g-offers">
-          {career.sponsors.map((s) => (
-            <li key={s.id} className="g-sponsor">
-              <span className="g-logo-co">{s.company.slice(0, 2).toUpperCase()}</span>
-              <div>
-                <b>{s.company} {s.real ? <em className="g-real">marca no uniforme em 2025</em> : <Tag status="simulado" />}</b>
-                <small>{s.slot}{s.sector ? ` · ${s.sector}` : ""} · {money(s.weekly)}/sem{s.bonusWin ? ` · bônus ${money(s.bonusWin)}/vitória` : ""} · até {fmt(s.until)}</small>
-              </div>
-              {s.slot !== "Material esportivo" && (
-                <div className="g-offer-act">
-                  <button className="g-btn g-btn-sm g-btn-ghost" onClick={async () => { if (await confirmAction(`Rescindir com ${s.company}? Multa de ${money(sponsorExitFee(career, s))}.`,"Rescisão de patrocínio")) apply(cancelSponsor(career, s.id), update, "Contrato rescindido"); }}>RESCINDIR</button>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="g-mini">Marcas com selo amarelo aparecem no Mapa do Patrocínio 2025 do IBOPE Repucom{map?.note ? ` (${map.note})` : ""}. Valores, prazos, bônus e propostas são simulados — o estudo não divulga valores. Rescisão: multa de {SPONSOR_EXIT_FEE * 100}% do restante do contrato.</p>
-      </section>
-    </>
-  );
+function Sponsors({career:c,update}:Props){
+ const [view,setView]=useState<"contratos"|"propostas">(c.sponsorOffers.length?"propostas":"contratos"),[selected,setSelected]=useState(""),offers=view==="propostas",o=c.sponsorOffers.find(x=>x.id===selected)??c.sponsorOffers[0],s=c.sponsors.find(x=>x.id===selected)??c.sponsors[0];
+ return <><div className="cm-summary-strip"><Metric label="Receita semanal" value={money(c.sponsors.reduce((sum,x)=>sum+x.weekly,0))} tone="good"/><Metric label="Contratos ativos" value={c.sponsors.length}/><Metric label="Propostas" value={c.sponsorOffers.length}/></div><Seg value={view} onChange={v=>{setView(v);setSelected("");}} items={[["contratos","Contratos ativos"],["propostas","Propostas recebidas"]]}/>
+ <div className="cm-sponsor-grid"><div className="cm-sponsor-list">{(offers?c.sponsorOffers:c.sponsors).map(x=><button key={x.id} aria-pressed={x.id===(offers?o?.id:s?.id)} onClick={()=>setSelected(x.id)}><span className="cm-brand-mark">{x.company.slice(0,2).toUpperCase()}</span><div><b>{x.company}</b><small>{x.slot}</small><strong>{money(x.weekly)}/sem</strong></div><ChevronRight size={16}/></button>)}{!(offers?c.sponsorOffers:c.sponsors).length&&<p className="cm-note">{offers?"Nenhuma proposta no momento.":"Nenhum contrato ativo."}</p>}</div><div className="cm-sponsor-detail">{offers&&o?<Panel title={o.company}><Metric label="Oferta por semana" value={money(o.weekly)} tone="good"/><Facts rows={[["Espaço",o.slot],["Duração",o.weeks+" semanas"],["Bônus por vitória",money(o.bonusWin??0)],["Validade",fmtDate(o.expires)],["Contrato atual",c.sponsors.find(s=>s.slot===o.slot)?.company??"Vago"]]}/><div className="cm-actions"><Action onClick={async()=>{if(await confirmAction("Assinar contrato com "+o.company+"?","Patrocínio")){update(acceptSponsor(c,o.id));toast.success("Contrato assinado");setSelected("");}}}>Assinar</Action>{!o.countered&&<Action secondary onClick={()=>{const r=counterSponsor(c,o.id);update(r.career);toast[r.accepted?"success":"error"](r.accepted?"Contraproposta aceita: +12%":"Empresa retirou a proposta");}}>Pedir +12%</Action>}<Action secondary onClick={()=>{update({...c,sponsorOffers:c.sponsorOffers.filter(x=>x.id!==o.id)});setSelected("");}}>Recusar</Action></div></Panel>:!offers&&s?<Panel title={s.company}><Metric label="Pagamento semanal" value={money(s.weekly)} tone="good"/><Facts rows={[["Espaço",s.slot],["Término",fmtDate(s.until)],["Bônus por vitória",money(s.bonusWin??0)],["Origem da marca",s.real?"Marca registrada no estudo de 2025":"Simulada"]]}/>{s.slot!=="Material esportivo"&&<><Facts rows={[["Multa de saída",money(sponsorExitFee(c,s))]]}/><Action secondary onClick={async()=>{if(await confirmAction("Rescindir com "+s.company+" por "+money(sponsorExitFee(c,s))+"?","Rescisão"))apply(cancelSponsor(c,s.id),update,"Contrato rescindido");}}>Rescindir contrato</Action></>}</Panel>:<Panel title="Comercial"><p>Selecione um contrato ou uma proposta para negociar.</p></Panel>}</div></div><p className="cm-note">Valores e condições simulados. Rescisão: {SPONSOR_EXIT_FEE*100}% do restante do contrato.</p>
+ </>;
 }
-
 function Sources({ career }: { career: CareerV2 }) {
   const f = finance(career);
   const total = Object.values(SECTOR_WEIGHTS_2025).reduce((a, b) => a + b, 0);

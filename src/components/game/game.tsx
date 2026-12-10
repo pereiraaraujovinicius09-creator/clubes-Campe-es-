@@ -100,7 +100,7 @@ export function Game({ slotId, userId }: Props) {
     queueSave(c);
   };
 
-  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(["clube","financas","gestao","bux"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
   if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
@@ -146,7 +146,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
-            {tab!=="inicio"&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
+            {!(["inicio","clube","financas","gestao","bux"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
@@ -168,20 +168,18 @@ export function Game({ slotId, userId }: Props) {
   update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals});
  }
 }} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
-            {(["plantel","gestao","temporada","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
+            {(["plantel","temporada","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="ws-subtabs"><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}>Classificação e competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}>Calendário</button><button onClick={()=>setTab("mercado")}>Mercado</button></div>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
             {(["elenco","equipe","tatica","treino"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
-            {["clube","financas","bux"].includes(tab)&&<div role="tablist" aria-label="Clube" className="g-club-switch"><Button role="tab" aria-selected={tab!=="bux"} variant="ghost" onClick={()=>setTab("clube")}>Gestão</Button><Button role="tab" aria-selected={tab==="bux"} variant="ghost" onClick={()=>setTab("bux")}>BUX Diário</Button></div>}
             {tab === "elenco" && <SquadTab career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {(tab === "clube" || tab === "financas") && <ClubTab career={career} update={update} userId={userId} initialSub="financas" />}
+            {(["clube","financas","gestao","bux"] as Tab[]).includes(tab) && <ClubTab career={career} update={update} userId={userId} initialSub={tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
-            {tab === "bux" && <BuxShop career={career} update={update} userId={userId} />}
           </motion.main>
         </div>
       </div>
