@@ -14,6 +14,7 @@ import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt,
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
 import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
+import {dressingRoom,trackDressingRoom,type DressingRoom} from "./dressing-room";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
@@ -26,6 +27,7 @@ export type Offer = { id: string; playerId: string; fromClub: string; fee: numbe
 export type CareerV2 = {
   version: 2;
   clubLife?:ClubLife;
+  dressingRoom?:DressingRoom;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
   annualStats?: {year:string;matches:number;players:Record<string,import("./annual-awards").AnnualStat>};
   annualAwards?: Record<string,import("./annual-awards").AnnualAwards>;
@@ -530,7 +532,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
   const oppClub = careerClub(c,isHome ? nf.away : nf.home);
-  if(nf.home!=="BYE"&&nf.away!=="BYE")recordClubLife(next,my,opp,playedMinutes??Object.fromEntries([...starters].map(id=>[id,90])),club.rating,oppClub.rating);
+  if(nf.home!=="BYE"&&nf.away!=="BYE"){const minutes=playedMinutes??Object.fromEntries([...starters].map(id=>[id,90]));recordClubLife(next,my,opp,minutes,club.rating,oppClub.rating);trackDressingRoom(next,target,minutes);}
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   if(!advanceAfter)return next;
@@ -642,6 +644,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
   }
   if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));
   next.clubLife=clubLife(next,club.rating);
+  next.dressingRoom=dressingRoom(next);
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset
   return next;
