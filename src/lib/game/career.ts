@@ -51,6 +51,8 @@ export type CareerV2 = {
   otherSquads?: Record<string, Player[]>;
   worldClubs?: WorldClub[];
   negotiations?: Negotiation[];
+  marketWatchlist?: {playerId:string;priority:'alta'|'media'|'baixa';added:string}[];
+  marketSaleList?: {playerId:string;asking:number}[];
   loans?: Loan[];
   transferHistory?: TransferRecord[];
   aiBalances?: Record<string, number>;
@@ -390,10 +392,12 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   next.offers = next.offers.filter((o) => o.expires >= next.date);
   // AI offer for one of your players
   if (r() < 0.22 && next.squad.length > 18) {
-    const target = [...next.squad].sort((a, b) => b.rating - a.rating)[Math.floor(r() * 8)]!;
+    const listed = next.squad.filter(p=>next.marketSaleList?.some(x=>x.playerId===p.id)&&!next.loans?.some(x=>x.playerId===p.id)&&!next.offers.some(o=>o.playerId===p.id));
+    const target = listed.length && r()<.75 ? listed[Math.floor(r()*listed.length)]! : [...next.squad].sort((a, b) => b.rating - a.rating)[Math.floor(r() * Math.min(8,next.squad.length))]!;
     const buyers = CLUBS.filter((x) => x.id !== c.clubId);
     const from = buyers[Math.floor(r() * buyers.length)]!;
-    const fee = Math.round((target.value * (0.85 + r() * 0.5)) / 50_000) * 50_000;
+    const asking=next.marketSaleList?.find(x=>x.playerId===target.id)?.asking;
+    const fee = Math.round((Math.min(asking??target.value,target.value*1.15) * (0.85 + r() * 0.5)) / 50_000) * 50_000;
     if (!next.offers.some((o) => o.playerId === target.id)) {
       const o: Offer = { id: `of-${next.date}-${target.id}`, playerId: target.id, fromClub: from.id, fee, expires: addDays(next.date, 3) };
       next.offers.unshift(o);
