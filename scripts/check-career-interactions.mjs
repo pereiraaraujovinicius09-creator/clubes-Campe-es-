@@ -25,10 +25,9 @@ await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
 async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>400+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+label+".png"});}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
-await go("Notícias",".cc-press-room","news");
+await go("Notícias",".next-newsroom","news");
 await page.locator(".cc-press-filters").getByRole("button",{name:"Resultados",exact:true}).click();
-await go("Elenco",".cc-fc-department-hub","squad-hub");
-await page.locator(".cc-fc-department-grid").getByRole("button",{name:/Elenco/}).first().click();await verify("squad",".fo-squad");
+await go("Elenco",".fo-squad","squad");
 await page.locator(".fo-tabs").getByRole("tab",{name:"Atributos"}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Escalação",exact:true}).click();await verify("lineup",".fo-squad");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Condição",exact:true}).click();await verify("fitness",".fo-squad");
@@ -40,8 +39,8 @@ await page.locator(".mx-command-grid").getByRole("button",{name:/Encontrar refor
 await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste");
 await go("Base",".ao-office","academy");
 await page.locator(".ao-nav button").nth(1).click();await verify("academy-roster",".ao-office");
-await go("Temporada",".cc-fc-department-hub","season");
-await page.locator(".cc-fc-department-grid").getByRole("button",{name:/Calendário/}).first().click();await verify("calendar",".cc-console-calendar");
+await go("Temporada",".next-season","season");
+await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
 await page.locator(".cc-simple-tabs").getByRole("button",{name:"Competições"}).click();await verify("competitions",".lo-office");
 await go("Clube",".cm-office","club");
 for(const [label,name] of [["Finanças","finance"],["Dívidas","debt"],["Estádio","stadium"]]){await page.locator(".cm-nav").getByRole("button",{name:label,exact:true}).click();await verify(name,".cm-office");}

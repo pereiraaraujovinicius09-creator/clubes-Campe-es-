@@ -5,6 +5,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
 import "./career-premium.css";
 import "./fc-inspired.css";
+import "./departments-next.css";
+import {SeasonOverview} from "./season-overview";
 import {CAREER_GROUPS,activeCareerSection,CONSOLE_HUB_TABS,consoleHubSection,type MenuDestination} from "@/lib/game/career-navigation";
 import { useNavigate } from "@tanstack/react-router";
 import { confirmAction } from "@/lib/platform-services";
@@ -239,14 +241,14 @@ export function Game({ slotId, userId }: Props) {
   };
 
   return (
-    <div className="g-app g-shell reboot-career cc-premium cc-mobile-game cc-console cc-fc-shell">
+    <div className="g-app g-shell reboot-career cc-premium cc-mobile-game cc-console cc-fc-shell cc-next">
       <header className="reboot-career-top"><div className="cc-premium-identity"><Crest club={club} size={42}/><div className="reboot-club-name"><small>CLUB CHAMPIONS · {career.date.slice(0,4)}</small><b>{club.name}</b><span>{career.manager}</span></div></div><div className="cc-premium-header-meta"><div className="reboot-top-date"><CalendarDays size={16}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><button className="reboot-top-money" aria-label="Abrir finanças" onClick={()=>setTab("financas")}><Wallet size={16}/><span>{money(career.balance)}</span></button></div><div className="g-save-status" role="status" aria-live="polite">
             <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
             <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId && saveState==="saved" ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div><button className="reboot-exit" aria-label="Sair e salvar carreira" disabled={leaving} onClick={exitCareer}><LogOut size={18}/><span>{leaving?"Salvando":"Sair"}</span></button></header>
       <div className="cc-fc-workspace" style={{display:"flex",flexDirection:"column",width:"100%",height:"100%",minWidth:0,minHeight:0,overflow:"hidden"}}>
-       <nav className="cc-fc-nav" aria-label="Departamentos da carreira">{CONSOLE_HUB_TABS.map(({id,label})=><button key={id} aria-current={consoleHubSection(tab)===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+       <nav className="cc-fc-nav" aria-label="Departamentos da carreira">{CONSOLE_HUB_TABS.map(({id,label})=><button key={id} aria-current={consoleHubSection(tab)===id?"page":undefined} onClick={()=>setTab(id==="plantel"?"elenco":id)}>{label}</button>)}</nav>
        <div className="cc-fc-stage" style={{flex:"1 1 0%",width:"100%",minWidth:0,minHeight:0,height:"auto",overflow:"hidden",display:"flex",flexDirection:"column"}}>
           <motion.main key={tab} className="cc-fc-content" style={{width:"100%",maxWidth:"none",flex:"1 1 0%",minWidth:0,minHeight:0,height:"auto",overflow:"hidden"}} data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
             {!(["plantel","temporada","manager","condicao","base","menu","inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela","noticias","estadio","escalacao","projeto","desempenho","planejamento","calendario"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({condicao:"Condição física",base:"Categorias de base",menu:"Departamentos",planejamento:"Projeto de temporada",desempenho:"Central de desempenho",projeto:"Projeto do técnico",plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux",noticias:"Notícias",estadio:"Estádio",escalacao:"Escalação"})[tab]}</h1></div>}
@@ -255,8 +257,9 @@ export function Game({ slotId, userId }: Props) {
             {tab==="projeto"&&<LifeOffice career={career} update={update}/>}
             {tab==="desempenho"&&<PerformanceCenter career={career} update={update}/>}
             {tab==="planejamento"&&<PlanningOffice career={career} update={update} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
-            {(["plantel","temporada","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
+            {(["plantel","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs"><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
+            {tab==="temporada"&&<SeasonOverview career={career} onOpen={setTab}/>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar onSimulateUntil={date=>void simulateToDate(date)}/>}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
