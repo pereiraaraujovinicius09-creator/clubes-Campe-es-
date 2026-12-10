@@ -28,7 +28,7 @@ jobs:
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/lib/android-compat.test.ts src/components/game/club-tab.test.tsx src/components/game/football-office.test.tsx
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/lib/android-compat.test.ts src/components/game/club-tab.test.tsx src/components/game/football-office.test.tsx src/components/game/academy-office.test.tsx
       - name: Bundle original application
         run: |
           bunx --no-install vite build --config vite.android.config.ts --mode android
@@ -83,4 +83,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. Football Office: elenco, escalação e comissão técnica reconstruídos para celular. Testes de regressão aprovados; validação física no aparelho necessária."
+          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. Football Office: categorias de base, desenvolvimento, olheiros e promoção reconstruídos para celular. Testes de regressão aprovados; validação física no aparelho necessária."

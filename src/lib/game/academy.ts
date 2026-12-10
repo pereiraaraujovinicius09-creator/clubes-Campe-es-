@@ -19,6 +19,7 @@ export type Youth = {
   potentialSeen: [number, number]; // what the staff can see
   origin: "base" | "olheiro"; joined: string; region?: string | undefined; injuredUntil?: string | undefined;
   history: { date: string; overall: number }[];
+  minutesPlayed?: number; matchesPlayed?: number; trainingSessions?: number; initialOverall?: number;
   status: DataStatus; // always "simulado"
 };
 export type Scout = { id: string; name: string; region: string; skill: number; weeklyCost: number; hired: string };
@@ -82,6 +83,7 @@ export function makeYouth(seed: string, date: string, age: number, quality: numb
   const potential = clamp(quality + 8 + r() * 18);
   const y: Youth = { id: `y-${seed}`, name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`, pos, age, category: categoryFor(age), attrs, potential, potentialSeen: seenRange(potential, skill, r), origin, joined: date, region, history: [], status: "simulado" };
   y.history.push({ date, overall: overall(y) });
+  y.initialOverall=overall(y);
   return y;
 }
 
@@ -123,12 +125,16 @@ function train(c: CareerV2, a: AcademyState) {
     const int = INTENSITY[plan.intensity];
     const med = buffEffect(c.buxBuffs ?? [], c.date);
     if (r() < int.injury * med.injuryChanceMult) { y.injuredUntil = addDays(c.date, Math.max(1, Math.round((7 + Math.floor(r() * 21)) * med.recoveryDaysMult))); c.news.unshift({ id: `inj-${y.id}-${c.date}`, date: c.date, kind: "info", title: `Lesão na base: ${y.name}`, body: `${y.category} · fora até ${y.injuredUntil.split("-").reverse().join("/")}. Treino ${plan.intensity}.` }); continue; }
+    y.initialOverall ??= y.history[0]?.overall ?? overall(y);
+    y.trainingSessions = (y.trainingSessions ?? 0) + 1;
+    const coach=c.staff?.find(m=>m.role==="Treinador de Base");
+    const coachFactor=coach?Math.max(.8,Math.min(1.25,1+(coach.attributes.youth-50)/200)):1;
     const room = Math.max(0, y.potential - overall(y));
     const ageFactor = y.age <= 16 ? 1.2 : y.age <= 18 ? 1 : 0.7;
-    const gain = (room / 40) * ageFactor * int.gain * (1 + (a.level - 1) * 0.1);
+    const gain = (room / 40) * ageFactor * int.gain * (1 + (a.level - 1) * 0.1) * coachFactor;
     for (const k of Object.keys(y.attrs) as (keyof Attrs)[]) {
       const focus = plan.focus === "equilibrado" ? 1 : plan.focus === k ? 1.8 : 0.6;
-      if (r() < Math.min(0.95, gain * focus)) y.attrs[k] = Math.min(y.potential + 4, y.attrs[k] + 1);
+      if (r() < Math.min(0.95, gain * focus) && overall(y)<y.potential) {const before=y.attrs[k];y.attrs[k]=Math.min(99,y.potential+4,before+1);if(overall(y)>y.potential)y.attrs[k]=before;}
     }
     const ovr = overall(y);
     if (y.history.at(-1)?.overall !== ovr) y.history = [...y.history, { date: c.date, overall: ovr }].slice(-20);
@@ -142,8 +148,10 @@ function playYouthRound(c: CareerV2, a: AcademyState) {
     const mine = a.players.filter((y) => y.category === comp.category && !(y.injuredUntil && y.injuredUntil > c.date));
     const myStr = mine.length ? mine.map(overall).sort((x, z) => z - x).slice(0, 11).reduce((s, v) => s + v, 0) / Math.min(11, mine.length) : 40;
     const order = [...comp.rows].sort(() => r() - 0.5);
+    let played=false;
     for (let i = 0; i + 1 < order.length; i += 2) {
       const h = order[i]!, w = order[i + 1]!;
+      if(h.clubId===c.clubId||w.clubId===c.clubId)played=true;
       const str = (row: YouthRow) => (row.clubId === c.clubId ? myStr : 52 + r() * 14 - (comp.category === "Sub-15" ? 8 : comp.category === "Sub-17" ? 4 : 0));
       const sh = str(h), sw = str(w);
       const hg = Math.max(0, Math.round(r() * 2.6 + (sh - sw) / 12)), ag = Math.max(0, Math.round(r() * 2.2 + (sw - sh) / 12));
@@ -153,7 +161,12 @@ function playYouthRound(c: CareerV2, a: AcademyState) {
       }
     }
     comp.rounds++;
-    for (const y of mine) if (r() < 0.25) y.attrs.mental = Math.min(y.potential + 4, y.attrs.mental + 1); // match experience
+    if(played){for(const y of [...mine].sort((a,b)=>overall(b)-overall(a)).slice(0,11)){
+      y.initialOverall??=y.history[0]?.overall??overall(y);
+      y.matchesPlayed=(y.matchesPlayed??0)+1;y.minutesPlayed=(y.minutesPlayed??0)+90;
+      if(overall(y)<y.potential&&r()<.25){const before=y.attrs.mental;y.attrs.mental=Math.min(99,y.potential+4,before+1);if(overall(y)>y.potential)y.attrs.mental=before;}
+      if(y.history.at(-1)?.overall!==overall(y))y.history=[...y.history,{date:c.date,overall:overall(y)}].slice(-20);
+    }}
   }
 }
 
@@ -243,7 +256,7 @@ export function fireScout(c: CareerV2, id: string): Result {
 
 export function signProspect(c: CareerV2, id: string): Result {
   const p = academy(c).prospects.find((x) => x.id === id);
-  if (!p) return { career: c, error: "Relatório expirado." };
+  if (!p || p.expires<c.date) return { career: c, error: "Relatório expirado." };
   if (p.fee > c.balance) return { career: c, error: "Saldo insuficiente." };
   if (academy(c).players.filter((y) => y.category === p.youth.category).length >= 25) return { career: c, error: `${p.youth.category} cheio (máximo 25).` };
   const next = structuredClone(c);

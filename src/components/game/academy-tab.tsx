@@ -1,221 +1,63 @@
-import { confirmAction,handleExternalLink } from "@/lib/platform-services";
-import { useState } from "react";
-import { GraduationCap, Dumbbell, Binoculars, Trophy, X, ExternalLink, ArrowUpCircle } from "lucide-react";
-import { toast } from "sonner";
-import { money, type CareerV2 } from "@/lib/game/career";
-import {
-  ATTR_LABEL, CATEGORIES, FOCUS_LABEL, MAX_SCOUTS, UPGRADE_COST, YOUTH_COMPETITIONS, YOUTH_SOURCE, academy, academyWeeklyCost, fireScout, hireScout,
-  overall, promoteYouth, promotionWage, releaseYouth, scoutCandidates, setTraining, signProspect, upgradeAcademy, youthTable,
-  type Attrs, type Intensity, type TrainingFocus, type Youth, type YouthCategory,
-} from "@/lib/game/academy";
-import { Tag } from "./club-tab";
-
-type Props = { career: CareerV2; update: (c: CareerV2) => void };
-type Sub = "jogadores" | "treino" | "olheiros" | "competicoes";
-const apply = (r: { career: CareerV2; error?: string | undefined }, update: Props["update"], ok: string) => { if (r.error) toast.error(r.error); else { update(r.career); toast.success(ok); } };
-const fmtDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC" });
-
-export function AcademyTab({ career, update }: Props) {
-  const [sub, setSub] = useState<Sub>("jogadores");
-  const a = academy(career);
-  return (
-    <div className="g-stack">
-      <section className="g-card">
-        <h3 className="g-h"><GraduationCap /> CATEGORIAS DE BASE</h3>
-        <div className="g-facts">
-          <div><span>Centro de treinamento</span><b>Nível {a.level}/5</b></div>
-          <div><span>Custo semanal</span><b className="g-neg-v">-{money(academyWeeklyCost(a))}</b></div>
-          <div><span>Atletas na base</span><b>{a.players.length}</b></div>
-          <div><span>Promovidos</span><b>{a.promoted.length}</b></div>
-        </div>
-        {a.level < 5 && <button className="g-btn g-btn-ghost" disabled={career.balance < UPGRADE_COST(a.level)} onClick={() => apply(upgradeAcademy(career), update, "Centro de treinamento melhorado")}>MELHORAR CT · {money(UPGRADE_COST(a.level))}</button>}
-        <p className="g-mini">Todos os atletas da base são simulados <Tag status="simulado" />. Nível maior acelera a evolução e melhora a peneira anual.</p>
-      </section>
-      <div className="g-seg g-seg-icons">
-        {([["jogadores", GraduationCap, "Atletas"], ["treino", Dumbbell, "Treino"], ["olheiros", Binoculars, "Olheiros"], ["competicoes", Trophy, "Torneios"]] as const).map(([k, Icon, l]) => (
-          <button key={k} className={sub === k ? "on" : ""} onClick={() => setSub(k)}><Icon />{l}{k === "olheiros" && a.prospects.length > 0 && <i className="g-dot" />}</button>
-        ))}
-      </div>
-      {sub === "jogadores" && <Players career={career} update={update} />}
-      {sub === "treino" && <Training career={career} update={update} />}
-      {sub === "olheiros" && <Scouts career={career} update={update} />}
-      {sub === "competicoes" && <Competitions career={career} />}
-    </div>
-  );
+import "./academy-office.css";
+import {useState,useEffect,useMemo,type ReactNode} from "react";
+import {GraduationCap,Users,Dumbbell,Binoculars,Trophy,ArrowUpCircle,Search,ChevronRight,Building2,TrendingUp,ExternalLink,Shirt} from "lucide-react";
+import {toast} from "sonner";
+import {confirmAction,handleExternalLink} from "@/lib/platform-services";
+import {money,type CareerV2,type Pos} from "@/lib/game/career";
+import {ATTR_LABEL,CATEGORIES,FOCUS_LABEL,MAX_SCOUTS,UPGRADE_COST,YOUTH_COMPETITIONS,YOUTH_SOURCE,academy,academyWeeklyCost,fireScout,hireScout,overall,promoteYouth,promotionWage,releaseYouth,scoutCandidates,setTraining,signProspect,upgradeAcademy,youthTable,type Attrs,type Intensity,type TrainingFocus,type Youth,type YouthCategory} from "@/lib/game/academy";
+type Props={career:CareerV2;update:(c:CareerV2)=>void};
+type Sub="resumo"|"jogadores"|"treino"|"olheiros"|"competicoes"|"promocao";
+const fmt=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("pt-BR",{timeZone:"UTC"});
+const potential=(y:Youth)=>y.potentialSeen.join("–");
+const growth=(y:Youth)=>overall(y)-(y.initialOverall??y.history[0]?.overall??overall(y));
+const apply=(r:{career:CareerV2;error?:string},update:Props["update"],msg:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(msg);}};
+const nav=[["resumo",GraduationCap,"Central"],["jogadores",Users,"Atletas"],["treino",Dumbbell,"Treino e CT"],["olheiros",Binoculars,"Olheiros"],["competicoes",Trophy,"Torneios"],["promocao",ArrowUpCircle,"Promoção"]] as const;
+function Metric({label,value,detail}:{label:string;value:ReactNode;detail?:string}){return <div className="ao-metric"><small>{label}</small><b>{value}</b>{detail&&<span>{detail}</span>}</div>;}
+function Panel({title,children}:{title:string;children:ReactNode}){return <section className="ao-panel"><h3>{title}</h3>{children}</section>;}
+function Action({children,click,disabled=false,secondary=false}:{children:ReactNode;click:()=>void;disabled?:boolean;secondary?:boolean}){return <button className={"ao-action"+(secondary?" secondary":"")} disabled={disabled} onClick={click}>{children}</button>;}
+function Facts({rows}:{rows:[string,ReactNode][]}){return <div className="ao-facts">{rows.map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;}
+function Bar({value}:{value:number}){return <div className="ao-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}
+function Choices<T extends string>({items,value,change}:{items:readonly (readonly [T,string])[];value:T;change:(v:T)=>void}){return <div className="ao-choices">{items.map(([id,label])=><button key={id} aria-pressed={id===value} onClick={()=>change(id)}>{label}</button>)}</div>;}
+export function AcademyTab({career:c,update}:Props){
+ const a=academy(c),[sub,setSub]=useState<Sub>("resumo"),[chosen,setChosen]=useState<string|null>(null);
+ const goto=(v:Sub,id?:string)=>{setSub(v);setChosen(id??null);};
+ useEffect(()=>{const back=(e:Event)=>{if(sub!=="resumo"){e.preventDefault();setSub("resumo");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
+ return <section className="ao-office" data-academy-view={sub}><header className="ao-header"><GraduationCap size={29}/><div><span>FORMAÇÃO DE TALENTOS</span><h2>Categorias de base</h2></div><div className="ao-header-level"><small>CENTRO DE TREINAMENTO</small><b>Nível {a.level}/5</b></div></header>
+ <nav className="ao-nav" aria-label="Setores da base">{nav.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>goto(id)}><Icon size={16}/>{label}{id==="olheiros"&&a.prospects.length>0&&<i>{a.prospects.length}</i>}</button>)}</nav>
+ <div className="ao-summary"><Metric label="ATLETAS" value={a.players.length}/><Metric label="CUSTO SEMANAL" value={money(academyWeeklyCost(a))}/><Metric label="PROMOVIDOS" value={a.promoted.length}/><Metric label="RELATÓRIOS" value={a.prospects.length}/></div>
+ {sub==="resumo"&&<Overview career={c} goto={goto}/>}
+ {sub==="jogadores"&&<Players career={c} update={update} initialId={chosen} onPromote={id=>goto("promocao",id)}/>}
+ {sub==="treino"&&<Training career={c} update={update}/>}
+ {sub==="olheiros"&&<Scouts career={c} update={update}/>}
+ {sub==="competicoes"&&<Competitions career={c}/>}
+ {sub==="promocao"&&<Promotion career={c} update={update} initialId={chosen}/>}
+ </section>;
 }
-
-function Players({ career, update }: Props) {
-  const a = academy(career);
-  const [cat, setCat] = useState<YouthCategory>("Sub-20");
-  const [sel, setSel] = useState<Youth | null>(null);
-  const list = a.players.filter((y) => y.category === cat).sort((x, y) => overall(y) - overall(x));
-  return (
-    <>
-      <div className="g-seg">
-        {CATEGORIES.map((k) => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{k} · {a.players.filter((y) => y.category === k).length}</button>)}
-      </div>
-      <section className="g-card">
-        {list.length === 0 && <p className="g-mini">Nenhum atleta nesta categoria.</p>}
-        <ul className="g-players">
-          {list.map((y) => (
-            <li key={y.id}>
-              <button onClick={() => setSel(y)}>
-                <span className={`g-pos-tag g-pos-${y.pos}`}>{y.pos}</span>
-                <b>{y.name}{y.injuredUntil && y.injuredUntil > career.date ? " 🩹" : ""}</b><small>{y.age}a · pot. {y.potentialSeen[0]}–{y.potentialSeen[1]}</small>
-                <span className="g-ovr">{overall(y)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="g-mini">O potencial mostrado é uma estimativa da comissão técnica; o teto real pode ser diferente.</p>
-      </section>
-      {a.promoted.length > 0 && (
-        <section className="g-card">
-          <h3 className="g-h"><ArrowUpCircle /> CRIAS PROMOVIDAS</h3>
-          <ul className="g-src-list">{a.promoted.map((p) => <li key={p.id}><b>{p.name}</b><span>Promovido em {fmtDate(p.date)} com força {p.overall}</span></li>)}</ul>
-        </section>
-      )}
-      {sel && <YouthSheet y={sel} career={career} onClose={() => setSel(null)} onDone={(c) => { update(c); setSel(null); }} />}
-    </>
-  );
+function Overview({career:c,goto}:{career:CareerV2;goto:(v:Sub,id?:string)=>void}){
+ const a=academy(c),stars=[...a.players].sort((x,y)=>(y.potentialSeen[0]+y.potentialSeen[1])-(x.potentialSeen[0]+x.potentialSeen[1])).slice(0,3);
+ return <div className="ao-grid"><Panel title="Categorias"><div className="ao-category-list">{CATEGORIES.map(cat=>{const players=a.players.filter(y=>y.category===cat);return <button key={cat} onClick={()=>goto("jogadores",players[0]?.id)}><div><b>{cat}</b><small>{players.length} atletas · {FOCUS_LABEL[a.training[cat].focus]}</small></div><strong>{players.length?Math.round(players.reduce((s,y)=>s+overall(y),0)/players.length):"—"} GER</strong><ChevronRight size={15}/></button>})}</div><Action secondary click={()=>goto("treino")}>Planejar desenvolvimento</Action></Panel><Panel title="Destaques do observatório">{stars.map(y=><button key={y.id} className="ao-athlete-row" onClick={()=>goto("jogadores",y.id)}><span className="ao-pos">{y.pos}</span><div><b>{y.name}</b><small>{y.category} · {y.age} anos</small></div><strong>{potential(y)}</strong><ChevronRight size={14}/></button>)}<p className="ao-note">Ordenado pelo potencial estimado da comissão. O teto real permanece oculto.</p><Action click={()=>goto("promocao")}>Avaliar promoção</Action></Panel></div>;
 }
-
-function YouthSheet({ y, career, onClose, onDone }: { y: Youth; career: CareerV2; onClose: () => void; onDone: (c: CareerV2) => void }) {
-  const ovr = overall(y);
-  const first = y.history[0]?.overall ?? ovr;
-  return (
-    <div className="g-sheet-bg" onClick={onClose}>
-      <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
-        <button className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></button>
-        <div className="g-card-player">
-          <span className="g-ovr g-ovr-big">{ovr}</span>
-          <span className={`g-pos-tag g-pos-${y.pos}`}>{y.pos}</span>
-          <h3>{y.name} <Tag status="simulado" /></h3>
-          <p>{y.age} anos · {y.category} · {y.origin === "olheiro" ? `descoberto por olheiro${y.region ? ` (${y.region})` : ""}` : "formado no clube"}</p>
-        </div>
-        <div className="g-attrs">
-          {(Object.keys(y.attrs) as (keyof Attrs)[]).map((k) => (
-            <div key={k}><span>{ATTR_LABEL[k]}</span><div className="g-progress"><i style={{ width: `${y.attrs[k]}%` }} /></div><b>{y.attrs[k]}</b></div>
-          ))}
-        </div>
-        <div className="g-facts">
-          <div><span>Potencial estimado</span><b>{y.potentialSeen[0]}–{y.potentialSeen[1]}</b></div>
-          <div><span>Evolução</span><b className={ovr > first ? "g-pos-v" : ""}>{ovr > first ? "+" : ""}{ovr - first} desde {fmtDate(y.joined)}</b></div>
-          <div><span>Salário se promovido</span><b>{money(promotionWage(ovr))}/mês</b></div>
-          <div><span>Situação</span><b>{y.injuredUntil && y.injuredUntil > career.date ? `Lesionado até ${fmtDate(y.injuredUntil)}` : "Apto"}</b></div>
-        </div>
-        <button className="g-btn g-btn-big" disabled={y.age < 16} onClick={() => { const r = promoteYouth(career, y.id); if (r.error) toast.error(r.error); else { toast.success(`${y.name} subiu ao profissional`); onDone(r.career); } }}>
-          {y.age < 16 ? "PROMOÇÃO A PARTIR DOS 16 ANOS" : "PROMOVER AO PROFISSIONAL"}
-        </button>
-        <button className="g-btn g-btn-ghost" onClick={async () => { if (await confirmAction(`Dispensar ${y.name} da base?`,"Dispensa de atleta")) { onDone(releaseYouth(career, y.id).career); toast.success("Atleta dispensado"); } }}>DISPENSAR</button>
-      </div>
-    </div>
-  );
+function Players({career:c,update,initialId,onPromote}:Props&{initialId:string|null;onPromote:(id:string)=>void}){
+ const a=academy(c),[cat,setCat]=useState<"all"|YouthCategory>(a.players.find(y=>y.id===initialId)?.category??"all"),[pos,setPos]=useState<"all"|Pos>("all"),[query,setQuery]=useState(""),[sort,setSort]=useState("overall"),[id,setId]=useState(initialId),[detail,setDetail]=useState<"perfil"|"evolucao">("perfil");
+ const list=useMemo(()=>a.players.filter(y=>(cat==="all"||y.category===cat)&&(pos==="all"||y.pos===pos)&&y.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((x,y)=>sort==="potential"?(y.potentialSeen[0]+y.potentialSeen[1])-(x.potentialSeen[0]+x.potentialSeen[1]):sort==="age"?x.age-y.age:sort==="growth"?growth(y)-growth(x):overall(y)-overall(x)),[a.players,cat,pos,query,sort]);
+ const y=list.find(y=>y.id===id)??list[0];
+ return <div className="ao-grid ao-roster"><Panel title="Plantel da base"><div className="ao-tools"><label><Search size={15}/><input aria-label="Buscar atleta da base" placeholder="Buscar atleta" value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Ordenar atletas" value={sort} onChange={e=>setSort(e.target.value)}><option value="overall">Geral</option><option value="potential">Potencial</option><option value="age">Idade</option><option value="growth">Evolução</option></select></div><Choices value={cat} change={setCat} items={[["all","Todos"],...CATEGORIES.map(k=>[k,k] as const)]}/><Choices value={pos} change={setPos} items={[["all","Todas"],["GOL","GOL"],["DEF","DEF"],["MEI","MEI"],["ATA","ATA"]]}/><div className="ao-list">{list.map(x=><button className="ao-athlete-row" aria-pressed={y?.id===x.id} key={x.id} onClick={()=>{setId(x.id);setDetail("perfil");}}><span className="ao-pos">{x.pos}</span><div><b>{x.name}</b><small>{x.age} anos · {x.category}</small></div><strong>{overall(x)}</strong><ChevronRight size={14}/></button>)}{!list.length&&<p>Nenhum atleta encontrado.</p>}</div></Panel>
+ <Panel title="Ficha do atleta">{y?<><div className="ao-profile"><div className="ao-shirt"><Shirt size={24}/><b>{overall(y)}</b><small>GER</small></div><div><span>{y.pos} · {y.category}</span><h3>{y.name}</h3><p>{y.age} anos · {y.origin==="base"?"Formado no clube":y.region??"Olheiro"}</p></div></div><Choices items={[["perfil","Perfil"],["evolucao","Evolução"]]} value={detail} change={setDetail}/>{detail==="perfil"?<><div className="ao-pair"><Metric label="POTENCIAL ESTIMADO" value={potential(y)}/><Metric label="EVOLUÇÃO REGISTRADA" value={(growth(y)>=0?"+":"")+growth(y)}/></div><div className="ao-attrs">{(Object.keys(y.attrs) as (keyof Attrs)[]).map(k=><div key={k}><span>{ATTR_LABEL[k]}</span><b>{y.attrs[k]}</b><Bar value={y.attrs[k]}/></div>)}</div><Facts rows={[["Condição",y.injuredUntil&&y.injuredUntil>c.date?"Lesão até "+fmt(y.injuredUntil):"Apto"],["Salário se promovido",money(promotionWage(overall(y)))+"/mês"]]}/><Action disabled={y.age<16} click={()=>onPromote(y.id)}>{y.age<16?"Promoção a partir dos 16":"Avaliar promoção"}</Action><Action secondary click={async()=>{if(await confirmAction("Dispensar "+y.name+" da base?","Dispensa de atleta")){apply(releaseYouth(c,y.id),update,"Atleta dispensado");setId(null);}}}>Dispensar</Action></>:<><div className="ao-pair"><Metric label="MINUTOS REGISTRADOS" value={y.minutesPlayed??0}/><Metric label="JOGOS REGISTRADOS" value={y.matchesPlayed??0}/><Metric label="TREINOS REGISTRADOS" value={y.trainingSessions??0}/><Metric label="GER ATUAL" value={overall(y)}/></div><Evolution y={y}/><p className="ao-note">Minutos, jogos e sessões são registrados a partir da atualização. O histórico anterior é preservado, sem estimar minutos antigos.</p></>}</>:<p>Selecione um atleta.</p>}</Panel></div>;
 }
-
-function Training({ career, update }: Props) {
-  const a = academy(career);
-  return (
-    <>
-      {CATEGORIES.map((cat) => (
-        <section key={cat} className="g-card">
-          <h3 className="g-h"><Dumbbell /> {cat.toUpperCase()}</h3>
-          <span className="g-mini">Foco</span>
-          <div className="g-seg">
-            {(Object.keys(FOCUS_LABEL) as TrainingFocus[]).map((f) => <button key={f} className={a.training[cat].focus === f ? "on" : ""} onClick={() => update(setTraining(career, cat, { focus: f }).career)}>{FOCUS_LABEL[f]}</button>)}
-          </div>
-          <span className="g-mini">Intensidade</span>
-          <div className="g-seg">
-            {(["leve", "normal", "intensa"] as Intensity[]).map((i) => <button key={i} className={a.training[cat].intensity === i ? "on" : ""} onClick={() => update(setTraining(career, cat, { intensity: i }).career)}>{i[0]!.toUpperCase() + i.slice(1)}</button>)}
-          </div>
-        </section>
-      ))}
-      <p className="g-mini">O treino roda toda segunda-feira. Foco acelera um atributo e desacelera os outros. Treino intenso evolui mais rápido, custa mais e aumenta o risco de lesão. Jogadores mais novos evoluem mais. <Tag status="simulado" /></p>
-    </>
-  );
+function Evolution({y}:{y:Youth}){const h=y.history.slice(-12),min=Math.min(...h.map(x=>x.overall),overall(y))-1,max=Math.max(...h.map(x=>x.overall),overall(y))+1;const coords=h.map((x,i)=>[12+i*276/Math.max(1,h.length-1),90-(x.overall-min)*72/Math.max(1,max-min)]);return <div className="ao-evolution"><svg viewBox="0 0 300 105" role="img" aria-label="Histórico de força registrada"><path d="M10 18H290M10 54H290M10 90H290" stroke="#536257" fill="none" strokeDasharray="4 4"/><polyline points={coords.map(x=>x.join(",")).join(" ")} stroke="#e8c47e" strokeWidth="2.5" fill="none"/>{coords.map(([x,z],i)=><circle key={i} cx={x} cy={z} r="3" fill="#e8c47e"/>)}</svg><div><span>{h[0]?fmt(h[0].date):"Sem histórico"}</span><b>{h.at(-1)?.overall??overall(y)} GER</b><span>{h.at(-1)?fmt(h.at(-1)!.date):""}</span></div></div>;}
+function Training({career:c,update}:Props){
+ const a=academy(c),[cat,setCat]=useState<YouthCategory>("Sub-20"),p=a.training[cat],coach=c.staff?.find(m=>m.role==="Treinador de Base");
+ return <div className="ao-grid"><Panel title="Plano de desenvolvimento"><Choices value={cat} change={setCat} items={CATEGORIES.map(k=>[k,k] as const)}/><h4>Foco do treino</h4><Choices value={p.focus} change={v=>update(setTraining(c,cat,{focus:v}).career)} items={Object.entries(FOCUS_LABEL) as [TrainingFocus,string][]}/><h4>Intensidade</h4><Choices value={p.intensity} change={v=>update(setTraining(c,cat,{intensity:v}).career)} items={[["leve","Leve"],["normal","Normal"],["intensa","Intensa"]]}/><Facts rows={[["Atletas",a.players.filter(y=>y.category===cat).length],["Treinador da base",coach?.name??"Sem treinador"],["Atributo de formação",coach?.attributes.youth??"—"]]}/><p className="ao-note">Treino às segundas. O foco, o nível do CT, a idade e o treinador influenciam a evolução. Intensidade alta aumenta o custo e o risco de lesão no jogo.</p></Panel><Panel title="Centro de treinamento"><div className="ao-ct"><Building2 size={36}/><Metric label="NÍVEL ATUAL" value={a.level+"/5"}/></div><Bar value={a.level*20}/><Facts rows={[["Custo semanal",money(academyWeeklyCost(a))],["Próximo nível",a.level<5?money(UPGRADE_COST(a.level)):"Máximo"] ]}/>{a.level<5&&<Action disabled={c.balance<UPGRADE_COST(a.level)} click={async()=>{if(await confirmAction("Investir "+money(UPGRADE_COST(a.level))+" no CT?","Melhoria da base"))apply(upgradeAcademy(c),update,"CT melhorado");}}>Melhorar CT</Action>}<p className="ao-note">Melhor infraestrutura acelera o desenvolvimento e melhora a próxima peneira.</p></Panel></div>;
 }
-
-function Scouts({ career, update }: Props) {
-  const a = academy(career);
-  const candidates = scoutCandidates(career).filter((s) => !a.scouts.some((x) => x.id === s.id));
-  return (
-    <>
-      {a.prospects.length > 0 && (
-        <section className="g-card g-card-hot">
-          <h3 className="g-h"><Binoculars /> PROMESSAS INDICADAS</h3>
-          <ul className="g-offers">
-            {a.prospects.map((p) => (
-              <li key={p.id}>
-                <span className={`g-pos-tag g-pos-${p.youth.pos}`}>{p.youth.pos}</span>
-                <div><b>{p.youth.name} <Tag status="simulado" /></b><small>{p.youth.age} anos · {p.youth.region} · força {overall(p.youth)} · potencial {p.youth.potentialSeen[0]}–{p.youth.potentialSeen[1]} · {money(p.fee)} · até {fmtDate(p.expires)}</small></div>
-                <div className="g-offer-act"><button className="g-btn g-btn-sm" disabled={p.fee > career.balance} onClick={() => apply(signProspect(career, p.id), update, `${p.youth.name} chegou à base`)}>CONTRATAR</button></div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section className="g-card">
-        <h3 className="g-h">OLHEIROS CONTRATADOS · {a.scouts.length}/{MAX_SCOUTS}</h3>
-        {a.scouts.length === 0 && <p className="g-mini">Nenhum olheiro. Contrate abaixo para receber relatórios semanais.</p>}
-        <ul className="g-offers">
-          {a.scouts.map((s) => (
-            <li key={s.id}>
-              <span className="g-logo-co">{"★".repeat(s.skill).slice(0, 5)}</span>
-              <div><b>{s.name}</b><small>{s.region} · nível {s.skill}/5 · {money(s.weeklyCost)}/sem</small></div>
-              <div className="g-offer-act"><button className="g-btn g-btn-sm g-btn-ghost" onClick={() => apply(fireScout(career, s.id), update, "Olheiro dispensado")}>DISPENSAR</button></div>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="g-card">
-        <h3 className="g-h">DISPONÍVEIS ESTA SEMANA</h3>
-        <ul className="g-offers">
-          {candidates.map((s) => (
-            <li key={s.id}>
-              <span className="g-logo-co">{s.skill}★</span>
-              <div><b>{s.name} <Tag status="simulado" /></b><small>{s.region} · nível {s.skill}/5 · {money(s.weeklyCost)}/sem</small></div>
-              <div className="g-offer-act"><button className="g-btn g-btn-sm" disabled={a.scouts.length >= MAX_SCOUTS} onClick={() => apply(hireScout(career, s), update, `${s.name} contratado`)}>CONTRATAR</button></div>
-            </li>
-          ))}
-        </ul>
-        <p className="g-mini">Olheiros melhores encontram promessas com mais frequência e estimam o potencial com mais precisão.</p>
-      </section>
-    </>
-  );
+function Scouts({career:c,update}:Props){
+ const a=academy(c),[view,setView]=useState<"relatorios"|"equipe"|"mercado">("relatorios"),[id,setId]=useState(""),p=a.prospects.find(x=>x.id===id)??a.prospects[0],candidates=scoutCandidates(c).filter(x=>!a.scouts.some(s=>s.id===x.id));
+ return <><Choices value={view} change={setView} items={[["relatorios","Relatórios"],["equipe","Contratados"],["mercado","Mercado de olheiros"]]}/>{view==="relatorios"?<div className="ao-grid"><Panel title="Promessas indicadas"><div className="ao-list">{a.prospects.map(x=><button key={x.id} className="ao-athlete-row" aria-pressed={p?.id===x.id} onClick={()=>setId(x.id)}><span className="ao-pos">{x.youth.pos}</span><div><b>{x.youth.name}</b><small>{x.youth.age} anos · {x.youth.region}</small></div><strong>{potential(x.youth)}</strong></button>)}</div>{!a.prospects.length&&<p>Nenhum relatório recebido. Contrate olheiros para descobrir talentos.</p>}</Panel><Panel title="Relatório selecionado">{p?<><h3>{p.youth.name}</h3><div className="ao-pair"><Metric label="GER" value={overall(p.youth)}/><Metric label="POTENCIAL ESTIMADO" value={potential(p.youth)}/></div><Facts rows={[["Taxa",money(p.fee)],["Região",p.youth.region??"—"],["Validade",fmt(p.expires)]]}/><Action disabled={p.fee>c.balance||p.expires<c.date} click={async()=>{if(await confirmAction("Contratar "+p.youth.name+" por "+money(p.fee)+"?","Recrutamento"))apply(signProspect(c,p.id),update,"Atleta contratado");}}>Contratar promessa</Action></>:<p>Os relatórios aparecem conforme os dias de jogo avançam.</p>}</Panel></div>:<div className="ao-grid"><Panel title={view==="equipe"?"Olheiros contratados":"Olheiros disponíveis"}>{(view==="equipe"?a.scouts:candidates).map(s=><div className="ao-scout-row" key={s.id}><div><b>{s.name}</b><small>{s.region} · Nível {s.skill}/5 · {money(s.weeklyCost)}/sem</small></div><Action secondary={view==="equipe"} disabled={view==="mercado"&&a.scouts.length>=MAX_SCOUTS} click={async()=>{if(view==="equipe"){if(await confirmAction("Dispensar "+s.name+"?","Olheiro"))apply(fireScout(c,s.id),update,"Olheiro dispensado");}else apply(hireScout(c,s),update,"Olheiro contratado");}}>{view==="equipe"?"Dispensar":"Contratar"}</Action></div>)}{view==="equipe"&&!a.scouts.length&&<p>Nenhum olheiro contratado.</p>}</Panel><Panel title="Rede de observação"><Metric label="VAGAS OCUPADAS" value={a.scouts.length+"/"+MAX_SCOUTS}/><Metric label="CUSTO DOS OLHEIROS / SEM" value={money(a.scouts.reduce((s,x)=>s+x.weeklyCost,0))}/><p className="ao-note">Olheiros de nível maior encontram promessas com maior frequência e refinam o potencial estimado.</p></Panel></div>}</>;
 }
-
-function Competitions({ career }: { career: CareerV2 }) {
-  const a = academy(career);
-  return (
-    <>
-      {a.competitions.map((comp) => {
-        const table = youthTable(comp);
-        const real = YOUTH_COMPETITIONS[comp.category].real;
-        return (
-          <section key={comp.id} className="g-card">
-            <h3 className="g-h"><Trophy /> {comp.name.toUpperCase()} {comp.season}</h3>
-            <p className="g-mini">Nome {real ? <Tag status="oficial" /> : <Tag status="simulado" />} · Resultados <Tag status="simulado" /> · {comp.rounds}/22 rodadas</p>
-            <table className="g-mini-table">
-              <thead><tr><th>#</th><th>Clube</th><th>J</th><th>SG</th><th>P</th></tr></thead>
-              <tbody>
-                {table.map((r, i) => <tr key={r.clubId} className={r.clubId === career.clubId ? "g-me" : ""}><td>{i + 1}</td><td>{r.name}</td><td>{r.p}</td><td>{r.gf - r.ga}</td><td><b>{r.pts}</b></td></tr>)}
-              </tbody>
-            </table>
-          </section>
-        );
-      })}
-      {a.archive.length > 0 && (
-        <section className="g-card">
-          <h3 className="g-h">HISTÓRICO DA BASE</h3>
-          <ul className="g-src-list">{a.archive.map((h, i) => <li key={i}><b>{h.name} {h.season}</b><span>{h.position}º lugar (simulado)</span></li>)}</ul>
-        </section>
-      )}
-      <section className="g-card">
-        <h3 className="g-h">FONTE</h3>
-        <p className="g-mini"><b>{YOUTH_SOURCE.publisher}</b> · consultado em {fmtDate(YOUTH_SOURCE.accessed)}</p>
-        <p className="g-mini">{YOUTH_SOURCE.methodology}</p>
-        <a className="g-link" href={YOUTH_SOURCE.url} onClick={e=>handleExternalLink(e,YOUTH_SOURCE.url)} target="_blank" rel="noreferrer"><ExternalLink /> Abrir fonte</a>
-      </section>
-    </>
-  );
+function Competitions({career:c}:{career:CareerV2}){
+ const a=academy(c),[cat,setCat]=useState<YouthCategory>("Sub-20"),comp=a.competitions.find(x=>x.category===cat);
+ return <><Choices value={cat} change={setCat} items={CATEGORIES.map(k=>[k,k] as const)}/><div className="ao-grid"><Panel title={comp?.name??"Campeonato"}>{comp&&<><p className="ao-note">{comp.season} · {comp.rounds}/22 rodadas · resultados simulados</p><div className="ao-table-wrap"><table className="ao-table"><thead><tr>{["#","Clube","J","SG","P"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{youthTable(comp).map((r,i)=><tr key={r.clubId} data-own={r.clubId===c.clubId}><td>{i+1}</td><td>{r.name}</td><td>{r.p}</td><td>{r.gf-r.ga}</td><td>{r.pts}</td></tr>)}</tbody></table></div></>}</Panel><Panel title="Histórico de temporadas">{a.archive.length?a.archive.map((h,i)=><div key={i} className="ao-scout-row"><div><b>{h.name} · {h.season}</b><small>{h.position||"—"}º lugar · simulado</small></div></div>):<p>Nenhuma temporada encerrada.</p>}<details><summary>Referências e metodologia</summary><p className="ao-note">{YOUTH_SOURCE.methodology}</p><a href={YOUTH_SOURCE.url} target="_blank" rel="noreferrer" onClick={e=>handleExternalLink(e,YOUTH_SOURCE.url)}>Fonte CBF <ExternalLink size={12}/></a></details></Panel></div></>;
+}
+function Promotion({career:c,update,initialId}:Props&{initialId:string|null}){
+ const a=academy(c),[id,setId]=useState(initialId),eligible=a.players.filter(y=>y.age>=16).sort((x,y)=>overall(y)-overall(x)),y=eligible.find(x=>x.id===id)??eligible[0];
+ return <div className="ao-grid"><Panel title="Candidatos ao profissional"><p className="ao-note">A partir de 16 anos. A decisão final é do treinador; orçamento e limite de elenco continuam valendo.</p><div className="ao-list">{eligible.map(x=><button className="ao-athlete-row" aria-pressed={y?.id===x.id} key={x.id} onClick={()=>setId(x.id)}><span className="ao-pos">{x.pos}</span><div><b>{x.name}</b><small>{x.age} anos · {x.category}</small></div><strong>{overall(x)}</strong><ChevronRight size={14}/></button>)}</div>{!eligible.length&&<p>Nenhum atleta com idade para promoção.</p>}</Panel><Panel title="Proposta de promoção">{y?<><h3>{y.name}</h3><div className="ao-pair"><Metric label="GER ATUAL" value={overall(y)}/><Metric label="POTENCIAL ESTIMADO" value={potential(y)}/></div><Facts rows={[["Salário mensal",money(promotionWage(overall(y)))],["Contrato","3 anos"],["Vagas no profissional",Math.max(0,32-c.squad.length)],["Destino","Elenco profissional"]]}/><Action disabled={c.squad.length>=32} click={async()=>{if(await confirmAction("Promover "+y.name+" com salário de "+money(promotionWage(overall(y)))+" por mês?","Promoção ao profissional")){apply(promoteYouth(c,y.id),update,"Atleta promovido");setId(null);}}}>Confirmar promoção</Action></>:<p>Selecione um candidato.</p>}<h4>Histórico de promovidos</h4>{a.promoted.length?a.promoted.slice(0,10).map(x=><div className="ao-scout-row" key={x.id}><div><b>{x.name}</b><small>{fmt(x.date)} · {x.overall} GER</small></div></div>):<p className="ao-note">Nenhuma promoção registrada.</p>}</Panel></div>;
 }
