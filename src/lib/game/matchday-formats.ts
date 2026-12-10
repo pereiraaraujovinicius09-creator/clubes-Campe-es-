@@ -3,11 +3,21 @@ import {dataPackClubDirectory,type DataPackCompetition} from "./datapack";
 import {roundRobin} from "./seasons";
 // Profiles from the supplied MATCHDAY 2026/27 guide. Match counts gate activation;
 // incomplete memberships retain their existing calendar instead of inventing clubs.
-type Format={turns:number;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][];direct?:number;singleAccess?:boolean;preliminary?:number[][];sixAccess?:boolean;regionalSwiss?:boolean;prelimCup?:boolean;finalGroupLegs?:number};
+type Format={turns:number;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][];direct?:number;singleAccess?:boolean;preliminary?:number[][];sixAccess?:boolean;regionalSwiss?:boolean;prelimCup?:boolean;finalGroupLegs?:number;seasonal?:"argentina"|"colombia"|"paraguay"|"peru"|"mexico"|"costa-rica"|"guatemala"|"uruguay";playoffTop?:number};
 const norm=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function matchdayFormat(comp:DataPackCompetition,ids=comp.teamIds):Format|undefined{
  const n=norm(comp.name),country=norm(comp.country??""),size=ids.length;
  if(comp.type==="league"){
+  if(size===30&&/argentina/.test(country)&&/primera division|liga profesional/.test(n))return {turns:1,groups:2,seasonal:"argentina",playoffTop:8,legs:1};
+  if(size===20&&/colombia/.test(country)&&/primera a|liga betplay/.test(n))return {turns:1,seasonal:"colombia",playoffTop:8,legs:2};
+  if(size===16&&/uruguay|uruguai/.test(country)&&/uruguay|primera division|liga auf/.test(n))return {turns:1,seasonal:"uruguay"};
+  if(size===12&&/paraguay|paraguai/.test(country)&&/primera division|division de honor/.test(n))return {turns:2,seasonal:"paraguay"};
+  if(size===18&&/peru/.test(country)&&/liga 1|primera division/.test(n))return {turns:1,seasonal:"peru"};
+  if(size===18&&/liga mx/.test(n)&&!/expansion/.test(n))return {turns:1,seasonal:"mexico",playoffTop:8,legs:2};
+  if(size===10&&/costa rica/.test(country)&&/liga promerica|primera division/.test(n))return {turns:2,seasonal:"costa-rica",playoffTop:4,legs:2};
+  if(size===12&&/guatemala/.test(country)&&/liga nacional/.test(n))return {turns:2,seasonal:"guatemala",playoffTop:8,legs:2};
+  if(size===12&&/k league 1/.test(n))return {turns:2,split:[6,6],splitTurns:2}; // an additional fixture is scheduled separately below.
+  if(size===14&&/ligat ha al|cyprus league|serbian superliga/.test(n))return {turns:2,split:[6,8],splitTurns:2};
   if(size===24&&/brasileir.*serie c|serie c.*brasileir/.test(n))return {turns:1,split:[4,4],splitTurns:2,qualify:8};
   if(size===20&&/brasileir.*serie b|serie b.*brasileir/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2,direct:2,singleAccess:true};
   if(size===96&&/brasileir.*serie d|serie d.*brasileir/.test(n))return {turns:2,groups:16,advance:4,legs:2,finalLegs:1,sixAccess:true};
@@ -78,7 +88,7 @@ export function leaguePhase(ids:string[],id:string,start:string,games:number):Fi
 function tag(rows:Fixture[],comp:DataPackCompetition,phase:string,group?:string):Fixture[]{return rows.map((f,i)=>({...f,id:comp.id+"-"+phase+"-"+(group??"all")+"-"+i,competitionId:comp.id,competitionName:comp.name,division:comp.id,formatPhase:phase,...(group?{formatGroup:group}:{})}));}
 export const isLibertadores=(comp:DataPackCompetition)=>comp.type==="international"&&/libertadores/.test(norm(comp.name))&&!/sub 20|feminin/.test(norm(comp.name));
 export const isSudamericana=(comp:DataPackCompetition)=>comp.type==="international"&&/sul americana|sudamericana/.test(norm(comp.name))&&!/recopa|feminin/.test(norm(comp.name));
-export const linkedSouthAmerica=(scope:DataPackCompetition[])=>scope.some(x=>isLibertadores(x)&&x.teamIds.length===47);
+export const linkedSouthAmerica=(scope:DataPackCompetition[])=>{const lib=scope.find(x=>isLibertadores(x)&&x.teamIds.length===47),sul=scope.find(x=>isSudamericana(x)&&x.teamIds.length===44);return !!lib&&!!sul&&!sul.teamIds.some(id=>lib.teamIds.includes(id));};
 function phaseMembers(comp:DataPackCompetition,ids:string[],size:number,pattern:RegExp):string[]|undefined{
  return (comp.stages??[]).map(s=>({name:norm(s.name),ids:[...new Set(s.teamIds)].filter(id=>ids.includes(id))})).find(s=>s.ids.length===size&&pattern.test(s.name))?.ids;
 }
@@ -109,6 +119,7 @@ function crossGroups(tables:string[][]):[string,string][]{return tables.map((g,i
 function losers(rows:Fixture[]):string[]{return rows.filter(f=>!f.id?.endsWith("-ida")).flatMap(f=>f.winner?[f.winner===f.home?f.away:f.home]:[]);}
 export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,start:string,linked=false):Fixture[]|undefined{
  const p=matchdayFormat(comp,ids);if(!p)return;
+ if(p.seasonal)return seasonalRegular(comp,p,ids,year,start,1,"Apertura");
  if(isLibertadores(comp)&&ids.length===47)return knockout(comp,pair(libSeeds(comp,ids).first),"Pré-Libertadores 1",1,start,2);
  if(isSudamericana(comp)&&ids.length===44){if(!linked)return;return knockout(comp,sulSeeds(comp,ids).pairs,"Fase nacional",1,start,1);}
  if(p.prelimCup)return knockout(comp,pair(ids.slice(5)),"Primeira fase",1,start,2);
@@ -130,9 +141,65 @@ const pair=(ids:string[]):[string,string][]=>Array.from({length:Math.floor(ids.l
 function knockout(comp:DataPackCompetition,pairs:[string,string][],phase:string,round:number,start:string,legs:number):Fixture[]{
  return pairs.flatMap(([home,away],i)=>{const id=comp.id+"-"+phase+"-"+i;const base:Fixture={id,home,away,round,date:start,competition:"cup",competitionId:comp.id,competitionName:comp.name,formatPhase:phase,scheduleSource:"simulated"};return legs===2?[{...base,id:id+"-ida"},{...base,id:id+"-volta",round:round+1,date:addDays(start,7),home:away,away:home}]:[base];});
 }
+function seasonalRegular(comp:DataPackCompetition,p:Format,ids:string[],year:string,start:string,round:number,half:string):Fixture[]{
+ if(p.seasonal==="argentina")return drawGroups(comp,ids,2,year,start,round,p.turns,half+" · Liga");
+ return tag(repeatedLeague(ids,year,comp.id,start,p.turns).map(f=>({...f,round:f.round+round-1})),comp,half+" · Liga");
+}
+function seasonalNext(comp:DataPackCompetition,p:Format,rows:Fixture[],year:string,now:string):Fixture[]{
+ const last=rows.at(-1)?.formatPhase??"",stage=rows.filter(f=>f.formatPhase===last);
+ const round=Math.max(...rows.map(f=>f.round))+1,start=addDays([now,...rows.map(f=>f.date)].sort().at(-1)??now,3);
+ const half=last.startsWith("Clausura")?"Clausura":"Apertura";
+ const endHalf=()=>half==="Apertura"?seasonalRegular(comp,p,comp.teamIds,year,start,round,"Clausura"):[];
+ if(p.seasonal==="uruguay"){
+  if(last==="Apertura · Liga")return drawGroups(comp,comp.teamIds,2,year,start,round,1,"Intermedio · Liga");
+  if(last==="Intermedio · Liga"){const ids=groupRanks(comp,stage).map(g=>g[0]!);return knockout(comp,pair(ids),"Intermedio · Final",round,start,1);}
+  if(last==="Intermedio · Final")return seasonalRegular(comp,p,comp.teamIds,year,start,round,"Clausura");
+  if(last==="Clausura · Liga"){
+   const ap=rank(rows.filter(f=>f.formatPhase==="Apertura · Liga"),comp.teamIds,comp)[0]!;
+   const cl=rank(stage,comp.teamIds,comp)[0]!;
+   const annual=rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp)[0]!;
+   // Guide gives annual table and finals, not a complete final decision tree.
+   if(ap!==cl)return knockout(comp,[[ap,cl]],"Decisão dos torneios",round,start,1);
+   return annual!==ap?knockout(comp,[[ap,annual]],"Final anual",round,start,2):[];
+  }
+  if(last==="Decisão dos torneios"){const win=winners(stage)[0]!,annual=rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp)[0]!;return win!==annual?knockout(comp,[[win,annual]],"Final anual",round,start,2):[];}
+  return [];
+ }
+ if(last.endsWith(" · Final"))return endHalf();
+ if(last.endsWith(" · Liga")){
+  if(!p.playoffTop)return endHalf();
+  if(p.seasonal==="colombia"){
+   const ids=rank(stage,comp.teamIds,comp).slice(0,8);
+   return drawGroups(comp,ids,2,year,start,round,2,half+" · Quadrangulares");
+  }
+  if(p.seasonal==="argentina"){
+   const groups=groupRanks(comp,stage);
+   const pairs=groups[0].slice(0,8).map((id,i)=>[groups[1][7-i]!,id] as [string,string]);
+   return knockout(comp,pairs,half+" · Oitavas",round,start,1);
+  }
+  const ids=rank(stage,comp.teamIds,comp).slice(0,p.playoffTop);
+  return knockout(comp,pair(ids),half+(ids.length===4?" · Semifinais":" · Quartas"),round,start,p.legs??1);
+ }
+ if(last.endsWith(" · Quadrangulares"))return knockout(comp,pair(groupRanks(comp,stage).map(g=>g[0]!)),half+" · Final",round,start,p.legs??2);
+ const ids=winners(stage);if(ids.length<2)return [];
+ return knockout(comp,pair(ids),half+(ids.length===2?" · Final":ids.length===4?" · Semifinais":" · Quartas"),round,start,ids.length===2&&p.seasonal==="argentina"?1:p.legs??1);
+}
+function seasonalFinished(comp:DataPackCompetition,p:Format,rows:Fixture[]):boolean{
+ if(rows.some(f=>f.hg==null||f.ag==null))return false;
+ const last=rows.at(-1)?.formatPhase;
+ if(p.seasonal==="uruguay"){
+  if(last==="Final anual")return winners(rows.filter(f=>f.formatPhase===last)).length===1;
+  const annual=rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp)[0];
+  if(last==="Decisão dos torneios")return winners(rows.filter(f=>f.formatPhase===last))[0]===annual;
+  if(last==="Clausura · Liga"){const ap=rank(rows.filter(f=>f.formatPhase==="Apertura · Liga"),comp.teamIds,comp)[0];const cl=rank(rows.filter(f=>f.formatPhase===last),comp.teamIds,comp)[0];return ap===cl&&ap===annual;}
+  return false;
+ }
+ return p.playoffTop?last==="Clausura · Final":last==="Clausura · Liga";
+}
 export function formatFinished(comp:DataPackCompetition,rows:Fixture[]):boolean{
  const p=matchdayFormat(comp),last=rows.at(-1)?.formatPhase;if(!p||!last)return true;
  if(rows.some(f=>f.hg==null||f.ag==null))return false;
+ if(p.seasonal)return seasonalFinished(comp,p,rows);
  if(p.promotionPairs)return p.singleAccess?last==="Playoffs de acesso":last==="Final de acesso";
  if(p.swiss||p.advance||p.prelimCup)return last==="Final"&&winners(rows.filter(f=>f.formatPhase==="Final")).length===1;
  if(p.split)return last==="Fase decisiva";
@@ -140,6 +207,7 @@ export function formatFinished(comp:DataPackCompetition,rows:Fixture[]):boolean{
 }
 export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,now:string,libRows:Fixture[]=[]):Fixture[]{
  const p=matchdayFormat(comp),last=rows.at(-1)?.formatPhase;if(!p||!last||rows.some(f=>f.hg==null||f.ag==null)||formatFinished(comp,rows))return [];
+ if(p.seasonal)return seasonalNext(comp,p,rows,year,now);
  const stage=rows.filter(f=>f.formatPhase===last),round=Math.max(...rows.map(f=>f.round))+1,start=addDays([now,...rows.map(f=>f.date)].sort().at(-1)??now,3);
  const table=rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp);
  if(isLibertadores(comp)&&comp.teamIds.length===47){
@@ -170,7 +238,9 @@ export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,n
  }
  if(p.split&&last==="Fase regular"){
   const entrants=p.qualify?table.slice(0,p.qualify):table;let offset=0;
-  return p.split.flatMap((count,i)=>{const ids=p.qualify?entrants.filter((_,j)=>j%p.split!.length===i):entrants.slice(offset,offset+=count);return tag(repeatedLeague(ids,year,comp.id,start,p.splitTurns??1).map(f=>({...f,round:f.round+round-1})),comp,"Fase decisiva",p.qualify?"Grupo "+String.fromCharCode(65+i):i===0?"Título":"Permanência");});
+  return p.split.flatMap((count,i)=>{const ids=p.qualify?entrants.filter((_,j)=>j%p.split!.length===i):entrants.slice(offset,offset+=count);const base=repeatedLeague(ids,year,comp.id,start,p.splitTurns??1);
+  if(/k league 1/.test(norm(comp.name))){const r=Math.max(...base.map(f=>f.round))+1;const extra=roundRobin(ids,year,comp.id,start).filter(f=>f.round===1).map(f=>({...f,round:r,date:addDays(start,(r-1)*7)}));base.push(...extra);}
+  return tag(base.map(f=>({...f,round:f.round+round-1})),comp,"Fase decisiva",p.qualify?"Grupo "+String.fromCharCode(65+i):i===0?"Título":"Permanência");});
  }
  if(p.promotionPairs){
   if(last==="Fase regular"&&p.preliminary)return knockout(comp,p.preliminary.map(([a,b])=>[table[b-1]!,table[a-1]!]),"Repescagem de acesso",round,start,1);

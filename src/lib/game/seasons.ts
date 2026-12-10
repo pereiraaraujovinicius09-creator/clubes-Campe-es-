@@ -52,7 +52,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       for(const comp of scope)if(!state.competitionMeta.some(x=>x.id===comp.id)&&comp.teamIds.length>=2)state.competitionMeta.push(comp);
       const lib=state.competitionMeta.find(x=>isLibertadores(x)&&x.teamIds.length===47);
       const oldLib=lib?state.competitionFixtures[lib.id]:undefined;
-      const linked=!!lib&&(!oldLib?.some(f=>f.hg!=null&&f.away!=="BYE")||oldLib.some(f=>f.formatPhase==="Pré-Libertadores 1"));
+      const linked=linkedSouthAmerica(state.competitionMeta)&&!!lib&&(!oldLib?.some(f=>f.hg!=null&&f.away!=="BYE")||oldLib.some(f=>f.formatPhase==="Pré-Libertadores 1"));
       for(const comp of state.competitionMeta){
         const rows=state.competitionFixtures[comp.id];if(rows?.some(f=>f.hg!=null&&f.away!=="BYE"))continue;
         const updated=initialFormat(comp,state.divisions[comp.id]??comp.teamIds,c.season,addDays(c.date,1),linked);
@@ -361,15 +361,15 @@ function cupRound(ids: string[], round: number, date: string, year: string): Fix
   }
   return fixtures;
 }
-function brazilCupRound(ids:string[],round:number,year:string,id:string,name:string):Fixture[]{
+function brazilCupRound(ids:string[],round:number,year:string,id:string,name:string,full128=false):Fixture[]{
  const first=cupRound(ids,round,brazilCupDate(year,round),year).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:name}));
- if(round<5||round>=9)return first;
+ if(round<5||round>=9||(full128&&ids.length===2))return first;
  return first.flatMap(f=>f.away==='BYE'?[f]:[{...f,id:f.id+'-ida'},{...f,id:f.id+'-volta',home:f.away,away:f.home,date:addDays(f.date,7)}]);
 }
-function brazilCupEntrants(ids:string[],round:number):string[]{
+function brazilCupEntrants(ids:string[],round:number,legacy=false):string[]{
  // MATCHDAY specifies 128 participants and knockout, not the precise entrance tiers.
  // A new full 128-club bracket keeps every participant in the competition.
- if(ids.length===128)return round===1?ids:[];
+ if(ids.length===128&&!legacy)return round===1?ids:[];
  const top=new Set(dataPackCompetitionCatalog().find(x=>x.id==='1410')?.teamIds??[]);
  const lower=ids.filter(id=>!top.has(id));
  return round===1?lower.slice(0,28):round===2?lower.slice(28,102):round===3?lower.slice(102):round===5?ids.filter(id=>top.has(id)):[];
@@ -421,13 +421,14 @@ export function progressCup(c: CareerV2) {
     }
     if(brazil){
       const meta=state.competitionMeta?.find(x=>x.id===games[0]?.competitionId);
-      winners=[...new Set([...winners,...brazilCupEntrants(meta?.teamIds??[],latest+1)])];
+      const legacy=cup.filter(f=>f.round===1).length!==64;
+      winners=[...new Set([...winners,...brazilCupEntrants(meta?.teamIds??[],latest+1,legacy)])];
     }
     const nextRound = cupRound(winners, latest + 1, addDays(games[0]?.date ?? c.date, isPaulista(games[0]?.competitionName??'') ? 3 : 28), c.season);
     const competitionId = games[0]?.competitionId;
     const competitionName = games[0]?.competitionName;
     const added = nextRound.map(f => ({ ...f, ...(/copa do brasil/i.test(competitionName??'') ? {date:brazilCupDate(c.season,latest+1)} : {}), id: competitionId ? `${competitionId}-${f.id}` : f.id, competitionId, competitionName }));
-    if(brazil&&competitionId&&competitionName)added.splice(0,added.length,...brazilCupRound(winners,latest+1,c.season,competitionId,competitionName));
+    if(brazil&&competitionId&&competitionName)added.splice(0,added.length,...brazilCupRound(winners,latest+1,c.season,competitionId,competitionName,cup.filter(f=>f.round===1).length===64));
     cup.push(...added);
     const occupied = allFixtures(c).filter(f => !added.includes(f));
     for (const f of added) {

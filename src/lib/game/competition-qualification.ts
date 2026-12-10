@@ -12,6 +12,7 @@ export function countryLeagueTier(comp:DataPackCompetition):number{
 const continentalPriority=(name:string)=>{const n=norm(name);if(/libertadores/.test(n)&&!/recopa/.test(n))return 0;if(/sul americana|sudamericana/.test(n)&&!/recopa/.test(n))return 1;if(/champions league|champions cup/.test(n)&&!/super|two/.test(n))return 0;if(/europa league|confederation cup|champions league two/.test(n))return 1;if(/conference league|challenge league/.test(n))return 2;return -1;};
 export function championOf(rows:Fixture[]):string|undefined{
  const fs=rows.filter(f=>f.competition==="cup"&&f.away!=="BYE");if(!fs.length||rows.some(f=>f.hg==null||f.ag==null))return;
+ const annual=fs.filter(f=>f.formatPhase==="Final anual");if(annual.length)return annual.find(f=>f.id?.endsWith("-volta"))?.winner??annual[0]?.winner;
  const final=fs.filter(f=>f.formatPhase==="Final");if(final.length)return final.find(f=>f.id?.endsWith("-volta"))?.winner??(final.length===1?final[0]?.winner:undefined);
  if(fs.some(f=>f.formatPhase))return;
  const last=fs.filter(f=>f.round===Math.max(...fs.map(x=>x.round)));

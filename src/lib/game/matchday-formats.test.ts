@@ -30,5 +30,13 @@ describe("MATCHDAY competition formats",()=>{
  });
  it("uses three relegation places for Premier League and four for League One",()=>{const lower={...comp("Championship",24),country:"Inglaterra"};expect(directExchangeCount({...comp("Premier League",20),country:"Inglaterra"},lower)).toBe(3);expect(directExchangeCount({...comp("League One",24),country:"Inglaterra"},lower)).toBe(4);});
  it("resolves aggregate champions from the second leg rather than the first",()=>{const p=comp("Cup",2,"cup"),rows=[{home:p.teamIds[0],away:p.teamIds[1],round:1,date:"2027-01-01",id:"final-ida",formatPhase:"Final",competition:"cup" as const,hg:1,ag:0,winner:p.teamIds[0]},{home:p.teamIds[1],away:p.teamIds[0],round:2,date:"2027-01-08",id:"final-volta",formatPhase:"Final",competition:"cup" as const,hg:2,ag:0,winner:p.teamIds[1]}];expect(championOf(rows)).toBe(p.teamIds[1]);});
+ it("plays two Argentine tournaments without ending the season after Apertura",()=>{
+ const p={...comp("Primera División",30),country:"Argentina"},rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
+ expect(rows.length).toBe(210);
+ for(let i=0;i<15&&!formatFinished(p,rows);i++){rows.forEach(f=>{if(f.hg==null){f.hg=1;f.ag=0;f.winner=f.home;}});rows.push(...nextFormat(p,rows,"2027","2027-01-01"));}
+ rows.forEach(f=>{f.hg??=1;f.ag??=0;f.winner??=f.home;});
+ expect(formatFinished(p,rows)).toBe(true);expect(rows.filter(f=>f.formatPhase==="Apertura · Final").length).toBe(1);expect(rows.filter(f=>f.formatPhase==="Clausura · Final").length).toBe(1);
+ });
+ it("plays both Paraguayan league tournaments with 44 games per club",()=>{const p={...comp("Primera División",12),country:"Paraguai"},rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;expect(rows.length).toBe(132);rows.forEach(f=>{f.hg=1;f.ag=0;});const second=nextFormat(p,rows,"2027","2027-06-01");expect(second.length).toBe(132);second.forEach(f=>{f.hg=1;f.ag=0;});expect(formatFinished(p,[...rows,...second])).toBe(true);});
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
