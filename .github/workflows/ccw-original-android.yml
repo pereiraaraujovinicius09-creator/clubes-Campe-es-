@@ -2,7 +2,7 @@ name: APK original Clube Campeão
 on:
   push:
     branches: [main]
-    paths: ['src/**','native/**','godot-match/**','public/**','vite.android.config.ts','package.json','bun.lock','bun.lockb','scripts/prepare-transfermarkt-positions.py','.github/workflows/ccw-original-android.yml']
+    paths: ['src/**','native/**','godot-match/**','public/**','vite.android.config.ts','package.json','bun.lock','bun.lockb','scripts/**','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
