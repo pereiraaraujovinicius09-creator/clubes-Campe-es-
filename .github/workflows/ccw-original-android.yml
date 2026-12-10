@@ -43,6 +43,8 @@ jobs:
           npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
           /tmp/ccw-layout-test/node_modules/.bin/playwright install --with-deps chromium
           node scripts/check-career-layout.mjs
+          CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
+          node scripts/check-career-interactions.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

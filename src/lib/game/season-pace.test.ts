@@ -49,3 +49,4 @@ it("provides direct mobile navigation to all major career departments",()=>{cons
 it("routes the youth academy directly to the football department",()=>{expect(CAREER_GROUPS.flatMap(g=>g.items.map(x=>x.id))).toContain("base");expect(activeCareerSection("base")).toBe("elenco");});
 import {CONSOLE_HUB_TABS,consoleHubSection} from "./career-navigation";
 it("exposes seven console destinations with correctly highlighted departments",()=>{expect(CONSOLE_HUB_TABS.map(t=>t.id)).toEqual(["inicio","noticias","plantel","mercado","base","temporada","clube"]);expect(consoleHubSection("escalacao")).toBe("plantel");expect(consoleHubSection("base")).toBe("base");expect(consoleHubSection("tabela")).toBe("temporada");expect(consoleHubSection("planejamento")).toBe("clube");expect(consoleHubSection("noticias")).toBe("noticias");});
+it("highlights the squad department for physical condition",()=>{expect(consoleHubSection("condicao")).toBe("plantel");});

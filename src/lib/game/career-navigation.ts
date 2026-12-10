@@ -9,7 +9,7 @@ export type MenuDestination=typeof CAREER_GROUPS[number]["items"][number]["id"];
 export const PRIMARY_CAREER_TABS=["inicio","elenco","mercado","calendario","menu"] as const;
 export function activeCareerSection(tab:string){
  if(tab==="inicio")return "inicio";
- if(["plantel","elenco","escalacao","tatica","treino","equipe","base"].includes(tab))return "elenco";
+ if(["plantel","elenco","escalacao","condicao","tatica","treino","equipe","base"].includes(tab))return "elenco";
  if(tab==="mercado")return "mercado";
  if(["calendario","tabela","temporada"].includes(tab))return "calendario";
  return "menu";
@@ -24,7 +24,7 @@ export const CONSOLE_HUB_TABS=[
 export function consoleHubSection(tab:string){
  if(tab==="noticias")return "noticias";
  if(tab==="base")return "base";
- if(["elenco","plantel","escalacao","tatica","treino","equipe","desempenho"].includes(tab))return "plantel";
+ if(["elenco","plantel","escalacao","condicao","tatica","treino","equipe","desempenho"].includes(tab))return "plantel";
  if(tab==="mercado")return "mercado";
  if(["temporada","tabela","calendario"].includes(tab))return "temporada";
  if(["clube","gestao","financas","estadio","bux","projeto","planejamento","manager"].includes(tab))return "clube";
