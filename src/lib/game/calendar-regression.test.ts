@@ -29,3 +29,4 @@ describe("CBF annual calendar regression",()=>{
   for(let i=1;i<games.length;i++)expect(Date.parse(games[i]!.date)-Date.parse(games[i-1]!.date)).toBeGreaterThanOrEqual(3*86400000);
  });
 });
+it("keeps an already due unplayed fixture when a new cup phase is scheduled",()=>{const due:Fixture={home:"a",away:"b",round:1,date:"2027-08-22",competition:"league",division:"A"};const next=cup("Quartas",2);interleaveCalendar([due,next],"2027-08-23","2027",new Set([due]));expect(due.date).toBe("2027-08-22");expect(due.hg).toBeUndefined();expect(next.date>="2027-08-25").toBe(true);});

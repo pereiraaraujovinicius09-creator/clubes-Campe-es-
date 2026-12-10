@@ -272,11 +272,12 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
-  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,careerClub(career,clubId).name,career.season)))));
+  const clubName=careerClub(career,clubId).name;
+  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))));
   const imported = dataPackSquad(clubId);
-  if (imported.length) return imported.filter(p=>!career.transferredIn.includes(p.id)).map(p=>ensurePotential(ensureTraits(verifiedPosition(p,careerClub(career,clubId).name,career.season))));
+  if (imported.length) return imported.filter(p=>!career.transferredIn.includes(p.id)).map(p=>ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season))));
   const packed = brasil2026Squad(clubId);
-  if (packed.length) return packed.map(p=>ensurePotential(ensureTraits(verifiedPosition(p,careerClub(career,clubId).name,career.season)))).filter(p => !career.transferredIn.includes(p.id));
+  if (packed.length) return packed.map(p=>ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))).filter(p => !career.transferredIn.includes(p.id));
   const c = clubById(clubId);
   return generateSquad(clubId, c.rating).filter((p) => !career.transferredIn.includes(p.id));
 }
@@ -374,7 +375,7 @@ export const currentRound = (c: CareerV2) => leagueFixtures(c).filter(f => f.hg 
 export function addDays(date: string, n: number) { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
 /** Advance one day. Blocked on match day until the match is played. */
-function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{career:CareerV2;blocked?:string}> {
+export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{career:CareerV2;blocked?:string}> {
   const nf = nextFixture(c);
   if (nf && c.date >= nf.date) return { career: c, blocked: "Hoje é dia de jogo! Jogue a partida para continuar." };
   const next: CareerV2 = inPlace ? c : structuredClone(c);

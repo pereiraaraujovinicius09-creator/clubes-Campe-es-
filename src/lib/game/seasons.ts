@@ -6,7 +6,7 @@ import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, registerClubIdentities, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
-import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, matchEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
+import { agePlayer, addDays, advanceDay, advanceDaySteps, aiSquad, bestEleven, matchEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
 import { brDay, trackSeason } from './bux';
@@ -16,15 +16,22 @@ export type SeasonArchive = { year: string; divisions: Record<string, string[]>;
 export type SeasonState = { schema: 1; calendarRevision?: number; divisions: Record<string, string[]>; clubs: Club[]; cup: Fixture[]; history: SeasonArchive[]; competitionMeta?: import('./datapack').DataPackCompetition[]; competitionFixtures?: Record<string, Fixture[]>; reference?: SeasonReference };
 export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt: string | null; fixtures: { id: number; date: string; home: number; away: number; hg: number | null; ag: number | null; round: string }[]; standings: { rank: number; team: { name: string }; points: number; all: { played: number } }[]; scorers: { name: string; club: string; goals: number | null; assists: number | null }[]; assists: { name: string; club: string; goals: number | null; assists: number | null }[]; unavailable: string[] };
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
+const clubIndexes=new WeakMap<Club[],{length:number;byId:Map<string,Club>}>();
+function indexedClub(rows:Club[]|undefined,id:string){
+ if(!rows)return undefined;
+ let index=clubIndexes.get(rows);
+ if(!index||index.length!==rows.length){index={length:rows.length,byId:new Map(rows.map(c=>[c.id,c]))};clubIndexes.set(rows,index);}
+ return index.byId.get(id)??rows.find(c=>c.id===id);
+}
 export const careerClub = (c: CareerV2, id: string) => {
- const imported=dataPackClubCatalog().find(x=>x.id===id),saved=c.seasonState?.clubs?.find(x=>x.id===id);
- return [imported,saved,c.worldClubs?.find(x=>x.id===id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
+ const imported=indexedClub(dataPackClubCatalog(),id),saved=indexedClub(c.seasonState?.clubs,id);
+ return [imported,saved,indexedClub(c.worldClubs,id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
 };
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
 export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition !== 'cup' && (f.division ?? f.competitionId ?? 'A') === division);
 export const competitionRules = (c:CareerV2,id:string) => c.seasonState?.competitionMeta?.find(comp=>comp.id===id)?.rules;
 export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division],competitionRules(c,division));
-export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
+export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || Number(a.competition==='cup')-Number(b.competition==='cup'));
 export const seasonFinished = (c: CareerV2) => { if(accessPairs(c.seasonState?.competitionMeta??[],c.seasonState?.competitionFixtures??{}).some(x=>x.ready&&!c.seasonState?.competitionFixtures?.[x.id]?.length))return false; if(!Object.entries(c.seasonState?.competitionFixtures??{}).every(([id,rows])=>{const comp=c.seasonState?.competitionMeta?.find(x=>x.id===id);return !comp||formatFinished(comp,rows);}))return false; const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
 
 export function clubCompetitions(clubId: string) {
@@ -290,12 +297,12 @@ function continentalMatchDay(name: string, final: boolean): number | undefined {
   if (/sul.americana|sudamericana/.test(normalized)) return final ? 6 : 2;
   return undefined;
 }
-export function interleaveCalendar(fixtures: Fixture[], start: string,season=start.slice(0,4)) {
+function* interleaveCalendarSteps(fixtures: Fixture[], start: string,season=start.slice(0,4),locked:ReadonlySet<Fixture>=new Set()):Generator<void,void> {
   const last = new Map<string,string>();
   const groups = new Map<string,Fixture[]>();
   for(const f of fixtures) {
     if(f.home==='BYE'||f.away==='BYE')continue;
-    if(f.hg!=null || f.ag!=null) { for(const id of [f.home,f.away]) if(id!=='BYE' && (!last.has(id)||last.get(id)!<f.date)) last.set(id,f.date); continue; }
+    if(f.hg!=null || f.ag!=null || locked.has(f)) { for(const id of [f.home,f.away]) if(id!=='BYE' && (!last.has(id)||last.get(id)!<f.date)) last.set(id,f.date); continue; }
     const key=f.competitionId ?? f.division ?? f.competition ?? 'league';
     const rows=groups.get(key)??[]; rows.push(f); groups.set(key,rows);
   }
@@ -326,8 +333,10 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
     if(turnSlots.length)brazilRoundDates.set(round,turnSlots[index]!);
   }
   if(year==="2027"&&maxBrazilRound===38)brazilA2027.forEach((d,i)=>brazilRoundDates.set(i+1,year+"-"+d));
+  const names=new Map<string,string>();
+  const normalized=(f:Fixture)=>{const raw=f.competitionName??"";let name=names.get(raw);if(name===undefined){name=raw.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();names.set(raw,name);}return name;};
   const preferred=(f:Fixture,day:number,date:string)=>{
-    const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const name=normalized(f);
     const phase=phaseSlots.get(f);if(phase)return phase.days.includes(day);
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
     if(isBrazilA(f))return [3,4,6,0].includes(day);
@@ -340,8 +349,8 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
     if(/europa league|conference league/.test(name)) return day===4;
     return day===3||day===6||day===0;
   };
-  const windowFor=(f:Fixture)=>{
-    const name=(f.competitionName??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const computeWindow=(f:Fixture)=>{
+    const name=normalized(f);
     const year=season;
     const range=(from:string,to:string,pause?:[string,string])=>({from:year+'-'+from,to:year+'-'+to,pause:pause?.map(d=>year+'-'+d)});
     const european=(from:string,to:string,pause?:[string,string])=>{
@@ -368,6 +377,8 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|paraibano|brasiliense|candango/.test(name))return year==='2026'?range('01-11','03-08'):range('01-10','03-07');
     return undefined;
   };
+  const windows=new Map<string,ReturnType<typeof computeWindow>>();
+  const windowFor=(f:Fixture)=>{const key=f.competitionName??"";if(!windows.has(key))windows.set(key,computeWindow(f));return windows.get(key);};
   const priority=(f:Fixture|undefined)=>{
     const name=f?.competitionName??"";
     return !f?0:continentalMatchDay(name,false)!==undefined?5:/copa do brasil|supercopa/i.test(name)?4:phaseSlots.get(f)?3:/estadual|paulist|carioca/i.test(name)?2:1;
@@ -377,6 +388,11 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
     if(elapsed>1095 || !Number.isFinite(Date.parse(date))) throw new Error('Não foi possível encaixar o calendário da temporada.');
     const day=new Date(date+'T12:00:00Z').getUTCDay();
     const ordered=[...queues].sort((a,b)=>priority(b[0])-priority(a[0]));
+    // Index only the active round of each queue. Avoid scanning thousands
+    // of unrelated matches for every reservation check.
+    const active=new Map<Fixture[],Map<string,Fixture[]>>();
+    const index=(q:Fixture[])=>{const map=new Map<string,Fixture[]>(),round=q[0]?.round;for(const f of q){if(f.round!==round)break;for(const id of [f.home,f.away]){const rows=map.get(id)??[];rows.push(f);map.set(id,rows);}}active.set(q,map);};
+    for(const q of ordered)index(q);
     for(const q of ordered){
       if(!q.length)continue;
       const window=windowFor(q[0]);
@@ -396,7 +412,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
         if(ordered.some(other=>{
           const next=other[0];if(!next||priority(next)<=priority(f))return false;
           const w=windowFor(next);
-          return other.some(g=>g.round===next.round&&[g.home,g.away].some(id=>id===f.home||id===f.away)&&[1,2].some(offset=>{
+          return [...(active.get(other)?.get(f.home)??[]),...(active.get(other)?.get(f.away)??[])].some(g=>g.round===next.round&&[1,2].some(offset=>{
             const future=addDays(date,offset),phase=phaseSlots.get(g);
             if(phase&&future<phase.date)return false;
             if(w&&(future<w.from||(w.pause&&future>=w.pause[0]&&future<=w.pause[1])))return false;
@@ -407,11 +423,14 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
         for(const id of [f.home,f.away])if(id!=='BYE')last.set(id,date);
         q.splice(q.indexOf(f),1);
       }
+      index(q);
     }
     if(queues.length)queues.push(queues.shift()!);
     date=addDays(date,1);
+    yield;
   }
 }
+export function interleaveCalendar(fixtures:Fixture[],start:string,season=start.slice(0,4),locked:ReadonlySet<Fixture>=new Set()){for(const _ of interleaveCalendarSteps(fixtures,start,season,locked)){/* synchronous compatibility */}}
 
 export function roundRobin(ids: string[], year: string, division: string, start = `${year}-03-29`): Fixture[] {
   const rotation = [...ids];
@@ -476,8 +495,9 @@ export function progressCup(c: CareerV2) {
     const added=nextFormat(comp,rows,c.season,c.date,lib?state.competitionFixtures?.[lib.id]??[]:[]);if(!added.length)continue;
     // Newly drawn annual knockout stages get priority over future unplayed league fixtures.
     if(added.some(f=>phaseCalendar(f,c.season,0))){
+      const due=new Set(allFixtures(c).filter(f=>f.hg==null&&f.date<=c.date));
       rows.push(...added);
-      interleaveCalendar(allFixtures(c),addDays(c.date,1),c.season);
+      interleaveCalendar(allFixtures(c),addDays(c.date,1),c.season,due);
       continue;
     }
     const occupied=allFixtures(c);
@@ -498,8 +518,9 @@ export function progressCup(c: CareerV2) {
     if(qualified.length<2)continue;
     const round=Math.max(...rows.map(f=>f.round))+1;
     const entrants=qualified.flatMap((id,i)=>i<qualified.length/2?[id,qualified[qualified.length-1-i]!]:[]).slice(0,qualified.length);
+    const due=new Set(allFixtures(c).filter(f=>f.hg==null&&f.date<=c.date));
     rows.push(...cupRound(entrants,round,addDays(c.date,3),c.season).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:rows[0]?.competitionName})));
-    interleaveCalendar(allFixtures(c),addDays(c.date,1),c.season);
+    interleaveCalendar(allFixtures(c),addDays(c.date,1),c.season,due);
   }
   const cups = [state.cup, ...Object.values(state.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))];
   for (const cup of cups) {
@@ -603,14 +624,17 @@ export function leaders(fixtures: Fixture[]): Leader[] {
   return [...map.values()].sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.player.localeCompare(b.player));
 }
 
-export function startNextSeason(c: CareerV2, today: string = brDay()): { career: CareerV2; error?: string } {
+type SeasonTransition={career:CareerV2;error?:string};
+function* startNextSeasonSteps(c: CareerV2, today: string = brDay(),stage:(text:string)=>void=()=>{}):Generator<void,SeasonTransition> {
   if (!seasonFinished(c)) return { career: c, error: 'Conclua todas as partidas da liga e da copa antes de iniciar outra temporada.' };
   const latest = allFixtures(c).map(f => f.date).sort().at(-1) ?? c.date;
   const nextYear = String(Number(c.season) + 1);
   const targetDate = `${nextYear}-01-01` > latest ? `${nextYear}-01-01` : addDays(latest, 7);
   // Offseason uses the same daily finance/loans/contracts path, never silently skipping charges.
+  stage("Processando o intervalo entre temporadas");yield;
   let offseason = structuredClone(c);
-  for (let days = 0; days < 730 && offseason.date < targetDate; days++) offseason = advanceDay(offseason, true).career;
+  for (let days = 0; days < 730 && offseason.date < targetDate; days++){const r=yield* advanceDaySteps(offseason,true);if(r.blocked)return {career:c,error:r.blocked};offseason=r.career;yield;}
+  stage("Arquivando resultados e definindo acessos");yield;
   const next = structuredClone(offseason), state = next.seasonState;
   if (!state) return { career: c, error: 'Temporada indisponível.' };
   const continentalWinner=(pattern:RegExp)=>Object.values(c.seasonState?.competitionFixtures??{}).flatMap(rows=>{if(!rows.length||/recopa/i.test(rows[0]?.competitionName??"")||!pattern.test(rows[0]?.competitionName??""))return [];const last=Math.max(...rows.map(f=>f.round));const finals=rows.filter(f=>f.round===last);return finals.length===1&&finals[0]?.winner?[finals[0].winner]:[];})[0];
@@ -690,10 +714,12 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   next.date = offseason.date;
   delete state.reference;
   const nextStart = addDays(next.date, 5);
+  stage("Gerando competições e rodadas");yield;
   if (importedLeagues.length) {
     next.fixtures = [];
     state.competitionFixtures = {};
     for (const comp of importedLeagues) {
+      yield;
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
       if (ids.length >= 2) state.competitionFixtures[comp.id] = initialFormat(comp,ids,next.season,nextStart) ?? (isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name})));
     }
@@ -705,6 +731,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   if (importedCups.length) {
     state.cup = [];
     for (const comp of importedCups) {
+      yield;
       if(/recopa/i.test(comp.name))continue;
       const n=comp.name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
       const supercup=/supercopa|super cup|supercup|superta[cç]a|supercoppa|supercoupe|community shield|trophee des champions|johan cruyff shield/.test(n);
@@ -755,6 +782,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.competitionFixtures??={};
     state.competitionFixtures[id]=[{...base,id:id+"-"+nextYear+"-ida",home:sulWinner,away:libWinner,date:nextYear+"-02-11"},{...base,id:id+"-"+nextYear+"-volta",home:libWinner,away:sulWinner,date:nextYear+"-02-18"}];
   }
+  stage("Atualizando elencos e evolução dos jogadores");yield;
   const evolve = (players: Player[], id: string) => players.map(p => {
     const aged = agePlayer(p);
     const traits = p.traits ? { ...p.traits, experience: Math.min(95, (p.traits.experience ?? 50) + 5) } : undefined;
@@ -762,18 +790,24 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   });
   next.squad = evolve(next.squad, c.clubId);
   for (const [id, players] of Object.entries(next.otherSquads ?? {})) {
+    yield;
     const developed = evolve(players, id);
     next.otherSquads ??= {}; next.otherSquads[id] = developed;
     // Simulated academy recruitment replenishes depleted AI squads, never replaces owned players.
     if (developed.length < 22) next.otherSquads[id].push(...generateSquad(id, teamRating(developed), `academy-${next.season}`).slice(0, 22 - developed.length).map(p => ({ ...p, age: 18, contractUntil: addDays(next.date, 730) })));
     next.aiBalances ??= {}; next.aiBalances[id] = (next.aiBalances[id] ?? careerClub(next, id).budget) + (state.divisions['A']?.includes(id) ? 20_000_000 : 8_000_000);
   }
-  interleaveCalendar(allFixtures(next), next.date,next.season);
+  stage("Montando o calendário da nova temporada");yield;
+  yield* interleaveCalendarSteps(allFixtures(next),next.date,next.season);
+  stage("Preparando mercado e salvamento");yield;
   next.market = refreshMarket(next, next.date);
   next.buxDaily = trackSeason(next.buxDaily, today);
   next.news.unshift({ id: `season-${next.season}`, date: next.date, kind: 'info', title: `Temporada ${next.season} · Série ${divisionOf(next)}`, body: 'Nova temporada simulada: jogadores evoluídos e histórico preservado.' });
   return { career: next };
 }
+
+export function startNextSeason(c:CareerV2,today:string=brDay()):SeasonTransition{const steps=startNextSeasonSteps(c,today);let step=steps.next();while(!step.done)step=steps.next();return step.value;}
+export async function startNextSeasonAsync(c:CareerV2,onStage:(stage:string)=>void=()=>{},today:string=brDay()):Promise<SeasonTransition>{const steps=startNextSeasonSteps(c,today,onStage);let last=performance.now(),step=steps.next();while(!step.done){if(performance.now()-last>=12){await new Promise<void>(r=>setTimeout(r,0));last=performance.now();}step=steps.next();}return step.value;}
 
 /** Real schedule only before play begins and only if a complete compatible league was returned. */
 export function applySeasonReference(c: CareerV2, reference: SeasonReference): CareerV2 {

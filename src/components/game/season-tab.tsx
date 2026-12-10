@@ -2,7 +2,7 @@ import {reportRows} from "@/lib/game/match-report";
 import { useMemo, useState } from 'react';
 import { Trophy, FastForward, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { computeTable, DEFAULT_TIEBREAKERS, IMPLEMENTED_TIEBREAKERS, calendarSimulationMaxDate, type CareerV2, type Fixture } from '@/lib/game/career';
+import { computeTable, DEFAULT_TIEBREAKERS, IMPLEMENTED_TIEBREAKERS, calendarSimulationMaxDate, addDays, type CareerV2, type Fixture } from '@/lib/game/career';
 import { allFixtures, careerClub, competitionRules, divisionOf, leaders, seasonTable } from '@/lib/game/seasons';
 import { Crest } from './onboarding';
 import {calendarDistance,dateSimulationDuration} from "@/lib/game/season-pace";
@@ -28,7 +28,7 @@ function LegacySeasonTab({ career, calendar = false,onSimulateUntil }: { career:
   const [calendarMonth, setCalendarMonth] = useState(career.date.slice(0, 7));
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(career.date);
   const [confirmTarget,setConfirmTarget]=useState(false);
-  const maxSimulationDate=calendarSimulationMaxDate(career);
+  const maxSimulationDate=useMemo(()=>calendarSimulationMaxDate(career),[career]);
   const daysToTarget=calendarDistance(career.date,selectedCalendarDate);
   const canSimulate=!!onSimulateUntil&&archive==="atual"&&daysToTarget>0&&selectedCalendarDate<=maxSimulationDate;
   const durationSeconds=Math.ceil(dateSimulationDuration(career.date,selectedCalendarDate)/1000);
@@ -43,7 +43,7 @@ function LegacySeasonTab({ career, calendar = false,onSimulateUntil }: { career:
   const table = past?.tables[division] ?? seasonTable(career, division);
   const zones=standingZones(career,division,table,league,undefined,undefined,!!past);
   const ownCups=confirmedCompetitionGroups(career,cup,!!past).flatMap(([,rows])=>rows);
-  const stats = useMemo(() => leaders([...league, ...cup]), [fixtures, cup, division]);
+  const stats = useMemo(() => view==="gols"||view==="assist"?leaders([...league, ...cup]):[], [fixtures, cup, division,view]);
   const maxRound = Math.max(1, ...league.map(f => f.round));
   const games = calendar ? [...fixtures, ...cup].filter(f => f.home === career.clubId || f.away === career.clubId).sort((a,b) => a.date.localeCompare(b.date)) : league.filter(f => f.round === round);
   const monthStart = new Date(calendarMonth + '-01T00:00:00Z');
@@ -88,6 +88,7 @@ function LegacySeasonTab({ career, calendar = false,onSimulateUntil }: { career:
           <div className="cc-calendar-summary"><span>{monthGames.length} jogos no mês</span><span>{monthGames.filter(f=>f.hg!=null).length} disputados</span><span>{monthGames.filter(f=>f.hg==null).length} restantes</span></div>
           {onSimulateUntil&&archive==="atual"&&<section className="cc-date-sim-box">
             <header><CalendarDays size={19}/><b>SIMULAR ATÉ UMA DATA</b></header>
+            <div className="cc-date-quick">{[7,30,90].map(n=><Button key={n} size="sm" variant="outline" disabled={addDays(career.date,n)>maxSimulationDate} onClick={()=>{const d=addDays(career.date,n);setSelectedCalendarDate(d);setCalendarMonth(d.slice(0,7));setConfirmTarget(false);}}>+{n} dias</Button>)}<Button size="sm" variant="outline" onClick={()=>{setSelectedCalendarDate(maxSimulationDate);setCalendarMonth(maxSimulationDate.slice(0,7));setConfirmTarget(false);}}>Fim da temporada</Button></div>
             <label>Data escolhida<input type="date" aria-label="Data final da simulação" value={selectedCalendarDate} min={career.date} max={maxSimulationDate} onChange={e=>{if(e.target.value){setSelectedCalendarDate(e.target.value);setCalendarMonth(e.target.value.slice(0,7));setConfirmTarget(false);}}}/></label>
             {canSimulate?<><div className="cc-date-sim-metrics"><span><small>Dias a avançar</small><b>{daysToTarget}</b></span><span><small>Tempo estimado</small><b>{estimate}</b></span><span><small>Jogos já marcados</small><b>{games.filter(f=>f.hg==null&&f.date<=selectedCalendarDate&&f.home!=="BYE"&&f.away!=="BYE").length}</b></span></div>
             <p>As partidas do seu clube até a data escolhida serão simuladas automaticamente, incluindo novas fases de copas. Você pode parar e salvar a qualquer momento.</p>
