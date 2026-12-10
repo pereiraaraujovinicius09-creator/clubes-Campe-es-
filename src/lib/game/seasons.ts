@@ -1,6 +1,6 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
-import {phaseCalendar,stageOffset} from "./annual-calendar";
+import {phaseCalendar,stageOffset,annualPhaseSlots} from "./annual-calendar";
 import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, registerClubIdentities, type Club } from './clubs';
@@ -17,7 +17,7 @@ export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
 export const careerClub = (c: CareerV2, id: string) => {
  const imported=dataPackClubCatalog().find(x=>x.id===id),saved=c.seasonState?.clubs.find(x=>x.id===id);
- return [imported,saved].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??imported??saved??clubById(id);
+ return [imported,saved,c.worldClubs?.find(x=>x.id===id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
 };
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
 export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition !== 'cup' && (f.division ?? f.competitionId ?? 'A') === division);
@@ -302,7 +302,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
   const isBrazilA=(f:Fixture)=>f.competition==="league"&&(f.competitionId==="1410"||/brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()));
   const brazilRoundDates=new Map<number,string>();
   const year=season;
-  const phaseSlots=new Map(fixtures.map(f=>[f,phaseCalendar(f,year,stageOffset(f,fixtures.filter(x=>x.competitionId===f.competitionId)))]));
+  const phaseSlots=annualPhaseSlots(fixtures,year);
   const slots:string[]=[];
   for(let d=year+"-03-01";d<=year+"-12-15";d=addDays(d,1)){
     if(d>=year+"-06-15"&&d<=year+"-07-31")continue;

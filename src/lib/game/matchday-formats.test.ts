@@ -4,7 +4,8 @@ import type {DataPackCompetition} from "./datapack";
 import {repairSouthAmericanCatalog} from "./south-american-catalog";
 import type {Club} from "./clubs";
 import {clubById,registerClubIdentities} from "./clubs";
-import {phaseCalendar} from "./annual-calendar";
+import {phaseCalendar,annualPhaseSlots} from "./annual-calendar";
+import {interleaveCalendar} from "./seasons";
 import {clubNews} from "./club-news";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
@@ -137,6 +138,13 @@ describe("MATCHDAY competition formats",()=>{
  it("resolves saved numeric club IDs without displaying them as names",()=>{
  registerClubIdentities([{id:"987654",name:"Clube de Teste",short:"CT"} as Club]);
  expect(clubById("987654").name).toBe("Clube de Teste");expect(clubById("998877").name).not.toBe("998877");
+ });
+ it("schedules annual phases after their planned dates without changing completed matches",()=>{
+ const base:Fixture={home:"a",away:"b",round:1,date:"2027-01-06",competition:"cup",competitionName:"Libertadores",competitionId:"lib",formatPhase:"Oitavas"};
+ const old={...base,round:0,id:"played",formatPhase:"Fase regular",hg:2,ag:1,date:"2027-05-06"};
+ const first={...base,id:"tie-ida"},second={...base,id:"tie-volta",home:"b",away:"a"};
+ const rows=[old,first,second];interleaveCalendar(rows,"2027-01-01","2027");
+ expect(old.date).toBe("2027-05-06");expect(first.date>="2027-08-11").toBe(true);expect(second.date>="2027-08-18").toBe(true);expect(Date.parse(second.date)-Date.parse(first.date)).toBeGreaterThanOrEqual(3*86400000);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

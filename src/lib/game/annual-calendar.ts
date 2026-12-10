@@ -36,3 +36,10 @@ export function stageOffset(f:Fixture,rows:Fixture[]):number{
  // Two-legged fixtures sometimes share a round, so preserve separate leg weeks.
  return Math.max(0,f.round-first)+(f.id?.endsWith("-volta")&&phase.some(x=>x.round===f.round&&x.id===f.id?.replace(/-volta$/,"-ida"))?1:0);
 }
+
+export function annualPhaseSlots(rows:Fixture[],year:string){
+ const starts=new Map<string,number>(),legs=new Map<string,number>();
+ const key=(f:Fixture)=>(f.competitionId??f.competitionName??f.division??"")+"|"+(f.formatPhase??"");
+ for(const f of rows){const k=key(f);starts.set(k,Math.min(starts.get(k)??Infinity,f.round));if(f.id)legs.set(f.id,f.round);}
+ return new Map(rows.map(f=>[f,phaseCalendar(f,year,Math.max(0,f.round-(starts.get(key(f))??f.round))+(f.id?.endsWith("-volta")&&legs.get(f.id.replace(/-volta$/,"-ida"))===f.round?1:0))]));
+}
