@@ -1,3 +1,4 @@
+import {repairSouthAmericanCatalog,brazilCupName,libName,sulName} from "./south-american-catalog";
 import type { Player, Pos } from "./career";
 import { CLUBS } from "./clubs";
 
@@ -224,11 +225,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     if (stage && clubId && !stage.teamIds.includes(clubId)) stage.teamIds.push(clubId);
     if (competition) { const ids = membersByCompetition.get(competition) ?? []; ids.push(asText(member.club)); membersByCompetition.set(competition, ids); }
   }
-  const rows = (Array.isArray(pack.competitions) ? pack.competitions : []).map(item => {
-    const row = asRecord(item); if (!row) return item;
-    const ids = membersByCompetition.get(asText(row.id));
-    return ids?.length ? { ...row, teamIds: ids } : row;
-  });
+  const rows = Array.isArray(pack.competitions) ? pack.competitions : [];
   const countryById = new Map((pack.countries ?? []).map(asRecord).filter((row): row is Record<string, unknown> => !!row).map(row => [asText(row.id), asText(row.name)]));
   const clubs = dataPackClubCatalog();
   const clubsById = new Map(clubs.map(club => [club.id, club]));
@@ -242,7 +239,8 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
     const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
-    const type: DataPackCompetition["type"] = row.kind === 2 ? "national" : row.kind === 0 ? "league" : row.kind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : row.kind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
+    const numericKind=Number(row.kind);
+    const type: DataPackCompetition["type"] = brazilCupName(name)?"cup":Number(row.country)===0&&(libName(name)||sulName(name))?"international": numericKind === 2 ? "national" : numericKind === 0 ? "league" : numericKind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : numericKind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";
     // 2027 national membership snapshot, matched against the installed pack IDs.
@@ -254,7 +252,8 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const updatedTeams = asText(row.country)==="28" ? brazil2027[asText(row.id)] : undefined;
     const rawTeams = updatedTeams ?? firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
     const teamEntries = Array.isArray(rawTeams) ? rawTeams : rawTeams && typeof rawTeams === "object" ? Object.entries(rawTeams as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : id) : [];
-    const teamIds = teamEntries.map((entry) => {
+    const sourceEntries=updatedTeams?teamEntries:[...teamEntries,...(membersByCompetition.get(asText(row.id))??[])];
+    const teamIds = sourceEntries.map((entry) => {
       const value = asRecord(entry);
       const raw = value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry;
       const text = asText(raw);
@@ -275,7 +274,9 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     if (entrants && Number(row.country)===0) {
       const aliases:Record<string,string[]> = {"athleticopr":["athleticoparanaense","atleticopr"],"vasco":["vascodagama"],"atleticomg":["atleticomineiro"],"redbullbragantino":["bragantino","rbbragantino"]};
       const resolved=entrants.map(n=>[normalizedName(n),...(aliases[normalizedName(n)]??[])].map(key=>clubsByName.get(key)).find(Boolean)?.id).filter((id):id is string=>!!id);
-      if(resolved.length===entrants.length) teamIds.splice(0,teamIds.length,...new Set(resolved));
+      // Keep all pack-confirmed clubs. The old Brazilian override replaced
+      // entire international competitions with 6 or 8 clubs.
+      if(resolved.length===entrants.length&&teamIds.filter(id=>clubsById.has(id)).length===0) teamIds.push(...resolved);
     }
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
@@ -309,8 +310,8 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     return { id, name, type, rules, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: countryById.get(asText(row.country)) || (asText(row.country) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"]))) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
-  competitionCatalogCache = result;
-  return result;
+  competitionCatalogCache = repairSouthAmericanCatalog(result,clubs);
+  return competitionCatalogCache;
 }
 
 

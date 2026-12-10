@@ -9,6 +9,7 @@ export const fixtureCompetition=(f:Fixture)=>f.competitionId??(f.competition==="
 export function confirmedCompetitionGroups(c:CareerV2,fixtures:Fixture[],historical=false):[string,Fixture[]][]{
  const groups=new Map<string,Fixture[]>();
  for(const f of fixtures){const id=fixtureCompetition(f);const rows=groups.get(id)??[];rows.push(f);groups.set(id,rows);}
+ if(!historical)for(const comp of c.seasonState?.competitionMeta??[])if(comp.type!=="national"&&comp.teamIds.includes(c.clubId)&&!groups.has(comp.id))groups.set(comp.id,[]);
  return [...groups].filter(([id,rows])=>{
   if(rows.some(f=>f.home===c.clubId||f.away===c.clubId))return true;
   if(historical)return false;

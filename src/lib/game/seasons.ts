@@ -1,5 +1,6 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
+import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
@@ -96,6 +97,39 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       c=migrated;
     }
     const memberships = domesticCompetitionScope(c.clubId);
+    // V38 repair: recreate only untouched broken South American competitions.
+    // Completed matches and old season archives are never overwritten.
+    if((c.seasonState.calendarRevision??0)>=8&&(c.seasonState.calendarRevision??0)<10&&memberships.length){
+      const next=structuredClone(c),state=next.seasonState!;
+      state.competitionMeta??=[];state.competitionFixtures??={};
+      const known=new Map(dataPackClubCatalog().map(x=>[x.id,x])),added:Fixture[]=[];
+      const candidates=memberships.filter(x=>brazilCupName(x.name)||libName(x.name)||sulName(x.name));
+      const needs=(comp:typeof candidates[number])=>{
+        const existing=state.competitionMeta!.find(x=>x.id===comp.id||brazilCupName(comp.name)&&brazilCupName(x.name));
+        const rows=existing?state.competitionFixtures![existing.id]??[]:[];
+        if(rows.some(f=>f.away!=="BYE"&&f.home!=="BYE"&&(f.hg!=null||f.ag!=null)))return false;
+        return !existing||!rows.length||existing.teamIds.length<comp.teamIds.length||brazilCupName(comp.name)&&!rows.some(f=>f.formatPhase);
+      };
+      const replacements=candidates.filter(needs).map(comp=>({...comp,teamIds:comp.teamIds.filter(id=>known.has(id))})).filter(x=>x.teamIds.length>=2);
+      for(const comp of replacements){
+        const prior=state.competitionMeta.find(x=>x.id===comp.id||brazilCupName(comp.name)&&brazilCupName(x.name));
+        if(prior)delete state.competitionFixtures[prior.id];
+        state.competitionMeta=state.competitionMeta.filter(x=>x.id!==comp.id&&x.id!==prior?.id);state.competitionMeta.push(comp);
+      }
+      const lib=state.competitionMeta.find(isLibertadores);
+      const oldLib=lib?state.competitionFixtures[lib.id]:undefined;
+      const linked=linkedSouthAmerica(state.competitionMeta)&&!!lib&&(!oldLib?.some(f=>f.hg!=null)||oldLib.some(f=>f.formatPhase==="Pré-Libertadores 1"));
+      for(const comp of replacements){
+        const formatted=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,2),linked);
+        if(!formatted?.length)continue;
+        state.competitionFixtures[comp.id]=formatted;added.push(...formatted);
+      }
+      const members=new Set(state.competitionMeta.flatMap(x=>x.teamIds)),existing=new Set(state.clubs.map(x=>x.id));
+      state.clubs.push(...[...known.values()].filter(x=>members.has(x.id)&&!existing.has(x.id)));
+      state.calendarRevision=10;
+      if(added.length)interleaveCalendar(allFixtures(next),addDays(c.date,1));
+      c=next;
+    }
     if((c.seasonState.calendarRevision??0)<6){
       const expanded=structuredClone(c), state=expanded.seasonState!;
       const known=new Set(dataPackClubCatalog().map(club=>club.id));
@@ -136,7 +170,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       const state=next.seasonState!;
       state.competitionMeta=[...(state.competitionMeta??[]).filter(comp=>comp.id!==brazilCup.id),brazilCup];
       state.competitionFixtures??={};
-      state.competitionFixtures[brazilCup.id]=brazilCupRound(brazilCupEntrants(brazilCup.teamIds,1),1,c.season,brazilCup.id,brazilCup.name);
+      state.competitionFixtures[brazilCup.id]=initialFormat(brazilCup,brazilCup.teamIds,c.season,addDays(c.date,2))??brazilCupRound(brazilCupEntrants(brazilCup.teamIds,1),1,c.season,brazilCup.id,brazilCup.name);
       const occupied=allFixtures(next).filter(f=>f.competitionId!==brazilCup.id);
       for(const f of state.competitionFixtures[brazilCup.id]){
         if(f.away==='BYE')continue;
@@ -210,7 +244,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, calendarRevision: 9, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
+  next.seasonState = { schema: 1, calendarRevision: 10, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
@@ -598,7 +632,17 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     for(const league of c.seasonState?.competitionMeta??[])if(league.type==="league"&&league.country)for(const id of league.teamIds)if(!countries.has(id))countries.set(id,league.country);
     renewContinentalPlaces(state.competitionMeta,c.seasonState?.competitionMeta??[],c.seasonState?.competitionFixtures??{},countries);
   }
-  state.calendarRevision=9;
+  // Repair incomplete legacy membership at the next season boundary, without rewriting the old archive.
+  const valid=new Map(dataPackClubCatalog().map(x=>[x.id,x]));
+  for(const comp of domesticCompetitionScope(c.clubId).filter(x=>brazilCupName(x.name)||libName(x.name)||sulName(x.name))){
+    const existing=state.competitionMeta?.find(x=>x.id===comp.id||brazilCupName(comp.name)&&brazilCupName(x.name));
+    if(existing&&existing.teamIds.length>=comp.teamIds.length)continue;
+    const ids=comp.teamIds.filter(id=>valid.has(id));if(ids.length<2)continue;
+    state.competitionMeta??=[];state.competitionMeta=state.competitionMeta.filter(x=>x.id!==comp.id&&x.id!==existing?.id);
+    state.competitionMeta.push({...comp,teamIds:ids});
+    const present=new Set(state.clubs.map(x=>x.id));state.clubs.push(...ids.filter(id=>!present.has(id)).map(id=>valid.get(id)!));
+  }
+  state.calendarRevision=10;
   next.season = nextYear;
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;

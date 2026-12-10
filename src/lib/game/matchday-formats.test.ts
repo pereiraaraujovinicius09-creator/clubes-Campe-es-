@@ -1,6 +1,8 @@
 import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
+import {repairSouthAmericanCatalog} from "./south-american-catalog";
+import type {Club} from "./clubs";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
@@ -102,6 +104,26 @@ describe("MATCHDAY competition formats",()=>{
  const p=comp("MLS",30),fs=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
  fs.forEach(f=>{f.hg=1;f.ag=1;});const g=fixtureGroups(fs).find(x=>x.name==="Leste")!;
  expect(groupStandings(g,fs).every(x=>x.p===34&&x.pts===34)).toBe(true);
+ });
+ it("retains full international memberships and restores a missing national cup without fictional clubs",()=>{
+ const countries=["Brasil","Argentina","Bolivia","Chile","Colombia","Ecuador","Paraguay","Peru","Uruguay","Venezuela"];
+ const leagues=countries.map((country,n)=>({...comp("Top "+country,20),id:n===0?"1410":"league"+n,country,raw:{code:"D1"},teamIds:Array.from({length:20},(_,i)=>"nation"+n+"-"+i)}));
+ const lower=[{...comp("Brasileirão Série B",20),id:"1420",country:"Brasil",raw:{code:"D2"},teamIds:Array.from({length:20},(_,i)=>"brB"+i)},{...comp("Brasileirão Série C",24),id:"1424",country:"Brasil",raw:{code:"D3"},teamIds:Array.from({length:24},(_,i)=>"brC"+i)},{...comp("Brasileirão Série D",96),id:"13200",country:"Brasil",raw:{code:"D4"},teamIds:Array.from({length:96},(_,i)=>"brD"+i)}];
+ const clubs=[...leagues,...lower].flatMap(l=>l.teamIds.map((id,i)=>({id,rating:90-i%45} as Club)));
+ const lib={...comp("Libertadores",8,"international"),id:"lib",teamIds:leagues[0].teamIds.slice(0,8)};
+ const sul={...comp("Sul-Americana",6,"international"),id:"sul",teamIds:leagues[0].teamIds.slice(8,14)};
+ const fixed=repairSouthAmericanCatalog([...leagues,...lower,lib,sul],clubs);
+ const a=fixed.find(x=>x.id==="lib")!,b=fixed.find(x=>x.id==="sul")!,cup=fixed.find(x=>x.name==="Copa do Brasil")!;
+ expect(a.teamIds.length).toBe(47);expect(b.teamIds.length).toBe(44);expect(a.teamIds.filter(id=>b.teamIds.includes(id))).toEqual([]);
+ expect(b.teamIds.slice(0,6)).toEqual(sul.teamIds);expect(cup.teamIds.length).toBe(128);expect(cup.teamIds.every(id=>clubs.some(c=>c.id===id))).toBe(true);
+ expect(cup.teamIds.includes(leagues[0].teamIds[0])).toBe(true);expect(initialFormat(cup,cup.teamIds,"2027","2027-01-01")?.length).toBe(64);
+ expect(initialFormat(b,b.teamIds,"2027","2027-01-01",true)?.length).toBe(16);
+ const again=repairSouthAmericanCatalog(fixed,clubs);expect(again.find(x=>x.id==="lib")?.teamIds).toEqual(a.teamIds);expect(again.find(x=>x.id==="sul")?.teamIds).toEqual(b.teamIds);
+ });
+ it("displays confirmed cups even before a club's fixtures have been drawn",()=>{
+ const p={...comp("Copa do Brasil",128,"cup"),id:"copa"};
+ const c={clubId:p.teamIds[0],seasonState:{competitionMeta:[p],divisions:{}}} as unknown as CareerV2;
+ expect(confirmedCompetitionGroups(c,[])).toEqual([["copa",[]]]);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

@@ -2,6 +2,7 @@ import {addDays,computeTable,type Fixture} from "./career";
 import {dataPackClubDirectory,dataPackClubCatalog,type DataPackCompetition} from "./datapack";
 import {balancedGroupDraw,drawRandom,shuffled} from "./competition-draw";
 import {roundRobin} from "./seasons";
+import {brazilCupName} from "./south-american-catalog";
 // Profiles from the supplied MATCHDAY 2026/27 guide. Match counts gate activation;
 // incomplete memberships retain their existing calendar instead of inventing clubs.
 type Format={turns:number;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][];direct?:number;singleAccess?:boolean;preliminary?:number[][];sixAccess?:boolean;regionalSwiss?:boolean;prelimCup?:boolean;finalGroupLegs?:number;seasonal?:"argentina"|"colombia"|"paraguay"|"peru"|"mexico"|"costa-rica"|"guatemala"|"uruguay";playoffTop?:number;semifinalLegs?:number;quarterLegs?:number;plainCup?:boolean;entryByes?:number;mls?:boolean;splitHalf?:boolean};
@@ -66,11 +67,12 @@ export function matchdayFormat(comp:DataPackCompetition,ids=comp.teamIds):Format
   if(size===20&&/concacaf.*central american cup|copa centroamericana/.test(n))return {turns:1,groups:4,advance:2,legs:2,finalLegs:2};
   if(size===27&&/concacaf.*champions cup|concacaf.*champions league|copa de campeones.*concacaf/.test(n))return {turns:1,prelimCup:true,legs:2,finalLegs:1};
   if(size===36&&/champions league|europa league|conference league/.test(n)&&!/afc|caf|concacaf|ofc|asia|africa/.test(n))return {turns:1,swiss:/conference/.test(n)?6:8,legs:2,finalLegs:1};
-  if(size===32&&/libertadores/.test(n))return {turns:2,groups:8,advance:2,legs:2,finalLegs:1};
+  if(size===32&&(isLibertadores(comp)||isSudamericana(comp)))return {turns:2,groups:8,advance:2,legs:2,finalLegs:1};
   if(size===32&&/afc.*champions league two/.test(n))return {turns:2,groups:8,advance:2,legs:2,finalLegs:1};
   if(size===8&&/ofc.*champions league/.test(n))return {turns:1,groups:2,advance:2,legs:1,finalLegs:1};
  }
  if(comp.type==="cup"){
+  if(brazilCupName(comp.name)&&size>=2)return {turns:1,plainCup:true,quarterLegs:2,semifinalLegs:2,finalLegs:1};
   if(size===92&&/carabao cup|efl cup/.test(n))return {turns:1,plainCup:true,semifinalLegs:2,finalLegs:1};
   if(/copa del rey|coppa italia|croky cup|danish cup|oddset pokalen|azerbaijan cup|bulgarian cup|logmanssteypid/.test(n)&&size>=4)return {turns:1,plainCup:true,semifinalLegs:2,finalLegs:1};
   if(/kupa e shqiperise|kup bosne i hercegovine/.test(n)&&size>=4)return {turns:1,plainCup:true,quarterLegs:2,semifinalLegs:2,finalLegs:1};
