@@ -1,4 +1,5 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
+import {fixtureGroups} from "./competition-draw";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
@@ -50,8 +51,17 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       const next=structuredClone(c),state=next.seasonState!;let changed=false;
       for(const comp of state.competitionMeta??[]){
         const rows=state.competitionFixtures?.[comp.id],p=matchdayFormat(comp);
-        if(!rows?.length||!p?.groups||p.groups<2||p.mls||p.regionalSwiss||rows.some(f=>f.hg!=null||f.ag!=null||f.competition==="cup"))continue;
+        if(!rows?.length||!p?.groups||p.groups<2||p.mls||p.regionalSwiss||rows.some(f=>f.competition==="cup"))continue;
         if(new Set(rows.map(f=>f.formatPhase??"Fase regular")).size!==1)continue;
+        if(rows.some(f=>f.hg!=null||f.ag!=null)){
+          if(rows.every(f=>!f.formatGroup)&&!p.seasonal){
+            const recovered=fixtureGroups(rows);
+            if(recovered.length===p.groups&&recovered.every(g=>g.ids.length===comp.teamIds.length/p.groups)){
+              for(const g of recovered)for(const f of g.fixtures){f.formatGroup=g.name;f.formatPhase="Fase regular";}
+            }
+          }
+          continue;
+        }
         const generated=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,1),linkedSouthAmerica(state.competitionMeta??[]));
         if(generated?.length&&generated.every(f=>f.competition!=="cup")&&generated.length===rows.length){state.competitionFixtures![comp.id]=generated;changed=true;}
       }

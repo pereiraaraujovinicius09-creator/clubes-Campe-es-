@@ -1,4 +1,5 @@
-import type {Fixture} from "./career";
+import {computeTable,type Fixture} from "./career";
+import type {DataPackCompetition} from "./datapack";
 export type DrawClub={id:string;rating:number;country?:string;city?:string};
 const norm=(x:string|undefined)=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 export function drawRandom(seed:string){
@@ -46,4 +47,16 @@ export function fixtureGroups(rows:Fixture[]):FixtureGroup[]{
   g.ids=[...new Set(g.fixtures.flatMap(f=>[f.home,f.away]))];result.push(g);
  }
  return result.sort((a,b)=>Math.min(...a.fixtures.map(f=>f.round))-Math.min(...b.fixtures.map(f=>f.round))||a.name.localeCompare(b.name,"pt-BR",{numeric:true}));
+}
+
+export function groupStandings(group:FixtureGroup,rows:Fixture[],rules?:DataPackCompetition["rules"]){
+ const league=rows.filter(f=>f.competition!=="cup"&&f.home!=="BYE"&&f.away!=="BYE");
+ // Split leagues retain the points earned against clubs from both later groups.
+ // MLS conference rankings include interconference games. Brazilian C's
+ // decisive quadrangular and other ordinary group phases start from zero.
+ const cumulative=["Título","Permanência","Intermediário","Leste","Oeste"].includes(group.name);
+ if(!cumulative)return computeTable(group.fixtures,group.ids,rules);
+ const fs=league.filter(f=>f.round<=Math.max(...group.fixtures.map(x=>x.round),...league.filter(x=>x.formatPhase===group.phase).map(x=>x.round)));
+ const ids=[...new Set(fs.flatMap(f=>[f.home,f.away]))];
+ return computeTable(fs,ids,rules).filter(r=>group.ids.includes(r.clubId));
 }

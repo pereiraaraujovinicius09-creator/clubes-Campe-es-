@@ -2,7 +2,7 @@ import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
-import {balancedGroupDraw,fixtureGroups} from "./competition-draw";
+import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
 import {renewContinentalPlaces,directExchangeCount,championOf,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 const comp=(name:string,size:number,type:DataPackCompetition["type"]="league"):DataPackCompetition=>({id:"test",name,type,teamIds:Array.from({length:size},(_,i)=>"team"+i),raw:{}});
@@ -91,6 +91,17 @@ describe("MATCHDAY competition formats",()=>{
  expect(fixtureGroups(rows).length).toBe(16);expect(fixtureGroups(rows).every(g=>g.ids.length===6)).toBe(true);
  const legacy=rows.map(f=>({...f,formatGroup:undefined,hg:2,ag:1}));
  const groups=fixtureGroups(legacy);expect(groups.length).toBe(16);expect(groups.every(g=>g.ids.length===6&&g.fixtures.every(f=>f.hg===2))).toBe(true);
+ });
+ it("keeps inter-group points in split league standings",()=>{
+ const p=comp("Scottish Premiership",12),first=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
+ first.forEach(f=>{f.hg=1;f.ag=1;});const second=nextFormat(p,first,"2027","2027-06-01");second.forEach(f=>{f.hg=1;f.ag=1;});
+ const g=fixtureGroups([...first,...second]).find(x=>x.name==="Título")!;
+ expect(groupStandings(g,[...first,...second]).every(x=>x.p===38&&x.pts===38)).toBe(true);
+ });
+ it("counts cross-conference games in MLS standings",()=>{
+ const p=comp("MLS",30),fs=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
+ fs.forEach(f=>{f.hg=1;f.ag=1;});const g=fixtureGroups(fs).find(x=>x.name==="Leste")!;
+ expect(groupStandings(g,fs).every(x=>x.p===34&&x.pts===34)).toBe(true);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

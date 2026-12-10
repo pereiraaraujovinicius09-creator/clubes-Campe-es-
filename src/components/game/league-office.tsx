@@ -3,8 +3,9 @@ import {Trophy,CalendarDays,Shuffle,ChevronLeft,ChevronRight,ChartNoAxesColumn,F
 import {computeTable,DEFAULT_TIEBREAKERS,IMPLEMENTED_TIEBREAKERS,type CareerV2,type Fixture,type Row} from "@/lib/game/career";
 import {allFixtures,careerClub,competitionRules,leaders} from "@/lib/game/seasons";
 import {confirmedCompetitionGroups,standingZones,ZONE_LABEL,type ZoneMark} from "@/lib/game/standing-zones";
-import {fixtureGroups,type FixtureGroup} from "@/lib/game/competition-draw";
+import {fixtureGroups,groupStandings,type FixtureGroup} from "@/lib/game/competition-draw";
 import {Crest} from "./onboarding";
+import {reportRows} from "@/lib/game/match-report";
 import "./league-office.css";
 type View="table"|"games"|"knockout"|"draw"|"stats"|"rules";
 const phaseOf=(f:Fixture)=>f.formatPhase??"Fase "+f.round;
@@ -20,7 +21,7 @@ function Table({career,rows,zones}:{career:CareerV2;rows:Row[];zones:Record<stri
 }
 function MatchRow({career,f}:{career:CareerV2;f:Fixture}){
  if(f.home==="BYE"||f.away==="BYE")return <div className="lo-match"><b>{careerClub(career,f.winner??(f.home==="BYE"?f.away:f.home)).name}</b><small>Avanço automático</small></div>;
- return <div className="lo-match" data-own={owns(f,career.clubId)}><small>{f.date.slice(8,10)}/{f.date.slice(5,7)}</small><span><Crest club={careerClub(career,f.home)} size={20}/><b>{careerClub(career,f.home).short}</b></span><strong>{f.hg==null?"×":f.hg+" – "+f.ag}</strong><span><Crest club={careerClub(career,f.away)} size={20}/><b>{careerClub(career,f.away).short}</b></span>{f.penalties&&<small>Pênaltis {f.penalties.join("–")}</small>}</div>;
+ return <div className="lo-match-item"><div className="lo-match" data-own={owns(f,career.clubId)}><small>{f.date.slice(8,10)}/{f.date.slice(5,7)}</small><span><Crest club={careerClub(career,f.home)} size={20}/><b>{careerClub(career,f.home).short}</b></span><strong>{f.hg==null?"×":f.hg+" – "+f.ag}</strong><span><Crest club={careerClub(career,f.away)} size={20}/><b>{careerClub(career,f.away).short}</b></span>{f.penalties&&<small>Pênaltis {f.penalties.join("–")}</small>}</div>{f.report&&<details className="lo-report"><summary>Relatório da partida</summary>{reportRows(f.report).map(r=><div key={r.label}><b>{r.home}</b><span>{r.label}</span><b>{r.away}</b></div>)}</details>}{!!f.goals?.length&&<details className="lo-report"><summary>Gols e assistências</summary>{f.goals.map((g,i)=><p key={i}>{g.minute}′ {g.player}{g.assist?" · "+g.assist:""}</p>)}</details>}</div>;
 }
 function DrawShow({career,groups,rows}:{career:CareerV2;groups:FixtureGroup[];rows:Fixture[]}){
  const drawGroups=groups.filter(g=>g.name.startsWith("Grupo "));
@@ -53,9 +54,8 @@ export function LeagueOffice({career}:{career:CareerV2}){
  const groups=useMemo(()=>fixtureGroups(rows),[rows]);
  const current=groups.find(g=>g.key===chosenGroup)??[...groups].reverse().find(g=>g.ids.includes(career.clubId))??groups.at(-1);
  const rules=competitionRules(career,id);
- const useRows=current?(current.name==="Título"||current.name==="Permanência"||current.name==="Intermediário"?league.filter(f=>current.ids.includes(f.home)&&current.ids.includes(f.away)):current.name==="Leste"||current.name==="Oeste"?league:current.fixtures):league;
  const ids=current?.ids??[...new Set(league.flatMap(f=>[f.home,f.away]))].filter(id=>id!=="BYE");
- const table=computeTable(useRows,ids,rules);
+ const table=current?groupStandings(current,rows,rules):computeTable(league,ids,rules);
  const zoneGroup=current?.name==="Tabela geral"?undefined:current?.name;
  const zones=standingZones(career,id,table,rows,zoneGroup,current?.phase);
  const groupMatches=current?rows.filter(f=>f.competition==="cup"||current.fixtures.includes(f)||((current.name==="Leste"||current.name==="Oeste")&&f.formatGroup==="Interconferência"&&current.ids.some(id=>owns(f,id)))):rows;
