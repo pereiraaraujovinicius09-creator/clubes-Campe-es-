@@ -1,3 +1,4 @@
+import {CALENDAR_DAY_MS,waitForUI} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {verifiedPosition} from "./transfermarkt-positions";
 import {internationalMarket} from "./international-market";
@@ -463,6 +464,28 @@ export function advanceToSeasonEnd(c:CareerV2):CareerV2 {
     const result=advanceDay(next,true);if(result.blocked)break;next=result.career;
   }
   return next;
+}
+export type CalendarProgress={date:string;remaining:number;days:number;percent:number};
+export async function advanceCalendarPaced(c:CareerV2,mode:"day"|"match",options:{onProgress?:(p:CalendarProgress)=>void;onCheckpoint?:(c:CareerV2)=>Promise<unknown>;shouldStop?:()=>boolean;wait?:(ms:number)=>Promise<void>}={}):Promise<{career:CareerV2;blocked?:string}>{
+ let next=structuredClone(c),days=0,lastYield=performance.now();
+ const distance=()=>{const f=nextFixture(next);return f?Math.max(0,Math.round((Date.parse(f.date)-Date.parse(next.date))/86400000)):0;};
+ const startDistance=Math.max(1,mode==="day"?1:distance());
+ const report=()=>options.onProgress?.({date:next.date,remaining:mode==="day"?Math.max(0,1-days):distance(),days,percent:Math.min(100,Math.floor(days/startDistance*100))});
+ const wait=options.wait??waitForUI;
+ report();await yieldToUI();
+ if(mode==="match"&&!nextFixture(next))return {career:next};
+ while(days<(mode==="day"?1:400)&&!options.shouldStop?.()){
+   const target=nextFixture(next);
+   if(mode==="match"&&(!target||next.date>=target.date))break;
+   const began=performance.now(),steps=advanceDaySteps(next,true);let step=steps.next();
+   while(!step.done){if(performance.now()-lastYield>=12){await yieldToUI();lastYield=performance.now();}step=steps.next();}
+   if(step.value.blocked)return step.value;
+   next=step.value.career;days++;report();
+   if(options.onCheckpoint&&days%7===0)await options.onCheckpoint(next);
+   await wait(Math.max(0,CALENDAR_DAY_MS-(performance.now()-began)));
+   lastYield=performance.now();
+ }
+ return {career:next};
 }
 export function advanceToMatch(c: CareerV2) {
   let cur = structuredClone(c); let guard = 0;

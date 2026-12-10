@@ -11,12 +11,13 @@ import { ManagerAvatar } from "./manager-avatar";
 import { managerProfile } from "@/lib/game/manager-profile";
 
 import { ProgressLoading } from "@/components/ui/progress-loading";
+import {PacedMatch} from "./paced-match";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
-  eligiblePlayers, disciplineKey, matchEleven, matchLineStrength, advanceDay, advanceToMatch, advanceToSeasonEndAsync, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
+  eligiblePlayers, disciplineKey, matchEleven, matchLineStrength, advanceDay, advanceToMatch, advanceCalendarPaced, advanceToSeasonEndAsync, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, nextHomeFixture, gateIncome, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos, type MatchDiscipline,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,10 @@ export function Game({ slotId, userId }: Props) {
   const [career, setCareer] = useState<CareerV2 | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [busyKind,setBusyKind]=useState<"season"|"calendar">("season");
+  const cancelCalendar=useRef(false);
+  const [quickSimulation,setQuickSimulation]=useState<ReturnType<typeof simulateUserFixture>|null>(null);
+  const quickCompleting=useRef(false);
   const [closingProgress,setClosingProgress]=useState({date:"",remaining:0,days:0,percent:0});
   const finishing=useRef(false);
   const [leaving, setLeaving] = useState(false);
@@ -73,7 +78,7 @@ export function Game({ slotId, userId }: Props) {
 
   useEffect(() => subscribeSlotSave(slotId, userId, () => setSaveState(getSlotSaveStatus(slotId, userId))), [slotId, userId]);
   useEffect(() => {
-    const retry = () => { void retrySlotSave(slotId, userId, career).catch(() => {}); };
+    const retry = () => { if(!finishing.current)void retrySlotSave(slotId, userId, career).catch(() => {}); };
     window.addEventListener("online", retry);window.addEventListener("ccw-app-resume",retry);
     return () => {window.removeEventListener("online",retry);window.removeEventListener("ccw-app-resume",retry);};
   }, [slotId, userId, career]);
@@ -109,7 +114,8 @@ export function Game({ slotId, userId }: Props) {
     queueSave(next);
   };
 
-  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(finishing.current||live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux","noticias","estadio"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(finishing.current){if(busyKind==="calendar")cancelCalendar.current=true;return;}if(quickSimulation){setQuickSimulation(null);return;}if(live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux","noticias","estadio"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,quickSimulation,busyKind,navigate]);
+  if(busy&&busyKind==="calendar")return <div className="cc-calendar-pacing"><ProgressLoading title="AVANÇANDO CALENDÁRIO" description="Processando treinos, mercado, salários e partidas do dia." stage={`${closingProgress.date} · ${closingProgress.remaining} dias até o objetivo`} progress={closingProgress.percent}/><Button className="cc-calendar-stop" onClick={()=>{cancelCalendar.current=true;}}>PARAR NO DIA ATUAL</Button></div>;
   if(busy)return <ProgressLoading title="CONCLUINDO TEMPORADA" description="Simulando os jogos pendentes, salários e contratos. Seu clube não terá partidas simuladas sem você." stage={`${closingProgress.date} · ${closingProgress.remaining} jogos pendentes`} progress={closingProgress.percent}/>;
   if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
@@ -119,15 +125,23 @@ export function Game({ slotId, userId }: Props) {
   const nf = nextFixture(career);
   const matchDay = !!nf && career.date >= nf.date;
 
-  const onAdvance = () => {
-    const r = advanceDay(career);
-    if (r.blocked) { toast(r.blocked); return; }
-    update(r.career);
+  const advancePaced=async(mode:"day"|"match")=>{
+    if(finishing.current||leaving)return;
+    finishing.current=true;cancelCalendar.current=false;setBusyKind("calendar");setBusy(true);setClosingProgress({date:career.date,remaining:0,days:0,percent:0});
+    try{
+      const result=await advanceCalendarPaced(career,mode,{onProgress:setClosingProgress,shouldStop:()=>cancelCalendar.current,onCheckpoint:snapshot=>saveSlotCareer(slotId,userId,snapshot)});
+      if(result.blocked)toast(result.blocked);
+      if(result.career.date!==career.date){
+        const next=queueMoments(career,result.career);await saveSlotCareer(slotId,userId,next);setCareer(next);
+      }
+    }catch(error){console.error("Calendar progression",error);try{const loaded=await loadSlotCareer(slotId,userId);if(loaded.career)setCareer(ensureFields(loaded.career));}catch{}toast.error("Não foi possível avançar o calendário. Seu último save foi preservado.");}
+    finally{finishing.current=false;setBusy(false);}
   };
+  const onAdvance=()=>void advancePaced("day");
 
   const finishRemaining=async()=>{
     if(finishing.current||leaving)return;
-    finishing.current=true;setBusy(true);setClosingProgress({date:career.date,remaining:0,days:0,percent:0});
+    finishing.current=true;setBusyKind("season");setBusy(true);setClosingProgress({date:career.date,remaining:0,days:0,percent:0});
     try{
       const result=await advanceToSeasonEndAsync(career,setClosingProgress,async snapshot=>{
         await saveSlotCareer(slotId,userId,snapshot);
@@ -161,21 +175,11 @@ export function Game({ slotId, userId }: Props) {
     }
   };
 
-  return (
-    <div className="g-app g-shell reboot-career">
-      <header className="reboot-career-top"><Crest club={club} size={40}/><div className="reboot-club-name"><b>{club.name}</b><small>{career.manager}</small></div><div className="reboot-top-date"><CalendarDays size={17}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><div className="reboot-top-money"><Wallet size={16}/><span>{money(career.balance)}</span></div><button className="reboot-exit" disabled={leaving} onClick={exitCareer}><LogOut size={17}/><span>{leaving?"SALVANDO":"SAIR E SALVAR"}</span></button></header>
-      <div className="reboot-career-grid">
-       <nav className="reboot-career-rail" aria-label="Navegação da carreira">{([["inicio",Home,"Central",["inicio"]],["elenco",Shirt,"Elenco",["plantel","elenco","escalacao","tatica","treino","equipe"]],["mercado",ArrowLeftRight,"Mercado",["mercado"]],["clube",Building2,"Clube",["gestao","clube","financas","bux","noticias","estadio"]],["tabela",Trophy,"Ligas",["temporada","tabela","calendario"]],["manager",Briefcase,"Técnico",["manager"]]] as const).map(([key,Icon,label,children])=><button key={key} aria-current={(children as readonly string[]).includes(tab)?"page":undefined} onClick={()=>setTab(key)}><Icon size={21}/><span>{label}</span></button>)}</nav>
-       <div className="reboot-career-stage">
-          <div className="g-save-status" role="status" aria-live="polite">
-            <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
-            <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId && saveState==="saved" ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
-            {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
-          </div>
-          <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
-            {!(["inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela","noticias","estadio","escalacao"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux",noticias:"Notícias",estadio:"Estádio",escalacao:"Escalação"})[tab]}</h1></div>}
-            {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
- const simulation=simulateUserFixture(career);
+  const finishQuickMatch=()=>{
+    if(!quickSimulation||quickCompleting.current)return;
+    quickCompleting.current=true;
+    const simulation=quickSimulation;
+    try{
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
  if(nf){
   const next=completeRound(career,score[0],score[1],simulation.goals,undefined,undefined,undefined,simulation.savedReport);
@@ -194,7 +198,25 @@ export function Game({ slotId, userId }: Props) {
   const rating=Math.min(9.8,Math.max(6.1,6.25+(star.rating-65)*0.055+starGoals*0.85+random()*1.05));
   update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals,gate:fixture?.gate});
  }
-}} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
+
+    }catch(error){console.error("Quick match completion",error);toast.error("Não foi possível registrar a partida. Tente novamente.");}
+    finally{setQuickSimulation(null);quickCompleting.current=false;}
+  };
+
+  return (
+    <div className="g-app g-shell reboot-career">
+      <header className="reboot-career-top"><Crest club={club} size={40}/><div className="reboot-club-name"><b>{club.name}</b><small>{career.manager}</small></div><div className="reboot-top-date"><CalendarDays size={17}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><div className="reboot-top-money"><Wallet size={16}/><span>{money(career.balance)}</span></div><button className="reboot-exit" disabled={leaving} onClick={exitCareer}><LogOut size={17}/><span>{leaving?"SALVANDO":"SAIR E SALVAR"}</span></button></header>
+      <div className="reboot-career-grid">
+       <nav className="reboot-career-rail" aria-label="Navegação da carreira">{([["inicio",Home,"Central",["inicio"]],["elenco",Shirt,"Elenco",["plantel","elenco","escalacao","tatica","treino","equipe"]],["mercado",ArrowLeftRight,"Mercado",["mercado"]],["clube",Building2,"Clube",["gestao","clube","financas","bux","noticias","estadio"]],["tabela",Trophy,"Ligas",["temporada","tabela","calendario"]],["manager",Briefcase,"Técnico",["manager"]]] as const).map(([key,Icon,label,children])=><button key={key} aria-current={(children as readonly string[]).includes(tab)?"page":undefined} onClick={()=>setTab(key)}><Icon size={21}/><span>{label}</span></button>)}</nav>
+       <div className="reboot-career-stage">
+          <div className="g-save-status" role="status" aria-live="polite">
+            <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
+            <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId && saveState==="saved" ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
+            {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
+          </div>
+          <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
+            {!(["inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela","noticias","estadio","escalacao"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux",noticias:"Notícias",estadio:"Estádio",escalacao:"Escalação"})[tab]}</h1></div>}
+            {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => setLive(structuredClone(career))} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={() => { const result = startNextSeason(career); if (result.error) toast.error(result.error); else update(result.career); }} goto={setTab} updateCareer={update} />}
             {(["plantel","temporada","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs"><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
@@ -211,10 +233,11 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
+      {quickSimulation&&nf&&<PacedMatch home={careerClub(career,nf.home).name} away={careerClub(career,nf.away).name} report={quickSimulation.savedReport} goals={quickSimulation.goals} onComplete={finishQuickMatch} onCancel={()=>setQuickSimulation(null)}/>}
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
   {([["Finalizações",quickResult.report.home.shots.length,quickResult.report.away.shots.length],["No alvo",quickResult.report.home.target,quickResult.report.away.target],["Força dos titulares",quickResult.report.homeRating.toFixed(1),quickResult.report.awayRating.toFixed(1)],["Expectativa pré-jogo",quickResult.report.homeExpected.toFixed(2),quickResult.report.awayExpected.toFixed(2)]] as const).map(([label,h,a])=><div key={label}><b>{h}</b><span>{label}</span><b>{a}</b></div>)}
  </div>{quickResult.gate&&<div className="cc-match-receipt"><Wallet size={17}/><div><b>{money(quickResult.gate.income)}</b><small>Bilheteria recebida · {quickResult.gate.attendance.toLocaleString("pt-BR")} torcedores · {money(quickResult.gate.ticketPrice)} por ingresso</small></div></div>}<details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
-      {!live&&!quickResult&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
+      {!live&&!quickResult&&!quickSimulation&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
         const formation=normalizeFormation((nf?.home===career.clubId?report?.home.formation:report?.away.formation)??career.formation);
         const nextCareer = { ...career, formation, teamTactics:career.teamTactics?{...career.teamTactics,formation}:career.teamTactics, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
