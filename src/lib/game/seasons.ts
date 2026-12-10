@@ -111,17 +111,19 @@ export function initializeSeason(c: CareerV2): CareerV2 {
         return !existing||!rows.length||existing.teamIds.length<comp.teamIds.length||brazilCupName(comp.name)&&!rows.some(f=>f.formatPhase);
       };
       const replacements=candidates.filter(needs).map(comp=>({...comp,teamIds:comp.teamIds.filter(id=>known.has(id))})).filter(x=>x.teamIds.length>=2);
+      const planned=[...state.competitionMeta.filter(x=>!replacements.some(r=>x.id===r.id||brazilCupName(r.name)&&brazilCupName(x.name))),...replacements];
+      const lib=planned.find(isLibertadores);
+      const oldLib=lib?state.competitionFixtures[lib.id]:undefined;
+      const libIsReplacing=!!lib&&replacements.some(x=>x.id===lib.id);
+      const linked=linkedSouthAmerica(planned)&&!!lib&&(libIsReplacing||!oldLib?.some(f=>f.hg!=null)||oldLib.some(f=>f.formatPhase==="Pré-Libertadores 1"));
       for(const comp of replacements){
+        const formatted=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,2),linked);
+        // A linked cup may need a completed, compatible Libertadores phase.
+        // Keep the old metadata/calendar if the replacement cannot be played.
+        if(!formatted?.length)continue;
         const prior=state.competitionMeta.find(x=>x.id===comp.id||brazilCupName(comp.name)&&brazilCupName(x.name));
         if(prior)delete state.competitionFixtures[prior.id];
         state.competitionMeta=state.competitionMeta.filter(x=>x.id!==comp.id&&x.id!==prior?.id);state.competitionMeta.push(comp);
-      }
-      const lib=state.competitionMeta.find(isLibertadores);
-      const oldLib=lib?state.competitionFixtures[lib.id]:undefined;
-      const linked=linkedSouthAmerica(state.competitionMeta)&&!!lib&&(!oldLib?.some(f=>f.hg!=null)||oldLib.some(f=>f.formatPhase==="Pré-Libertadores 1"));
-      for(const comp of replacements){
-        const formatted=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,2),linked);
-        if(!formatted?.length)continue;
         state.competitionFixtures[comp.id]=formatted;added.push(...formatted);
       }
       const members=new Set(state.competitionMeta.flatMap(x=>x.teamIds)),existing=new Set(state.clubs.map(x=>x.id));

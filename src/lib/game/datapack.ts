@@ -239,7 +239,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
     const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
-    const numericKind=Number(row.kind);
+    const numericKind=row.kind==null?NaN:Number(row.kind);
     const type: DataPackCompetition["type"] = brazilCupName(name)?"cup":Number(row.country)===0&&(libName(name)||sulName(name))?"international": numericKind === 2 ? "national" : numericKind === 0 ? "league" : numericKind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : numericKind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";

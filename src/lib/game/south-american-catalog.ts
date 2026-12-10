@@ -23,14 +23,14 @@ export function repairSouthAmericanCatalog(input:DataPackCompetition[],clubs:Clu
   const selected=comp.teamIds.filter(id=>!excluded.has(id));
   if(selected.length>target)return;
   for(let n=0;n<top.length;n++){
-   const league=top[n]!,pool=[...league.teamIds].sort(byRating),present=selected.filter(id=>pool.includes(id)).length;
+   const league=top[n]!,pool=[...league.teamIds].sort(byRating);
    for(const id of pool){if(selected.length>=target||selected.filter(k=>pool.includes(k)).length>=quotas[n]!)break;if(!selected.includes(id)&&!excluded.has(id))selected.push(id);}
   }
   const rest=unique(top.flatMap(c=>c!.teamIds)).sort(byRating);
   for(const id of rest)if(selected.length<target&&!selected.includes(id)&&!excluded.has(id))selected.push(id);
   if(selected.length===target){comp.teamIds=selected;comp.raw={...comp.raw,simulatedMembership:true};}
  };
- if(lib)complete(lib,47,new Set(),[8,6,4,4,4,4,4,4,4,4]);
+ if(lib&&lib.teamIds.length<47)complete(lib,47,new Set((sul?.teamIds??[]).filter(id=>!lib.teamIds.includes(id))),[8,6,4,4,4,4,4,4,4,4]);
  if(sul)complete(sul,44,new Set(lib?.teamIds??[]),[6,6,4,4,4,4,4,4,4,4]);
  const brazil=result.filter(c=>c.type==="league"&&nation(c,0)&&tier(c)>=1&&tier(c)<=4);
  const upper=brazil.filter(c=>tier(c)<=3).sort((a,b)=>tier(a)-tier(b)).flatMap(c=>c.teamIds);
