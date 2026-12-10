@@ -198,7 +198,7 @@ export function dataPackClubCatalog() {
   // With an active DataPack, show only clubs actually supplied by that pack.
   clubCatalogCachePack = pack;
   clubCatalogCache = [...byId.values()];
-  registerClubIdentities(clubCatalogCache);
+  registerClubIdentities(clubCatalogCache,true);
   return clubCatalogCache;
 }
 

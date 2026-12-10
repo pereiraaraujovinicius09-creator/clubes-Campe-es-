@@ -41,7 +41,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeason, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux";
+type Tab = "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
@@ -140,7 +140,7 @@ export function Game({ slotId, userId }: Props) {
     <div className="g-app g-shell reboot-career">
       <header className="reboot-career-top"><Crest club={club} size={40}/><div className="reboot-club-name"><b>{club.name}</b><small>{career.manager}</small></div><div className="reboot-top-date"><CalendarDays size={17}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><div className="reboot-top-money"><Wallet size={16}/><span>{money(career.balance)}</span></div><button className="reboot-exit" disabled={leaving} onClick={exitCareer}><LogOut size={17}/><span>{leaving?"SALVANDO":"SAIR E SALVAR"}</span></button></header>
       <div className="reboot-career-grid">
-       <nav className="reboot-career-rail" aria-label="Navegação da carreira">{([["inicio",Home,"Central",["inicio"]],["elenco",Shirt,"Elenco",["plantel","elenco","tatica","treino","equipe"]],["mercado",ArrowLeftRight,"Mercado",["mercado"]],["clube",Building2,"Clube",["gestao","clube","financas","bux"]],["tabela",Trophy,"Ligas",["temporada","tabela","calendario"]],["manager",Briefcase,"Técnico",["manager"]]] as const).map(([key,Icon,label,children])=><button key={key} aria-current={(children as readonly string[]).includes(tab)?"page":undefined} onClick={()=>setTab(key)}><Icon size={21}/><span>{label}</span></button>)}</nav>
+       <nav className="reboot-career-rail" aria-label="Navegação da carreira">{([["inicio",Home,"Central",["inicio"]],["elenco",Shirt,"Elenco",["plantel","elenco","tatica","treino","equipe"]],["mercado",ArrowLeftRight,"Mercado",["mercado"]],["clube",Building2,"Clube",["gestao","clube","financas","bux","noticias"]],["tabela",Trophy,"Ligas",["temporada","tabela","calendario"]],["manager",Briefcase,"Técnico",["manager"]]] as const).map(([key,Icon,label,children])=><button key={key} aria-current={(children as readonly string[]).includes(tab)?"page":undefined} onClick={()=>setTab(key)}><Icon size={21}/><span>{label}</span></button>)}</nav>
        <div className="reboot-career-stage">
           <div className="g-save-status" role="status" aria-live="polite">
             <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
@@ -148,7 +148,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
-            {!(["inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
+            {!(["inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela","noticias"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
@@ -179,7 +179,7 @@ export function Game({ slotId, userId }: Props) {
             {tab === "treino" && <TrainingTab career={career} update={update} />}
             {tab === "elenco" && <SquadOffice career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
-            {(["clube","financas","gestao","bux"] as Tab[]).includes(tab) && <ClubTab career={career} update={update} userId={userId} initialSub={tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
+            {(["clube","financas","gestao","bux","noticias"] as Tab[]).includes(tab) && <ClubTab key={tab} career={career} update={update} userId={userId} initialSub={tab==="noticias"?"noticias":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
             {tab === "equipe" && <StaffTab career={career} update={update} />}
           </motion.main>
@@ -299,7 +299,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   <Button variant="outline" onClick={()=>goto("tabela")}>Ver classificação final</Button><Button className="g-btn g-btn-play" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button>
  </> : <><p>Seu clube não tem mais partidas agendadas. Finalize os jogos restantes e processe o calendário normal, incluindo salários e contratos.</p><Button className="g-btn g-btn-play" onClick={()=>updateCareer(advanceToSeasonEnd(career))}><FastForward /> CONCLUIR JOGOS RESTANTES</Button><Button variant="ghost" onClick={onAdvance}>Avançar um dia</Button></>}</section>}</section>
   <section className="reboot-dashboard-side"><div className="reboot-dash-head"><span>PERFORMANCE</span><button onClick={()=>goto("tabela")}>Classificação ›</button></div><div className="reboot-metric-grid"><div><small>POSIÇÃO</small><b>{pos>0?pos+"º":"—"}</b></div><div><small>PONTOS</small><b>{row?.pts??0}</b></div><div><small>VITÓRIAS</small><b>{wins}</b></div><div><small>ENERGIA XI</small><b>{energy}%</b></div></div><div className="reboot-form"><span>ÚLTIMOS JOGOS</span>{recent.map((f,i)=>{const own=f.home===career.clubId?f.hg!:f.ag!,rival=f.home===career.clubId?f.ag!:f.hg!;return <b key={i} data-result={own>rival?"win":own===rival?"draw":"loss"}>{own>rival?"V":own===rival?"E":"D"}</b>})}</div><div className="reboot-dash-head"><span>AGENDA</span><button onClick={()=>goto("calendario")}>Ver tudo ›</button></div>{upcoming.map((f,i)=>{const opponent=careerClub(career,f.home===career.clubId?f.away:f.home);return <button className="reboot-fixture" key={f.id??i} onClick={()=>goto("calendario")}><span>{f.date.slice(8,10)}/{f.date.slice(5,7)}</span><Crest club={opponent} size={24}/><b>{opponent.name}</b></button>})}</section>
-  <section className="reboot-dash-news"><Newspaper size={19}/><div><small>NOTÍCIA DO CLUBE</small><b>{clubNews(career)[0]?.title??"Comece sua temporada"}</b></div><button onClick={()=>goto("clube")}>NOTÍCIAS DO CLUBE ›</button></section></div>;
+  <section className="reboot-dash-news"><Newspaper size={19}/><div><small>NOTÍCIA DO CLUBE</small><b>{clubNews(career)[0]?.title??"Comece sua temporada"}</b></div><button onClick={()=>goto("noticias")}>NOTÍCIAS DO CLUBE ›</button></section></div>;
 }
 
 function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Tab)=>void}){

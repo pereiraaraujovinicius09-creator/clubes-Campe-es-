@@ -39,8 +39,8 @@ export const CLUBS: Club[] = [
 ];
 
 const importedIdentities=new Map<string,Club>();
-export function registerClubIdentities(clubs:Club[]){
- for(const c of clubs)if(c?.id&&c.name&&!/^\d+$/.test(c.name))importedIdentities.set(c.id,c);
+export function registerClubIdentities(clubs:Club[],authoritative=false){
+ for(const c of clubs)if(c?.id&&c.name&&!/^\d+$/.test(c.name)&&(authoritative||!importedIdentities.has(c.id)))importedIdentities.set(c.id,c);
 }
 export function clubById(id: string): Club {
   const club = importedIdentities.get(id)??CLUBS.find(c => c.id === id);

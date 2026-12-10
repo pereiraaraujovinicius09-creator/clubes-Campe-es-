@@ -9,7 +9,7 @@ export type Negotiation = DealTerms & { playerSnapshot?: Player; id: string; pla
 export type Loan = { playerId: string; owner: string; borrower: string; until: string; originalWage: number; originalContract?: string | undefined };
 export type TransferRecord = { id: string; date: string; player: string; playerId: string; from: string; to: string; kind: 'buy' | 'loan' | 'return' | 'renew' | 'release'; fee: number; wage: number; until?: string | undefined; ai: boolean };
 
-export const marketClubName = (c: CareerV2, id: string) => dataPackClubCatalog().find(x => x.id === id)?.name ?? c.worldClubs?.find(x => x.id === id)?.name ?? (id === 'livre' ? 'Sem clube' : id);
+export const marketClubName = (c: CareerV2, id: string) => id === 'livre' ? 'Sem clube' : [dataPackClubCatalog().find(x=>x.id===id),c.seasonState?.clubs.find(x=>x.id===id),c.worldClubs?.find(x=>x.id===id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))?.name??(/^[0-9]+$/.test(id)?"Clube não identificado":id);
 export const playerIdentity = (p: Player) => p.apiId ? `api:${p.apiId}` : p.id.includes('-api-') ? `api:${p.id.split('-api-')[1]}` : p.id;
 const same = (a: Player, b: Player) => playerIdentity(a) === playerIdentity(b);
 export const clubSquad = (c: CareerV2, id: string): Player[] => id === c.clubId ? c.squad : c.otherSquads?.[id] ?? (dataPackClubCatalog().some(x => x.id === id) ? aiSquad(c, id) : []);
