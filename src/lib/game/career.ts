@@ -1,9 +1,9 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {internationalMarket} from "./international-market";
-import {chooseFormation,formationSlots,roleFit,parsePosition,normalizeFormation,type Role} from "./player-positions";
+import {chooseFormation,formationSlots,roleFit,parsePosition,normalizeFormation,restorePosition,type Role} from "./player-positions";
 import {marketValue,repairPlayerValue} from "./player-economy";
-import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
-import { brasil2026Squad } from "./data/brasileirao-2026";
+import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog,loadDataPack } from "./datapack";
+import { BRASILEIRAO_2026,brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
 import { applyTraits, ensureTraits, moraleDelta, playerAttributes } from "./player-traits";
 import { negotiationActive, negotiationPlayer, processMarketDay, transferPlayer, type WorldClub, type Negotiation, type Loan, type TransferRecord } from './transfers';
@@ -14,7 +14,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; role?:Role; positionSource?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
@@ -27,6 +27,7 @@ export type CareerV2 = {
   annualAwards?: Record<string,import("./annual-awards").AnnualAwards>;
   drawReveal?: Record<string,number>;
   internationalMarketVersion?: number;
+  positionRevision?: number;
   /** Bônus de Bux ativos nesta carreira (validade em datas do jogo). */
   buxBuffs?: import("./bux").ActiveBuff[];
   /** Itens consumíveis pertencem ao save da carreira. */
@@ -303,7 +304,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
   const squad = rawSquad.map(repairPlayerValue).map(ensurePotential).map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
-    version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
+    version: 2, positionRevision:2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, otherSquads: {}, fixtures: hasCareerLeague ? [] : makeFixtures(`${clubId}:${manager}:2026`, fallbackLeagueIds), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
     debt: startingDebt(clubId, club.debt).value, stadium: { capacity: validCapacity(club.capacity), ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
@@ -508,15 +509,21 @@ export function ensureFields(c: CareerV2): CareerV2 {
     next.market=[...new Map([...(next.market??[]),...international].map(p=>[p.id,p])).values()].sort((a,b)=>b.rating-a.rating);
     next.internationalMarketVersion=1;
   }
-  const source=new Map<string,Player>(),loaded=new Set<string>();
-  const getSource=(id:string)=>{if(!loaded.has(id)){loaded.add(id);for(const p of dataPackSquad(id))source.set(p.id,p);} };
-  getSource(next.clubId);
-  const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(original?.role?{...p,pos:original.pos,role:original.role,positionSource:original.positionSource}:p);};
+  const source=new Map<string,Player>();
+  const register=(p:Player)=>{const previous=source.get(p.id);if(!previous||(!previous.role&&p.role)||previous.positionUnknown&&!p.positionUnknown)source.set(p.id,p);};
+  for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)register(p);
+  for(const squad of Object.values(loadDataPack()?.squads??{}))for(const p of squad)register(restorePosition(p));
+  const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(restorePosition(original&&!original.positionUnknown?{...p,pos:original.pos,role:original.role??p.role,secondaryRoles:original.secondaryRoles??p.secondaryRoles,positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));};
   next.squad=next.squad.map(repair);
-  for(const id of new Set((next.market??[]).map(p=>p.clubId)))if(id!=="livre")getSource(id);
   next.market=(next.market??[]).map(repair);
-  if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>{getSource(id);return [id,players.map(repair)];}));
-  if(next.negotiations)next.negotiations=next.negotiations.map(d=>d.playerSnapshot?{...d,playerSnapshot:repairPlayerValue(d.playerSnapshot)}:d);
+  if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>[id,players.map(repair)]));
+  if(next.negotiations)next.negotiations=next.negotiations.map(d=>d.playerSnapshot?{...d,playerSnapshot:repair(d.playerSnapshot)}:d);
+  // Repair legacy automatic XIs once, then preserve future manual changes.
+  if(next.positionRevision!==2){
+    next.positionRevision=2;
+    next.lineupIds=bestEleven(eligiblePlayers(next),next.formation).map(p=>p.id);
+    next.teamTactics=next.teamTactics?{...next.teamTactics,playerInstructions:{}}:next.teamTactics;
+  }
   if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset

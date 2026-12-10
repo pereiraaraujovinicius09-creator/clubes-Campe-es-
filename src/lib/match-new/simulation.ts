@@ -1,5 +1,5 @@
 import { playerAttributes } from "../game/player-traits";
-import {FORMATIONS,formationSlots,normalizeFormation} from "../game/player-positions";
+import {FORMATIONS,formationSlots,normalizeFormation,roleFit} from "../game/player-positions";
 import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, MatchLog, MatchMood, MatchNumbers, MatchSide, MatchWorld, PlayerRole, SquadInput } from "./model";
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -12,10 +12,10 @@ function rng(w:MatchWorld){w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0;ret
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
 function log(w:MatchWorld,kind:MatchLog["kind"],text:string,side?:MatchSide){w.events.unshift({id:w.nextEvent++,minute:w.minute,kind,text,...(side?{side}:{})});w.events=w.events.slice(0,80);}
 function posRole(s?:string):PlayerRole{const v=(s??"").toLowerCase();if(v.includes("gol")||v.includes("goal"))return"GOL";if(["def","zag","ld","le"].some(x=>v.includes(x)))return"DEF";if(["mei","mid","vol","mc"].some(x=>v.includes(x)))return"MEI";return"ATA";}
-function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{stamina?:number;energy?:number;injured?:boolean;injuryDays?:number}):MatchAthlete{
+function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{stamina?:number;energy?:number;injured?:boolean;injuryDays?:number;role?:import("../game/player-positions").Role;secondaryRoles?:import("../game/player-positions").Role[];positionUnknown?:boolean}):MatchAthlete{
  const r=hash(id);const roll=(n:number)=>((Math.imul(r+n,1103515245)+12345)>>>0)%17-8;
  const attr=playerAttributes({id,pos:role,rating});
- return {id,name,role,number,rating,pace:attr.pace,passing:attr.passing,shooting:attr.finishing,tackling:attr.tackling,vision:attr.vision,reflexes:attr.reflexes,handling:attr.handling,control:attr.control,positioning:attr.positioning,composure:attr.composure,stamina:clamp(condition?.stamina??(78+roll(6)),50,99),morale:clamp((traits as {morale?:number}|undefined)?.morale??70,0,100),energy:clamp(condition?.energy??100,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
+ return {id,name,role,naturalRole:condition?.role,secondaryRoles:condition?.secondaryRoles,positionUnknown:condition?.positionUnknown,number,rating,pace:attr.pace,passing:attr.passing,shooting:attr.finishing,tackling:attr.tackling,vision:attr.vision,reflexes:attr.reflexes,handling:attr.handling,control:attr.control,positioning:attr.positioning,composure:attr.composure,stamina:clamp(condition?.stamina??(78+roll(6)),50,99),morale:clamp((traits as {morale?:number}|undefined)?.morale??70,0,100),energy:clamp(condition?.energy??100,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
 }
 export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):MatchAthlete[]{
  const roles:PlayerRole[]=["GOL","DEF","DEF","DEF","DEF","MEI","MEI","MEI","ATA","ATA","ATA","GOL","DEF","DEF","MEI","MEI","ATA","ATA"];
@@ -308,7 +308,7 @@ export function advanceMatchBatch(previous:MatchWorld,count:number):MatchWorld{
 export function advanceMatch(previous:MatchWorld):MatchWorld{return advanceMatchBatch(previous,1);}
 export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
  if(w.finished||Object.entries(patch).every(([key,value])=>w.clubs[s][key as keyof MatchClub]===value))return w;
- const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.formation=normalizeFormation(patch.formation);const slots=formationSlots(club.formation),old=[...club.starters],ordered:typeof old=[];const used=new Set<string>();for(const slot of slots){const player=old.find(p=>!used.has(p.id)&&p.role===slot.group)??old.find(p=>!used.has(p.id)&&p.role!=="GOL")??old.find(p=>!used.has(p.id));if(player){ordered.push(player);used.add(player.id);}}club.starters=ordered;club.anchors={};club.starters.forEach((p,i)=>{club.anchors[p.id]={...slots[i]!.point};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
+ const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.formation=normalizeFormation(patch.formation);const slots=formationSlots(club.formation),old=[...club.starters],ordered:typeof old=[];const used=new Set<string>();for(const slot of slots){const player=old.filter(p=>!used.has(p.id)).sort((a,b)=>roleFit({pos:a.role,role:a.naturalRole,secondaryRoles:a.secondaryRoles,positionUnknown:a.positionUnknown},slot)-roleFit({pos:b.role,role:b.naturalRole,secondaryRoles:b.secondaryRoles,positionUnknown:b.positionUnknown},slot))[0];if(player){ordered.push(player);used.add(player.id);}}club.starters=ordered;club.anchors={};club.starters.forEach((p,i)=>{club.anchors[p.id]={...slots[i]!.point};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
 }
 export function swapMatchSlots(w:MatchWorld,side:MatchSide,a:string,b:string):MatchWorld{
  const club=w.clubs[side],i=club.starters.findIndex(p=>p.id===a),j=club.starters.findIndex(p=>p.id===b);

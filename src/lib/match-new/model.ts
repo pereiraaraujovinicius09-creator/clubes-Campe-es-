@@ -3,7 +3,7 @@ export type MatchFormation = import("../game/player-positions").Formation;
 export type MatchMood = "defensiva" | "equilibrada" | "ofensiva";
 export type PlayerRole = "GOL" | "DEF" | "MEI" | "ATA";
 export type MatchAthlete = {
-  id: string; name: string; role: PlayerRole; number: number; rating: number;
+  id: string; name: string; role: PlayerRole; naturalRole?:import("../game/player-positions").Role; secondaryRoles?:import("../game/player-positions").Role[]; positionUnknown?:boolean; number: number; rating: number;
   pace: number; passing: number; shooting: number; tackling: number; vision: number;
   reflexes?:number; handling?:number; control?:number; positioning?:number; composure?:number;
   stamina: number; morale: number; energy: number; yellow: boolean; red: boolean;
@@ -42,4 +42,4 @@ export type MatchWorld = {
   pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
 export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number };
-export type SquadInput = { id:string; name:string; pos:PlayerRole; rating:number; stamina?:number; energy?:number; injured?:boolean; injuryDays?:number; traits?:unknown };
+export type SquadInput = { id:string; name:string; pos:PlayerRole; role?:import("../game/player-positions").Role; secondaryRoles?:import("../game/player-positions").Role[]; positionUnknown?:boolean; rating:number; stamina?:number; energy?:number; injured?:boolean; injuryDays?:number; traits?:unknown };

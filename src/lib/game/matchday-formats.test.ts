@@ -9,7 +9,7 @@ import {interleaveCalendar} from "./seasons";
 import {clubNews} from "./club-news";
 import {queueMoments,dismissMoment,isStar} from "./career-moments";
 import {createCareer,bestEleven} from "./career";
-import {parsePosition,formationSlots} from "./player-positions";
+import {parsePosition,formationSlots,roleFit,restorePosition} from "./player-positions";
 import {repairPlayerValue} from "./player-economy";
 import {calculateAwards,trackAnnualMatch} from "./annual-awards";
 import {parseDataPack} from "./datapack";
@@ -200,6 +200,14 @@ describe("MATCHDAY competition formats",()=>{
  const f:Fixture={home:c.clubId,away:"flamengo",date:c.date,round:1,hg:2,ag:0,competition:"league",goals:[{clubId:c.clubId,playerId:striker.id,player:striker.name,minute:10},{clubId:c.clubId,playerId:striker.id,player:striker.name,minute:60}]};
  trackAnnualMatch(c,f,[{player:keeper,minutes:90},{player:striker,minutes:90}],[]);
  const awards=calculateAwards(c,[f]);expect(awards.boot?.id).toBe(striker.id);expect(awards.keeper?.id).toBe(keeper.id);expect(awards.keeper?.cleanSheets).toBe(1);expect(new Set(awards.team.map(p=>p.id)).size).toBe(awards.team.length);
+ });
+ it("preserves the real source position, alternatives and explicit numeric dictionaries",()=>{
+ const pack=parseDataPack(JSON.stringify({positions:[{id:7,name:"Centre-Back"},{id:8,name:"Right Back"}],players:[{id:"a",clubId:"c",name:"Zagueiro",pos:"MEI",position:7,secondaryPositions:[8]},{id:"b",clubId:"c",name:"Incerto",position:99}]}),"roles.json");
+ const z=pack.squads.c[0]!;expect(z.pos).toBe("DEF");expect(z.role).toBe("ZAG");expect(z.secondaryRoles).toEqual(["LD"]);
+ expect(roleFit(z,formationSlots("4-3-3")[4]!)).toBe(1);
+ expect(pack.squads.c[1]!.positionUnknown).toBe(true);
+ expect(restorePosition({...z,pos:"MEI"}).pos).toBe("DEF");
+ expect(parsePosition("ZAG/LE")).toMatchObject({pos:"DEF",role:"ZAG",secondaryRoles:["LE"]});
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
