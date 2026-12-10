@@ -1,5 +1,5 @@
 import { playerAttributes } from "../game/player-traits";
-import {FORMATIONS,formationSlots} from "../game/player-positions";
+import {FORMATIONS,formationSlots,normalizeFormation} from "../game/player-positions";
 import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, MatchLog, MatchMood, MatchNumbers, MatchSide, MatchWorld, PlayerRole, SquadInput } from "./model";
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -30,12 +30,13 @@ export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):Matc
  });
 }
 export function buildClub(input:ClubInput,squad:MatchAthlete[],formation:MatchFormation,boost?:{energyDrainMult:number;halftimeEnergyBonus:number}):MatchClub{
- const starters=squad.slice(0,11);const anchors:Record<string,{x:number;y:number}>={};starters.forEach((p,i)=>{const [x,y]=formations[formation][i]??[50,50];anchors[p.id]={x,y};});
+ formation=normalizeFormation(formation);
+ const starters=squad.slice(0,11);const anchors:Record<string,{x:number;y:number}>={};starters.forEach((p,i)=>{const [x,y]=formations[normalizeFormation(formation)][i]??[50,50];anchors[p.id]={x,y};});
  return {name:input.name,short:input.short,color:input.color,color2:input.color2??input.color,rating:input.rating,formation,mentality:"equilibrada",pressing:1,starters,bench:squad.slice(11),substitutions:5,anchors,energyDrainMult:boost?.energyDrainMult??1,halftimeEnergyBonus:boost?.halftimeEnergyBonus??0};
 }
 function emptyPositions(club:MatchClub,side:MatchSide){
  const map:MatchWorld["positions"][MatchSide]={};
- club.starters.forEach((p,i)=>{const [lx,y]=formations[club.formation][i]??[50,50];const anchor=club.anchors?.[p.id]??{x:lx,y};const x=side==="home"?anchor.x:100-anchor.x;map[p.id]={x,y:anchor.y,tx:x,ty:anchor.y,facing:side==="home"?1:-1};});
+ club.starters.forEach((p,i)=>{const [lx,y]=formations[normalizeFormation(club.formation)][i]??[50,50];const anchor=club.anchors?.[p.id]??{x:lx,y};const x=side==="home"?anchor.x:100-anchor.x;map[p.id]={x,y:anchor.y,tx:x,ty:anchor.y,facing:side==="home"?1:-1};});
  return map;
 }
 export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:MatchSide):MatchWorld{
@@ -46,7 +47,7 @@ export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:Ma
 const local=(x:number,s:MatchSide)=>s==="home"?x:100-x;
 const world=(x:number,s:MatchSide)=>s==="home"?x:100-x;
 function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,presserId?:string):{x:number;y:number}{
- const club=w.clubs[s];const anchor=club.anchors?.[p.id];const [defaultX,defaultY]=formations[club.formation][i]??[50,50];const bx=anchor?.x??defaultX,by=anchor?.y??defaultY;const attackX=local(w.ball.x,s);const has=w.ball.side===s;let x=bx,y=by;
+ const club=w.clubs[s];const anchor=club.anchors?.[p.id];const [defaultX,defaultY]=formations[normalizeFormation(club.formation)][i]??[50,50];const bx=anchor?.x??defaultX,by=anchor?.y??defaultY;const attackX=local(w.ball.x,s);const has=w.ball.side===s;let x=bx,y=by;
  const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
  const t=club.tactics,ins=t?.playerInstructions?.[p.id];
  if(p.role==="GOL"){x=7+clamp(attackX-65,0,20)*.12;y=50+(w.ball.y-50)*.22;}
@@ -307,7 +308,7 @@ export function advanceMatchBatch(previous:MatchWorld,count:number):MatchWorld{
 export function advanceMatch(previous:MatchWorld):MatchWorld{return advanceMatchBatch(previous,1);}
 export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
  if(w.finished||Object.entries(patch).every(([key,value])=>w.clubs[s][key as keyof MatchClub]===value))return w;
- const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.anchors={};club.starters.forEach((p,i)=>{const [x,y]=formations[patch.formation!][i]??[50,50];club.anchors[p.id]={x,y};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
+ const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.anchors={};club.starters.forEach((p,i)=>{const [x,y]=formations[normalizeFormation(patch.formation)][i]??[50,50];club.anchors[p.id]={x,y};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
 }
 export function moveMatchPlayer(w:MatchWorld,s:MatchSide,id:string,x:number,y:number):MatchWorld{
  if(w.finished||!Number.isFinite(x)||!Number.isFinite(y))return w;

@@ -13,7 +13,15 @@ import {initializeSeason, seasonTable} from "./seasons";
 import {simulateMatch,simulateDetailedMatch,calibrationSample,CALIBRATION_REFERENCE} from "../career/simulation";
 
 describe("career progression",()=>{
-  it("supports twelve formations in both lineup selection and 2D kickoff",()=>{
+  it("migrates the removed 4-2-2-2 formation without losing the career",()=>{
+    const c=createCareer("Teste","corinthians");
+    const old={...c,formation:"4-2-2-2" as unknown as typeof c.formation,lineupIds:matchEleven(c).map(p=>p.id)};
+    const next=ensureFields(old);
+    expect(next.formation).toBe("4-4-2");expect(next.clubId).toBe(c.clubId);expect(next.balance).toBe(c.balance);
+    expect(matchEleven(next)).toHaveLength(11);
+    expect(FORMATIONS).toHaveLength(11);
+  });
+  it("supports eleven formations in both lineup selection and 2D kickoff",()=>{
     const c=createCareer("Teste","corinthians");
     for(const formation of FORMATIONS){
       const slots=formationSlots(formation);expect(slots).toHaveLength(11);

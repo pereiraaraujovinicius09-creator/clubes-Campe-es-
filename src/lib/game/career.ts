@@ -1,6 +1,6 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {internationalMarket} from "./international-market";
-import {chooseFormation,formationSlots,roleFit,parsePosition,type Role} from "./player-positions";
+import {chooseFormation,formationSlots,roleFit,parsePosition,normalizeFormation,type Role} from "./player-positions";
 import {marketValue,repairPlayerValue} from "./player-economy";
 import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
@@ -489,6 +489,8 @@ export function sellPlayer(c: CareerV2, playerId: string, fee: number, toClub?: 
 
 // ---------- finances ----------
 export function ensureFields(c: CareerV2): CareerV2 {
+  const formation=normalizeFormation(c.formation);
+  if(formation!==c.formation)c={...c,formation,lineupIds:undefined,lineupPositions:undefined,...(c.teamTactics?{teamTactics:{...c.teamTactics,formation}}:{})};
   const club = careerClub(c,c.clubId);
   const next = initializeSeason({
     ...c,
