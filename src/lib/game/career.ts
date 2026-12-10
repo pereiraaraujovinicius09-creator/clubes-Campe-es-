@@ -1,4 +1,4 @@
-import {CALENDAR_DAY_MS,waitForUI} from "./season-pace";
+import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {verifiedPosition} from "./transfermarkt-positions";
 import {internationalMarket} from "./international-market";
@@ -494,7 +494,7 @@ export function advanceToMatch(c: CareerV2) {
 }
 
 /** Record the user's match and simulate every other game of that round. */
-export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>, cards?:MatchDiscipline, report?:import('./match-report').MatchReport): CareerV2 {
+function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[], today: string = brDay(), playedMinutes?: Record<string,number>, cards?:MatchDiscipline, report?:import('./match-report').MatchReport,advanceAfter=true):Generator<void,CareerV2> {
   const nf = nextFixture(c);
   if (!nf) return c;
   const next: CareerV2 = structuredClone(c);
@@ -512,7 +512,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
     if(!playedMinutes&&minutes)updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
-  simulateDue(next, nf.date);
+  yield* simulateDueSteps(next, nf.date);
   progressCup(next);
   const isHome = nf.home === c.clubId;
   const my = isHome ? hg : ag, opp = isHome ? ag : hg;
@@ -528,7 +528,54 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const oppClub = careerClub(c,isHome ? nf.away : nf.home);
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
-  return advanceDay(next).career;
+  if(!advanceAfter)return next;
+  const day=yield* advanceDaySteps(next,true);return day.career;
+}
+export function completeRound(c:CareerV2,hg:number,ag:number,goals?:Goal[],today:string=brDay(),playedMinutes?:Record<string,number>,cards?:MatchDiscipline,report?:import('./match-report').MatchReport):CareerV2{
+ const steps=completeRoundSteps(c,hg,ag,goals,today,playedMinutes,cards,report);let step=steps.next();while(!step.done)step=steps.next();return step.value;
+}
+
+export function calendarSimulationMaxDate(c:CareerV2):string{
+ const latest=allFixtures(c).reduce((d,f)=>f.date>d?f.date:d,c.season+"-12-31");
+ const limit=addDays(c.date,366);
+ return latest<limit?latest:limit;
+}
+export type DateSimulationProgress=CalendarProgress&{matches:number;target:string;plannedMs:number};
+type DateMatch={homeGoals:number;awayGoals:number;goals:Goal[];savedReport:import('./match-report').MatchReport};
+export async function simulateUntilDate(c:CareerV2,target:string,simulate:(c:CareerV2)=>DateMatch,options:{onProgress?:(p:DateSimulationProgress)=>void;onCheckpoint?:(c:CareerV2)=>Promise<unknown>;shouldStop?:()=>boolean;wait?:(ms:number)=>Promise<void>}={}):Promise<{career:CareerV2;matches:number;stopped:boolean;error?:string}>{
+ const total=calendarDistance(c.date,target);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(target)||!total||target>calendarSimulationMaxDate(c)||!Number.isFinite(Date.parse(target+"T12:00:00Z"))||new Date(target+"T12:00:00Z").toISOString().slice(0,10)!==target)return {career:c,matches:0,stopped:false,error:"Escolha uma data futura dentro do calendário desta temporada."};
+ let next=structuredClone(c),matches=0,lastYield=performance.now(),lastSaveDay=0;
+ const plannedMs=dateSimulationDuration(c.date,target),started=performance.now();
+ const wait=options.wait??waitForUI,stop=()=>!!options.shouldStop?.();
+ const report=(done=false)=>{const days=calendarDistance(c.date,next.date);options.onProgress?.({date:next.date,target,days,remaining:calendarDistance(next.date,target),matches,plannedMs,percent:done?100:Math.min(99,Math.floor(days/total*100))});};
+ async function drain<T>(steps:Generator<void,T>){let step=steps.next();while(!step.done){if(performance.now()-lastYield>=12){await yieldToUI();lastYield=performance.now();}step=steps.next();}return step.value;}
+ report();await yieldToUI();
+ let guard=0;
+ while(!stop()){
+   const nf=nextFixture(next);
+   if(nf&&nf.date<=next.date&&nf.date<=target){
+     if(++guard>2000)return {career:next,matches,stopped:false,error:"Uma competição excedeu o limite de partidas. O progresso foi preservado."};
+     const result=simulate(next);
+     const played=await drain(completeRoundSteps(next,result.homeGoals,result.awayGoals,result.goals,brDay(),undefined,undefined,result.savedReport,false));
+     if(played===next||nextFixture(played)===nf)return {career:next,matches,stopped:false,error:"Não foi possível registrar uma partida pendente."};
+     next=played;matches++;report();
+     if(options.onCheckpoint)await options.onCheckpoint(next);
+     await yieldToUI();lastYield=performance.now();continue;
+   }
+   if(next.date>=target)break;
+   const day=await drain(advanceDaySteps(next,true));
+   if(day.blocked)return {career:next,matches,stopped:false,error:day.blocked};
+   next=day.career;const days=calendarDistance(c.date,next.date);report();
+   if(options.onCheckpoint&&days-lastSaveDay>=7){await options.onCheckpoint(next);lastSaveDay=days;}
+   // Pace against the original budget, so processing time counts toward the
+   // estimate instead of piling extra delays on a slow device.
+   let delay=Math.max(0,started+plannedMs*days/total-performance.now());
+   while(delay>0&&!stop()){const chunk=Math.min(delay,250);await wait(chunk);delay-=chunk;}
+   await yieldToUI();lastYield=performance.now();
+ }
+ const stopped=stop();report(!stopped&&next.date===target);
+ return {career:next,matches,stopped};
 }
 
 // ---------- transfers ----------
