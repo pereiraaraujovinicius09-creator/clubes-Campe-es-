@@ -1,4 +1,5 @@
-import {computeTable,type Fixture} from "./career";
+import {addDays,computeTable,type Fixture} from "./career";
+import {formatFinished} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function countryLeagueTier(comp:DataPackCompetition):number{
@@ -69,4 +70,46 @@ export function directExchangeCount(upper:DataPackCompetition,lower:DataPackComp
  if(n==="austrian bundesliga"&&/2 liga/.test(l))return 1;
  if(/indian super league/.test(n)&&/indian football league/.test(l))return 1;
  return 0;
+}
+
+export function relegationPlayoffRule(upper:DataPackCompetition,lower:DataPackCompetition):{direct:number;upperRank:number;lowerRank:number;legs:number}|undefined{
+ const n=norm(upper.name),c=norm(upper.country??""),l=norm(lower.name);
+ if(/germany|alemanha/.test(c)&&/^(bundesliga|1 bundesliga|2 bundesliga)$/.test(n)&&upper.teamIds.length===18&&/2 bundesliga|3 liga/.test(l))return {direct:2,upperRank:16,lowerRank:3,legs:2};
+ if(n==="allsvenskan"&&l==="superettan"&&upper.teamIds.length===16)return {direct:2,upperRank:14,lowerRank:3,legs:2};
+ if(n==="primeira liga"&&/liga portugal 2|segunda liga/.test(l)&&upper.teamIds.length===18)return {direct:2,upperRank:16,lowerRank:3,legs:2};
+ if(/eliteserien/.test(n)&&/obos ligaen/.test(l)&&upper.teamIds.length===16)return {direct:2,upperRank:14,lowerRank:3,legs:2}; // lower playoff finalist not specified in guide; excluded below
+ if(n==="primera divisio"&&/segona divisio/.test(l)&&upper.teamIds.length===10)return {direct:1,upperRank:9,lowerRank:2,legs:2};
+ if(n==="qatar stars league"&&/qatari second division/.test(l)&&upper.teamIds.length===12)return {direct:1,upperRank:11,lowerRank:2,legs:1};
+ return undefined;
+}
+export function accessPairs(meta:DataPackCompetition[],fixtures:Record<string,Fixture[]>){
+ return meta.filter(x=>countryLeagueTier(x)>0&&x.country).flatMap(upper=>{
+  const lower=meta.find(x=>x.country===upper.country&&countryLeagueTier(x)===countryLeagueTier(upper)+1);
+  if(!lower||/eliteserien/.test(norm(upper.name)))return [];
+  const rule=relegationPlayoffRule(upper,lower);if(!rule)return [];
+  const id="access-"+upper.id+"-"+lower.id,ar=fixtures[upper.id]??[],br=fixtures[lower.id]??[];
+  if(!ar.length||!br.length)return [];
+  const ready=ar.every(f=>f.hg!=null&&f.ag!=null)&&br.every(f=>f.hg!=null&&f.ag!=null)&&formatFinished(upper,ar)&&formatFinished(lower,br);
+  const a=rankedLeague(upper,ar),b=rankedLeague(lower,br);
+  return [{id,upper,lower,rule,ready,a,b}];
+ });
+}
+export function accessPlayoffFixtures(meta:DataPackCompetition[],fixtures:Record<string,Fixture[]>,date:string):Record<string,Fixture[]>{
+ const result:Record<string,Fixture[]>={};
+ for(const x of accessPairs(meta,fixtures)){
+  if(!x.ready||fixtures[x.id]?.length)continue;
+  const home=x.b[x.rule.lowerRank-1],away=x.a[x.rule.upperRank-1];if(!home||!away||home===away)continue;
+  const start=addDays([date,...(fixtures[x.upper.id]??[]).map(f=>f.date),...(fixtures[x.lower.id]??[]).map(f=>f.date)].sort().at(-1)??date,3);
+  const first:Fixture={id:x.id+(x.rule.legs===2?"-ida":""),home,away,round:1,date:start,competition:"cup",competitionId:x.id,competitionName:"Playoff de permanência · "+x.upper.name,formatPhase:"Acesso/permanência",scheduleSource:"simulated"};
+  result[x.id]=x.rule.legs===2?[first,{...first,id:x.id+"-volta",home:away,away:home,round:2,date:addDays(start,7)}]:[first];
+ }
+ return result;
+}
+export function accessExchange(pair:ReturnType<typeof accessPairs>[number],rows:Fixture[]):{up:string[];down:string[]}|undefined{
+ if(!pair.ready||!rows.length||rows.some(f=>f.hg==null||f.ag==null))return;
+ const winner=rows.at(-1)?.winner;if(!winner)return;
+ const up=pair.b.slice(0,pair.rule.direct),down=pair.a.slice(-pair.rule.direct);
+ const challenger=pair.b[pair.rule.lowerRank-1],incumbent=pair.a[pair.rule.upperRank-1];
+ if(winner===challenger){up.push(challenger);down.push(incumbent!);}
+ return {up,down};
 }

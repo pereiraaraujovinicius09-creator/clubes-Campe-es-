@@ -1,5 +1,5 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
-import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount} from "./competition-qualification";
+import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
 import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
@@ -18,7 +18,7 @@ export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.f
 export const competitionRules = (c:CareerV2,id:string) => c.seasonState?.competitionMeta?.find(comp=>comp.id===id)?.rules;
 export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division],competitionRules(c,division));
 export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
-export const seasonFinished = (c: CareerV2) => { if(!Object.entries(c.seasonState?.competitionFixtures??{}).every(([id,rows])=>{const comp=c.seasonState?.competitionMeta?.find(x=>x.id===id);return !comp||formatFinished(comp,rows);}))return false; const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
+export const seasonFinished = (c: CareerV2) => { if(accessPairs(c.seasonState?.competitionMeta??[],c.seasonState?.competitionFixtures??{}).some(x=>x.ready&&!c.seasonState?.competitionFixtures?.[x.id]?.length))return false; if(!Object.entries(c.seasonState?.competitionFixtures??{}).every(([id,rows])=>{const comp=c.seasonState?.competitionMeta?.find(x=>x.id===id);return !comp||formatFinished(comp,rows);}))return false; const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
 
 export function clubCompetitions(clubId: string) {
   const valid = new Set(dataPackClubCatalog().map(club => club.id));
@@ -377,6 +377,17 @@ function brazilCupEntrants(ids:string[],round:number,legacy=false):string[]{
 export function progressCup(c: CareerV2) {
   const state = c.seasonState;
   if (!state) return;
+  state.competitionFixtures??={};
+  for(const [id,rows] of Object.entries(accessPlayoffFixtures(state.competitionMeta??[],state.competitionFixtures,c.date))){
+    const occupied=allFixtures(c);
+    for(const f of rows){
+      let date=f.date;
+      if(f.id?.endsWith("-volta"))date=[date,addDays(rows[0]!.date,3)].sort().at(-1)!;
+      while(occupied.some(x=>[x.home,x.away].some(k=>k===f.home||k===f.away)&&Math.abs(Date.parse(x.date)-Date.parse(date))<259200000))date=addDays(date,1);
+      f.date=date;occupied.push(f);
+    }
+    state.competitionFixtures[id]=rows;
+  }
   for(const [id,rows] of Object.entries(state.competitionFixtures??{})){
     if(!rows.some(f=>f.formatPhase))continue;
     const comp=state.competitionMeta?.find(x=>x.id===id);if(!comp)continue;
@@ -546,6 +557,10 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
       const up=p?.promotionPairs?promotedByPlayoff(b,br):rankedLeague(b,br).slice(0,count);
       const down=rankedLeague(a,ar).slice(-count);
       if(up.length===count&&new Set(up).size===count&&down.length===count&&up.every(id=>b.teamIds.includes(id))&&down.every(id=>a.teamIds.includes(id)))swaps.push({upper:a,lower:b,up,down});
+    }
+    for(const p of accessPairs(importedLeagues,c.seasonState?.competitionFixtures??{})){
+      const result=accessExchange(p,c.seasonState?.competitionFixtures?.[p.id]??[]);
+      if(result&&!swaps.some(x=>x.upper.id===p.upper.id&&x.lower.id===p.lower.id))swaps.push({upper:p.upper,lower:p.lower,...result});
     }
     const history=state.history.at(-1)!;
     if(swaps.length){history.promoted=[];history.relegated=[];}

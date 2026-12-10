@@ -1,7 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promotedByPlayoff} from "./matchday-formats";
 import type {DataPackCompetition} from "./datapack";
-import {renewContinentalPlaces,directExchangeCount,championOf} from "./competition-qualification";
+import {renewContinentalPlaces,directExchangeCount,championOf,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 const comp=(name:string,size:number,type:DataPackCompetition["type"]="league"):DataPackCompetition=>({id:"test",name,type,teamIds:Array.from({length:size},(_,i)=>"team"+i),raw:{}});
 describe("MATCHDAY competition formats",()=>{
  it("supports one, three and four turns with no duplicate round fixtures",()=>{const ids=comp("League",10).teamIds;for(const turns of [1,3,4]){const fs=repeatedLeague(ids,"2027","x","2027-01-01",turns);expect(fs.length).toBe(45*turns);expect(new Set(fs.map(f=>f.round)).size).toBe(9*turns);}});
@@ -38,5 +38,24 @@ describe("MATCHDAY competition formats",()=>{
  expect(formatFinished(p,rows)).toBe(true);expect(rows.filter(f=>f.formatPhase==="Apertura · Final").length).toBe(1);expect(rows.filter(f=>f.formatPhase==="Clausura · Final").length).toBe(1);
  });
  it("plays both Paraguayan league tournaments with 44 games per club",()=>{const p={...comp("Primera División",12),country:"Paraguai"},rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;expect(rows.length).toBe(132);rows.forEach(f=>{f.hg=1;f.ag=0;});const second=nextFormat(p,rows,"2027","2027-06-01");expect(second.length).toBe(132);second.forEach(f=>{f.hg=1;f.ag=0;});expect(formatFinished(p,[...rows,...second])).toBe(true);});
+ it("creates German relegation playoffs and exchanges only if the challenger wins",()=>{
+ const upper={...comp("Bundesliga",18),id:"de1",country:"Alemanha",raw:{code:"D1"}};
+ const lower={...comp("2. Bundesliga",18),id:"de2",country:"Alemanha",raw:{code:"D2"},teamIds:Array.from({length:18},(_,i)=>"lower"+i)};
+ const ar=repeatedLeague(upper.teamIds,"2027",upper.id,"2027-01-01",2),br=repeatedLeague(lower.teamIds,"2027",lower.id,"2027-01-01",2);
+ [...ar,...br].forEach(f=>{f.hg=1;f.ag=0;});
+ const meta=[upper,lower],fixtures={[upper.id]:ar,[lower.id]:br};
+ const pair=accessPairs(meta,fixtures)[0]!;expect(pair.ready).toBe(true);
+ const rows=accessPlayoffFixtures(meta,fixtures,"2027-11-01")[pair.id]!;expect(rows.length).toBe(2);
+ rows.forEach(f=>{f.hg=1;f.ag=0;});rows[1].winner=pair.b[2];
+ expect(accessExchange(pair,rows)?.up.length).toBe(3);rows[1].winner=pair.a[15];expect(accessExchange(pair,rows)?.up.length).toBe(2);
+ });
+ it("plays the full EFL cup with 92 clubs, two-leg semis and a single final",()=>{
+ const p=comp("Carabao Cup",92,"cup"),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
+ expect(rows.length).toBe(28);
+ for(let i=0;i<10&&!formatFinished(p,rows);i++){rows.forEach(f=>{if(f.hg==null){f.hg=1;f.ag=0;f.winner=f.home;}});rows.push(...nextFormat(p,rows,"2027","2027-01-01"));}
+ rows.forEach(f=>{f.hg??=1;f.ag??=0;f.winner??=f.home;});
+ expect(formatFinished(p,rows)).toBe(true);expect(rows.filter(f=>f.formatPhase==="Semifinais").length).toBe(4);expect(rows.filter(f=>f.formatPhase==="Final").length).toBe(1);expect(new Set(rows.flatMap(f=>[f.home,f.away])).size).toBe(92);
+ });
+ it("keeps MLS at 34 regular matches per club",()=>{const p=comp("MLS",30),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;expect(rows.length).toBe(510);for(const id of p.teamIds)expect(rows.filter(f=>f.home===id||f.away===id).length).toBe(34);});
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
