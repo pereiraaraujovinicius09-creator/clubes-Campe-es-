@@ -99,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Assuma o comando, construa seu elenco e leve seu clube ao topo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#091017" },
+      { name: "theme-color", content: "#0e1110" },
     ],
     links: [
       {

@@ -28,7 +28,7 @@ jobs:
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx
       - name: Bundle original application
         run: |
           bunx --no-install vite build --config vite.android.config.ts --mode android
@@ -83,4 +83,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. World Pro: PixiJS, Pixi UI, Motion, tela cheia, cartões de jogadores e quadro tático. Testes de regressão aprovados; validação física no aparelho necessária."
+          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. Nova Era: novo carregamento, menu, central de carreiras, login e painel de gestão. Testes de regressão aprovados; validação física no aparelho necessária."

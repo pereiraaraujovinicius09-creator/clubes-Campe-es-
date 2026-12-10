@@ -81,7 +81,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const time=world.minute;
  if(!restored)return null;
  return <div className="ccn-overlay">
-  <div className="ccn-shell arena-broadcast ws-broadcast">
+  <div className="ccn-shell arena-broadcast reboot-broadcast">
    
    <header className="ccn-score ccn-broadcast-score">
     <button className="ccn-close" onClick={close} disabled={world.running||(started&&!world.finished)} aria-label="Fechar"><X size={18}/></button>

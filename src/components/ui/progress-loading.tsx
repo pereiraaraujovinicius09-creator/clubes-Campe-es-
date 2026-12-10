@@ -1,59 +1,9 @@
-type ProgressLoadingProps = {
-  title?: string;
-  description?: string;
-};
-
-export function ProgressLoading({
-  title = "CARREGANDO SUA CARREIRA",
-  description = "Preparando os dados do jogo. Isso pode levar alguns instantes.",
-}: ProgressLoadingProps) {
-  return (
-    <div className="g-loading" role="status" aria-live="polite">
-      <style>{`
-        @property --ccw-loading-progress {
-          syntax: "<integer>";
-          initial-value: 6;
-          inherits: false;
-        }
-        @keyframes ccw-loading-progress {
-          from { --ccw-loading-progress: 6; }
-          to { --ccw-loading-progress: 94; }
-        }
-        .ccw-loading-fill {
-          --ccw-loading-progress: 6;
-          animation: ccw-loading-progress 24s ease-out forwards;
-          width: calc(var(--ccw-loading-progress) * 1%);
-        }
-        .ccw-loading-number {
-          counter-reset: ccw-progress var(--ccw-loading-progress);
-        }
-        .ccw-loading-number::after {
-          content: counter(ccw-progress) "%";
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .ccw-loading-fill { animation-duration: 8s; }
-        }
-      `}</style>
-      <div className="w-[min(88vw,420px)] rounded-2xl border border-white/10 bg-[#101a2a] p-7 text-center shadow-2xl">
-        <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-amber-300/25 bg-amber-300/10 text-amber-200">
-          <span className="text-2xl font-black">CC</span>
-        </div>
-        <p className="mb-2 text-xs font-extrabold tracking-[.2em] text-amber-200">{title}</p>
-        <p className="mb-6 text-sm leading-relaxed text-slate-400">{description}</p>
-        <div
-          className="h-3 overflow-hidden rounded-full border border-white/10 bg-slate-800"
-          role="progressbar"
-          aria-label="Progresso estimado do carregamento"
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div className="ccw-loading-fill h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-200" />
-        </div>
-        <div className="mt-3 flex items-center justify-between text-xs">
-          <span className="text-slate-500">Progresso estimado</span>
-          <strong className="ccw-loading-number tabular-nums text-amber-200" aria-label="Progresso estimado" />
-        </div>
-      </div>
-    </div>
-  );
+import { useId } from "react";
+export type ProgressLoadingProps={title?:string;description?:string;progress?:number;stage?:string;embedded?:boolean};
+export function ProgressLoading({title="PREPARANDO O JOGO",description="Organizando as informações necessárias.",progress,stage="Inicialização",embedded=false}:ProgressLoadingProps){
+ const id=useId();const known=typeof progress==="number"&&Number.isFinite(progress);const pct=known?Math.round(Math.max(0,Math.min(100,progress!))):undefined;
+ return <section className={"reboot-loading"+(embedded?" is-embedded":"")} role="status" aria-live="polite">
+ <div className="reboot-loading-art" aria-hidden="true"><svg viewBox="0 0 600 320" fill="none" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id={id+"grass"} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#252d24"/><stop offset="1" stopColor="#101914"/></linearGradient></defs><path d="M100 50H500L595 310H5Z" fill={"url(#"+id+"grass)"}/><g stroke="#d0d8c2" strokeOpacity=".4" strokeWidth="1.5"><path d="M110 55H490L580 300H20Z M300 55V300 M80 125H520 M50 220H550"/><ellipse cx="300" cy="170" rx="57" ry="36"/><path d="M90 110L170 110L151 250H42 M510 110H430L449 250H558"/></g><g className="reboot-load-ball"><circle cx="300" cy="170" r="10" fill="#e8c47e"/><circle cx="300" cy="170" r="17" stroke="#e8c47e" strokeOpacity=".5"/></g></svg></div>
+ <div className="reboot-loading-content"><div className="reboot-loading-mark"><span>CC</span><b>WORLD</b></div><div className="reboot-loading-kicker">CLUBE CAMPEÃO · NOVA ERA</div><h1>{title}</h1><p>{description}</p><div className="reboot-load-meta"><span>{stage}</span><b>{pct===undefined?"EM CURSO":pct+"%"}</b></div><div className="reboot-load-track" role="progressbar" aria-label={stage} aria-valuemin={0} aria-valuemax={100} {...(known?{"aria-valuenow":pct}:{})}><i className={known?"":"is-indeterminate"} style={known?{width:pct+"%"}:undefined}/></div><small>{known?"Etapas concluídas":"Carregamento em andamento · sem estimativa artificial"}</small></div>
+ </section>;
 }

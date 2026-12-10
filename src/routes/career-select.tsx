@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
+import { ProgressLoading } from "@/components/ui/progress-loading";
+import { Shield } from "lucide-react";
 import { ManagerAvatar } from "@/components/game/manager-avatar";
 import { DEFAULT_MANAGER,MANAGER_SKINS,MANAGER_HAIR,MANAGER_OUTFITS,type ManagerProfile } from "@/lib/game/manager-profile";
 import { DEFAULT_TACTICS } from "@/lib/game/tactics";
@@ -44,6 +46,8 @@ export function CareerSelect() {
   const [renameName, setRenameName] = useState("");
   const [creating, setCreating] = useState(false);
   const [step,setStep]=useState(0);
+  const [creationProgress,setCreationProgress]=useState(0);
+  const [creationStage,setCreationStage]=useState("Preparando dados do clube");
   const [profile,setProfile]=useState<ManagerProfile>({...DEFAULT_MANAGER});
   const [financeMode,setFinanceMode]=useState<"realistic"|"sandbox">("realistic");
   const [capital,setCapital]=useState(0);
@@ -168,18 +172,24 @@ export function CareerSelect() {
       toast.error("Esse clube está bloqueado. Desbloqueie-o na Central Bux ou escolha uma das três opções gratuitas.");
       return;
     }
-    setBusy(true);
+    setBusy(true);setCreationProgress(0);setCreationStage("Preparando dados do clube");
     try {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const base = preparedCareer && selectedClubId === clubId ? structuredClone(preparedCareer) : createCareer(manager, clubId);
+      setCreationProgress(25);setCreationStage("Configurando treinador");
       base.manager = manager;
       const welcome = base.news.find(item => item.id === "welcome");
       if (welcome) welcome.title = manager + " é o novo técnico do " + (clubCatalog.find(club => club.id === clubId)?.name ?? "clube") + "!";
       base.managerProfile={...profile};base.financeMode=financeMode;
       if(profile.style!=="equilibrado")base.teamTactics={...DEFAULT_TACTICS,mentality:profile.style==="ofensivo"?"ofensiva":"defensiva"};
+      setCreationProgress(50);setCreationStage("Organizando calendário");
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
       let c = base.seasonState ? base : initializeSeason(base);
       if(financeMode==="sandbox"&&capital>0){const result=injectClubCapital(c,capital);if(result.error)throw Error(result.error);c=result.career;}
+      setCreationProgress(75);setCreationStage("Salvando a carreira");
+      await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
       createSlot(manager, clubId, c, user?.id ?? null);
+      setCreationProgress(100);setCreationStage("Carreira criada");
       // Vai direto para o jogo da carreira recém-criada.
       window.location.href = "/career";
     } catch (error) {
@@ -206,104 +216,12 @@ export function CareerSelect() {
   };
 
   return (
-    <div className="cs-app">
-      <header className="cs-header">
-        <div className="cs-brand">
-          <Trophy className="cs-brand-icon" />
-          <div>
-            <h1 className="cs-brand-title">CLUBE CAMPEÃO <span className="cs-brand-sub">WORLD</span></h1>
-            <p className="cs-brand-line">Gerencie seu clube. Vença campeonatos. Construa uma dinastia.</p>
-          </div>
-        </div>
-        <div className="cs-user">
-          {ready && user ? (
-            <>
-              <span className="cs-account-email"><UserRound size={15} /> {user.email}</span>
-              <Button variant="ghost" className="cs-btn-account" disabled={accountBusy} onClick={async () => {
-                setAccountBusy(true);
-                try { await signOut(); }
-                catch { toast.error("Não foi possível sair da conta. Tente novamente."); }
-                finally { setAccountBusy(false); }
-              }}>
-                <LogOut size={16} /> {accountBusy ? "SAINDO..." : "SAIR DA CONTA"}
-              </Button>
-            </>
-          ) : (
-            <Button variant="ghost" className="cs-btn-account" onClick={() => { window.location.href = "/auth"; }}>
-              <UserRound size={16} /> ENTRAR NA CONTA
-            </Button>
-          )}
-        </div>
-      </header>
-
-      <main className="cs-main">
-        <div className="cs-back-home"><Button type="button" variant="outline" onClick={() => { setActiveSlot(null, user?.id ?? null); window.location.replace("/"); }}><ArrowLeft size={16} /> VOLTAR AO INÍCIO</Button></div>
-        <section className="cs-hero">
-          <div className="cs-hero-text">
-            <h2 className="cs-hero-title">SUA CARREIRA</h2>
-            <p className="cs-hero-sub">
-              Crie quantas carreiras quiser. Cada slot é independente: clube, elenco, finanças,
-              transferências e histórico próprios. Fechar o aplicativo ou atualizar o jogo não apaga
-              seus saves.
-            </p>
-          </div>
-          <div className="cs-hero-actions">
-            <Button className="cs-btn-new" onClick={openCreator}><Plus /> NOVA CARREIRA</Button>
-          </div>
-        </section>
-
-        <section className="cs-slots">
-          <h3 className="cs-section-title">CARREIRAS SALVAS</h3>
-          {slots.length === 0 ? (
-            <div className="cs-empty">
-              <p>Nenhuma carreira salva ainda.</p>
-              <Button className="cs-btn-empty" onClick={openCreator}><Plus /> Criar primeira carreira</Button>
-            </div>
-          ) : (
-            <div className="cs-grid">
-              {slots.map((s) => (
-                <article key={s.id} className="cs-card">
-                  <div className="cs-card-head">
-                    <div className="cs-card-info">
-                      <div className="cs-card-top">
-                        <h4 className="cs-card-name">{s.name}</h4>
-                        <span className="cs-card-badge">{s.division}</span>
-                      </div>
-                      <p className="cs-card-club">{s.clubName} · Gerente {s.manager}</p>
-                      <div className="cs-card-meta">
-                        <span>Temporada {s.season}</span>
-                        <span className="cs-dot">·</span>
-                        <span>{money(s.balance)}</span>
-                        <span className="cs-dot">·</span>
-                        <span>Atualizado {new Date(s.updatedAt).toLocaleDateString("pt-BR")}</span>
-                      </div>
-                    </div>
-                    <div className="cs-card-actions">
-                      <Button className="cs-btn-continue" onClick={() => {
-                        setActiveSlot(s.id, user?.id ?? null);
-                        window.location.href = `/career`;
-                      }}>
-                        <Play size={16} /> CONTINUAR
-                      </Button>
-                      <div className="cs-card-ctrls">
-                        <Button variant="ghost" size="icon" className="cs-btn-ctrl" title="Renomear" onClick={(e) => { e.stopPropagation(); setOpenRename(s.id); setRenameName(s.name); }}><Edit3 size={16} /></Button>
-                        <Button variant="ghost" size="icon" className="cs-btn-ctrl cs-btn-del" title="Excluir" onClick={(e) => { e.stopPropagation(); setOpenDelete(s.id); }}><Trash2 size={16} /></Button>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="cs-card-foot">
-                    <ArrowLeft size={14} className="cs-foot-icon" /> <span className="cs-foot-text">Toque para continuar</span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-
-      {creating&&<div className="new-career-studio">
+    <div className="reboot-library">
+      <header className="reboot-library-top"><button onClick={()=>window.location.replace("/")}><ArrowLeft size={19}/> INÍCIO</button><div><Trophy size={23}/> CENTRAL DE CARREIRAS</div><button onClick={()=>void openCreator()}><Plus size={19}/> NOVA CARREIRA</button></header>
+      <main className="reboot-library-main"><div className="reboot-library-title"><span>SELECIONE UM SAVE</span><h1>Suas histórias</h1><p>{slots.length} carreira(s) neste aparelho · {user?"Conta conectada":"Modo local"}</p></div><div className="reboot-library-grid"><button className="reboot-new-slot" onClick={()=>void openCreator()}><Plus size={36}/><b>CRIAR CARREIRA</b><small>Personalize seu treinador e escolha um clube</small></button>{slots.map(s=><article className="reboot-library-slot" key={s.id}><div className="reboot-library-club"><Shield size={35}/><div><small>{s.season} · {s.division}</small><h2>{s.clubName}</h2><p>{s.manager}</p></div></div><div className="reboot-library-cash"><small>CAIXA</small><b>{money(s.balance)}</b></div><div className="reboot-library-actions"><button onClick={()=>{setActiveSlot(s.id,user?.id??null);window.location.href="/career";}}><Play size={17}/> ABRIR</button><button aria-label="Renomear carreira" onClick={()=>{setOpenRename(s.id);setRenameName(s.name);}}><Edit3 size={17}/></button><button aria-label="Excluir carreira" onClick={()=>setOpenDelete(s.id)}><Trash2 size={17}/></button></div></article>)}</div></main>
+      {creating&&<div className="new-career-studio reboot-creator">
        <header className="ncs-head"><Trophy size={25}/><b>CRIAR CARREIRA</b><nav>{["TREINADOR","CLUBE","CONTRATO"].map((name,i)=><button key={name} disabled={i>step} aria-current={i===step?"step":undefined} onClick={()=>setStep(i)}><span>{i+1}</span>{name}</button>)}</nav><button className="ncs-close" onClick={()=>setCreating(false)} aria-label="Fechar"><X size={20}/></button></header>
-       {pickerLoading?<div className="ncs-loading"><Trophy size={42}/><h2>PREPARANDO O MUNDO</h2><p>Carregando clubes e elencos do DataPack...</p><div className="cs-loading-track"><span/></div></div>:<motion.div key={step} initial={{opacity:0,x:8}} animate={{opacity:1,x:0}} transition={{duration:.18}} className="ncs-body">
+       {pickerLoading?<ProgressLoading embedded title="PREPARANDO O MUNDO" description="Carregando os clubes e elencos do DataPack." stage="Leitura do mundo"/>:<motion.div key={step} initial={{opacity:0,x:8}} animate={{opacity:1,x:0}} transition={{duration:.18}} className="ncs-body">
        {step===0&&<div className="ncs-profile"><aside className="ncs-preview"><span>SEU TREINADOR</span><ManagerAvatar profile={profile}/><h2>{managerName.trim()||"Novo técnico"}</h2><small>{profile.nationality} · {profile.age} anos</small></aside><section className="ncs-custom">
        <h2>IDENTIDADE DO TREINADOR</h2><div className="ncs-inputs"><label>Nome<Input maxLength={28} value={managerName} onChange={e=>setManagerName(e.target.value)} placeholder="Nome do técnico"/></label><label>Idade<Input type="number" min={18} max={80} value={profile.age} onChange={e=>setProfile(p=>({...p,age:Number(e.target.value)}))}/></label><label>Nacionalidade<Input maxLength={40} value={profile.nationality} onChange={e=>setProfile(p=>({...p,nationality:e.target.value}))}/></label><label>Estilo<select value={profile.style} onChange={e=>setProfile(p=>({...p,style:e.target.value as ManagerProfile["style"]}))}><option value="equilibrado">Equilibrado</option><option value="ofensivo">Ofensivo</option><option value="defensivo">Defensivo</option></select></label></div>
        <div className="ncs-custom-grid"><div><b>Tom de pele</b><div className="ncs-swatches">{MANAGER_SKINS.map((v,i)=><button key={v} aria-label={"Tom de pele "+(i+1)} aria-pressed={profile.skin===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,skin:i}))}/>)}</div></div><div><b>Cor do cabelo</b><div className="ncs-swatches">{MANAGER_HAIR.map((v,i)=><button key={v} aria-label={"Cor de cabelo "+(i+1)} aria-pressed={profile.hairColor===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,hairColor:i}))}/>)}</div></div><div><b>Cabelo</b><div className="ncs-options">{["Raspado","Curto","Penteado","Cacheado","Degradê"].map((v,i)=><button key={v} aria-pressed={profile.hair===i} onClick={()=>setProfile(p=>({...p,hair:i}))}>{v}</button>)}</div></div><div><b>Barba</b><div className="ncs-options">{["Sem barba","Bigode","Completa"].map((v,i)=><button key={v} aria-pressed={profile.beard===i} onClick={()=>setProfile(p=>({...p,beard:i}))}>{v}</button>)}</div></div><div><b>Roupa</b><div className="ncs-swatches">{MANAGER_OUTFITS.map((v,i)=><button key={v} aria-label={["Terno","Camiseta branca","Agasalho azul","Agasalho vermelho"][i]} aria-pressed={profile.outfit===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,outfit:i}))}/>)}</div></div></div></section></div>}
@@ -312,6 +230,7 @@ export function CareerSelect() {
        </motion.div>}
        <footer className="ncs-footer"><button disabled={busy} onClick={()=>step===0?setCreating(false):setStep(x=>x-1)}><ArrowLeft size={16}/> VOLTAR</button><span>ETAPA {step+1} DE 3</span><button className="ws-gold-action" disabled={pickerLoading||busy||(step===0&&(!managerName.trim()||!profile.nationality.trim()||!Number.isFinite(profile.age)||profile.age<18||profile.age>80))||(step>0&&!selectedClubId)} onClick={()=>step<2?setStep(x=>x+1):void startCareer(managerName.trim(),selectedClubId)}>{busy?"CRIANDO CARREIRA…":step===2?"ASSINAR E INICIAR":"CONTINUAR"}<ChevronRight size={18}/></button></footer>
        </div>}
+      {busy&&<ProgressLoading title="CRIANDO SUA CARREIRA" description="Configurando o treinador, a temporada e seu save." stage={creationStage} progress={creationProgress}/>}
       {/* Renomear */}
       {openRename && (
         <div className="cs-modal" onClick={() => setOpenRename(null)}>

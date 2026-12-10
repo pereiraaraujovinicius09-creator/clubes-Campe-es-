@@ -1,4 +1,4 @@
-import "../arena.css";
+
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -122,20 +122,10 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="arena-home ccw-launcher world-stadium-launcher">
-      <header className="arena-bar">
-        <button className="arena-wordmark" onClick={()=>setTab("inicio")}><Trophy size={22}/><span>CLUBE CAMPEÃO <small>WORLD</small></span></button>
-        <nav className="arena-nav" aria-label="Menu principal">
-          {navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>id==="carreira"?openCareer():setTab(id)}><Icon size={17}/>{label}</button>)}
-        </nav>
-        <button className="arena-balance" aria-label="Central Bux" onClick={()=>setTab("bux")}><Coins size={17}/><span>{account?.balance.toLocaleString("pt-BR")??"—"}</span></button>
-        <button className="arena-user" aria-label={user?"Sair da conta":"Entrar na conta"} onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={20}/><span>{user?.email?.split("@")[0]??"Entrar"}</span></button>
-      </header>
-      <main className="arena-main">
-        {tab==="inicio"&&<motion.div className="ws-launch" initial={reducedMotion?false:{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{duration:.22}}>
-          <aside className="ws-launch-menu"><span className="ws-launch-kicker">FOOTBALL MANAGEMENT</span><h1>CLUBE<br/>CAMPEÃO<span>WORLD</span></h1><div className="ws-launch-divider"/><button className="ws-gold-action" onClick={()=>openCareer()}><Play size={21}/>{slots.length?"CONTINUAR":"JOGAR"}<ArrowRight size={18}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> Nova carreira</button><button onClick={()=>setTab("desafios")}><Target size={20}/> Desafios diários</button><button onClick={()=>setTab("datapack")}><Database size={20}/> DataPack</button><button onClick={()=>setTab("bux")}><Coins size={20}/> Central Bux</button></aside>
-          <section className="ws-launch-stadium"><div className="ws-launch-watermark">CCW</div><div className="ws-launch-caption"><span>STADIUM EDITION</span><h2>O CLUBE É SEU.</h2><p>Decida. Comande. Conquiste.</p></div><div className="ws-save-dock"><div className="ws-section-head"><span><Shield size={15}/> SUAS CARREIRAS</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div><div className="ws-save-list">{slots.length?slots.map(slot=><button key={slot.id} onClick={()=>openCareer(slot.id)}><Shield size={23}/><span><b>{slot.clubName}</b><small>{slot.name} · {slot.season}</small></span><Play size={16}/></button>):<button onClick={()=>navigate({to:"/career-select"})}><Plus size={24}/><span><b>Nova história</b><small>Escolha seu clube</small></span></button>}</div></div></section>
-        </motion.div>}
+    <div className="reboot-launcher">
+      <header className="reboot-launch-header"><button className="reboot-brand" onClick={()=>setTab("inicio")}><Trophy size={23}/><span>CLUBE CAMPEÃO <b>WORLD</b></span></button><div className="reboot-launch-wallet"><Coins size={17}/><button onClick={()=>setTab("bux")}>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</button></div><button className="reboot-account" onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={17}/>{user?"Sair da conta":"Entrar"}</button></header>
+      <main className="reboot-launch-content">
+        {tab==="inicio"&&<motion.div className="reboot-start-screen" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.22}}><section className="reboot-title-scene"><span className="reboot-launch-label">NOVA ERA · FOOTBALL MANAGEMENT</span><h1>O FUTEBOL<br/><em>É SEU.</em></h1><p>Do primeiro contrato à conquista do título.</p><div className="reboot-launch-actions"><button className="reboot-play" onClick={()=>openCareer()}><Play size={24}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={20}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> NOVA CARREIRA</button></div></section><aside className="reboot-career-dock"><div className="reboot-dash-head"><span>SEUS SAVES</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>{slots.length?slots.map(s=><button className="reboot-save-tile" key={s.id} onClick={()=>openCareer(s.id)}><Shield size={27}/><div><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></div><Play size={17}/></button>):<div className="reboot-save-empty"><Trophy size={36}/><b>Sua primeira temporada</b><small>Crie uma carreira e assuma o comando.</small></div>}</aside></motion.div>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
           {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">
@@ -180,6 +170,8 @@ export function HomeScreen() {
             </>}
           </section>}
         </main>
+        <nav className="reboot-launch-nav" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={20}/><span>{label}</span></button>)}</nav>
+        {importingPack&&<ProgressLoading title="IMPORTANDO DATAPACK" description="Lendo o arquivo, preparando os clubes e salvando os escudos." stage="Importação de dados"/>}
     </div>
   );
 }

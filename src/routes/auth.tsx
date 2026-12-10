@@ -71,9 +71,9 @@ export function AuthPage() {
   };
 
   return (
-    <main className="auth-shell">
-      <form className="auth-card" onSubmit={submit}>
-        <a className="auth-brand" href="/" aria-label="Voltar ao início"><span>CC</span><b>CLUBE CAMPEÃO <i>WORLD</i></b></a>
+    <main className="reboot-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><a href="/">Voltar ao jogo ›</a></aside>
+      <form className="reboot-auth-form" onSubmit={submit}>
+        <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <span className="auth-kicker">SUA JORNADA CONTINUA AQUI</span>
         <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
         <p className="auth-sub">{mode === "signup" ? "Crie seu acesso para manter suas carreiras e recompensas protegidas." : mode === "forgot" ? "Informe seu e-mail para receber o link de redefinição." : "Entre para sincronizar seu progresso e continuar de onde parou."}</p>
@@ -103,3 +103,5 @@ export function AuthPage() {
     </main>
   );
 }
+
+function TrophyBrand(){return <div className="reboot-auth-logo"><b>CC</b><span>WORLD</span></div>;}
