@@ -1,120 +1,23 @@
-import { useState } from 'react';
-import { User, ShieldCheck, Dumbbell, Hand, BarChart3, Search, Stethoscope, GraduationCap, Briefcase } from 'lucide-react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { money, type CareerV2 } from '@/lib/game/career';
-import {
-  assistantRecommendation, fitnessRecoveryBonus, medicalInjuryReduction, marketEvaluationBonus, tacticsAnalysisBonus,
-  staffMonthlyCost, STAFF_LABELS, type StaffMember,
-} from '@/lib/game/staff';
-
-const ROLE_ICON: Record<string, any> = {
-  'Auxiliar Técnico': User,
-  'Diretor Esportivo': Briefcase,
-  'Preparador Físico': Dumbbell,
-  'Treinador de Goleiros': Hand,
-  'Analista de Desempenho': BarChart3,
-  Olheiro: Search,
-  Fisioterapeuta: Stethoscope,
-  'Departamento Médico': Stethoscope,
-  'Treinador de Base': GraduationCap,
-};
-
-type Props = { career: CareerV2; update: (c: CareerV2) => void };
-
-export function StaffTab({ career, update }: Props) {
-  const staff = career.staff ?? [];
-  const [sub, setSub] = useState<'resumo' | 'detalhes'>('resumo');
-  const cost = staffMonthlyCost(staff);
-
-  const Icon = ROLE_ICON;
-
-  return (
-    <div className="g-stack g-staff-screen">
-      <section className="g-card">
-        <h3 className="g-h"><Briefcase /> COMISSÃO TÉCNICA E FUNCIONÁRIOS</h3>
-        <div className="g-facts">
-          <div><span>Funcionários</span><b>{staff.length}</b></div>
-          <div><span>Custo mensal</span><b className="g-neg-v">-{money(cost)}/mês</b></div>
-          <div><span>Influência média</span><b>{staff.length ? Math.round(staff.reduce((s, m) => s + m.influence, 0) / staff.length) : 0}</b></div>
-        </div>
-        <p className="g-mini">Cada profissional afeta uma área do clube: tática, condicionamento, médico, mercado, base e muito mais.</p>
-      </section>
-
-      <div className="g-seg g-seg-icons">
-        {([['resumo', ShieldCheck, 'Resumo'], ['detalhes', User, 'Funcionários']] as const).map(([k, Icon, l]) => (
-          <button key={k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}><Icon size={18} />{l}</button>
-        ))}
-      </div>
-
-      {sub === 'resumo' && (
-        <>
-          <section className="g-card">
-            <h3 className="g-h"><ShieldCheck /> RECOMENDAÇÃO DO AUXILIAR TÉCNICO</h3>
-            {(() => {
-              const nextFixture = career.fixtures.find(f => f.hg == null && (f.home === career.clubId || f.away === career.clubId));
-              return <p>{assistantRecommendation(career, nextFixture ? { home: nextFixture.home, away: nextFixture.away, competition: nextFixture.competition ?? 'league' } : null)}</p>;
-            })()}
-          </section>
-
-          <section className="g-card">
-            <h3 className="g-h"><Dumbbell /> IMPACTO NOS RESULTADOS</h3>
-            <div className="g-facts">
-              <div><span>Bônus de recuperação física</span><b className="g-pos-v">+{fitnessRecoveryBonus(staff)}%</b></div>
-              <div><span>Redução de lesões (médico)</span><b className="g-pos-v">-{medicalInjuryReduction(staff)}%</b></div>
-              <div><span>Avaliação de mercado (dir. esportivo)</span><b className="g-pos-v">+{marketEvaluationBonus(staff)}%</b></div>
-              <div><span>Análise tática (analista)</span><b className="g-pos-v">+{tacticsAnalysisBonus(staff)}%</b></div>
-            </div>
-            <p className="g-mini">Valores simulados aplicados ao motor de partida, mercado e departamentos do clube.</p>
-          </section>
-        </>
-      )}
-
-      {sub === 'detalhes' && (
-        <>
-          <h3 className="g-h"><User /> FUNCIONÁRIOS CONTRATADOS</h3>
-          {staff.length === 0 && <p className="g-mini">Nenhum funcionário contratado.</p>}
-          <ul className="g-players">
-            {staff.map((m) => {
-              const Icon = ROLE_ICON[m.role] || User;
-              return (
-                <li key={m.id} className="border-b border-border py-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3">
-                      <Icon size={16} className="text-muted-foreground" />
-                      <div>
-                        <b>{m.name}</b>
-                        <p className="g-mini">{STAFF_LABELS[m.role]} · {m.specialty} · {m.age} anos</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="g-ovr g-ovr-sm">{m.rating}</span>
-                      <p className="g-mini">{money(m.salary)}/mês</p>
-                    </div>
-                  </div>
-                  <div className="g-attrs">
-                    {[
-                      { label: 'Tática', value: m.attributes.tactics },
-                      { label: 'Motivação', value: m.attributes.motivation },
-                      { label: 'Físico', value: m.attributes.fitness },
-                      { label: 'Médico', value: m.attributes.medical },
-                      { label: 'Olheiro', value: m.attributes.scouting },
-                      { label: 'Mercado', value: m.attributes.market },
-                      { label: 'Base', value: m.attributes.youth },
-                    ].map((a) => (
-                      <div key={a.label} className="text-xs">
-                        <span className="text-muted-foreground">{a.label}</span>
-                        <div className="g-progress"><i style={{ width: `${a.value}%` }} /></div>
-                        <b>{a.value}</b>
-                      </div>
-                    ))}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-    </div>
-  );
+import "./football-office.css";
+import {useState,useEffect} from "react";
+import {User,ShieldCheck,Dumbbell,Hand,BarChart3,Search,Stethoscope,GraduationCap,Briefcase,Users,ChevronRight} from "lucide-react";
+import {money,nextFixture,type CareerV2} from "@/lib/game/career";
+import {assistantRecommendation,fitnessRecoveryBonus,medicalInjuryReduction,marketEvaluationBonus,tacticsAnalysisBonus,staffMonthlyCost,STAFF_LABELS,type StaffMember} from "@/lib/game/staff";
+import {FootballMetric,FootballBar} from "./squad-office";
+const ROLE_ICON={"Auxiliar Técnico":User,"Diretor Esportivo":Briefcase,"Preparador Físico":Dumbbell,"Treinador de Goleiros":Hand,"Analista de Desempenho":BarChart3,Olheiro:Search,Fisioterapeuta:Stethoscope,"Departamento Médico":Stethoscope,"Treinador de Base":GraduationCap};
+const areas=["Todos","Tática","Físico","Médico","Técnico","Mercado","Base"] as const;
+type View="resumo"|"profissionais"|"impacto";
+export function StaffTab({career:c,update:_update}:{career:CareerV2;update:(c:CareerV2)=>void}){
+ const staff=c.staff??[],[view,setView]=useState<View>("resumo"),[area,setArea]=useState<(typeof areas)[number]>("Todos"),[selected,setSelected]=useState<string|null>(null);
+ const cost=staffMonthlyCost(staff),avg=staff.length?Math.round(staff.reduce((s,m)=>s+m.influence,0)/staff.length):0,filtered=staff.filter(m=>area==="Todos"||m.specialty===area),person=filtered.find(m=>m.id===selected)??filtered[0],fixture=nextFixture(c);
+ const effects=[["Recuperação física",fitnessRecoveryBonus(staff),Dumbbell],["Redução de lesões",medicalInjuryReduction(staff),Stethoscope],["Avaliação de mercado",marketEvaluationBonus(staff),Search],["Leitura tática",tacticsAnalysisBonus(staff),BarChart3]] as const;
+ useEffect(()=>{const back=(e:Event)=>{if(view!=="resumo"){e.preventDefault();setView("resumo");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[view]);
+ return <section className="fo-office fo-staff" data-subview={view}><header className="fo-header"><div className="fo-staff-mark"><Users size={25}/></div><div><span>DEPARTAMENTO TÉCNICO</span><h2>Comissão técnica</h2></div><div className="fo-header-stat"><small>CUSTO MENSAL</small><b>{money(cost)}</b></div></header>
+ <nav className="fo-nav" aria-label="Setores da comissão">{([["resumo",ShieldCheck,"Central"],["profissionais",Users,"Profissionais"],["impacto",BarChart3,"Impacto"]] as const).map(([id,Icon,label])=><button key={id} aria-current={view===id?"page":undefined} onClick={()=>setView(id)}><Icon size={17}/>{label}</button>)}</nav>
+ <div className="fo-summary"><FootballMetric label="PROFISSIONAIS" value={staff.length}/><FootballMetric label="FOLHA MENSAL" value={money(cost)}/><FootballMetric label="INFLUÊNCIA MÉDIA" value={avg}/><FootballMetric label="ÁREAS COBERTAS" value={new Set(staff.map(m=>m.specialty)).size}/></div>
+ {view==="resumo"&&<div className="fo-staff-overview"><section className="fo-panel"><h3><ShieldCheck size={17}/> Relatório do auxiliar</h3><p>{assistantRecommendation(c,fixture?{home:fixture.home,away:fixture.away,competition:fixture.competition??"league"}:null)}</p><div className="fo-info-line"><span>Auxiliar técnico</span><b>{staff.find(m=>m.role==="Auxiliar Técnico")?.name??"Não contratado"}</b></div><button className="fo-action secondary" onClick={()=>setView("impacto")}>Ver impacto da comissão</button></section><section className="fo-panel"><h3>Departamentos</h3><div className="fo-departments">{areas.slice(1).map(a=><button key={a} onClick={()=>{setArea(a);setSelected(null);setView("profissionais");}}><span>{a}</span><b>{staff.filter(m=>m.specialty===a).length}</b><ChevronRight size={13}/></button>)}</div><button className="fo-action" onClick={()=>{setArea("Todos");setView("profissionais");}}>Ver todos os profissionais</button></section></div>}
+ {view==="profissionais"&&<div className="fo-roster fo-staff-roster"><section className="fo-list-panel"><div className="fo-filter fo-area-filter">{areas.map(a=><button key={a} aria-pressed={a===area} onClick={()=>{setArea(a);setSelected(null);}}>{a}</button>)}</div><div className="fo-player-list">{filtered.map(m=>{const Icon=ROLE_ICON[m.role]??User;return <button key={m.id} aria-pressed={person?.id===m.id} className="fo-player-row" onClick={()=>setSelected(m.id)}><span className="fo-staff-icon"><Icon size={18}/></span><div><b>{m.name}</b><small>{m.role}</small></div><span className="fo-player-number">{m.rating}</span><ChevronRight size={14}/></button>})}{!filtered.length&&<p className="fo-empty">Nenhum profissional contratado nesta área.</p>}</div></section><section className="fo-profile">{person?<StaffProfile person={person}/>:<p className="fo-empty">Escolha outra área para consultar os profissionais.</p>}</section></div>}
+ {view==="impacto"&&<div className="fo-impact-grid">{effects.map(([label,value,Icon])=><section className="fo-panel" key={label}><h3><Icon size={18}/>{label}</h3><FootballMetric label="EFEITO SIMULADO" value={(value>=0?"+":"")+value+"%"} tone={value<0?"bad":"good"}/><p className="fo-note">{value===0?"Sem bônus registrado nesta área.":"Valor calculado pelos atributos da comissão atual."}</p></section>)}</div>}
+ </section>;
 }
+function StaffProfile({person:m}:{person:StaffMember}){const Icon=ROLE_ICON[m.role]??User;return <><div className="fo-profile-head"><div className="fo-shirt-number"><Icon size={26}/><b>{m.rating}</b><small>GER</small></div><div><span>{STAFF_LABELS[m.role]}</span><h3>{m.name}</h3><p>{m.age} anos · {m.specialty}</p></div></div><div className="fo-profile-metrics"><FootballMetric label="SALÁRIO / MÊS" value={money(m.salary)}/><FootballMetric label="INFLUÊNCIA" value={m.influence}/><FootballMetric label="REPUTAÇÃO" value={m.reputation}/><FootballMetric label="CONTRATO ATÉ" value={m.contractUntil??"—"}/></div><div className="fo-attribute-grid">{([["Tática",m.attributes.tactics],["Motivação",m.attributes.motivation],["Físico",m.attributes.fitness],["Médico",m.attributes.medical],["Olheiro",m.attributes.scouting],["Mercado",m.attributes.market],["Base",m.attributes.youth]] as const).map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b><FootballBar value={value}/></div>)}</div></>;}

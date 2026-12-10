@@ -6,7 +6,7 @@ import "./game-redesign.css";
 import { useNavigate } from "@tanstack/react-router";
 import { confirmAction } from "@/lib/platform-services";
 import { motion, useReducedMotion } from "motion/react";
-import { PlayerCard } from "./player-card";
+import { SquadOffice } from "./squad-office";
 import { ManagerAvatar } from "./manager-avatar";
 import { managerProfile } from "@/lib/game/manager-profile";
 
@@ -100,7 +100,7 @@ export function Game({ slotId, userId }: Props) {
     queueSave(c);
   };
 
-  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(["clube","financas","gestao","bux"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
   if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
@@ -146,7 +146,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
-            {!(["inicio","clube","financas","gestao","bux"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
+            {!(["inicio","clube","financas","gestao","bux","elenco","equipe"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
@@ -173,9 +173,9 @@ export function Game({ slotId, userId }: Props) {
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar />}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
-            {(["elenco","equipe","tatica","treino"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:16}}>{([["elenco","Elenco"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
+            {(["elenco","equipe","tatica","treino"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" className="fo-department-nav">{([["elenco","Elenco"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
-            {tab === "elenco" && <SquadTab career={career} update={update} />}
+            {tab === "elenco" && <SquadOffice career={career} update={update} />}
             {tab === "mercado" && <WorldMarket career={career} update={update} />}
             {(["clube","financas","gestao","bux"] as Tab[]).includes(tab) && <ClubTab career={career} update={update} userId={userId} initialSub={tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
             {tab === "tatica" && <TacticsTab career={career} update={update} />}
@@ -326,97 +326,6 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Monte sua equipe",target:"equipe",Icon:Briefcase}
  ];
  return <div className="ccw-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
-}
-
-const POS_ORDER: Pos[] = ["GOL", "DEF", "MEI", "ATA"];
-
-function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) => void }) {
-  const manualXI = (career.lineupIds ?? []).map(id => career.squad.find(p => p.id === id)).filter((p): p is Player => !!p);
-  const xi = manualXI.length === 11 ? manualXI : bestEleven(career.squad, career.formation);
-  const [sel, setSel] = useState<Player | null>(null);
-  const [movePlayerId, setMovePlayerId] = useState<string | null>(null);
-  const [view, setView] = useState<"pro" | "cards" | "base">("cards");
-  const [filter,setFilter]=useState<"all"|Pos>("all");
-  const [query,setQuery]=useState("");
-  const sorted = [...career.squad].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.rating - a.rating);
-  const toggle = (
-    <div className="g-seg">
-      <Button variant="ghost" className={view === "pro" ? "on" : ""} onClick={() => setView("pro")}>ESCALAÇÃO</Button>
-      <Button variant="ghost" className={view === "cards" ? "on" : ""} onClick={() => setView("cards")}>JOGADORES</Button>
-      <Button variant="ghost" className={view === "base" ? "on" : ""} onClick={() => setView("base")}>BASE{(career.academy?.prospects.length ?? 0) > 0 && <i className="g-dot" />}</Button>
-    </div>
-  );
-  if (view === "base") return <div className="g-stack">{toggle}<AcademyTab career={career} update={update} /></div>;
-  return (
-    <div className="g-stack squad-command">
-      <header className="squad-command-head"><div><small>DEPARTAMENTO DE FUTEBOL</small><h2>GESTÃO DO ELENCO</h2></div><div><b>{career.squad.length}</b><small>ATLETAS</small></div><div><b>{teamRating(xi,career.formation)}</b><small>FORÇA</small></div><div><b>{career.squad.filter(p=>p.injured).length}</b><small>LESÕES</small></div></header>
-      {toggle}
-      {view==="pro"&&<section className="g-card ws-squad-field">
-        <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(xi, career.formation)}</h3>
-        <p className="g-lineup-hint">Monte seu time: arraste para trocar posições. No celular, abra um titular, toque em MOVER NO CAMPO e depois escolha quem vai trocar de posição.</p>
-        <div className="g-seg">
-          {(["4-3-3", "4-4-2", "3-5-2", "5-3-2"] as const).map((f) => <Button variant="ghost" key={f} className={career.formation === f ? "on" : ""} onClick={() => update({ ...career, formation: f })}>{f}</Button>)}
-        </div>
-        <TacticalEditor title={clubById(career.clubId).name+" · "+career.formation} players={xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!xi.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>update({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;update({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>{const positions={...(career.lineupPositions??{})};const point=positions[outId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===outId)];delete positions[outId];if(point)positions[inId]=point;update({...career,lineupIds:xi.map(p=>p.id===outId?inId:p.id),lineupPositions:positions});}}/>
-      </section>}
-      {view==="cards"&&<section className="g-card ws-squad-cards">
-        <div className="squad-roster-tools"><input aria-label="Buscar jogador" placeholder="Buscar jogador" value={query} onChange={e=>setQuery(e.target.value)}/><div>{(["all","GOL","DEF","MEI","ATA"] as const).map(pos=><button key={pos} aria-pressed={filter===pos} onClick={()=>setFilter(pos)}>{pos==="all"?"TODOS":pos}</button>)}</div></div><div className="wc-player-grid">{sorted.filter(p=>(filter==="all"||p.pos===filter)&&p.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).map(p=><PlayerCard key={p.id} player={p} starter={xi.some(x=>x.id===p.id)} onClick={()=>{if(movePlayerId&&movePlayerId!==p.id&&xi.some(x=>x.id===p.id)){const pos={...(career.lineupPositions??{})};const pa=pos[movePlayerId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===movePlayerId)]??{x:50,y:50};const pb=pos[p.id]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===p.id)]??{x:50,y:50};pos[movePlayerId]=pb;pos[p.id]=pa;update({...career,lineupPositions:pos});setMovePlayerId(null);}else setSel(p);}}/>)}</div>
-      </section>}
-      {sel && (
-        <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
-          <>
-          {xi.includes(sel) && <Button variant="outline" className="g-btn" onClick={() => { setMovePlayerId(sel.id); setSel(null); }}>MOVER NO CAMPO</Button>}
-          <Button variant="outline" className="g-btn" disabled={xi.includes(sel)} onClick={() => { const same=xi.filter(p=>p.pos===sel.pos).sort((a,b)=>a.rating-b.rating); const outgoing=same[0]??[...xi].sort((a,b)=>a.rating-b.rating)[0]; if(!outgoing)return; update({...career,lineupIds:xi.map(p=>p.id===outgoing.id?sel.id:p.id)}); setSel(null); toast.success(sel.name+" entrou no time titular"); }}>COLOCAR NO TIME</Button>
-          <Button variant="ghost" className="g-btn g-btn-danger" onClick={async () => {
-            const fee = Math.round(sel.value * 0.8);
-            if (!await confirmAction(`Vender ${sel.name} por ${money(fee)} agora? (propostas de clubes costumam pagar mais)`,"Venda de jogador")) return;
-            const r = sellPlayer(career, sel.id, fee);
-            if (r.error) toast.error(r.error); else { update(r.career); toast.success(`${sel.name} vendido por ${money(fee)}`); setSel(null); }
-          }}>VENDER JÁ · {money(Math.round(sel.value * 0.8))}</Button>
-          </>
-        } />
-      )}
-    </div>
-  );
-}
-
-function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClose: () => void; actions: React.ReactNode; from?: string }) {
-  const t = player.traits;
-  const a=playerAttributes(player);
-  return (
-    <div className="g-sheet-bg" onClick={onClose}>
-      <div className="g-sheet player-dossier" onClick={(e) => e.stopPropagation()}>
-        <Button variant="ghost" className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></Button>
-        <div className="g-card-player wc-profile-card"><Shirt className="wc-profile-shirt" size={52} aria-hidden="true"/>
-          <span className={`g-ovr g-ovr-big fcm-${ovrTier(player.rating)}`}>{player.rating}</span>
-          <span className={`g-pos-tag g-pos-${player.pos}`}>{player.pos}</span>
-          <h3>{player.name}</h3>
-          <p>{player.age} anos{from ? ` · ${from}` : ""}{t && ` · ${PERSONALITY_LABEL[t.personality]}`}</p>
-        </div>
-        <div className="g-facts">
-          <div><span>Potencial</span><b>{player.potential??player.rating}</b></div><div><span>Valor</span><b>{player.value ? money(player.value) : "Livre"}</b></div>
-          <div><span>Salário/mês</span><b>{money(player.wage)}</b></div>
-          <div><span>Stamina</span><b>{player.stamina ?? 75}/99</b></div>
-          <div><span>Energia atual</span><b>{Math.round(player.energy ?? 100)}%</b></div>
-          {Object.entries(player.discipline??{}).filter(([,value])=>value.ban>0).map(([key,value])=><div key={key}><span>Suspensão · {key}</span><b>{value.ban} jogo(s)</b></div>)}<div><span>Condição física</span><b>{player.injured ? `Lesionado · ${player.injuryDays ?? 1} dias` : "Disponível"}</b></div>
-          {t && (
-            <>
-              <div><span>Personalidade</span><b style={{ color: PERSONALITY_COLOR[t.personality] }}>{PERSONALITY_LABEL[t.personality]}</b></div>
-              <div><span>Mentalidade</span><b>{MENTALITY_LABEL[t.mentality]}</b></div>
-              <div><span>Consistência</span><b>{t.consistency}</b></div>
-              <div><span>Liderança</span><b>{t.leadership}</b></div>
-              <div><span>QI tático</span><b>{t.tacticalIQ}</b></div>
-              <div><span>Experiência</span><b>{t.experience}</b></div>
-              <div><span>Moral</span><b className={t.morale >= 70 ? "g-pos-v" : t.morale <= 40 ? "g-neg-v" : ""}>{t.morale}</b></div>
-              <div><span>Condicionamento</span><b className={t.fitness >= 70 ? "g-pos-v" : t.fitness <= 40 ? "g-neg-v" : ""}>{t.fitness}</b></div>
-            </>
-          )}
-        </div>
-        <h4>Atributos simulados · 1–99</h4><div className="g-facts">{([["Velocidade",a.pace],["Passe",a.passing],["Finalização",a.finishing],["Desarme",a.tackling],["Visão",a.vision],["Controle",a.control],["Força",a.strength],["Posicionamento",a.positioning],["Compostura",a.composure],...(player.pos==="GOL"?[["Reflexos",a.reflexes],["Segurança",a.handling]]:[])] as [string,number][]).map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div>
-        {actions}
-      </div>
-    </div>
-  );
 }
 
 function TrainingTab({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}) {
