@@ -1,3 +1,4 @@
+import {verifiedPosition} from "./transfermarkt-positions";
 import {repairSouthAmericanCatalog,brazilCupName,libName,sulName} from "./south-american-catalog";
 import {registerClubIdentities} from "./clubs";
 import type { Player, Pos } from "./career";
@@ -94,6 +95,7 @@ function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string
       value: Math.max(0, numberValue(row.value ?? row.marketValue??row.marketvalue??row.market_value??row.valor, marketValue(rating,age))),
       wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
       real: true,
+      transfermarktId: keyOf(row.transfermarktId??row.transfermarktid??row.transfermarkt_id??row.tmId??row.tm_id) || undefined,
       nationality: nestedKey(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code ?? row.nationalityCode ?? row.nation) || undefined,
     };
     (squads[clubId] ??= []).push(repairPlayerValue(player));
@@ -598,7 +600,7 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
-type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?, Role?, string?, Role[]?, boolean?];
+type CompactPlayer = [string, string, Pos, number, number, number, number, string, boolean?, string?, Role?, string?, Role[]?, boolean?, string?, "transfermarkt"?];
 type StoredDataPack = Omit<DataPackImport, "squads"> & { squads: Record<string, CompactPlayer[]> };
 
 function openPackDb(): Promise<IDBDatabase> {
@@ -614,7 +616,7 @@ function compactPack(pack: DataPackImport): StoredDataPack {
     version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
     countries: pack.countries, competitions: pack.competitions, clubs: pack.clubs, metadata: pack.metadata,
     squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
-      clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality,player.role,player.positionSource,player.secondaryRoles,player.positionUnknown] as CompactPlayer),
+      clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality,player.role,player.positionSource,player.secondaryRoles,player.positionUnknown,player.transfermarktId,player.positionVerified] as CompactPlayer),
     ])),
   };
 }
@@ -622,7 +624,7 @@ function expandPack(value: StoredDataPack): DataPackImport {
   const dictionary=positionDictionary(value.metadata??{});
   const restore=(player:Player)=>{const raw=player.positionSource;const known=raw!=null?dictionary.get(raw):undefined;return restorePosition(known!==undefined?{...player,...parsePosition(known)}:player);};
   const squads = Object.fromEntries(Object.entries(value.squads ?? {}).map(([clubId, rows]) => [
-    clubId, rows.map(row => repairPlayerValue(restore({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11],secondaryRoles:row[12],positionUnknown:row[13] }))),
+    clubId, rows.map(row => repairPlayerValue(restore({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11],secondaryRoles:row[12],positionUnknown:row[13],transfermarktId:row[14],positionVerified:row[15] }))),
   ]));
   return { ...value, squads } as DataPackImport;
 }
@@ -723,7 +725,7 @@ export async function clearDataPack(): Promise<void> {
 const asaRoster2026 = "Dida|GOL|38|60;Cris|GOL|35|58;Rafael Mariano|GOL|35|57;João Paulo|GOL|21|54;Cristian Lucca|DEF|35|61;Fábio Aguiar|DEF|37|62;Alysson Dutra|DEF|26|61;Roni Lobo|DEF|27|60;Danilo Santos|DEF|25|60;Jackson|DEF|24|59;Aílton|DEF|31|60;Wesley Costa|DEF|22|58;Mattheus Silva|DEF|28|60;Arthurzinho|DEF|25|59;Léo Príncipe|DEF|29|62;Paulinho|DEF|34|59;Pedro Colina|MEI|28|61;Allef|MEI|31|60;Jeferson Lopes|MEI|30|60;Ferreira|MEI|30|61;Léo Bahia|MEI|22|57;Vitor Lima|MEI|24|60;Natan Nunes|MEI|18|53;Richard Franco|MEI|33|62;Sammuel|MEI|24|59;Higor Leite|MEI|33|63;Jailson|MEI|33|62;Yohan Miranda|MEI|26|60;Motta|MEI|24|59;Gustavo Ramos|ATA|30|63;Wandson|ATA|28|61;Marquinhos Brazion|ATA|26|60;Léo Porfírio|ATA|21|57;Alex Bruno|ATA|27|65;Júnior Viçosa|ATA|36|61;Michel Douglas|ATA|34|60;Jonata|ATA|28|62;Vinícius Alves|ATA|26|60;Iarley|ATA|23|58;Iago|ATA|19|54";
 export function dataPackSquad(clubId: string): Player[] {
   const imported = loadDataPack()?.squads?.[clubId];
-  if (imported?.length) return imported.map(p=>repairPlayerValue(restorePosition(p)));
+  if (imported?.length) {const name=dataPackClubCatalog().find(c=>c.id===clubId)?.name??clubId;return imported.map(p=>repairPlayerValue(verifiedPosition(restorePosition(p),name)));}
   // Historical Transfermarkt snapshots: 28621, 36478, 18236, 11900. Sousa snapshot lacks goalkeepers; use normal fallback for missing positions elsewhere.
   const extraClub = dataPackClubCatalog().find(item => item.id === clubId);
   const extraRows: [string,string[],string][] = [["cascavel",["fccascavel","cascavelfc","futebolclubecascavel","fccascavelpr"],"Sidnei:23,André Luiz:30|Flávio Ramos:32,Geovane:29,Borech:24,Renan Cosenza:21,Zé Rodrigues:21,Ian Barreto:29,Paim:25,Libano:37,Cleiton:22|Pedro Peçanha:24,Vanderlei:21,Antony:21,Pedrinho:21,Vitor Amaral:21,Vitor Braga:31,Kevin Malthus:23,Choco:21,Robinho:32,Luiz Henrique:27,Willian Santos:26,Kauhe Galdino:20,Gustavo Andrade:20,Gustavo Amaro:20|Gabryel Freitas:23,Luizinho:21,Vitor Saci:28,João Victor:22,Haruna Hassan:21,Jonathan Palacios:21,Zé Carlos:22,Samuel Guedes:25,Cirilo:24"],["realnoroeste",["realnoroeste","realnoroestecfc","realnoroestees"],"Alexandre Castro:22,Giovani:29,Bruno Vale:20|Antonio Junior:23,Rômulo:29,Ismael:26,Thurran:26,Sorriso:27,Felipe Affonso:21,Gabriel Lisboa:24,Lucas Salvador:24,Ryan:22|Balbino:28,Darlan:37,Iranildo:29,Di Stefano:22,Mateus:22,Jaquison:26,Guila:25,Yuri:25,Erlon:29,GB:21,Edgar Neto:25,Matheus Recife:25,Lucas Farias:22|Léo Pará:31,Magno Costa:32,David Lima:26,Italo:23,Gilbert:20,Mauricio:22,Renato:22,Jorge Eduardo:23,Caça Rato Júnior:16"],["sousa",["sousa","sousaec","sousapb","sousaesporteclube"],"|Guizão:23,Neto Lisboa:21,Yan:27,Pedro Costa:23,Marcelo:27,Fernando Ceará:30,Julio César:18,Gilmar:32,Crystian:33,Iranilson:32,Gustavinho:21,João Pedro:18|Everton Heleno:35,Tássio:33,Hebert:28,Felipe Jacaré:29,Nathan:23,Ciro:22,Pereira:19,Guimarães:30,Diego Viana:31,Gianlucas:31,Natalício:25|Veraldo:26,Luis Henrique:27,Kiko:29,Mateuzinho:32,Lucas Zanatelli:27,Bambam:32,Matheus Bambu:23,Estevan:21,Marcos Papa:26"],["mixto",["mixto","mixtoec","mixtomt","mixtoesporteclube"],"Gustavo:37,Glaycon:37,Lucas Gomes:24|Jackson:36,Romércio:29,Lucas Straub:31,Guilherme Cerqueira:24,Rael:27,Joazi:29,Índio:23|Henrique Lordelo:25,Vinicius Yuji:22,Robson Lopes:34,Esquerdinha:23,Filipe Fraga:26,Gustavo Xuxa:33,Flávio Mendonça:23,Maurício Oliveira:24|Luidy:29,Dionathã:28,Gabriel Justino:27,Jenison:35,Di María:27,Wanderson:23"]];

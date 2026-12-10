@@ -27,6 +27,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
+      - name: Prepare Transfermarkt position reference
+        run: python3 scripts/prepare-transfermarkt-positions.py
       - name: Test original game engine
         run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/lib/android-compat.test.ts src/components/game/club-tab.test.tsx src/components/game/football-office.test.tsx src/components/game/academy-office.test.tsx src/components/game/training-tactics-office.test.tsx src/components/game/market-office.test.tsx src/lib/game/matchday-formats.test.ts src/components/game/league-office.test.tsx src/lib/game/transfers.test.ts
       - name: Bundle original application

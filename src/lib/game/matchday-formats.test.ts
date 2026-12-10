@@ -13,6 +13,7 @@ import {parsePosition,formationSlots,roleFit,restorePosition} from "./player-pos
 import {repairPlayerValue} from "./player-economy";
 import {calculateAwards,trackAnnualMatch} from "./annual-awards";
 import {parseDataPack} from "./datapack";
+import {verifiedPosition} from "./transfermarkt-positions";
 import {brasil2026Squad,BRASILEIRAO_2026} from "./data/brasileirao-2026";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
@@ -217,6 +218,14 @@ describe("MATCHDAY competition formats",()=>{
  expect(players.find(p=>p.name==="Alex Sandro")).toMatchObject({pos:"DEF",role:"LE"});
  for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)if(p.role)expect(p.positionUnknown).toBe(false);
  expect(restorePosition({...players[0]!,role:undefined,positionSource:"99",pos:"MEI"}).positionUnknown).toBe(true);
+ });
+ it("corrects a real defender incorrectly imported as a midfielder using Transfermarkt and does not match another club's namesake",()=>{
+ const c=createCareer("Teste","corinthians"),p={...c.squad[0]!,id:"test-tm",name:"Gustavo Henrique",age:33,real:true,academy:false,pos:"MEI" as const,role:"MC" as const};
+ expect(verifiedPosition(p,"Corinthians")).toMatchObject({pos:"DEF",role:"ZAG",positionVerified:"transfermarkt"});
+ expect(verifiedPosition(p,"Different Club")).toEqual(p);
+ expect(parsePosition("Defender - Centre-Back")).toMatchObject({pos:"DEF",role:"ZAG"});
+ expect(parsePosition("Lateral Dir.")).toMatchObject({pos:"DEF",role:"LD"});
+ expect(verifiedPosition({...p,name:"Raniele",age:29},"SC Corinthians")).toMatchObject({role:"VOL",secondaryRoles:["ZAG","MC"]});
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
