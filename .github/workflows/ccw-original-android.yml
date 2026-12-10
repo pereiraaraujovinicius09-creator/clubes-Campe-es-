@@ -55,6 +55,15 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/match-run.log; then exit 1; fi
       - name: Prepare embedded Godot scene
         run: python3 native/prepare-godot.py
+      - name: Restore Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: ${{ runner.os }}-ccw-gradle-v2-${{ hashFiles('native/package.json', 'native/package-lock.json', 'native/prepare-godot.py') }}
+          restore-keys: |
+            ${{ runner.os }}-ccw-gradle-v2-
       - name: Restore test signing key
         uses: actions/cache@v4
         with:
@@ -70,7 +79,18 @@ jobs:
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
           python3 -c 'from pathlib import Path; p=Path("app/build.gradle"); s=p.read_text(); assert "defaultConfig {" in s; p.write_text(s.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters \"arm64-v8a\" }",1))'
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          # Limit parallel work and retain the exact same release/signing requirements.
+          # A second official Maven Central HTTPS endpoint is available for transient 429s.
+          set -o pipefail
+          if ! ./gradlew --no-daemon --max-workers=2 assembleRelease 2>&1 | tee /tmp/ccw-gradle.log; then
+            if ! grep -Eq '429|Too Many Requests' /tmp/ccw-gradle.log; then
+              exit 1
+            fi
+            echo "::warning::Maven Central rate limited dependency retrieval. Retrying after backoff with its alternate official endpoint."
+            sleep 30
+            python3 ../../native/use-central-endpoint.py . ../node_modules
+            ./gradlew --no-daemon --max-workers=2 assembleRelease
+          fi
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/apk/ClubeCampeaoWorld.apk
