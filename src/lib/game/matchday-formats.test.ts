@@ -13,6 +13,7 @@ import {parsePosition,formationSlots,roleFit,restorePosition} from "./player-pos
 import {repairPlayerValue} from "./player-economy";
 import {calculateAwards,trackAnnualMatch} from "./annual-awards";
 import {parseDataPack} from "./datapack";
+import {brasil2026Squad,BRASILEIRAO_2026} from "./data/brasileirao-2026";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
@@ -208,6 +209,14 @@ describe("MATCHDAY competition formats",()=>{
  expect(pack.squads.c[1]!.positionUnknown).toBe(true);
  expect(restorePosition({...z,pos:"MEI"}).pos).toBe("DEF");
  expect(parsePosition("ZAG/LE")).toMatchObject({pos:"DEF",role:"ZAG",secondaryRoles:["LE"]});
+ });
+ it("retains all documented roles in the built-in Brazilian roster and fixes old saves",()=>{
+ const players=brasil2026Squad("flamengo");
+ expect(players.find(p=>p.name==="Léo Ortiz")).toMatchObject({pos:"DEF",role:"ZAG"});
+ expect(players.find(p=>p.name==="Erick Pulgar")).toMatchObject({pos:"MEI",role:"VOL"});
+ expect(players.find(p=>p.name==="Alex Sandro")).toMatchObject({pos:"DEF",role:"LE"});
+ for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)if(p.role)expect(p.positionUnknown).toBe(false);
+ expect(restorePosition({...players[0]!,role:undefined,positionSource:"99",pos:"MEI"}).positionUnknown).toBe(true);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

@@ -68,8 +68,13 @@ function positionFromRow(row:Record<string,unknown>,dictionary:Map<string,unknow
  const fields=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalizedName(k),v]));
  const resolve=(x:unknown):unknown=>{if(Array.isArray(x))return x.map(resolve);if(x&&typeof x==="object"){const r=x as Record<string,unknown>;return r.name??r.nome??r.label??r.code??dictionary.get(String(r.id??""))??x;}return dictionary.get(String(x))??x;};
  const inputs=["primaryposition","mainposition","positionname","position","posicao","positionid","role","pos","positions","posicoes","playerposition","preferredposition","naturalposition"].map(k=>resolve(fields[k])).filter(v=>v!=null&&v!=="");
- const main=inputs.find(x=>positionRoles(x).length)??inputs.find(x=>parseGroup(x))??inputs[0];
+ const known=inputs.find(x=>parseGroup(x));
+ const main=known??inputs[0];
  const parsed=parsePosition(main);
+ if(!parsed.role&&!parsed.positionUnknown){
+  const detailed=inputs.find(x=>positionRoles(x).length&&parseGroup(x)===parsed.pos);
+  if(detailed)Object.assign(parsed,parsePosition(detailed));
+ }
  const extra=["secondarypositions","secondaryposition","alternatepositions","otherpositions","positions","posicoes","posicoessecundarias"].flatMap(k=>positionRoles(resolve(fields[k])));
  return {...parsed,secondaryRoles:[...new Set([...(parsed.secondaryRoles??[]),...extra])].filter(r=>r!==parsed.role)};
 }
@@ -614,8 +619,10 @@ function compactPack(pack: DataPackImport): StoredDataPack {
   };
 }
 function expandPack(value: StoredDataPack): DataPackImport {
+  const dictionary=positionDictionary(value.metadata??{});
+  const restore=(player:Player)=>{const raw=player.positionSource;const known=raw!=null?dictionary.get(raw):undefined;return restorePosition(known!==undefined?{...player,...parsePosition(known)}:player);};
   const squads = Object.fromEntries(Object.entries(value.squads ?? {}).map(([clubId, rows]) => [
-    clubId, rows.map(row => repairPlayerValue(restorePosition({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11],secondaryRoles:row[12],positionUnknown:row[13] }))),
+    clubId, rows.map(row => repairPlayerValue(restore({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11],secondaryRoles:row[12],positionUnknown:row[13] }))),
   ]));
   return { ...value, squads } as DataPackImport;
 }

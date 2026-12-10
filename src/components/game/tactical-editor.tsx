@@ -1,6 +1,6 @@
 import { useMemo,useRef,useState } from "react";
 import { ArrowLeftRight,Grip,Users } from "lucide-react";
-import {formationSlots,roleFit,positionLabel,type Role} from "@/lib/game/player-positions";
+import {formationSlots,roleFit,type Role} from "@/lib/game/player-positions";
 import type {CareerV2,Pos} from "@/lib/game/career";
 import "./tactical-editor.css";
 export type TacticalPlayer={id:string;name:string;pos?:string;role?:Role;secondaryRoles?:Role[];positionUnknown?:boolean;rating:number;number?:number;stamina?:number;energy?:number;injured?:boolean};

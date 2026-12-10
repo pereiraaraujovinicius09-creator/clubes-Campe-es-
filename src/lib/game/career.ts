@@ -509,11 +509,12 @@ export function ensureFields(c: CareerV2): CareerV2 {
     next.market=[...new Map([...(next.market??[]),...international].map(p=>[p.id,p])).values()].sort((a,b)=>b.rating-a.rating);
     next.internationalMarketVersion=1;
   }
-  const source=new Map<string,Player>();
-  const register=(p:Player)=>{const previous=source.get(p.id);if(!previous||(!previous.role&&p.role)||previous.positionUnknown&&!p.positionUnknown)source.set(p.id,p);};
+  const source=new Map<string,Player>(),savedPlayers=[...next.squad,...(next.market??[]),...Object.values(next.otherSquads??{}).flat(),...(next.negotiations??[]).flatMap(d=>d.playerSnapshot?[d.playerSnapshot]:[])];
+  const wanted=new Set(savedPlayers.map(p=>p.id));
+  const register=(p:Player)=>{if(!wanted.has(p.id))return;const previous=source.get(p.id);if(!previous||(!previous.role&&p.role)||previous.positionUnknown&&!p.positionUnknown)source.set(p.id,p);};
   for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)register(p);
-  for(const squad of Object.values(loadDataPack()?.squads??{}))for(const p of squad)register(restorePosition(p));
-  const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(restorePosition(original&&!original.positionUnknown?{...p,pos:original.pos,role:original.role??p.role,secondaryRoles:original.secondaryRoles??p.secondaryRoles,positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));};
+  for(const squad of Object.values(loadDataPack()?.squads??{}))for(const p of squad)if(wanted.has(p.id))register(restorePosition(p));
+  const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(restorePosition(original&&!original.positionUnknown?{...p,pos:original.pos,role:original.role??(original.pos===p.pos?p.role:undefined),secondaryRoles:original.secondaryRoles??(original.pos===p.pos?p.secondaryRoles:undefined),positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));};
   next.squad=next.squad.map(repair);
   next.market=(next.market??[]).map(repair);
   if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>[id,players.map(repair)]));

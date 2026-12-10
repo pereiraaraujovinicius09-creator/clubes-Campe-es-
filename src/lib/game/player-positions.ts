@@ -48,7 +48,7 @@ export function parsePosition(raw:unknown):{pos:Pos;role?:Role;secondaryRoles?:R
 }
 export function restorePosition(p:Player):Player{
  if(p.role)return {...p,pos:roleGroup(p.role),positionUnknown:false};
- if(p.positionSource){let raw:unknown=p.positionSource;try{raw=JSON.parse(p.positionSource);}catch{}const parsed=parsePosition(raw);if(!parsed.positionUnknown)return {...p,...parsed};}
+ if(p.positionSource){let raw:unknown=p.positionSource;try{raw=JSON.parse(p.positionSource);}catch{}const parsed=parsePosition(raw);if(!parsed.positionUnknown)return {...p,...parsed};return {...p,positionUnknown:true};}
  const group=parseGroup(p.pos);return {...p,pos:group??"MEI",positionUnknown:p.positionUnknown??!group};
 }
 export function positionLabel(p:Pick<Player,"pos"|"role"|"positionUnknown">){return p.positionUnknown?"?":p.role??p.pos;}
