@@ -16,6 +16,12 @@ const errors=[];page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
 await page.addInitScript(snapshot=>{if(!localStorage.getItem("ccw-active-slot:guest")){localStorage.setItem("ccw-active-slot:guest","layout-smoke");localStorage.setItem("ccw-slot:guest:layout-smoke",snapshot);}},career);
 await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});await page.locator(".cc-fc-hub").waitFor({timeout:45000});
+// A fresh save intentionally opens the manager introduction. Exercise the
+// actual dismissal control; do not hide the overlay or force clicks through it.
+const intro=page.getByRole("dialog",{name:"Apresentação do novo técnico"});
+await intro.waitFor({state:"visible",timeout:15000});
+await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
+await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
 async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>400+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+label+".png"});}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
