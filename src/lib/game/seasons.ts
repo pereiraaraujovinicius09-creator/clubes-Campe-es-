@@ -536,12 +536,13 @@ export function progressCup(c: CareerV2) {
 
 export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[],playedMinutes?:Record<string,number>) {
   if (f.hg != null || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return;
+  const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90}));
+  const homeParticipants=f.home==="BYE"?[]:participants(f.home),awayParticipants=f.away==="BYE"?[]:participants(f.away);
   f.hg = hg; f.ag = ag; f.resultSource = 'simulated';
   const r = seeded(`${c.season}:${f.competition}:${f.round}:${f.home}:${f.away}:goals`);
   f.goals = goals ?? [];
   if (!goals) for (const [id, count] of [[f.home, hg], [f.away, ag]] as [string, number][]) {
-    const squad = id === c.clubId ? c.squad : aiSquad(c, id);
-    const xi = bestEleven(squad).filter(p => p.pos !== 'GOL');
+    const xi = (id===f.home?homeParticipants:awayParticipants).map(x=>x.player).filter(p=>p.pos!=="GOL");
     const weighted = xi.flatMap(p => Array(p.pos === 'ATA' ? 5 : p.pos === 'MEI' ? 3 : 1).fill(p) as Player[]);
     for (let i = 0; i < count; i++) {
       const scorer = weighted[Math.floor(r() * weighted.length)]; if (!scorer) continue;
@@ -551,8 +552,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
     }
   }
   if(f.home!=="BYE"&&f.away!=="BYE"){
-    const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90}));
-    trackAnnualMatch(c,f,participants(f.home),participants(f.away));
+    trackAnnualMatch(c,f,homeParticipants,awayParticipants);
   }
   if (f.competition === 'cup') {
     if(f.id?.endsWith('-ida')){f.winner=hg>=ag?f.home:f.away;return;}

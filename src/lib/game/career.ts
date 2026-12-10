@@ -259,7 +259,7 @@ export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]
     return players.length?players.reduce((sum,{p,slot})=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-(slot?roleFit(p,slot)*.55:0)-((100-(p.energy??100))*.075)+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
   };
   const avg=xi.length?xi.reduce((sum,p)=>sum+p.rating,0)/xi.length:60;
-  return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*2+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*2,overall:avg};
+  return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*4+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*4,overall:avg};
 }
 export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) => {
   const xi = bestEleven(squad, formation);
@@ -504,12 +504,13 @@ export function ensureFields(c: CareerV2): CareerV2 {
     next.market=[...new Map([...(next.market??[]),...international].map(p=>[p.id,p])).values()].sort((a,b)=>b.rating-a.rating);
     next.internationalMarketVersion=1;
   }
-  const source=new Map<string,Player>();
-  const getSource=(id:string)=>{if(!source.has(id)){for(const p of dataPackSquad(id))source.set(p.id,p);} };
+  const source=new Map<string,Player>(),loaded=new Set<string>();
+  const getSource=(id:string)=>{if(!loaded.has(id)){loaded.add(id);for(const p of dataPackSquad(id))source.set(p.id,p);} };
   getSource(next.clubId);
   const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(original?.role?{...p,pos:original.pos,role:original.role,positionSource:original.positionSource}:p);};
   next.squad=next.squad.map(repair);
-  next.market=(next.market??[]).map(repairPlayerValue);
+  for(const id of new Set((next.market??[]).map(p=>p.clubId)))if(id!=="livre")getSource(id);
+  next.market=(next.market??[]).map(repair);
   if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>{getSource(id);return [id,players.map(repair)];}));
   if(next.negotiations)next.negotiations=next.negotiations.map(d=>d.playerSnapshot?{...d,playerSnapshot:repairPlayerValue(d.playerSnapshot)}:d);
   if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));

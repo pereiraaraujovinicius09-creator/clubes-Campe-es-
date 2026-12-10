@@ -258,9 +258,9 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate,updateCareer}:{ca
  const home=careerClub(career,fixture.home),away=careerClub(career,fixture.away);
  const homeSquad=fixture.home===career.clubId?eligiblePlayers(career):aiSquad(career,fixture.home);
  const awaySquad=fixture.away===career.clubId?eligiblePlayers(career):aiSquad(career,fixture.away);
- const homeManual=fixture.home===career.clubId?(career.lineupIds??[]).filter(id=>!homeSquad.find(p=>p.id===id)?.injured):[]; const homeXI=homeManual.length===11?homeManual.map(id=>homeSquad.find(p=>p.id===id)).filter((p):p is Player=>!!p):bestEleven(homeSquad,fixture.home===career.clubId?career.formation:"4-4-2");
- const awayManual=fixture.away===career.clubId?(career.lineupIds??[]).filter(id=>!awaySquad.find(p=>p.id===id)?.injured):[]; const awayXI=awayManual.length===11?awayManual.map(id=>awaySquad.find(p=>p.id===id)).filter((p):p is Player=>!!p):bestEleven(awaySquad,fixture.away===career.clubId?career.formation:"4-4-2");
- const Lineup=({players,clubName}:{players:Player[];clubName:string})=><div className="cc-pregame-team"><h3>{clubName}</h3>{players.map((p,i)=><div key={p.id}><span>{i+1}</span><b>{p.name}</b><small>{p.pos}</small><strong>{p.rating}</strong></div>)}</div>;
+ const homeXI=fixture.home===career.clubId?matchEleven(career):bestEleven(homeSquad,"4-4-2");
+ const awayXI=fixture.away===career.clubId?matchEleven(career):bestEleven(awaySquad,"4-4-2");
+ const Lineup=({players,clubName}:{players:Player[];clubName:string})=><div className="cc-pregame-team"><h3>{clubName}</h3>{players.map((p,i)=><div key={p.id}><span>{i+1}</span><b>{p.name}</b><small>{p.role??p.pos}</small><strong>{p.rating}</strong></div>)}</div>;
  return <section className="cc-pregame">
   <div className="cc-pregame-head"><button onClick={onBack}>← VOLTAR</button><span>PRÉ-JOGO · {fixture.competition==="cup"?"COPA":"CAMPEONATO"}</span><small>{fmtDate(fixture.date)}</small></div>
   <div className="cc-pregame-versus"><div><Crest club={home} size={58}/><b>{home.name}</b><small>{fixture.home===career.clubId?"MANDANTE":"VISITANTE"}</small></div><strong>VS</strong><div><Crest club={away} size={58}/><b>{away.name}</b><small>{fixture.away===career.clubId?"SEU CLUBE":"ADVERSÁRIO"}</small></div></div>
