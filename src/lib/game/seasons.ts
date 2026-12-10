@@ -1,7 +1,7 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
 import {phaseCalendar,stageOffset,annualPhaseSlots,brazilA2027} from "./annual-calendar";
-import {trackAnnualMatch,calculateAwards} from "./annual-awards";
+import {trackAnnualMatch,calculateAwards,type Participant} from "./annual-awards";
 import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, registerClubIdentities, type Club } from './clubs';
@@ -305,6 +305,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
   const brazilRoundDates=new Map<number,string>();
   const year=season;
   const phaseSlots=annualPhaseSlots(fixtures,year);
+  const cupRoundCounts=new Map<string,number>();for(const f of fixtures)if(f.competition==="cup"){const k=JSON.stringify([f.competitionId,f.round]);cupRoundCounts.set(k,(cupRoundCounts.get(k)??0)+1);}
   const slots:string[]=[];
   for(let d=year+(year==="2026"?"-01-28":"-01-27");d<=year+(year==="2026"?"-12-02":"-12-01");d=addDays(d,1)){
     if(d>=year+(year==="2026"?"-06-01":"-06-24")&&d<=year+(year==="2026"?"-07-20":"-07-25"))continue;
@@ -330,7 +331,7 @@ export function interleaveCalendar(fixtures: Fixture[], start: string,season=sta
     const phase=phaseSlots.get(f);if(phase)return phase.days.includes(day);
     if(/estadual|paulist|carioca|mineiro|gaucho|baiano|pernambucano|paranaense|cearense|goiano|catarinense|capixaba|potiguar|paraense|alagoano|sergipano|maranhense|piauiense|amazonense|acreano|rondoniense|roraimense|amapaense|tocantinense|mato.grossense|sul.mato.grossense|paraibano|brasiliense|candango/.test(name)) return [1,2,4,6,0].includes(day);
     if(isBrazilA(f))return [3,4,6,0].includes(day);
-    const final = f.competition==='cup' && fixtures.filter(other=>other.competition==='cup' && other.competitionId===f.competitionId && other.round===f.round).length===1;
+    const final = f.competition==="cup" && cupRoundCounts.get(JSON.stringify([f.competitionId,f.round]))===1;
     const continentalDay = continentalMatchDay(name, final);
     if(continentalDay!==undefined) return day===continentalDay;
     if(/brasileir.*serie b|serie b.*brasileir/.test(name)) return [2,5,6,0].includes(day);
@@ -542,9 +543,9 @@ export function progressCup(c: CareerV2) {
   }
 }
 
-export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[],playedMinutes?:Record<string,number>) {
+export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[],playedMinutes?:Record<string,number>,aiParticipants?:(id:string)=>Participant[]) {
   if (f.hg != null || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return;
-  const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90}));
+  const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):(aiParticipants?.(id)??bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90})));
   const homeParticipants=f.home==="BYE"?[]:participants(f.home),awayParticipants=f.away==="BYE"?[]:participants(f.away);
   f.hg = hg; f.ag = ag; f.resultSource = 'simulated';
   const r = seeded(`${c.season}:${f.competition}:${f.round}:${f.home}:${f.away}:goals`);
@@ -577,16 +578,21 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
     else f.winner = hg > ag ? f.home : f.away;
   }
 }
-export function simulateDue(c: CareerV2, through: string) {
+export function* simulateDueSteps(c: CareerV2, through: string):Generator<void,void> {
+  // Squads and starting XIs do not change during this simulation pass.
+  const teams=new Map<string,{rating:number;players:Participant[]}>();
+  const team=(id:string)=>{let t=teams.get(id);if(!t){const squad=aiSquad(c,id);t={rating:teamRating(squad),players:bestEleven(squad,"4-4-2").map(player=>({player,minutes:90}))};teams.set(id,t);}return t;};
   for (const f of allFixtures(c)) {
     if (f.hg != null || f.date > through || f.home === c.clubId || f.away === c.clubId) continue;
-    const res = simulateMatch(teamRating(aiSquad(c, f.home)), teamRating(aiSquad(c, f.away)), `${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`);
-    recordFixture(c, f, res.homeGoals, res.awayGoals);
+    const res = simulateMatch(team(f.home).rating, team(f.away).rating, `${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`);
+    recordFixture(c, f, res.homeGoals, res.awayGoals,undefined,undefined,id=>team(id).players);
     c.aiBalances ??= {};
     for (const id of [f.home, f.away]) c.aiBalances[id] = (c.aiBalances[id] ?? careerClub(c, id).budget) + 300_000;
+    yield;
   }
   progressCup(c);
 }
+export function simulateDue(c:CareerV2,through:string){for(const _ of simulateDueSteps(c,through)){/* exhaust */}}
 export function leaders(fixtures: Fixture[]): Leader[] {
   const map = new Map<string, Leader>();
   const get = (id: string, name: string, clubId: string) => { const row = map.get(id) ?? { playerId: id, player: name, clubId, goals: 0, assists: 0 }; map.set(id, row); return row; };

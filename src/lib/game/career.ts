@@ -12,7 +12,7 @@ import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, 
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
-import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, type Goal, type SeasonState } from './seasons';
+import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
@@ -360,13 +360,20 @@ export const money = (v: number) => {
 };
 
 // ---------- flow ----------
-export const nextFixture = (c: CareerV2) => allFixtures(c).find(f => f.hg == null && (f.home === c.clubId || f.away === c.clubId));
+export const nextFixture = (c: CareerV2) => {
+ let best:Fixture|undefined;
+ for(const rows of [c.fixtures,c.seasonState?.cup??[],...Object.values(c.seasonState?.competitionFixtures??{})])for(const f of rows){
+   if(f.hg!=null||(f.home!==c.clubId&&f.away!==c.clubId))continue;
+   if(!best||f.date<best.date||(f.date===best.date&&f.competition!=="cup"))best=f;
+ }
+ return best;
+};
 export const currentRound = (c: CareerV2) => leagueFixtures(c).filter(f => f.hg == null && (f.home === c.clubId || f.away === c.clubId)).sort((a,b) => a.date.localeCompare(b.date))[0]?.round ?? 39;
 
 export function addDays(date: string, n: number) { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
 /** Advance one day. Blocked on match day until the match is played. */
-export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; blocked?: string } {
+function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{career:CareerV2;blocked?:string}> {
   const nf = nextFixture(c);
   if (nf && c.date >= nf.date) return { career: c, blocked: "Hoje é dia de jogo! Jogue a partida para continuar." };
   const next: CareerV2 = inPlace ? c : structuredClone(c);
@@ -385,7 +392,7 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
     return developPlayer({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},(focus?7:3)*(load==='high'?1.2:load==='recovery'?0.5:1));
   });
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
-  simulateDue(next, next.date);
+  yield* simulateDueSteps(next,next.date);
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
@@ -418,6 +425,38 @@ export function advanceDay(c: CareerV2, inPlace = false): { career: CareerV2; bl
   return { career: next };
 }
 
+export function advanceDay(c:CareerV2,inPlace=false):{career:CareerV2;blocked?:string}{
+  const steps=advanceDaySteps(c,inPlace);let step=steps.next();while(!step.done)step=steps.next();return step.value;
+}
+const yieldToUI=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
+export type SeasonFinishProgress={date:string;remaining:number;days:number;percent:number};
+export async function advanceToSeasonEndAsync(c:CareerV2,onProgress:(p:SeasonFinishProgress)=>void=()=>{},onCheckpoint?:(c:CareerV2)=>Promise<unknown>):Promise<{career:CareerV2;error?:string}>{
+ let next=structuredClone(c),days=0;
+ const remaining=()=>allFixtures(next).filter(f=>f.hg==null||f.ag==null).length;
+ const total=Math.max(1,remaining());let percent=0,lastYield=performance.now();
+ const report=()=>{const left=remaining();percent=Math.max(percent,Math.min(99,Math.floor((1-left/total)*100)));onProgress({date:next.date,remaining:left,days,percent});};
+ report();await yieldToUI();
+ while(!nextFixture(next)&&!seasonFinished(next)&&days<730){
+   // If every known match is complete, try drawing the next phase once.
+   // No dates can resolve an incomplete bracket with zero pending games.
+   if(!remaining()){
+     progressCup(next);
+     if(seasonFinished(next)||nextFixture(next))break;
+     if(!remaining())return {career:next,error:"Uma competição não conseguiu gerar a próxima fase. Seu progresso foi preservado."};
+   }
+   const steps=advanceDaySteps(next,true);let step=steps.next();
+   while(!step.done){
+     if(performance.now()-lastYield>=12){await yieldToUI();lastYield=performance.now();}
+     step=steps.next();
+   }
+   next=step.value.career;if(step.value.blocked)break;days++;
+   report();await yieldToUI();lastYield=performance.now();
+   if(onCheckpoint&&days%14===0)await onCheckpoint(next);
+ }
+ const finished=seasonFinished(next)||!!nextFixture(next);
+ if(finished)onProgress({date:next.date,remaining:remaining(),days,percent:100});
+ return {career:next,...(!finished?{error:"Ainda existem competições pendentes. O progresso foi salvo; confira o calendário."}:{})};
+}
 export function advanceToSeasonEnd(c:CareerV2):CareerV2 {
   let next=structuredClone(c);
   for(let day=0;day<730&&!seasonFinished(next)&&!nextFixture(next);day++){
