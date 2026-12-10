@@ -15,6 +15,7 @@ import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
 import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
 import {dressingRoom,trackDressingRoom,type DressingRoom} from "./dressing-room";
+import {tickClubPlan} from "./club-planning";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
@@ -28,6 +29,7 @@ export type CareerV2 = {
   version: 2;
   clubLife?:ClubLife;
   dressingRoom?:DressingRoom;
+  clubPlan?:import("./club-planning").ClubPlan;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
   annualStats?: {year:string;matches:number;players:Record<string,import("./annual-awards").AnnualStat>};
   annualAwards?: Record<string,import("./annual-awards").AnnualAwards>;
@@ -403,6 +405,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
+  tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
     next.stadium.capacity += next.stadium.building.seats; next.stadium.level += 1;
