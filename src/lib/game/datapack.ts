@@ -185,6 +185,7 @@ export function dataPackClubCatalog() {
     return {
       ...(known ?? { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio não informado", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 }),
       id, name,
+      supporterGroup:asText(firstValue(row,["supporterGroup","supportersGroup","fanGroup","torcidaOrganizada","torcida_organizada","torcidaPrincipal"]),known?.supporterGroup??"")||undefined,
       short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
       city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
       // Preserve known club metadata when the pack omits it.

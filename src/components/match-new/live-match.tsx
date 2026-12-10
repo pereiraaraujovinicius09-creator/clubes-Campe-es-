@@ -6,6 +6,7 @@ import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSqua
 import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import { TacticalEditor } from "@/components/game/tactical-editor";
+import {StadiumCrowd} from "@/components/game/stadium-crowd";
 import "@/components/match-new/match.css";
 import { advanceMatchBatch, buildClub, buildSquad, createWorld, swapMatchSlots, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
@@ -97,6 +98,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onSpeed={()=>setSpeed(s=>s===1?2:s===2?3:1)} onTactics={()=>setTab("tática")} speed={speed}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
+   <StadiumCrowd homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
    <div className="ccn-control-row">
     <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":started?"RETOMAR":"COMEÇAR"}</Button>
     <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>

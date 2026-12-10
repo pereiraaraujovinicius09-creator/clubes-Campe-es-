@@ -4,8 +4,10 @@ import {Button} from "@/components/ui/button";
 import type {MatchReport} from "@/lib/game/match-report";
 import type {Goal} from "@/lib/game/seasons";
 import {QUICK_MATCH_MS,matchMinute,visibleMatchStats} from "@/lib/game/season-pace";
-type Props={home:string;away:string;report:MatchReport;goals:Goal[];onComplete:()=>void;onCancel:()=>void};
-export function PacedMatch({home,away,report,goals,onComplete,onCancel}:Props){
+import {StadiumCrowd} from "./stadium-crowd";
+import type {SupportersProfile} from "@/lib/game/supporters";
+type Props={home:string;away:string;homeSupporters?:SupportersProfile;awaySupporters?:SupportersProfile;report:MatchReport;goals:Goal[];onComplete:()=>void;onCancel:()=>void};
+export function PacedMatch({home,away,homeSupporters,awaySupporters,report,goals,onComplete,onCancel}:Props){
  const [elapsed,setElapsed]=useState(0),[paused,setPaused]=useState(false);
  const done=useRef(false),complete=useRef(onComplete);complete.current=onComplete;
  const shots=useMemo(()=>[...(report.shots??[])].sort((a,b)=>a.minute-b.minute),[report]);
@@ -25,6 +27,7 @@ export function PacedMatch({home,away,report,goals,onComplete,onCancel}:Props){
   <span className="cc-quick-result-kicker">{paused?"PARTIDA PAUSADA":"SIMULAÇÃO · AO VIVO"}</span>
   <h2>{minute}′ <small>{minute<45?"1º TEMPO":"2º TEMPO"}</small></h2>
   <div className="cc-quick-result-score"><b>{home}</b><strong>{stats.home.goals} <i>×</i> {stats.away.goals}</strong><b>{away}</b></div>
+  <StadiumCrowd homeName={home} awayName={away} home={homeSupporters} away={awaySupporters} running={!paused&&minute<90} minute={minute} homeGoals={stats.home.goals} awayGoals={stats.away.goals} chances={stats.visible.length}/>
   <div className="cc-paced-track" role="progressbar" aria-label="Tempo da partida" aria-valuemin={0} aria-valuemax={90} aria-valuenow={minute}><i style={{width:minute/90*100+"%"}}/></div>
   <div className="cc-result-stats"><div><b>{stats.home.shots}</b><span>Finalizações</span><b>{stats.away.shots}</b></div><div><b>{stats.home.onTarget}</b><span>No alvo</span><b>{stats.away.onTarget}</b></div><div><b>{stats.home.xg.toFixed(2)}</b><span>xG</span><b>{stats.away.xg.toFixed(2)}</b></div></div>
   <div className="cc-paced-feed"><b>LANCES DA PARTIDA</b>{events.length?events.map(e=><p key={e.key}><time>{e.minute}′</time><span>{e.side==="home"?home:away} · {e.outcome==="goal"?"GOL!":e.outcome==="saved"?"Defesa do goleiro":"Finalização para fora"}</span></p>):<p>A bola está rolando. Aguardando as primeiras chances.</p>}{goals.filter(g=>g.minute<=minute).slice(-3).map((g,i)=><p key={"goal-"+i}><time>{g.minute}′</time><span>⚽ {g.player}</span></p>)}</div>

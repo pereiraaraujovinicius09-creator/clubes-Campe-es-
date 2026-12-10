@@ -11,6 +11,7 @@ export type Club = {
   apiId: number; // API-Football team id
   capacity: number;
   debt: number; // R$
+  supporterGroup?:string; // explicit group from a DataPack, not a ranking
   master?: string; // 2025 shirt sponsor; see SPONSOR_MAP_2025 (IBOPE Repucom) for the verified list
 };
 

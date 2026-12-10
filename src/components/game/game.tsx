@@ -39,6 +39,7 @@ import { SeasonTab } from "./season-tab";
 import {queueMoments,dismissMoment} from "@/lib/game/career-moments";
 import {MomentScene} from "./career-moments";
 import {LifeSummary,LifeOffice,ScoutBrief} from "./club-life";
+import {supportersFor} from "@/lib/game/supporters";
 import { AcademyTab } from "./academy-tab";
 import { TacticsTab } from "./tactics-tab";
 import { TrainingTab } from "./training-tab";
@@ -234,7 +235,7 @@ export function Game({ slotId, userId }: Props) {
 
   return (
     <div className="g-app g-shell reboot-career">
-      <header className="reboot-career-top"><Crest club={club} size={40}/><div className="reboot-club-name"><b>{club.name}</b><small>{career.manager}</small></div><div className="reboot-top-date"><CalendarDays size={17}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><div className="reboot-top-money"><Wallet size={16}/><span>{money(career.balance)}</span></div><button className="reboot-exit" disabled={leaving} onClick={exitCareer}><LogOut size={17}/><span>{leaving?"SALVANDO":"SAIR E SALVAR"}</span></button></header>
+      <header className="reboot-career-top"><Crest club={club} size={40}/><div className="reboot-club-name"><b>{club.name}</b><small>{career.manager} · {supportersFor(club).name}</small></div><div className="reboot-top-date"><CalendarDays size={17}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><div className="reboot-top-money"><Wallet size={16}/><span>{money(career.balance)}</span></div><button className="reboot-exit" disabled={leaving} onClick={exitCareer}><LogOut size={17}/><span>{leaving?"SALVANDO":"SAIR E SALVAR"}</span></button></header>
       <div className="reboot-career-grid">
        <nav className="reboot-career-rail" aria-label="Navegação da carreira">{([["inicio",Home,"Central",["inicio","projeto","manager"]],["elenco",Shirt,"Elenco",["plantel","elenco","escalacao","tatica","treino","equipe"]],["mercado",ArrowLeftRight,"Mercado",["mercado"]],["clube",Building2,"Clube",["gestao","clube","financas","bux","noticias","estadio"]],["tabela",Trophy,"Ligas",["temporada","tabela"]],["calendario",CalendarDays,"Agenda",["calendario"]]] as const).map(([key,Icon,label,children])=><button key={key} aria-current={(children as readonly string[]).includes(tab)?"page":undefined} onClick={()=>setTab(key)}><Icon size={21}/><span>{label}</span></button>)}</nav>
        <div className="reboot-career-stage">
@@ -263,7 +264,7 @@ export function Game({ slotId, userId }: Props) {
         </div>
       </div>
 
-      {quickSimulation&&nf&&<PacedMatch home={careerClub(career,nf.home).name} away={careerClub(career,nf.away).name} report={quickSimulation.savedReport} goals={quickSimulation.goals} onComplete={finishQuickMatch} onCancel={()=>setQuickSimulation(null)}/>}
+      {quickSimulation&&nf&&<PacedMatch home={careerClub(career,nf.home).name} away={careerClub(career,nf.away).name} homeSupporters={supportersFor(careerClub(career,nf.home))} awaySupporters={supportersFor(careerClub(career,nf.away))} report={quickSimulation.savedReport} goals={quickSimulation.goals} onComplete={finishQuickMatch} onCancel={()=>setQuickSimulation(null)}/>}
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
   {([["Finalizações",quickResult.report.home.shots.length,quickResult.report.away.shots.length],["No alvo",quickResult.report.home.target,quickResult.report.away.target],["Força dos titulares",quickResult.report.homeRating.toFixed(1),quickResult.report.awayRating.toFixed(1)],["Expectativa pré-jogo",quickResult.report.homeExpected.toFixed(2),quickResult.report.awayExpected.toFixed(2)]] as const).map(([label,h,a])=><div key={label}><b>{h}</b><span>{label}</span><b>{a}</b></div>)}
  </div>{quickResult.gate&&<div className="cc-match-receipt"><Wallet size={17}/><div><b>{money(quickResult.gate.income)}</b><small>Bilheteria recebida · {quickResult.gate.attendance.toLocaleString("pt-BR")} torcedores · {money(quickResult.gate.ticketPrice)} por ingresso</small></div></div>}<details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
@@ -288,8 +289,8 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
   return <LiveMatch
-    home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs) }}
-    away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as) }}
+    home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
+    away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}
     homeSquad={order(hs,isHome ? career.formation : '4-4-2',isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? '4-4-2' : career.formation,!isHome?career.lineupIds:undefined)}
     homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} {...(isHome?{homePositions:lineupCoordinates(career)}:{awayPositions:lineupCoordinates(career)})} managedSide={isHome ? 'home' : 'away'}
     tactics={{...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation}}

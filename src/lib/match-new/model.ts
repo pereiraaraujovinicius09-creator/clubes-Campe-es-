@@ -41,5 +41,5 @@ export type MatchWorld = {
   shotHistory?: {side:MatchSide;minute:number;xg:number;outcome:"goal"|"saved"|"miss";distance:number;angle:number}[];
   pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
-export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number };
+export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number; supporters?:import("../game/supporters").SupportersProfile };
 export type SquadInput = { id:string; name:string; pos:PlayerRole; role?:import("../game/player-positions").Role; secondaryRoles?:import("../game/player-positions").Role[]; positionUnknown?:boolean; rating:number; stamina?:number; energy?:number; injured?:boolean; injuryDays?:number; traits?:unknown };
