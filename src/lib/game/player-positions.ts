@@ -9,7 +9,7 @@ export type Role="GOL"|"ZAG"|"LD"|"LE"|"VOL"|"MC"|"MEI"|"MD"|"ME"|"PD"|"PE"|"CA"
 export type Point={x:number;y:number};
 export type Slot={role:Role;group:Pos;point:Point};
 export const roleGroup=(r:Role):Pos=>r==="GOL"?"GOL":["ZAG","LD","LE"].includes(r)?"DEF":["VOL","MC","MEI","MD","ME"].includes(r)?"MEI":"ATA";
-const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ");
+const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim();
 export function parseRole(raw:unknown):Role|undefined{
  if(Array.isArray(raw))return raw.map(parseRole).find(Boolean);
  if(raw&&typeof raw==="object"){const x=raw as Record<string,unknown>;return [x.name,x.nome,x.label,x.description,x.abbreviation,x.code,x.position,x.role].map(parseRole).find(Boolean);}

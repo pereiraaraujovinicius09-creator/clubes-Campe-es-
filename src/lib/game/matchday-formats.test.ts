@@ -14,6 +14,7 @@ import {repairPlayerValue} from "./player-economy";
 import {calculateAwards,trackAnnualMatch} from "./annual-awards";
 import {parseDataPack} from "./datapack";
 import {verifiedPosition} from "./transfermarkt-positions";
+import tmSnapshot from "./data/transfermarkt-positions.json";
 import {brasil2026Squad,BRASILEIRAO_2026} from "./data/brasileirao-2026";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
@@ -226,6 +227,18 @@ describe("MATCHDAY competition formats",()=>{
  expect(parsePosition("Defender - Centre-Back")).toMatchObject({pos:"DEF",role:"ZAG"});
  expect(parsePosition("Lateral Dir.")).toMatchObject({pos:"DEF",role:"LD"});
  expect(verifiedPosition({...p,name:"Raniele",age:29},"SC Corinthians")).toMatchObject({role:"VOL",secondaryRoles:["ZAG","MC"]});
+ });
+ it("matches international snapshot positions beyond Corinthians when reference is bundled",()=>{
+ const rows=tmSnapshot.rows as unknown as [string,string,string,string,string,string?][];
+ if(!rows.length)return;
+ const c=createCareer("Teste","corinthians");
+ const distinct=rows.filter(r=>!r[2].toLowerCase().includes("corinthians")&&!!parsePosition(r[4]).role);
+ expect(new Set(distinct.map(r=>r[2])).size).toBeGreaterThan(300);
+ for(const row of distinct.slice(0,100)){
+  const [id,name,club,birth,position]=row;
+  const p={...c.squad[0]!,id:"tm-"+id,name,age:2026-Number(birth),real:true,academy:false,transfermarktId:id,pos:"MEI" as const,role:"MC" as const};
+  expect(verifiedPosition(p,club).role).toBe(parsePosition(position).role);
+ }
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
