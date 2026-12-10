@@ -9,5 +9,15 @@ describe("MATCHDAY competition formats",()=>{
  it("creates Serie C single round followed by two four-club groups",()=>{const p=comp("Brasileirão Série C",24),rows=initialFormat(p,p.teamIds,"2027","2027-04-01")!;expect(rows.length).toBe(276);rows.forEach(f=>{f.hg=1;f.ag=0;});const split=nextFormat(p,rows,"2027","2027-08-01");expect(split.length).toBe(24);expect(new Set(split.map(f=>f.formatGroup)).size).toBe(2);});
  it("creates Serie B access ties and returns four actual promoted clubs",()=>{const p=comp("Brasileirão Série B",20),rows=initialFormat(p,p.teamIds,"2027","2027-04-01")!;rows.forEach(f=>{f.hg=1;f.ag=0;});const ties=nextFormat(p,rows,"2027","2027-11-01");expect(ties.length).toBe(4);ties.forEach(f=>{f.hg=1;f.ag=0;f.winner=f.home;});expect(promotedByPlayoff(p,[...rows,...ties]).length).toBe(4);});
  it("advances Serie D through its six simulated access places",()=>{const p=comp("Brasileirão Série D",96),rows=initialFormat(p,p.teamIds,"2027","2027-04-01")!;expect(rows.length).toBe(480);for(let i=0;i<8&&!formatFinished(p,rows);i++){rows.forEach(f=>{if(f.hg==null){f.hg=1;f.ag=0;f.winner=f.home;}});rows.push(...nextFormat(p,rows,"2027","2027-08-01"));}rows.forEach(f=>{f.hg??=1;f.ag??=0;f.winner??=f.home;});expect(formatFinished(p,rows)).toBe(true);expect(new Set(promotedByPlayoff(p,rows)).size).toBe(6);});
+ it("links the 47-club Libertadores and 44 direct Sul-Americana entrants through both dropouts",()=>{
+ const lib=comp("Libertadores",47,"international"),sul={...comp("Copa Sul-Americana",44,"international"),id:"sul",teamIds:Array.from({length:44},(_,i)=>"sul"+i)};
+ const settle=(rows:any[])=>rows.forEach(f=>{if(f.hg==null){f.hg=1;f.ag=0;f.winner=f.home;}});
+ const l=initialFormat(lib,lib.teamIds,"2027","2027-02-01")!,a=initialFormat(sul,sul.teamIds,"2027","2027-03-01",true)!;
+ expect(l.length).toBe(6);expect(a.length).toBe(16);settle(a);expect(nextFormat(sul,a,"2027","2027-03-02",l)).toEqual([]);
+ for(const count of [16,8,96]){settle(l);const next=nextFormat(lib,l,"2027","2027-03-02");expect(next.length).toBe(count);l.push(...next);}
+ const sg=nextFormat(sul,a,"2027","2027-04-01",l);expect(sg.length).toBe(96);expect(new Set(sg.flatMap(f=>[f.home,f.away])).size).toBe(32);a.push(...sg);settle(a);settle(l);
+ const playoff=nextFormat(sul,a,"2027","2027-06-01",l);expect(playoff.length).toBe(16);expect(new Set(playoff.flatMap(f=>[f.home,f.away])).size).toBe(16);a.push(...playoff);settle(a);expect(nextFormat(sul,a,"2027","2027-07-01",l).length).toBe(16);
+ });
+ it("uses eleven first-round ties and five byes in the Concacaf Champions Cup",()=>{const p=comp("Concacaf Champions Cup",27,"international"),fs=initialFormat(p,p.teamIds,"2027","2027-02-01")!;expect(fs.length).toBe(22);fs.forEach(f=>{f.hg=1;f.ag=0;f.winner=f.home;});expect(nextFormat(p,fs,"2027","2027-03-01").length).toBe(16);});
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });
