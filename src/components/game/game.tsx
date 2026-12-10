@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
 import { dataPackClubCatalog } from "@/lib/game/datapack";
 import {
-  ensurePotential, eligiblePlayers, disciplineKey, matchEleven, matchLineStrength, advanceDay, advanceToMatch, advanceToSeasonEnd, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
+  eligiblePlayers, disciplineKey, matchEleven, matchLineStrength, advanceDay, advanceToMatch, advanceToSeasonEnd, aiSquad, bestEleven, completeRound, computeTable, createCareer, currentRound,
   ensureFields, money, nextFixture, sellPlayer, squadFromApi, teamRating, type CareerV2, type Player, type Pos, type MatchDiscipline,
 } from "@/lib/game/career";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,7 @@ import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
 import { AcademyTab } from "./academy-tab";
 import { TacticsTab } from "./tactics-tab";
+import { TrainingTab } from "./training-tab";
 import { StaffTab } from "./staff-tab";
 import { BuxShop } from "./bux-shop";
 import { buffEffect } from "@/lib/game/bux";
@@ -146,7 +147,7 @@ export function Game({ slotId, userId }: Props) {
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
-            {!(["inicio","clube","financas","gestao","bux","elenco","equipe"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
+            {!(["inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux"})[tab]}</h1></div>}
             {tab === "inicio" && <HomeTab career={career} matchDay={matchDay} onAdvance={onAdvance} onSkip={() => update(advanceToMatch(career))} onPlay={() => setLive(structuredClone(career))} onSimulate={() => {
  const simulation=simulateUserFixture(career);
  const score:[number,number]=[simulation.homeGoals,simulation.awayGoals];
@@ -328,9 +329,3 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  return <div className="ccw-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
 }
 
-function TrainingTab({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}) {
- const [selected,setSelected]=useState<string[]>(()=>career.trainingFocus??[]);
- const focus=career.trainingFocus??[];
- const [intensity,setIntensity]=useState<NonNullable<CareerV2["trainingIntensity"]>>(career.trainingIntensity??"normal");
- return <div className="g-stack"><h2>Desenvolvimento individual</h2><p>Selecione até cinco jogadores para receber treinamento focado durante a semana.</p><label>Carga de treino <select value={intensity} onChange={e=>setIntensity(e.target.value as typeof intensity)}><option value="recovery">Recuperação</option><option value="normal">Normal</option><option value="high">Intensiva</option></select></label><p className="g-mini">Carga intensiva aumenta o XP, mas reduz a recuperação de energia. Recuperação reduz a carga.</p><Button onClick={()=>update({...career,trainingFocus:selected,trainingIntensity:intensity})}>Salvar plano de treinamento</Button><p>{focus.length} jogadores em treinamento focado</p>{career.squad.map(raw=>{const p=ensurePotential(raw);return <div key={p.id} className="g-tile"><label><input type="checkbox" checked={selected.includes(p.id)} onChange={e=>setSelected(old=>e.target.checked?[...old,p.id].slice(0,5):old.filter(id=>id!==p.id))}/> {p.name} · {p.age} anos · {p.pos}</label><b>GER {p.rating} / POT {p.potential}</b><progress max={100} value={p.developmentXP??0}/><small>{p.minutesPlayed??0} min em partidas · {p.trainingMinutes??0} min de treino · {p.trainingSessions??0} sessões</small><small>{p.rating>=p.potential!?"Potencial atingido":`Evolução: ${Math.floor(p.developmentXP??0)} / 100 XP para +1 GER`}</small></div>})}</div>;
-}
