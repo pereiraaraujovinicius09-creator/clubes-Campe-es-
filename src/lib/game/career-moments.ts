@@ -40,7 +40,7 @@ export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
   for(const id of champions(next,groups))if(!oldChamp.has(id)){const name=title(next,id,groups.get(id)!);add({id:next.season+"|champion|"+id,kind:"champion",date:next.date,title:"É CAMPEÃO!",detail:name+" · Temporada "+next.season,competition:name});}
   for(const [id,rows] of groups){
    const old=previous.get(id)??[],oldPhases=new Set(old.filter(f=>own(before,f)).map(phase)),oldPlayed=old.some(f=>own(before,f)&&f.hg!=null);
-   if(!oldPlayed)continue;
+   if(!oldPlayed&&!old.some(f=>f.hg!=null&&f.ag!=null))continue;
    const newStages=[...new Set(rows.filter(f=>own(next,f)&&f.formatPhase&&f.hg==null).map(phase))].filter(p=>!oldPhases.has(p)&&/oitavas|quartas|semi|final|playoff|decisiva|repescagem|fase regular|pre.libertadores [23]|eliminatoria/i.test(norm(p)));
    for(const p of newStages){const name=title(next,id,rows);add({id:next.season+"|advance|"+id+"|"+p,kind:"advance",date:next.date,title:"CLASSIFICADO!",detail:name+" · "+p,competition:name});}
   }
@@ -60,17 +60,19 @@ export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
  if(f&&next.date>=f.date){
   const id=key(f),rows=groups.get(id)??[],meta=next.seasonState?.competitionMeta?.find(x=>x.id===id),opponent=f.home===next.clubId?f.away:f.home;
   const name=title(next,id,rows),p=norm(phase(f));let reason="";
-  if(f.competition==="cup"&&/semifinal|^final$|final anual|final de acesso/.test(p))reason=/semi/.test(p)?"Semifinal":"Decisão";
+  if(f.competition==="cup"&&(/semifinal|^final$|final anual|final de acesso/.test(p)||!f.formatPhase&&rows.filter(x=>x.round===f.round&&x.competition==="cup").length<=2)){
+   reason=/semi/.test(p)||!f.formatPhase&&rows.filter(x=>x.round===f.round&&x.competition==="cup").length===2?"Semifinal":"Decisão";
+  }
   else if(f.competition!=="cup"&&id===divisionOf(next)){
    const league=rows.filter(x=>x.competition!=="cup"),members=next.seasonState?.divisions[id]??meta?.teamIds??[];
-   const table=computeTable(league,members,meta?.rules),mine=table.find(r=>r.clubId===next.clubId),other=table.find(r=>r.clubId===opponent);
+   const table=computeTable(league,members.length?members:[...new Set(league.flatMap(x=>[x.home,x.away]))],meta?.rules),mine=table.find(r=>r.clubId===next.clubId),other=table.find(r=>r.clubId===opponent);
    const remaining=league.filter(x=>own(next,x)&&x.hg==null).length;
    if(mine&&other&&mine.p>=5&&remaining<=8){
     const zones=standingZones(next,id,table,rows);
     const risk=table.filter(r=>zones[r.clubId]?.some(z=>z.zone==="reb"));
     const qual=table.filter(r=>zones[r.clubId]?.some(z=>["lib","pre","sul","promotion","playoff","uefa","europa","conference","qualify"].includes(z.zone)));
     const near=(list:typeof table)=>list.length>0&&Math.abs(mine.pts-list.at(-1)!.pts)<=6&&Math.abs(other.pts-mine.pts)<=6;
-    if(risk.length&&Math.abs(mine.pts-risk[0]!.pts)<=6&&Math.abs(other.pts-mine.pts)<=6)reason="Confronto na luta contra o rebaixamento";
+    if(risk.length&&Math.abs(mine.pts-risk[0]!.pts)<=6&&Math.abs(other.pts-risk[0]!.pts)<=6)reason="Confronto na luta contra o rebaixamento";
     else if(near(qual))reason="Disputa por vaga ou acesso";
     else if(remaining<=3&&table[0]&&table[0].pts-mine.pts<=3*remaining)reason="Disputa pelo título";
    }

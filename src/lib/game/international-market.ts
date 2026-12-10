@@ -4,11 +4,12 @@ export function internationalMarket(c:CareerV2,limit=1500):Player[]{
  const pack=loadDataPack();if(!pack)return [];
  const directory=dataPackClubDirectory(),ownCountry=directory.find(x=>x.id===c.clubId)?.country;
  const excluded=new Set([...c.squad.map(p=>p.id),...c.transferredIn,...(c.loans??[]).map(l=>l.playerId)]);
+ const actualOwner=new Map<string,string>();for(const [id,players] of Object.entries(c.otherSquads??{}))for(const p of players)actualOwner.set(p.id,id);
  const buckets=new Map<string,Player[]>();
  for(const entry of directory){
   if(entry.id===c.clubId||entry.country===ownCountry)continue;
   const squad=c.otherSquads?.[entry.id]??pack.squads[entry.id]??[];
-  const candidates=squad.filter(p=>p.clubId===entry.id&&!excluded.has(p.id)).sort((a,b)=>b.rating-a.rating).slice(0,4);
+  const candidates=squad.filter(p=>p.clubId===entry.id&&!excluded.has(p.id)&&(!actualOwner.has(p.id)||actualOwner.get(p.id)===entry.id)).sort((a,b)=>b.rating-a.rating).slice(0,4);
   if(!candidates.length)continue;
   const bucket=buckets.get(entry.country)??[];bucket.push(...candidates);buckets.set(entry.country,bucket);
  }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {render,screen,fireEvent,cleanup} from "@testing-library/react";
+import {useState} from "react";
 import {afterEach,describe,it,expect,vi} from "vitest";
 vi.mock("./onboarding",()=>({Crest:()=> <span>Escudo</span>}));
 import {LeagueOffice} from "./league-office";
@@ -19,5 +20,18 @@ describe("Mobile competition office",()=>{
  fireEvent.click(screen.getByRole("button",{name:"Revelar próximo"}));expect(screen.getByText("1/32")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Revelar todos"}));expect(screen.getByText("32/32")).toBeTruthy();
  expect(JSON.stringify(next)).toBe(snapshot);
+ });
+ it("locks the revealed draw in the career and does not restart after reopening",()=>{
+ const c=ensureFields(createCareer("Teste","corinthians"));
+ const comp={id:"lib",name:"Libertadores",type:"international" as const,teamIds:[c.clubId,...Array.from({length:31},(_,i)=>"club"+i)],raw:{}};
+ const rows=initialFormat(comp,comp.teamIds,"2027","2027-01-01")!;
+ const next={...c,fixtures:[],seasonState:{...c.seasonState!,cup:[],competitionMeta:[comp],divisions:{},competitionFixtures:{lib:rows}}} as CareerV2;
+ let saved=next;
+ function Harness(){const [state,setState]=useState(saved);return <LeagueOffice career={state} update={v=>{saved=v;setState(v);}}/>;}
+ const first=render(<Harness/>);fireEvent.click(screen.getByRole("button",{name:"Sorteio",exact:true}));fireEvent.click(screen.getByRole("button",{name:"Revelar todos"}));
+ expect(screen.getByText(/Sorteio concluído/)).toBeTruthy();expect(Object.values(saved.drawReveal??{})).toEqual([32]);first.unmount();
+ saved=JSON.parse(JSON.stringify(saved));render(<Harness/>);fireEvent.click(screen.getByRole("button",{name:"Sorteio",exact:true}));
+ expect(screen.getByText("32/32")).toBeTruthy();expect(screen.queryByRole("button",{name:"Rever"})).toBeNull();
+ expect(saved.seasonState?.competitionFixtures?.lib).toEqual(rows);
  });
 });
