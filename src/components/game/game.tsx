@@ -32,6 +32,8 @@ import { ClubTab } from "./club-tab";
 import {clubNews} from "@/lib/game/club-news";
 import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
+import {queueMoments,dismissMoment} from "@/lib/game/career-moments";
+import {MomentScene} from "./career-moments";
 import { AcademyTab } from "./academy-tab";
 import { TacticsTab } from "./tactics-tab";
 import { TrainingTab } from "./training-tab";
@@ -75,7 +77,7 @@ export function Game({ slotId, userId }: Props) {
   useEffect(() => {
     let off = false;
     setLoading(true); setLoadError(null);
-    loadSlotCareer(slotId, userId).then((r) => { if (off) return; setCareer(r.career ? ensureFields(r.career) : null); rowId.current = r.rowId ?? slotId ?? null; })
+    loadSlotCareer(slotId, userId).then((r) => { if (off) return; setCareer(r.career ? queueMoments(null,ensureFields(r.career)) : null); rowId.current = r.rowId ?? slotId ?? null; })
       .catch((error: unknown) => { if (!off) { const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error); setLoadError(detail); toast.error("Não foi possível carregar sua carreira. Seus dados não foram alterados."); } })
       .finally(() => !off && setLoading(false));
     return () => { off = true; };
@@ -98,11 +100,12 @@ export function Game({ slotId, userId }: Props) {
   };
 
   const update = (c: CareerV2) => {
-    setCareer(c);
-    queueSave(c);
+    const next=queueMoments(career,c);
+    setCareer(next);
+    queueSave(next);
   };
 
-  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-subview")!=="plantel")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
   if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
@@ -189,6 +192,7 @@ export function Game({ slotId, userId }: Props) {
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
   {([["Finalizações",quickResult.report.home.shots.length,quickResult.report.away.shots.length],["No alvo",quickResult.report.home.target,quickResult.report.away.target],["Força dos titulares",quickResult.report.homeRating.toFixed(1),quickResult.report.awayRating.toFixed(1)],["Expectativa pré-jogo",quickResult.report.homeExpected.toFixed(2),quickResult.report.awayExpected.toFixed(2)]] as const).map(([label,h,a])=><div key={label}><b>{h}</b><span>{label}</span><b>{a}</b></div>)}
  </div><details className="cc-result-details"><summary>Lances e explicação do resultado</summary><p>O motor calcula chances com base no ataque, na defesa adversária, na formação, na energia dos titulares e no mando. Cada finalização tem uma probabilidade de gol. O xG soma essas probabilidades, não garante o placar.</p>{quickResult.goals.map((g,i)=><p key={i}>{g.minute}′ · Gol de {g.player}{g.assist?" · Assistência: "+g.assist:""}</p>)}{!quickResult.goals.length&&<p>Não houve gols.</p>}</details><div className="cc-quick-result-star"><span>CRAQUE DA PARTIDA</span><b>{quickResult.star.name}</b><strong>NOTA {quickResult.rating.toFixed(1)}</strong></div><Button onClick={() => setQuickResult(null)}>CONTINUAR</Button></section></div>}
+      {!live&&!quickResult&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
         const nextCareer = { ...career, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
         update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards, report));

@@ -7,6 +7,8 @@ import {clubById,registerClubIdentities} from "./clubs";
 import {phaseCalendar,annualPhaseSlots} from "./annual-calendar";
 import {interleaveCalendar} from "./seasons";
 import {clubNews} from "./club-news";
+import {queueMoments,dismissMoment,isStar} from "./career-moments";
+import {createCareer} from "./career";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
@@ -145,6 +147,26 @@ describe("MATCHDAY competition formats",()=>{
  const first={...base,id:"tie-ida"},second={...base,id:"tie-volta",home:"b",away:"a"};
  const rows=[old,first,second];interleaveCalendar(rows,"2027-01-01","2027");
  expect(old.date).toBe("2027-05-06");expect(first.date>="2027-08-11").toBe(true);expect(second.date>="2027-08-18").toBe(true);expect(Date.parse(second.date)-Date.parse(first.date)).toBeGreaterThanOrEqual(3*86400000);
+ });
+ it("queues an introductory conference once and persists its answers",()=>{
+ const c=createCareer("Teste","corinthians"),opened=queueMoments(null,c);
+ expect(opened.moments?.pending[0]?.kind).toBe("intro");
+ const dismissed=dismissMoment(opened,"intro","Vamos trabalhar jogo a jogo.");
+ expect(queueMoments(null,JSON.parse(JSON.stringify(dismissed))).moments?.pending).toEqual([]);
+ expect(dismissed.news[0]?.body).toBe("Vamos trabalhar jogo a jogo.");
+ expect(isStar({rating:85})).toBe(true);expect(isStar({rating:84})).toBe(false);
+ });
+ it("detects a confirmed title only once and a new knockout stage",()=>{
+ const c=createCareer("Teste","corinthians"),p={...comp("Copa do Brasil",4,"cup"),id:"cup-test",teamIds:[c.clubId,"a","b","d"]};
+ const semi:Fixture={home:c.clubId,away:"a",round:1,date:c.date,competition:"cup",competitionId:p.id,competitionName:p.name,formatPhase:"Semifinais"};
+ const base={...c,fixtures:[],moments:{initialized:true,pending:[],seen:[]},seasonState:{schema:1,clubs:[],divisions:{},cup:[],history:[],competitionMeta:[p],competitionFixtures:{[p.id]:[semi]}}} as CareerV2;
+ const done={...semi,hg:2,ag:0,winner:c.clubId};
+ const final={...semi,round:2,away:"b",formatPhase:"Final",date:"2026-02-01"};
+ const next={...base,seasonState:{...base.seasonState!,competitionFixtures:{[p.id]:[done,final]}}};
+ const advanced=queueMoments(base,next);expect(advanced.moments?.pending.some(e=>e.kind==="advance")).toBe(true);
+ const finished={...advanced,seasonState:{...advanced.seasonState!,competitionFixtures:{[p.id]:[done,{...final,hg:2,ag:1,winner:c.clubId}]}}};
+ const won=queueMoments(advanced,finished);expect(won.moments?.pending.filter(e=>e.kind==="champion")).toHaveLength(1);
+ expect(queueMoments(won,won).moments?.pending.filter(e=>e.kind==="champion")).toHaveLength(1);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

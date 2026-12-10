@@ -1,4 +1,5 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
+import {internationalMarket} from "./international-market";
 import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
@@ -19,6 +20,9 @@ export type Offer = { id: string; playerId: string; fromClub: string; fee: numbe
 
 export type CareerV2 = {
   version: 2;
+  moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
+  drawReveal?: Record<string,number>;
+  internationalMarketVersion?: number;
   /** Bônus de Bux ativos nesta carreira (validade em datas do jogo). */
   buxBuffs?: import("./bux").ActiveBuff[];
   /** Itens consumíveis pertencem ao save da carreira. */
@@ -329,6 +333,7 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
     if (CLUBS.some(x => x.id === club.id)) continue;
     pool.push(...(career.otherSquads?.[club.id] ?? []).filter(p => !career.loans?.some(l => l.playerId === p.id)));
   }
+  pool.push(...internationalMarket(career));
   // Keep watched players visible while their club still owns them.
   for(const watched of career.marketWatchlist??[]){
     const previous=career.market.find(p=>p.id===watched.playerId);
@@ -502,6 +507,11 @@ export function ensureFields(c: CareerV2): CareerV2 {
     squad: c.squad.map(p => ensureTraits({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded('stamina:' + p.id)() * 18 - 9)))), energy: p.energy ?? 100, contractUntil: p.contractUntil ?? addDays(c.date, 730) })),
     negotiations: c.negotiations ?? [], loans: c.loans ?? [], transferHistory: c.transferHistory ?? [], worldClubs: c.worldClubs ?? [], aiBalances: c.aiBalances ?? {}, staff: c.staff ?? DEFAULT_STAFF.map(s => ({ ...s, hiredAt: c.date })),
   });
+  if(next.internationalMarketVersion!==1){
+    const international=internationalMarket(next);
+    next.market=[...new Map([...(next.market??[]),...international].map(p=>[p.id,p])).values()].sort((a,b)=>b.rating-a.rating);
+    next.internationalMarketVersion=1;
+  }
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset
   return next;

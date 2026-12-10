@@ -17,7 +17,7 @@ function ZoneLegend({zones}:{zones:Record<string,ZoneMark[]>}){
 }
 
 export function SeasonTab(props: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
-  return props.calendar ? <LegacySeasonTab {...props}/> : <LeagueOffice career={props.career}/>;
+  return props.calendar ? <LegacySeasonTab {...props}/> : <LeagueOffice career={props.career} update={props.update}/>;
 }
 function LegacySeasonTab({ career, calendar = false }: { career: CareerV2; update: (c: CareerV2) => void; calendar?: boolean }) {
   const [view, setView] = useState(calendar ? 'jogos' : 'tabela');
