@@ -174,7 +174,7 @@ export function dataPackClubCatalog() {
       stadium,
       rating: Math.max(40, Math.min(99, asNumber(firstValue(row, ["rating","overall","ovr","forca","strength"]), known?.rating ?? 65))),
       budget: Math.max(0, asNumber(firstValue(row, ["budget","balance","money","funds","budgetValue","orcamento"]), known?.budget ?? 10_000_000)),
-      capacity: Math.max(1000, asNumber(capacityValue, known?.capacity ?? 15000)),
+      capacity: asNumber(capacityValue,0)>=1000?Math.round(asNumber(capacityValue,15000)):(known?.capacity??15000),
       debt: Math.max(0, asNumber(debtValue, known?.debt ?? 0)),
     };
   };

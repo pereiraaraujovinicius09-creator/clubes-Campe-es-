@@ -1,3 +1,4 @@
+import {FORMATIONS} from "@/lib/game/player-positions";
 import { captureReplayFrame, openGodotReplay, godotReplayAvailable, type ReplayFrame } from "@/lib/match-new/godot-replay";
 import type { MatchReport } from "@/lib/game/match-report";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +17,7 @@ type Props={
  managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
  onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[];positions:Record<string,{x:number;y:number}>;playedMinutes?:Record<string,number>;cards?:import('@/lib/game/career').MatchDiscipline;report?:MatchReport})=>void;onClose:()=>void;
 };
-const formations:MatchFormation[]=["4-3-3","4-4-2","3-5-2","5-3-2"];
+const formations=FORMATIONS;
 const moods:MatchMood[]=["defensiva","equilibrada","ofensiva"];
 type Tab="lances"|"times"|"tática"|"elenco"|"dados";
 const fmt=(n:number)=>String(Math.floor(n)).padStart(2,"0");

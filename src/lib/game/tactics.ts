@@ -1,6 +1,6 @@
 // Sistema tático avançado — instruções por jogador, marcação, compactação, largura e profundidade.
 // Preservado em saves existentes; valores simulados, determinísticos.
-import { seeded, type CareerV2, type Player } from './career';
+import { bestEleven, type CareerV2, type Player } from './career';
 
 export type MarkingStyle = 'individual' | 'zona';
 export type BuildUpStyle = 'curto' | 'longo' | 'misto';
@@ -104,15 +104,10 @@ function DEFAULT_TACTics(): TeamTactics {
 
 /** Gera instruções padrão para o time com base na formação. */
 function defaultInstructions(squad: Player[], formation: CareerV2['formation']): Record<string, PlayerInstruction> {
-  const xi = squad.filter(p=>!p.injured).sort((a,b)=>b.rating-a.rating).slice(0,11);
+  const xi = bestEleven(squad,formation);
   const instructions: Record<string, PlayerInstruction> = {};
   for (const p of xi) {
-    const roll=seeded('role:'+p.id)();
-    let role: PlayerInstruction['role'] = 'Volante';
-    if (p.pos === 'GOL') role = 'Goleiro';
-    else if (p.pos === 'DEF') role = roll < 0.5 ? 'Zagueiro' : 'Lateral';
-    else if (p.pos === 'MEI') role = roll < 0.5 ? 'Volante' : 'Meia';
-    else role = roll < 0.5 ? 'Ponta' : 'Centroavante';
+    const role=naturalInstruction(p);
     instructions[p.id] = {
       playerId: p.id, role,
       marking: p.pos === 'DEF' ? 'individual' : 'zona',
@@ -125,10 +120,20 @@ function defaultInstructions(squad: Player[], formation: CareerV2['formation']):
   return instructions;
 }
 
+function naturalInstruction(p:Player):PlayerInstruction["role"]{
+ const r=p.role;
+ if(r==="LD"||r==="LE")return "Lateral";
+ if(r==="ZAG"||p.pos==="DEF")return "Zagueiro";
+ if(r==="VOL")return "Volante";
+ if(r==="PE"||r==="PD")return "Ponta";
+ if(p.pos==="GOL")return "Goleiro";
+ if(p.pos==="ATA")return "Centroavante";
+ return "Meia";
+}
 /** Cria instruções para um jogador específico. */
 export function instructionFor(player: Player, tactics: TeamTactics): PlayerInstruction {
   return tactics.playerInstructions[player.id] ?? {
-    playerId: player.id, role: 'Volante', marking: 'zona',
+    playerId: player.id, role: naturalInstruction(player), marking: 'zona',
     attackSupport: 'media', defensiveCover: 'media', shootFrequency: 'media', pressing: 'media',
   };
 }

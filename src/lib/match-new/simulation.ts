@@ -1,4 +1,5 @@
 import { playerAttributes } from "../game/player-traits";
+import {FORMATIONS,formationSlots} from "../game/player-positions";
 import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, MatchLog, MatchMood, MatchNumbers, MatchSide, MatchWorld, PlayerRole, SquadInput } from "./model";
 
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -6,12 +7,7 @@ const opposite=(s:MatchSide):MatchSide=>s==="home"?"away":"home";
 const emptyStats=():MatchNumbers=>({shots:0,target:0,possession:0,passes:0,completedPasses:0,tackles:0,fouls:0,corners:0,xg:0,saves:0,offsides:0,yellows:0,reds:0});
 const first=["Lucas","Gabriel","Matheus","Rafael","Thiago","Bruno","Diego","Caio","Igor","Vitor","Pedro","André","Renan","Danilo","Felipe","Hugo","Marcos","João"];
 const last=["Silva","Santos","Souza","Oliveira","Pereira","Lima","Costa","Ribeiro","Almeida","Rocha","Martins","Barbosa","Araújo","Teixeira"];
-const formations:Record<MatchFormation,[number,number][]> = {
- "4-3-3":[[7,50],[24,12],[20,37],[20,63],[24,88],[42,28],[39,50],[42,72],[67,17],[72,50],[67,83]],
- "4-4-2":[[7,50],[24,12],[20,37],[20,63],[24,88],[45,12],[42,38],[42,62],[45,88],[68,38],[68,62]],
- "3-5-2":[[7,50],[22,27],[20,50],[22,73],[43,8],[40,29],[38,50],[40,71],[43,92],[69,38],[69,62]],
- "5-3-2":[[7,50],[25,8],[21,28],[19,50],[21,72],[25,92],[43,30],[40,50],[43,70],[68,39],[68,61]]
-};
+const formations=Object.fromEntries(FORMATIONS.map(f=>[f,formationSlots(f).map(s=>[s.point.x,s.point.y] as [number,number])])) as Record<MatchFormation,[number,number][]>;
 function rng(w:MatchWorld){w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0;return w.seed/4294967296;}
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
 function log(w:MatchWorld,kind:MatchLog["kind"],text:string,side?:MatchSide){w.events.unshift({id:w.nextEvent++,minute:w.minute,kind,text,...(side?{side}:{})});w.events=w.events.slice(0,80);}

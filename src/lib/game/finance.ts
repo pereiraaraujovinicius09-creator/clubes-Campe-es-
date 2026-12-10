@@ -60,12 +60,12 @@ export function ledgerWeek(c: CareerV2) {
 
 /** The single entry point for money moving in or out of the manager's club. */
 export function book(c: CareerV2, category: FinanceCategory, label: string, value: number) {
-  if (!value) return;
+  if (!Number.isFinite(value)||!value) return;
+  const f = finance(c);
   c.balance += value;
   const wk = ledgerWeek(c);
   if (value >= 0) wk.income += value; else wk.expense -= value;
   wk.items.push({ label, value });
-  const f = finance(c);
   const key = c.date.slice(0, 7);
   const month = (f.months[key] ??= {});
   month[category] = (month[category] ?? 0) + value;

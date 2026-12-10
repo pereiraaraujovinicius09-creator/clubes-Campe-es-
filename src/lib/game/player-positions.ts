@@ -1,4 +1,7 @@
 import type {CareerV2,Player,Pos} from "./career";
+export const FORMATIONS=["4-3-3","4-4-2","3-5-2","5-3-2","4-2-3-1","4-1-4-1","4-3-2-1","3-4-3","5-4-1","4-2-2-2","3-4-1-2","4-1-2-1-2"] as const;
+export type Formation=typeof FORMATIONS[number];
+export const FORMATION_STYLE:Record<Formation,string>={"4-3-3":"Amplitude ofensiva","4-4-2":"Equilíbrio clássico","3-5-2":"Controle do meio","5-3-2":"Segurança defensiva","4-2-3-1":"Dois volantes e criação","4-1-4-1":"Proteção e controle","4-3-2-1":"Ataque pelo centro","3-4-3":"Pressão e pontas","5-4-1":"Bloco compacto","4-2-2-2":"Dupla de atacantes","3-4-1-2":"Meia atrás da dupla","4-1-2-1-2":"Losango no meio"};
 export type Role="GOL"|"ZAG"|"LD"|"LE"|"VOL"|"MC"|"MEI"|"MD"|"ME"|"PD"|"PE"|"CA";
 export type Point={x:number;y:number};
 export type Slot={role:Role;group:Pos;point:Point};
@@ -31,9 +34,17 @@ export function formationSlots(formation:CareerV2["formation"]):Slot[]{
  "4-3-3":[["LE","ZAG","ZAG","LD"],["MC","VOL","MC"],["PE","CA","PD"]],
  "4-4-2":[["LE","ZAG","ZAG","LD"],["ME","MC","VOL","MD"],["CA","CA"]],
  "3-5-2":[["ZAG","ZAG","ZAG"],["ME","MC","VOL","MC","MD"],["CA","CA"]],
- "5-3-2":[["LE","ZAG","ZAG","ZAG","LD"],["MC","VOL","MC"],["CA","CA"]]};
+ "5-3-2":[["LE","ZAG","ZAG","ZAG","LD"],["MC","VOL","MC"],["CA","CA"]],
+ "4-2-3-1":[["LE","ZAG","ZAG","LD"],["VOL","VOL"],["PE","MEI","PD"],["CA"]],
+ "4-1-4-1":[["LE","ZAG","ZAG","LD"],["VOL"],["ME","MC","MC","MD"],["CA"]],
+ "4-3-2-1":[["LE","ZAG","ZAG","LD"],["MC","VOL","MC"],["MEI","MEI"],["CA"]],
+ "3-4-3":[["ZAG","ZAG","ZAG"],["ME","VOL","MC","MD"],["PE","CA","PD"]],
+ "5-4-1":[["LE","ZAG","ZAG","ZAG","LD"],["ME","MC","VOL","MD"],["CA"]],
+ "4-2-2-2":[["LE","ZAG","ZAG","LD"],["VOL","VOL"],["MEI","MEI"],["CA","CA"]],
+ "3-4-1-2":[["ZAG","ZAG","ZAG"],["ME","VOL","MC","MD"],["MEI"],["CA","CA"]],
+ "4-1-2-1-2":[["LE","ZAG","ZAG","LD"],["VOL"],["MC","MC"],["MEI"],["CA","CA"]]};
  const rows=formations[formation]??formations["4-3-3"];
- return [{role:"GOL",group:"GOL",point:{x:10,y:50}},...rows.flatMap((roles,line)=>roles.map((role,i)=>({role,group:roleGroup(role),point:{x:[29,51,80][line]!,y:roles.length===1?50:14+72*i/(roles.length-1)}})))];
+ return [{role:"GOL",group:"GOL",point:{x:10,y:50}},...rows.flatMap((roles,line)=>roles.map((role,i)=>({role,group:roleGroup(role),point:{x:rows.length===3?[29,51,80][line]!:24+56*line/(rows.length-1),y:roles.length===1?50:14+72*i/(roles.length-1)}})))];
 }
 const adjacent:Partial<Record<Role,Role[]>>={LD:["MD"],LE:["ME"],MD:["PD","LD"],ME:["PE","LE"],VOL:["MC"],MC:["VOL","MEI"],MEI:["MC"],PD:["MD"],PE:["ME"]};
 export function roleFit(p:Pick<Player,"pos"|"role">,slot:Slot):number{

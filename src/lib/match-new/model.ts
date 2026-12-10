@@ -1,5 +1,5 @@
 export type MatchSide = "home" | "away";
-export type MatchFormation = "4-3-3" | "4-4-2" | "3-5-2" | "5-3-2";
+export type MatchFormation = import("../game/player-positions").Formation;
 export type MatchMood = "defensiva" | "equilibrada" | "ofensiva";
 export type PlayerRole = "GOL" | "DEF" | "MEI" | "ATA";
 export type MatchAthlete = {

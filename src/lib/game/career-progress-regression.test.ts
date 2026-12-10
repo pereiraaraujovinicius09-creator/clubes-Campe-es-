@@ -1,3 +1,6 @@
+import {FORMATIONS,formationSlots} from "./player-positions";
+import {gateIncome,money,ensureFields} from "./career";
+import {book,monthStatement} from "./finance";
 import {buildSquad,buildClub,createWorld,simulateFullMatch,substituteMatch,advanceMatch} from "../match-new/simulation";
 import {playerAttributes} from "./player-traits";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
@@ -10,6 +13,34 @@ import {initializeSeason, seasonTable} from "./seasons";
 import {simulateMatch,simulateDetailedMatch,calibrationSample,CALIBRATION_REFERENCE} from "../career/simulation";
 
 describe("career progression",()=>{
+  it("supports twelve formations in both lineup selection and 2D kickoff",()=>{
+    const c=createCareer("Teste","corinthians");
+    for(const formation of FORMATIONS){
+      const slots=formationSlots(formation);expect(slots).toHaveLength(11);
+      expect(new Set(slots.map(s=>JSON.stringify(s.point))).size).toBe(11);
+      const xi=matchEleven({...c,formation});expect(xi).toHaveLength(11);
+      expect(Number.isFinite(matchLineStrength(xi,formation).attack)).toBe(true);
+      const club=buildClub({name:"Teste",short:"TST",color:"#111111",rating:70},buildSquad("formation",70,xi),formation);
+      expect(Object.keys(club.anchors)).toHaveLength(11);
+      expect(Object.values(club.anchors).every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))).toBe(true);
+    }
+  });
+  it("repairs zero ticket prices and capacity and records home receipts once",()=>{
+    let c=ensureFields(createCareer("Teste","corinthians"));
+    c=ensureFields({...c,stadium:{capacity:0,ticketPrice:0,level:1}});
+    expect(c.stadium.capacity).toBeGreaterThan(1000);expect(c.stadium.ticketPrice).toBe(60);
+    expect(money(60)).toBe("R$ 60");
+    const fixture={home:c.clubId,away:"flamengo",round:1,date:c.date,competition:"league" as const,division:"A"};
+    c={...c,fixtures:[fixture],seasonState:{...c.seasonState!,cup:[],competitionFixtures:{}}};
+    const gate=gateIncome(c,fixture);expect(gate.income).toBe(gate.attendance*60);expect(gate.income).toBeGreaterThan(0);
+    const played=completeRound(c,2,1);
+    expect(played.fixtures[0]?.gate?.income).toBe(gate.income);
+    expect(monthStatement(played,c.date.slice(0,7)).rows.bilheteria).toBe(gate.income);
+    expect(played.ledger.flatMap(w=>w.items).filter(i=>i.label.startsWith("Bilheteria"))).toHaveLength(1);
+    const away={...c,fixtures:[{...fixture,home:"flamengo",away:c.clubId}]};
+    const awayResult=completeRound(away,1,1);expect(awayResult.fixtures[0]?.gate).toBeUndefined();
+    expect(monthStatement(awayResult,c.date.slice(0,7)).rows.bilheteria??0).toBe(0);
+  });
   it("tracks training separately from match minutes and persists starter minutes",()=>{
     let c=initializeSeason(createCareer("Teste","chapecoense"));
     const young={...c.squad[0]!,age:19,potential:99,developmentXP:0,minutesPlayed:0,trainingMinutes:0};

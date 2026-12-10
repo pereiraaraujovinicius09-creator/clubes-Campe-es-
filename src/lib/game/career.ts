@@ -16,7 +16,7 @@ import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup,
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; role?:Role; positionSource?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
-export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
+export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
 
@@ -49,7 +49,7 @@ export type CareerV2 = {
   news: NewsItem[];
   transferredIn: string[];
   transferredOut: string[];
-  formation: "4-3-3" | "4-4-2" | "3-5-2" | "5-3-2";
+  formation: import("./player-positions").Formation;
   lineupIds?: string[];
   lineupPositions?: Record<string,{x:number;y:number}>;
   debt: number;
@@ -252,7 +252,8 @@ export function applyDiscipline(p:Player,key:string,cards?:{yellow:boolean;red:b
  return {...p,discipline:{...p.discipline,[key]:{yellow,ban}}};
 }
 export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]) {
-  const [d,m,a]=formation.split("-").map(Number);
+  const shape=formationSlots(formation);
+  const d=shape.filter(s=>s.group==="DEF").length,m=shape.filter(s=>s.group==="MEI").length,a=shape.filter(s=>s.group==="ATA").length;
   const average=(pos:Pos,fallback:number)=>{
     const slots=formationSlots(formation);
     const players=xi.map((p,i)=>({p,slot:slots[i]})).filter(x=>x.slot?.group===pos);
@@ -305,7 +306,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, otherSquads: {}, fixtures: hasCareerLeague ? [] : makeFixtures(`${clubId}:${manager}:2026`, fallbackLeagueIds), market: [], offers: [], news: [],
     transferredIn: [], transferredOut: [], formation: "4-3-3",
-    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: club.capacity, ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
+    debt: startingDebt(clubId, club.debt).value, stadium: { capacity: validCapacity(club.capacity), ticketPrice: 60, level: 1 }, sponsors: initialSponsors(clubId), sponsorOffers: [], staff: DEFAULT_STAFF.map(s => ({ ...s, hiredAt: "2026-01-05" })), ledger: [],
   };
   base.finance = createFinance(base);
   base.market = refreshMarket(base, "2026-01-05");
@@ -350,9 +351,10 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
 }
 
 export const money = (v: number) => {
-  const a = Math.abs(v);
-  const s = a >= 1_000_000 ? `R$ ${(a / 1_000_000).toFixed(a >= 10_000_000 ? 0 : 1).replace(".", ",")} mi` : `R$ ${Math.round(a / 1000)} mil`;
-  return v < 0 ? `-${s}` : s;
+  if(!Number.isFinite(v))return "—";
+  const a=Math.abs(v);
+  const s=a>=1_000_000?`R$ ${(a/1_000_000).toLocaleString("pt-BR",{maximumFractionDigits:1})} mi`:a>=1000?`R$ ${(a/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})} mil`:`R$ ${a.toLocaleString("pt-BR",{maximumFractionDigits:2})}`;
+  return v<0?"-"+s:s;
 };
 
 // ---------- flow ----------
@@ -422,9 +424,8 @@ export function advanceToSeasonEnd(c:CareerV2):CareerV2 {
   return next;
 }
 export function advanceToMatch(c: CareerV2) {
-  let cur = c; let guard = 0;
-  const target = nextFixture(c)?.date;
-  while (guard++ < 400 && target && cur.date < target) { const r = advanceDay(cur); if (r.blocked) break; cur = r.career; }
+  let cur = structuredClone(c); let guard = 0;
+  while(guard++<400){const target=nextFixture(cur)?.date;if(!target||cur.date>=target)break;const r=advanceDay(cur,true);if(r.blocked)break;cur=r.career;}
   return cur;
 }
 
@@ -453,7 +454,8 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const my = isHome ? hg : ag, opp = isHome ? ag : hg;
   next.buxDaily = trackMatch(next.buxDaily, today, { my, opp, cup: nf.competition === 'cup' });
   const club = careerClub(c,c.clubId);
-  const gate = isHome ? gateIncome(c) : null;
+  const gate = isHome ? gateIncome(c,nf) : null;
+  if(gate)target.gate=gate;
   const award = my > opp ? 1_200_000 : my === opp ? 500_000 : 200_000;
   book(next, "premiacao", `Premiação · rodada ${nf.round}`, award);
   if (gate) book(next, "bilheteria", `Bilheteria · ${gate.attendance.toLocaleString("pt-BR")} torcedores`, gate.income);
@@ -492,7 +494,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
     ...c,
     consumables: c.consumables ?? { boost: 2, medicalKit: 2 },
     debt: c.debt ?? club.debt,
-    stadium: c.stadium ?? { capacity: club.capacity, ticketPrice: 60, level: 1 },
+    stadium: {...c.stadium,capacity:validCapacity(c.stadium?.capacity,club.capacity),ticketPrice:validTicketPrice(c.stadium?.ticketPrice),level:Math.max(1,Number(c.stadium?.level)||1)},
     sponsors: (c.sponsors ?? initialSponsors(c.clubId)).map(s => labelSponsor(c.clubId, s)),
     sponsorOffers: c.sponsorOffers ?? [],
     ledger: c.ledger ?? [],
@@ -636,16 +638,22 @@ export function payDebt(c: CareerV2, amount: number, debtId?: string): { career:
   return amortize(c, amount, debtId);
 }
 
-export function gateIncome(c: CareerV2) {
-  const table = computeTable(leagueFixtures(c));
-  const pos = table.findIndex((r) => r.clubId === c.clubId) + 1;
-  const hype = 0.95 - (pos - 1) * 0.015;
-  const priceFactor = Math.max(0.25, 1.25 - c.stadium.ticketPrice / 160);
-  const fill = Math.max(0.2, Math.min(1, hype * priceFactor));
-  const attendance = Math.round(c.stadium.capacity * fill);
-  return { attendance, fill, income: attendance * c.stadium.ticketPrice };
+export function validCapacity(value:unknown,fallback=15000){
+ const n=Number(value),f=Number(fallback);
+ return Number.isFinite(n)&&n>=1000?Math.round(n):Number.isFinite(f)&&f>=1000?Math.round(f):15000;
 }
-
+export function validTicketPrice(value:unknown){const n=Number(value);return Number.isFinite(n)&&n>=10?Math.min(300,Math.round(n)):60;}
+export function gateIncome(c: CareerV2,fixture?:Fixture) {
+ const table=computeTable(leagueFixtures(c)),rank=table.findIndex(r=>r.clubId===c.clubId);
+ const club=careerClub(c,c.clubId),capacity=validCapacity(c.stadium?.capacity,club.capacity),ticketPrice=validTicketPrice(c.stadium?.ticketPrice);
+ const opponent=fixture?careerClub(c,fixture.home===c.clubId?fixture.away:fixture.home):undefined;
+ const stage=fixture?.formatPhase??"";
+ const demand=.72+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
+ const priceFactor=Math.max(.2,Math.min(1.18,1.23-ticketPrice/250));
+ const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,demand*priceFactor)))));
+ return {attendance,fill:attendance/capacity,income:attendance*ticketPrice,ticketPrice};
+}
+export function nextHomeFixture(c:CareerV2){return allFixtures(c).find(f=>f.home===c.clubId&&f.away!=="BYE"&&f.hg==null);}
 export const EXPANSION = { seats: 5000, cost: 25_000_000, days: 60 };
 export function expandStadium(c: CareerV2): { career: CareerV2; error?: string } {
   if (c.stadium.building) return { career: c, error: "Já existe uma obra em andamento." };
