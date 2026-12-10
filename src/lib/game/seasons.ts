@@ -1,11 +1,12 @@
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
 import {phaseCalendar,stageOffset,annualPhaseSlots} from "./annual-calendar";
+import {trackAnnualMatch,calculateAwards} from "./annual-awards";
 import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, registerClubIdentities, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
-import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
+import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, matchEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
 import { brDay, trackSeason } from './bux';
@@ -533,7 +534,7 @@ export function progressCup(c: CareerV2) {
   }
 }
 
-export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[]) {
+export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[],playedMinutes?:Record<string,number>) {
   if (f.hg != null || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return;
   f.hg = hg; f.ag = ag; f.resultSource = 'simulated';
   const r = seeded(`${c.season}:${f.competition}:${f.round}:${f.home}:${f.away}:goals`);
@@ -548,6 +549,10 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
       const assist = r() < 0.75 ? options[Math.floor(r() * options.length)] : undefined;
       f.goals.push({ clubId: id, playerId: scorer.id, player: scorer.name, minute: 1 + Math.floor(r() * 90), ...(assist ? { assistId: assist.id, assist: assist.name } : {}) });
     }
+  }
+  if(f.home!=="BYE"&&f.away!=="BYE"){
+    const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90}));
+    trackAnnualMatch(c,f,participants(f.home),participants(f.away));
   }
   if (f.competition === 'cup') {
     if(f.id?.endsWith('-ida')){f.winner=hg>=ag?f.home:f.away;return;}
@@ -664,6 +669,8 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     const present=new Set(state.clubs.map(x=>x.id));state.clubs.push(...ids.filter(id=>!present.has(id)).map(id=>valid.get(id)!));
   }
   state.calendarRevision=11;
+  next.annualAwards={...next.annualAwards,[c.season]:c.annualAwards?.[c.season]??calculateAwards(c,allFixtures(c))};
+  next.annualStats={year:nextYear,matches:0,players:{}};
   next.season = nextYear;
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;

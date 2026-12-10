@@ -8,7 +8,11 @@ import {phaseCalendar,annualPhaseSlots} from "./annual-calendar";
 import {interleaveCalendar} from "./seasons";
 import {clubNews} from "./club-news";
 import {queueMoments,dismissMoment,isStar} from "./career-moments";
-import {createCareer} from "./career";
+import {createCareer,bestEleven} from "./career";
+import {parsePosition,formationSlots} from "./player-positions";
+import {repairPlayerValue} from "./player-economy";
+import {calculateAwards,trackAnnualMatch} from "./annual-awards";
+import {parseDataPack} from "./datapack";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
@@ -176,6 +180,26 @@ describe("MATCHDAY competition formats",()=>{
  expect(joined.moments?.pending.some(e=>e.kind==="signing"&&e.player===star.name)).toBe(true);
  const sold=queueMoments(joined,{...joined,squad:joined.squad.filter(x=>x.id!==star.id),transferHistory:[{...tr,id:"tr2",from:c.clubId,to:"flamengo"},tr]});
  expect(sold.moments?.pending.some(e=>e.kind==="sale"&&e.player===star.name)).toBe(true);
+ });
+ it("repairs missing and zero imported values and retains natural fullback roles",()=>{
+ const pack=parseDataPack(JSON.stringify({players:[{id:"p",clubId:"c",name:"Lateral",position:"Lateral direito",rating:75,value:0,age:24},{id:"q",clubId:"c",name:"Volante",position:"Volante"}]}),"pack.json");
+ expect(pack.squads.c[0]).toMatchObject({pos:"DEF",role:"LD"});
+ expect(pack.squads.c[0]!.value).toBeGreaterThan(0);expect(pack.squads.c[1]).toMatchObject({pos:"MEI",role:"VOL",rating:60,age:24});
+ expect(repairPlayerValue({...pack.squads.c[0]!,clubId:"livre",value:0}).value).toBe(0);
+ expect(parsePosition("Left-back")).toMatchObject({pos:"DEF",role:"LE"});
+ });
+ it("assigns specialists to their natural slots rather than selecting eleven by reputation",()=>{
+ const slots=formationSlots("4-3-3"),base=createCareer("Teste","corinthians").squad[0]!;
+ const players=slots.map((s,i)=>({...base,id:"role"+i,role:s.role,pos:s.group,rating:72}));
+ players.push({...base,id:"high",role:"LD",pos:"DEF",rating:99});
+ const xi=bestEleven(players);expect(xi.map(p=>p.role)).toEqual(slots.map(s=>s.role));
+ expect(xi[4]?.id).toBe("high");expect(xi[6]?.role).toBe("VOL");
+ });
+ it("selects awards from actual match statistics and does not invent keeper records",()=>{
+ const c=createCareer("Teste","corinthians"),base=c.squad[0]!,keeper={...base,id:"keeper",pos:"GOL" as const,name:"Goleiro"},striker={...base,id:"striker",pos:"ATA" as const,name:"Atacante"};
+ const f:Fixture={home:c.clubId,away:"flamengo",date:c.date,round:1,hg:2,ag:0,competition:"league",goals:[{clubId:c.clubId,playerId:striker.id,player:striker.name,minute:10},{clubId:c.clubId,playerId:striker.id,player:striker.name,minute:60}]};
+ trackAnnualMatch(c,f,[{player:keeper,minutes:90},{player:striker,minutes:90}],[]);
+ const awards=calculateAwards(c,[f]);expect(awards.boot?.id).toBe(striker.id);expect(awards.keeper?.id).toBe(keeper.id);expect(awards.keeper?.cleanSheets).toBe(1);expect(new Set(awards.team.map(p=>p.id)).size).toBe(awards.team.length);
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

@@ -23,6 +23,8 @@ export type Offer = { id: string; playerId: string; fromClub: string; fee: numbe
 export type CareerV2 = {
   version: 2;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
+  annualStats?: {year:string;matches:number;players:Record<string,import("./annual-awards").AnnualStat>};
+  annualAwards?: Record<string,import("./annual-awards").AnnualAwards>;
   drawReveal?: Record<string,number>;
   internationalMarketVersion?: number;
   /** Bônus de Bux ativos nesta carreira (validade em datas do jogo). */
@@ -434,7 +436,7 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   if (c.date < nf.date || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return c;
   const target = allFixtures(next).find(f => f.hg == null && f.ag == null && f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition && f.competitionId === nf.competitionId && f.id === nf.id);
   if (!target) return c;
-  recordFixture(next, target, hg, ag, goals);
+  recordFixture(next, target, hg, ag, goals,playedMinutes);
   if(report)target.report=structuredClone(report);
   const starters = new Set(matchEleven(c).map(p=>p.id));
   const won = nf.home === c.clubId ? hg > ag : ag > hg;

@@ -5,13 +5,18 @@ vi.mock("./onboarding",()=>({Crest:()=> <span>Escudo</span>}));
 vi.mock("./academy-tab",()=>({AcademyTab:()=> <div>Academia</div>}));
 vi.mock("@/integrations/supabase/client",()=>({supabase:{}}));
 import {createCareer,matchEleven,eligiblePlayers} from "@/lib/game/career";
-import {formationPoints,resetLineup,lineupCoordinates,substituteLineup,swapLineup} from "@/lib/game/lineup-office";
+import {formationPoints,resetLineup,lineupCoordinates,substituteLineup,swapLineup,moveLineup} from "@/lib/game/lineup-office";
 import {SquadOffice} from "./squad-office";
 import {StaffTab} from "./staff-tab";
 afterEach(cleanup);
 describe("Mobile football office",()=>{
  it("renders a player roster and opens attributes, contract and formation",()=>{const c=createCareer("Teste","corinthians");render(<SquadOffice career={c} update={vi.fn()}/>);expect(screen.getByRole("textbox",{name:"Buscar jogador"})).toBeTruthy();fireEvent.click(screen.getByRole("tab",{name:"Atributos"}));expect(screen.getByText("Velocidade")).toBeTruthy();fireEvent.click(screen.getByRole("tab",{name:"Contrato"}));expect(screen.getByText("VALOR DE MERCADO")).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Escalação",exact:true}));expect(screen.getByRole("button",{name:"Melhor XI"})).toBeTruthy();});
  it("generates eleven distinct positions for every formation and saves swaps",()=>{let c=createCareer("Teste","corinthians");for(const f of ["4-3-3","4-4-2","3-5-2","5-3-2"] as const){c=resetLineup(c,f);expect(new Set(formationPoints(f).map(p=>JSON.stringify(p))).size).toBe(11);const xi=matchEleven(c);expect(xi).toHaveLength(11);const [a,b]=xi;const coords=lineupCoordinates(c);const changed=swapLineup(c,a.id,b.id);expect(changed.lineupPositions?.[a.id]).toEqual(coords[b.id]);}});
+ it("cancels empty-field drops and swaps only fixed formation slots",()=>{
+ const c=resetLineup(createCareer("Teste","corinthians")),xi=matchEleven(c),a=xi[0]!,b=xi[1]!;
+ expect(moveLineup(c,a.id,{x:99,y:99})).toBe(c);
+ const moved=moveLineup(c,a.id,lineupCoordinates(c)[b.id]!);expect(moved.lineupIds?.[0]).toBe(b.id);expect(moved.lineupPositions?.[a.id]).toEqual(lineupCoordinates(c)[b.id]);
+ });
  it("preserves the slot position on substitution and rejects an injured reserve",()=>{const c=resetLineup(createCareer("Teste","corinthians"));const xi=matchEleven(c),a=xi[0],b=eligiblePlayers(c).find(p=>!xi.some(x=>x.id===p.id))!;const n=substituteLineup(c,a.id,b.id);expect(n.lineupIds).toContain(b.id);expect(n.lineupPositions?.[b.id]).toEqual(c.lineupPositions?.[a.id]);const injured={...c,squad:c.squad.map(p=>p.id===b.id?{...p,injured:true}:p)};expect(substituteLineup(injured,a.id,b.id)).toBe(injured);});
  it("navigates commission overview, professionals and impact",()=>{const c=createCareer("Teste","corinthians");render(<StaffTab career={c} update={vi.fn()}/>);expect(screen.getByText("Relatório do auxiliar")).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Profissionais",exact:true}));expect(screen.getByText("SALÁRIO / MÊS")).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:"Impacto",exact:true}));expect(screen.getByText("Recuperação física")).toBeTruthy();});
 });

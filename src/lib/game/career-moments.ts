@@ -1,12 +1,13 @@
 import type {CareerV2,Fixture,Player} from "./career";
 import {computeTable,nextFixture} from "./career";
-import {allFixtures,careerClub,divisionOf} from "./seasons";
+import {allFixtures,careerClub,divisionOf,seasonFinished} from "./seasons";
+import {calculateAwards,type AnnualAwards} from "./annual-awards";
 import {championOf,rankedLeague} from "./competition-qualification";
 import {formatFinished,matchdayFormat} from "./matchday-formats";
 import {standingZones} from "./standing-zones";
 export const STAR_RATING=85;
 export const isStar=(p:Pick<Player,"rating">)=>p.rating>=STAR_RATING;
-export type CareerMoment={id:string;kind:"intro"|"press"|"signing"|"sale"|"advance"|"champion";date:string;title:string;detail:string;player?:string;competition?:string};
+export type CareerMoment={id:string;kind:"intro"|"press"|"signing"|"sale"|"advance"|"champion"|"awards";date:string;title:string;detail:string;player?:string;competition?:string;awards?:AnnualAwards};
 const own=(c:CareerV2,f:Fixture)=>f.home===c.clubId||f.away===c.clubId;
 const key=(f:Fixture)=>f.competitionId??(f.competition==="cup"?"cup":f.division??"A");
 const phase=(f:Fixture)=>f.formatPhase??"Fase "+f.round;
@@ -57,6 +58,15 @@ export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
   }
  }
  const f=nextFixture(next);
+ const awardYear=before&&before.season!==next.season?before.season:!f&&seasonFinished(next)?next.season:undefined;
+ if(awardYear&&!ids.has(awardYear+"|awards")){
+  const source=awardYear===next.season?next:before!;
+  const award=next.annualAwards?.[awardYear]??calculateAwards(source,allFixtures(source));
+  if(award.ball||award.keeper||award.boot){
+   next={...next,annualAwards:{...next.annualAwards,[awardYear]:award}};
+   add({id:awardYear+"|awards",kind:"awards",date:next.date,title:"GALA DO FUTEBOL",detail:"Premiação da temporada "+awardYear,awards:award});
+  }
+ }
  if(f&&next.date>=f.date){
   const id=key(f),rows=groups.get(id)??[],meta=next.seasonState?.competitionMeta?.find(x=>x.id===id),opponent=f.home===next.clubId?f.away:f.home;
   const name=title(next,id,rows),p=norm(phase(f));let reason="";
