@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { authCallbackError, clearAuthCallbackUrl } from '@/lib/auth-navigation';
+import {nativeRecoveryPending,clearNativeRecovery} from '@/lib/native-google-auth';
 
 type AuthState = { session: Session | null; user: User | null; ready: boolean; error: string | null; recovery: boolean; signOut: () => Promise<void> };
 const AuthContext = createContext<AuthState | null>(null);
@@ -47,10 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!disposed && current === revision) publish(null, null, 'Não foi possível conectar para validar sua sessão. Tente novamente.');
       }
     };
+    const onRecovery=()=>setState(previous=>({...previous,recovery:true}));
+    if(nativeRecoveryPending())onRecovery();
+    window.addEventListener('ccw-native-recovery',onRecovery);
     const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'USER_UPDATED') setState(previous => ({ ...previous, recovery: false }));
+      if (event === 'USER_UPDATED') {clearNativeRecovery();setState(previous => ({ ...previous, recovery: false }));}
       if (event === 'PASSWORD_RECOVERY') setState(previous => ({ ...previous, recovery: true }));
-      if (event === 'SIGNED_OUT') {
+      if (event === 'SIGNED_OUT') {clearNativeRecovery();
         revision++;
         void queryClient.cancelQueries(); queryClient.clear(); identity = null;
         publish(null, null);
@@ -77,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!disposed) clearAuthCallbackUrl();
     };
     void bootstrap().catch(() => publish(null, null, 'Não foi possível concluir o acesso. Tente novamente.'));
-    return () => { disposed = true; revision++; timers.forEach(clearTimeout); subscription.subscription.unsubscribe(); };
+    return () => { disposed = true; revision++; timers.forEach(clearTimeout); window.removeEventListener('ccw-native-recovery',onRecovery); subscription.subscription.unsubscribe(); };
   }, [queryClient, navigate]);
 
   const signOut = async () => {

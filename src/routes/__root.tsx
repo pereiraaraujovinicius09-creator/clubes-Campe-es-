@@ -13,7 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider } from '@/components/auth-provider';
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
 function NotFoundComponent() {
@@ -21,16 +21,16 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          Não foi possível localizar esta tela.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Voltar ao início
           </Link>
         </div>
       </div>
@@ -41,22 +41,20 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
+
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          Não foi possível abrir esta tela
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong while opening this page. The technical details below can help identify the cause.
+          O jogo encontrou um erro. Você pode tentar novamente sem apagar seus dados.
         </p>
         <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
           <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
-            Technical error
+            Detalhes técnicos
           </p>
           <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-foreground">
             {error instanceof Error
@@ -74,14 +72,14 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            Tentar novamente
           </button>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
-          </a>
+            Voltar ao início
+          </Link>
         </div>
       </div>
     </div>
@@ -139,6 +137,7 @@ function RootComponent() {
   // Recupera automaticamente quando uma publicação troca os arquivos com hash
   // enquanto o navegador ainda está tentando abrir uma rota antiga.
   useEffect(() => {
+    if(import.meta.env.MODE==="android")return;
     const recoveryKey = `ccw:chunk-recovery:${window.location.pathname}`;
     const previousRecovery = Number(sessionStorage.getItem(recoveryKey) || 0);
     const recoveryIsRecent = previousRecovery > 0 && Date.now() - previousRecovery < 30_000;

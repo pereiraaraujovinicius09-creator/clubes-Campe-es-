@@ -475,7 +475,7 @@ async function readZip(file: File): Promise<Array<{ name: string; blob: Blob }>>
     let blob: Blob;
     if (method === 0) blob = compressed;
     else if (method === 8) {
-      if (typeof DecompressionStream === "undefined") throw new Error("Seu navegador não suporta descompactar esse ZIP. Atualize o Chrome e tente novamente.");
+      if (typeof DecompressionStream === "undefined") throw new Error("Não foi possível descompactar o ZIP neste aparelho. Tente importar um ZIP sem compressão ou um arquivo JSON.");
       const stream = compressed.stream().pipeThrough(new DecompressionStream("deflate-raw"));
       blob = await new Response(stream).blob();
     } else throw new Error("O ZIP usa compressão não suportada. Gere o arquivo com ZIP padrão.");
@@ -641,7 +641,7 @@ async function initializeDataPackOnce(): Promise<void> {
     }
   } finally { db.close(); }
   try {
-    if (!cachedDataPack) {
+    if (!cachedDataPack && (import.meta.env.MODE!=="android" || import.meta.env.VITE_HAS_BUNDLED_DATAPACK==="true")) {
       const response = await fetch("/ClubeCampeaoWorld_Datapack.zip", {signal:AbortSignal.timeout(30000)});
       if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error("Pacote oficial indisponível: "+response.status);
       const parsed = await parseDataPackFile(new File([await response.blob()], "ClubeCampeaoWorld_Datapack.zip", {type:"application/zip"}));
@@ -654,11 +654,11 @@ async function initializeDataPackOnce(): Promise<void> {
   finally { dataPackReady = true; }
 }
 export async function saveDataPack(pack: DataPackImport): Promise<void> {
-  if (typeof indexedDB === "undefined") throw new Error("Este navegador não oferece armazenamento IndexedDB.");
+  if (typeof indexedDB === "undefined") throw new Error("O armazenamento de dados do aplicativo não está disponível.");
   const compact = compactPack(pack);
   try {
     // Ask the browser to preserve this game's IndexedDB data where supported.
-    if (navigator.storage?.persist) await navigator.storage.persist();
+    if (import.meta.env.MODE!=='android' && navigator.storage?.persist) await navigator.storage.persist();
   } catch {
     // Persistence permission is browser-controlled; continue and let IndexedDB report quota errors.
   }
@@ -675,7 +675,7 @@ export async function saveDataPack(pack: DataPackImport): Promise<void> {
     dataPackReady = true;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (/quota|storage|space|full/i.test(message)) throw new Error("O navegador não tem espaço disponível para armazenar esse DataPack de até 1 GB.");
+    if (/quota|storage|space|full/i.test(message)) throw new Error("Não há espaço disponível no armazenamento do aplicativo para este DataPack.");
     throw error;
   } finally { db.close(); }
 }

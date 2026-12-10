@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/rea
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { authReturnUrl } from '@/lib/auth-navigation';
-import { startGoogleLogin } from '@/lib/native-google-auth';
+import { startGoogleLogin,beginNativeEmailFlow,cancelNativeEmailFlow } from '@/lib/native-google-auth';
 import { Button } from '@/components/ui/button';
 import { useAuth } from "@/hooks/useAuth";
 
@@ -46,11 +46,14 @@ export function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) setMsg("E-mail ou senha incorretos. Confira os dados ou use “Esqueci a senha” para recuperar seu acesso.");
       } else if (mode === "signup") {
+        beginNativeEmailFlow('signup');
         const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: authReturnUrl(window.location.origin) } });
-        if (error) setMsg(error.message);
+        if (error) {cancelNativeEmailFlow();setMsg(error.message);}
         else if (!data.session) setMsg("Confira seu e-mail e confirme o cadastro pelo link enviado antes de entrar.");
       } else {
+        beginNativeEmailFlow('recovery');
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authReturnUrl(window.location.origin, true) });
+        if(error)cancelNativeEmailFlow();
         setMsg(error ? error.message : "Se houver uma conta com esse e-mail, enviamos um link para redefinir a senha.");
       }
     } catch {
@@ -71,7 +74,7 @@ export function AuthPage() {
   };
 
   return (
-    <main className="reboot-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><a href="/">Voltar ao jogo ›</a></aside>
+    <main className="reboot-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
       <form className="reboot-auth-form" onSubmit={submit}>
         <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <span className="auth-kicker">SUA JORNADA CONTINUA AQUI</span>

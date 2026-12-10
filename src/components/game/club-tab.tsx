@@ -1,3 +1,4 @@
+import { confirmAction,handleExternalLink } from "@/lib/platform-services";
 import { useState } from "react";
 import { Landmark, Building2, Handshake, Wallet, Hammer, Ticket, BookOpen, PiggyBank, ExternalLink, Coins, Briefcase } from "lucide-react";
 import { toast } from "sonner";
@@ -191,7 +192,7 @@ function Debt({ career, update }: Props) {
               <div><span>Entidade</span><b className="g-small-b">{ref.entity}</b></div>
             </div>
             <p className="g-mini"><Tag status="oficial" /> {ref.note}</p>
-            <a className="g-link" href={ref.sourceUrl} target="_blank" rel="noreferrer"><ExternalLink /> {ref.sourceTitle}</a>
+            <a className="g-link" href={ref.sourceUrl} onClick={e=>handleExternalLink(e,ref.sourceUrl)} target="_blank" rel="noreferrer"><ExternalLink /> {ref.sourceTitle}</a>
             <p className="g-mini">Consultado em {fmtDate("2026-11-01")}. {ref.metric === "Endividamento líquido" ? "Este valor foi usado como saldo inicial em carreiras novas." : "Por não ser dívida, não substitui o saldo inicial estimado da carreira."}</p>
           </>
         ) : (
@@ -285,7 +286,7 @@ function Sponsors({ career, update }: Props) {
               </div>
               {s.slot !== "Material esportivo" && (
                 <div className="g-offer-act">
-                  <button className="g-btn g-btn-sm g-btn-ghost" onClick={() => { if (confirm(`Rescindir com ${s.company}? Multa de ${money(sponsorExitFee(career, s))}.`)) apply(cancelSponsor(career, s.id), update, "Contrato rescindido"); }}>RESCINDIR</button>
+                  <button className="g-btn g-btn-sm g-btn-ghost" onClick={async () => { if (await confirmAction(`Rescindir com ${s.company}? Multa de ${money(sponsorExitFee(career, s))}.`,"Rescisão de patrocínio")) apply(cancelSponsor(career, s.id), update, "Contrato rescindido"); }}>RESCINDIR</button>
                 </div>
               )}
             </li>
@@ -314,7 +315,7 @@ function Sources({ career }: { career: CareerV2 }) {
           <p className="g-mini"><b>{s.publisher}</b> · publicado: {/^\d{4}-\d{2}-\d{2}$/.test(s.published) ? fmtDate(s.published) : s.published} · consultado: {fmtDate(s.accessed)}</p>
           <p className="g-mini"><b>Metodologia:</b> {s.methodology}</p>
           <p className="g-mini"><b>Uso no jogo:</b> {s.usedFor}</p>
-          {s.url && <a className="g-link" href={s.url} target="_blank" rel="noreferrer"><ExternalLink /> Abrir fonte</a>}
+          {s.url && <a className="g-link" href={s.url} onClick={e=>handleExternalLink(e,s.url!)} target="_blank" rel="noreferrer"><ExternalLink /> Abrir fonte</a>}
           {s.id === "ibope-2025" && <p className="g-mini">Setores (marcas únicas): {Object.entries(SECTOR_WEIGHTS_2025).map(([k, v]) => `${k} ${v} (${Math.round((v / total) * 100)}%)`).join(" · ")}.</p>}
           {s.id === "ibge-cempre-2024" && <p className="g-mini">No seu clube: {f.staff.count} funcionários (quantidade simulada) × R$ {f.staff.monthlySalary.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/mês (sem encargos).</p>}
           {s.id === "modelo-jogo" && <p className="g-mini">Dívida histórica: {(STRUCTURAL_DEBT.monthlyRate * 100).toLocaleString("pt-BR")}% ao mês em {STRUCTURAL_DEBT.installments} parcelas. Empréstimos: {LOAN_OPTIONS.map((o) => `${o.months}x a ${(o.monthlyRate * 100).toLocaleString("pt-BR")}%`).join(", ")}.</p>}
@@ -325,7 +326,7 @@ function Sources({ career }: { career: CareerV2 }) {
         <p className="g-mini">Exercício 2025, documentos dos próprios clubes, consultados em {fmtDate("2026-11-01")}. Passivo total e endividamento líquido são métricas diferentes e não devem ser comparados diretamente.</p>
         <ul className="g-src-list">
           {Object.entries(DEBT_REFERENCES).map(([id, r]) => (
-            <li key={id}><b>{clubById(id).name}</b><span>{r.metric}: {money(r.value ?? 0)} · {r.entity}</span><a href={r.sourceUrl} target="_blank" rel="noreferrer">{r.sourceTitle}</a></li>
+            <li key={id}><b>{clubById(id).name}</b><span>{r.metric}: {money(r.value ?? 0)} · {r.entity}</span><a href={r.sourceUrl} onClick={e=>handleExternalLink(e,r.sourceUrl)} target="_blank" rel="noreferrer">{r.sourceTitle}</a></li>
           ))}
           {Object.entries(DEBT_PENDING).map(([id, note]) => <li key={id}><b>{clubById(id).name}</b><span>Não verificado: {note}</span></li>)}
         </ul>

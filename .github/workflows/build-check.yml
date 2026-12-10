@@ -21,6 +21,6 @@ jobs:
       - name: Instalar dependências
         run: bun install --frozen-lockfile
       - name: Testar regressões de carreira
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/lib/android-compat.test.ts
       - name: Verificar compilação
         run: bun run build

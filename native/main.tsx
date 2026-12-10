@@ -5,7 +5,9 @@ import { createRouter, RouterProvider } from '@tanstack/react-router';
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
-import { finishNativeGoogleLogin, setNativeGoogleBrowser } from '../src/lib/native-google-auth';
+import { Dialog } from '@capacitor/dialog';
+import { installPlatformServices } from '../src/lib/platform-services';
+import { finishNativeGoogleLogin, setNativeGoogleBrowser,nativeRecoveryPending } from '../src/lib/native-google-auth';
 import { toast } from 'sonner';
 import { Route as root } from '../src/routes/__root';
 import { Route as home } from '../src/routes/index';
@@ -31,34 +33,54 @@ if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('GodotReplay')) 
   (window as Window & {ccwGodotReplay?:(payload:string)=>Promise<void>}).ccwGodotReplay=payload=>plugin.open({payload});
 }
 const originalFetch = window.fetch.bind(window);
-window.fetch = async (input, init) => {
-  const request = new Request(input, init);
-  const u = new URL(request.url);
-  if (u.origin === location.origin && u.pathname.startsWith('/api/football/')) {
-    u.protocol='https:';u.host='clubchampions.vercel.app';u.port='';
-    if (Capacitor.isNativePlatform() && request.method === 'GET') {
-      const response = await CapacitorHttp.get({url:u.href,headers:Object.fromEntries(request.headers.entries()),responseType:'text'});
-      const body=typeof response.data==='string'?response.data:JSON.stringify(response.data);
-      return new Response(body,{status:response.status,headers:{'content-type':'application/json'}});
-    }
-    return originalFetch(new Request(u.href,request));
-  }
-  return originalFetch(input,init);
+const API_ORIGIN='https://clubchampions.vercel.app';
+window.fetch = async (input,init) => {
+ const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+ const u=new URL(raw,window.location.href);
+ if(u.origin!==location.origin||!u.pathname.startsWith('/api/football/'))return originalFetch(input,init);
+ const method=init?.method??(input instanceof Request?input.method:'GET');
+ const target=new URL(u.pathname+u.search,API_ORIGIN);
+ if(!Capacitor.isNativePlatform()||method.toUpperCase()!=='GET')return originalFetch(target.href,init);
+ const headers=new Headers(input instanceof Request?input.headers:undefined);
+ new Headers(init?.headers).forEach((value,key)=>headers.set(key,value));
+ const signal=init?.signal??(input instanceof Request?input.signal:undefined);
+ if(signal?.aborted)throw new DOMException('Request aborted','AbortError');
+ const request=CapacitorHttp.get({url:target.href,headers:Object.fromEntries(headers.entries()),responseType:'text',connectTimeout:15000,readTimeout:20000});
+ let abort: (()=>void)|undefined;
+ try{
+  const result=signal?await Promise.race([request,new Promise<never>((_,reject)=>{abort=()=>reject(new DOMException('Request aborted','AbortError'));signal.addEventListener('abort',abort,{once:true});})]):await request;
+  const body=typeof result.data==='string'?result.data:JSON.stringify(result.data);
+  return new Response([204,205,304].includes(result.status)?null:body,{status:result.status,headers:{'content-type':'application/json'}});
+ }finally{if(abort)signal?.removeEventListener('abort',abort);}
 };
 const router = createRouter({routeTree:tree,context:{queryClient:new QueryClient()},scrollRestoration:true,defaultPreloadStaleTime:0});
 if(Capacitor.isNativePlatform()){
   setNativeGoogleBrowser(url=>Browser.open({url}));
+  installPlatformServices({
+   confirm:async(title,message)=>(await Dialog.confirm({title,message,okButtonTitle:'Confirmar',cancelButtonTitle:'Cancelar'})).value,
+   prompt:async(title,message,value)=>{const result=await Dialog.prompt({title,message,inputText:value,okButtonTitle:'Confirmar',cancelButtonTitle:'Cancelar'});return result.cancelled?null:result.value;},
+   openExternal:async url=>{await Browser.open({url});},
+  });
+  let backBusy=false;
+  void App.addListener('backButton',async()=>{
+   if(backBusy)return;
+   if(!window.dispatchEvent(new Event('ccw-android-back',{cancelable:true})))return;
+   const current=router.state.location.pathname;
+   if(current!=='/'){await router.navigate({to:'/',replace:true});return;}
+   backBusy=true;try{if((await Dialog.confirm({title:'Sair do jogo',message:'Deseja fechar o Clube Campeão World?',okButtonTitle:'Sair',cancelButtonTitle:'Continuar'})).value)await App.exitApp();}finally{backBusy=false;}
+  });
+  void App.addListener('appStateChange',({isActive})=>window.dispatchEvent(new Event(isActive?'ccw-app-resume':'ccw-app-pause')));
   const receive=async (url:string)=>{
     try{
       const handled=await finishNativeGoogleLogin(url);
       if(handled){
         await Browser.close().catch(()=>{});
-        await router.navigate({to:'/',replace:true});
+        await router.navigate({to:nativeRecoveryPending()?'/reset-password':'/',replace:true});
       }
     }catch{
       await Browser.close().catch(()=>{});
       await router.navigate({to:'/auth',replace:true});
-      toast.error('Não foi possível concluir o login Google. Confira o endereço de retorno no Supabase e tente novamente.');
+      toast.error('Não foi possível concluir o acesso. Confira o link de retorno ou solicite um novo acesso.');
     }
   };
   // Register before checking a cold launch, so callbacks are not lost.

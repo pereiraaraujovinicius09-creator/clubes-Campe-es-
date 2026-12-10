@@ -3,6 +3,8 @@ import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
 import { playerAttributes } from "@/lib/game/player-traits";
 import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
+import { useNavigate } from "@tanstack/react-router";
+import { confirmAction } from "@/lib/platform-services";
 import { motion, useReducedMotion } from "motion/react";
 import { PlayerCard } from "./player-card";
 import { ManagerAvatar } from "./manager-avatar";
@@ -45,6 +47,7 @@ const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short
 type Props = { slotId: string | null; userId: string | null };
 
 export function Game({ slotId, userId }: Props) {
+  const navigate=useNavigate();
   const reducedMotion = useReducedMotion();
   const [career, setCareer] = useState<CareerV2 | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,13 +61,13 @@ export function Game({ slotId, userId }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, !!career]);
+  useEffect(() => { document.querySelector(".reboot-career-stage")?.scrollTo({top:0,behavior:"instant"}); }, [tab, !!career]);
 
   useEffect(() => subscribeSlotSave(slotId, userId, () => setSaveState(getSlotSaveStatus(slotId, userId))), [slotId, userId]);
   useEffect(() => {
     const retry = () => { void retrySlotSave(slotId, userId, career).catch(() => {}); };
-    window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
+    window.addEventListener("online", retry);window.addEventListener("ccw-app-resume",retry);
+    return () => {window.removeEventListener("online",retry);window.removeEventListener("ccw-app-resume",retry);};
   }, [slotId, userId, career]);
 
   useEffect(() => {
@@ -97,9 +100,10 @@ export function Game({ slotId, userId }: Props) {
     queueSave(c);
   };
 
+  useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(live||loading||leaving)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,navigate]);
   if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
-  if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>window.location.replace("/career-select")}>ABRIR CENTRAL DE CARREIRAS</button></div>;
+  if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
 
   const club = dataPackClubCatalog().find((item) => item.id === career.clubId) ?? clubById(career.clubId);
   const nf = nextFixture(career);
@@ -365,9 +369,9 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
           <>
           {xi.includes(sel) && <Button variant="outline" className="g-btn" onClick={() => { setMovePlayerId(sel.id); setSel(null); }}>MOVER NO CAMPO</Button>}
           <Button variant="outline" className="g-btn" disabled={xi.includes(sel)} onClick={() => { const same=xi.filter(p=>p.pos===sel.pos).sort((a,b)=>a.rating-b.rating); const outgoing=same[0]??[...xi].sort((a,b)=>a.rating-b.rating)[0]; if(!outgoing)return; update({...career,lineupIds:xi.map(p=>p.id===outgoing.id?sel.id:p.id)}); setSel(null); toast.success(sel.name+" entrou no time titular"); }}>COLOCAR NO TIME</Button>
-          <Button variant="ghost" className="g-btn g-btn-danger" onClick={() => {
+          <Button variant="ghost" className="g-btn g-btn-danger" onClick={async () => {
             const fee = Math.round(sel.value * 0.8);
-            if (!confirm(`Vender ${sel.name} por ${money(fee)} agora? (propostas de clubes costumam pagar mais)`)) return;
+            if (!await confirmAction(`Vender ${sel.name} por ${money(fee)} agora? (propostas de clubes costumam pagar mais)`,"Venda de jogador")) return;
             const r = sellPlayer(career, sel.id, fee);
             if (r.error) toast.error(r.error); else { update(r.career); toast.success(`${sel.name} vendido por ${money(fee)}`); setSel(null); }
           }}>VENDER JÁ · {money(Math.round(sel.value * 0.8))}</Button>

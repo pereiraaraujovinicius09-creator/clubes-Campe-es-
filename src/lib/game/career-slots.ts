@@ -65,16 +65,17 @@ export function getSlot(id: string, userId: string | null = null): CareerV2 | nu
   } catch { return null; }
 }
 export function saveSlot(id: string, career: CareerV2, userId: string | null = null): void {
-  try { localStorage.setItem(slotKey(id, userId), JSON.stringify(career)); } catch { /* storage indisponível */ }
+  localStorage.setItem(slotKey(id, userId), JSON.stringify(career));
 }
 export function createSlot(manager: string, clubId: string, career: CareerV2, userId: string | null = null): string {
   const id = newSlotId();
   saveSlot(id, { ...career, manager: manager.trim(), clubId }, userId);
   setActiveSlot(id, userId);
+  if(getActiveSlot(userId)!==id)throw Error("Não foi possível selecionar a carreira salva.");
   return id;
 }
 export function deleteSlot(id: string, userId: string | null = null): void {
-  try { localStorage.removeItem(slotKey(id, userId)); } catch { /* storage indisponível */ }
+  localStorage.removeItem(slotKey(id, userId));
   if (getActiveSlot(userId) === id) setActiveSlot(null, userId);
 }
 export function renameSlot(id: string, name: string, userId: string | null = null): void {

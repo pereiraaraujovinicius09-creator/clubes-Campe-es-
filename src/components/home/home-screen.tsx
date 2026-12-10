@@ -76,10 +76,12 @@ export function HomeScreen() {
     };
     refreshSlots();
     window.addEventListener("focus", refreshSlots);
+    window.addEventListener("ccw-app-resume", refreshSlots);
     window.addEventListener("pageshow", refreshSlots);
     window.addEventListener("storage", refreshSlots);
     return () => {
       window.removeEventListener("focus", refreshSlots);
+      window.removeEventListener("ccw-app-resume", refreshSlots);
       window.removeEventListener("pageshow", refreshSlots);
       window.removeEventListener("storage", refreshSlots);
     };
@@ -96,6 +98,7 @@ export function HomeScreen() {
     return () => { cancelled = true; };
   }, [user?.id, day, attempt]);
 
+  useEffect(()=>{const back=(e:Event)=>{if(importingPack){e.preventDefault();return;}if(tab!=="inicio"){e.preventDefault();setTab("inicio");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[tab,importingPack]);
   const openCareer = (id?: string) => {
     const target = id ?? currentSlot?.id;
     if (target) setActiveSlot(target, user?.id ?? null);

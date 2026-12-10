@@ -1,5 +1,7 @@
-/** Public, same-origin callback addresses work in both preview and production. */
-export function authReturnUrl(origin: string, recovery = false): string {
+/** Web uses its public origin; Android never emails a localhost address. */
+export const NATIVE_CALLBACK="com.clubecampeao.world://auth/callback";
+export function authReturnUrl(origin: string, recovery = false, native = import.meta.env.MODE === "android"): string {
+  if(native)return NATIVE_CALLBACK;
   return new URL(recovery ? '/reset-password' : '/auth/callback', origin).href;
 }
 

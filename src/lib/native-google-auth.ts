@@ -1,6 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
-import { authReturnUrl } from './auth-navigation';
-export const NATIVE_AUTH_REDIRECT='com.clubecampeao.world://auth/callback';
+import { authReturnUrl,NATIVE_CALLBACK } from './auth-navigation';
+export const NATIVE_AUTH_REDIRECT=NATIVE_CALLBACK;
+const flowKey='ccw-native-auth-flow';
+export function beginNativeEmailFlow(flow:'signup'|'recovery'){if(import.meta.env.MODE==='android'||openBrowser){localStorage.setItem(pendingKey,String(Date.now()));localStorage.setItem(flowKey,flow);lastCode='';}}
+export function cancelNativeEmailFlow(){localStorage.removeItem(pendingKey);localStorage.removeItem(flowKey);}
+export function nativeRecoveryPending(){return sessionStorage.getItem('ccw-native-recovery')==='1';}
+export function clearNativeRecovery(){sessionStorage.removeItem('ccw-native-recovery');}
 const pendingKey='ccw-native-oauth-start';
 let openBrowser:((url:string)=>Promise<unknown>)|undefined;
 let exchanging=false;
@@ -20,24 +25,26 @@ export async function startGoogleLogin(){
   return;
  }
  localStorage.setItem(pendingKey,String(Date.now()));
+ localStorage.setItem(flowKey,'google');
  lastCode='';
  try{
   const {data,error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:NATIVE_AUTH_REDIRECT,skipBrowserRedirect:true}});
   if(error||!data.url)throw error??new Error('Missing Google URL');
   await openBrowser(data.url);
- }catch(e){localStorage.removeItem(pendingKey);throw e;}
+ }catch(e){cancelNativeEmailFlow();throw e;}
 }
 export async function finishNativeGoogleLogin(raw:string){
  const cb=parseNativeGoogleCallback(raw);
  if(!cb||exchanging||cb.code&&cb.code===lastCode)return false;
- const started=Number(localStorage.getItem(pendingKey)||0);
- if(!started||Date.now()-started>30*60*1000)return false;
- if(cb.error||!cb.code){localStorage.removeItem(pendingKey);throw new Error('OAuth callback rejected');}
+ const started=Number(localStorage.getItem(pendingKey)||0),flow=localStorage.getItem(flowKey)??'google';
+ if(!started||Date.now()-started>(flow==='google'?30*60*1000:24*60*60*1000))throw new Error('Solicitação expirada. Abra o acesso novamente.');
+ if(cb.error||!cb.code){cancelNativeEmailFlow();throw new Error('OAuth callback rejected');}
  exchanging=true;
  lastCode=cb.code;
  try{
   const {data,error}=await supabase.auth.exchangeCodeForSession(cb.code);
   if(error||!data.session)throw error??new Error('Missing session');
+  if(flow==='recovery'){sessionStorage.setItem('ccw-native-recovery','1');window.dispatchEvent(new Event('ccw-native-recovery'));}
   return true;
- }finally{localStorage.removeItem(pendingKey);exchanging=false;}
+ }finally{cancelNativeEmailFlow();exchanging=false;}
 }

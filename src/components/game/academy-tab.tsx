@@ -1,3 +1,4 @@
+import { confirmAction,handleExternalLink } from "@/lib/platform-services";
 import { useState } from "react";
 import { GraduationCap, Dumbbell, Binoculars, Trophy, X, ExternalLink, ArrowUpCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -106,7 +107,7 @@ function YouthSheet({ y, career, onClose, onDone }: { y: Youth; career: CareerV2
         <button className="g-btn g-btn-big" disabled={y.age < 16} onClick={() => { const r = promoteYouth(career, y.id); if (r.error) toast.error(r.error); else { toast.success(`${y.name} subiu ao profissional`); onDone(r.career); } }}>
           {y.age < 16 ? "PROMOÇÃO A PARTIR DOS 16 ANOS" : "PROMOVER AO PROFISSIONAL"}
         </button>
-        <button className="g-btn g-btn-ghost" onClick={() => { if (confirm(`Dispensar ${y.name} da base?`)) { onDone(releaseYouth(career, y.id).career); toast.success("Atleta dispensado"); } }}>DISPENSAR</button>
+        <button className="g-btn g-btn-ghost" onClick={async () => { if (await confirmAction(`Dispensar ${y.name} da base?`,"Dispensa de atleta")) { onDone(releaseYouth(career, y.id).career); toast.success("Atleta dispensado"); } }}>DISPENSAR</button>
       </div>
     </div>
   );
@@ -213,7 +214,7 @@ function Competitions({ career }: { career: CareerV2 }) {
         <h3 className="g-h">FONTE</h3>
         <p className="g-mini"><b>{YOUTH_SOURCE.publisher}</b> · consultado em {fmtDate(YOUTH_SOURCE.accessed)}</p>
         <p className="g-mini">{YOUTH_SOURCE.methodology}</p>
-        <a className="g-link" href={YOUTH_SOURCE.url} target="_blank" rel="noreferrer"><ExternalLink /> Abrir fonte</a>
+        <a className="g-link" href={YOUTH_SOURCE.url} onClick={e=>handleExternalLink(e,YOUTH_SOURCE.url)} target="_blank" rel="noreferrer"><ExternalLink /> Abrir fonte</a>
       </section>
     </>
   );

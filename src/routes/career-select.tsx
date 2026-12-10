@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute,useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ProgressLoading } from "@/components/ui/progress-loading";
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/career-select")({
 export type CareerStart = { manager: string; clubId: string };
 
 export function CareerSelect() {
+  const navigate=useNavigate();
   const { user, ready, signOut } = useAuth();
   const [accountBusy, setAccountBusy] = useState(false);
   const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
@@ -191,16 +192,17 @@ export function CareerSelect() {
       createSlot(manager, clubId, c, user?.id ?? null);
       setCreationProgress(100);setCreationStage("Carreira criada");
       // Vai direto para o jogo da carreira recém-criada.
-      window.location.href = "/career";
+      await navigate({to:"/career",replace:true});
     } catch (error) {
       console.error("Falha na criação da carreira:",error);
       setBusy(false);
-      toast.error("Não foi possível criar a carreira. Verifique o armazenamento do navegador e tente novamente.");
+      toast.error("Não foi possível criar a carreira. Verifique o espaço de armazenamento do aparelho e tente novamente.");
     }
   };
 
+  useEffect(()=>{const back=(e:Event)=>{if(busy){e.preventDefault();return;}if(openDelete||openRename){e.preventDefault();setOpenDelete(null);setOpenRename(null);}else if(creating){e.preventDefault();if(step>0)setStep(v=>v-1);else setCreating(false);}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[busy,openDelete,openRename,creating,step]);
   const handleDelete = (id: string) => {
-    deleteSlot(id, user?.id ?? null);
+    try{deleteSlot(id, user?.id ?? null);}catch{toast.error("Não foi possível excluir a carreira.");return;}
     setOpenDelete(null);
     refresh();
     toast.success("Carreira excluída.");
@@ -208,7 +210,7 @@ export function CareerSelect() {
 
   const handleRename = (id: string) => {
     if (!renameName.trim()) return toast.error("Informe um nome válido para a carreira.");
-    renameSlot(id, renameName, user?.id ?? null);
+    try{renameSlot(id, renameName, user?.id ?? null);}catch{toast.error("Não foi possível renomear a carreira.");return;}
     setOpenRename(null);
     setRenameName("");
     refresh();
@@ -217,8 +219,8 @@ export function CareerSelect() {
 
   return (
     <div className="reboot-library">
-      <header className="reboot-library-top"><button onClick={()=>window.location.replace("/")}><ArrowLeft size={19}/> INÍCIO</button><div><Trophy size={23}/> CENTRAL DE CARREIRAS</div><button onClick={()=>void openCreator()}><Plus size={19}/> NOVA CARREIRA</button></header>
-      <main className="reboot-library-main"><div className="reboot-library-title"><span>SELECIONE UM SAVE</span><h1>Suas histórias</h1><p>{slots.length} carreira(s) neste aparelho · {user?"Conta conectada":"Modo local"}</p></div><div className="reboot-library-grid"><button className="reboot-new-slot" onClick={()=>void openCreator()}><Plus size={36}/><b>CRIAR CARREIRA</b><small>Personalize seu treinador e escolha um clube</small></button>{slots.map(s=><article className="reboot-library-slot" key={s.id}><div className="reboot-library-club"><Shield size={35}/><div><small>{s.season} · {s.division}</small><h2>{s.clubName}</h2><p>{s.manager}</p></div></div><div className="reboot-library-cash"><small>CAIXA</small><b>{money(s.balance)}</b></div><div className="reboot-library-actions"><button onClick={()=>{setActiveSlot(s.id,user?.id??null);window.location.href="/career";}}><Play size={17}/> ABRIR</button><button aria-label="Renomear carreira" onClick={()=>{setOpenRename(s.id);setRenameName(s.name);}}><Edit3 size={17}/></button><button aria-label="Excluir carreira" onClick={()=>setOpenDelete(s.id)}><Trash2 size={17}/></button></div></article>)}</div></main>
+      <header className="reboot-library-top"><button onClick={()=>navigate({to:"/",replace:true})}><ArrowLeft size={19}/> INÍCIO</button><div><Trophy size={23}/> CENTRAL DE CARREIRAS</div><button onClick={()=>void openCreator()}><Plus size={19}/> NOVA CARREIRA</button></header>
+      <main className="reboot-library-main"><div className="reboot-library-title"><span>SELECIONE UM SAVE</span><h1>Suas histórias</h1><p>{slots.length} carreira(s) neste aparelho · {user?"Conta conectada":"Modo local"}</p></div><div className="reboot-library-grid"><button className="reboot-new-slot" onClick={()=>void openCreator()}><Plus size={36}/><b>CRIAR CARREIRA</b><small>Personalize seu treinador e escolha um clube</small></button>{slots.map(s=><article className="reboot-library-slot" key={s.id}><div className="reboot-library-club"><Shield size={35}/><div><small>{s.season} · {s.division}</small><h2>{s.clubName}</h2><p>{s.manager}</p></div></div><div className="reboot-library-cash"><small>CAIXA</small><b>{money(s.balance)}</b></div><div className="reboot-library-actions"><button onClick={()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});}}><Play size={17}/> ABRIR</button><button aria-label="Renomear carreira" onClick={()=>{setOpenRename(s.id);setRenameName(s.name);}}><Edit3 size={17}/></button><button aria-label="Excluir carreira" onClick={()=>setOpenDelete(s.id)}><Trash2 size={17}/></button></div></article>)}</div></main>
       {creating&&<div className="new-career-studio reboot-creator">
        <header className="ncs-head"><Trophy size={25}/><b>CRIAR CARREIRA</b><nav>{["TREINADOR","CLUBE","CONTRATO"].map((name,i)=><button key={name} disabled={i>step} aria-current={i===step?"step":undefined} onClick={()=>setStep(i)}><span>{i+1}</span>{name}</button>)}</nav><button className="ncs-close" onClick={()=>setCreating(false)} aria-label="Fechar"><X size={20}/></button></header>
        {pickerLoading?<ProgressLoading embedded title="PREPARANDO O MUNDO" description="Carregando os clubes e elencos do DataPack." stage="Leitura do mundo"/>:<motion.div key={step} initial={{opacity:0,x:8}} animate={{opacity:1,x:0}} transition={{duration:.18}} className="ncs-body">

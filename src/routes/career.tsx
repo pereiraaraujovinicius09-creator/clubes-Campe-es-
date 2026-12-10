@@ -25,7 +25,7 @@ export function CareerPage() {
   return <>
     <Game key={user?.id ?? "guest"} slotId={slot} userId={user?.id ?? null} />
     <div className="account-chip">
-      {user ? <Button variant="ghost" title="Desconectar da conta" onClick={() => signOut().catch(() => toast.error("Não foi possível sair da conta. Tente novamente."))}>Desconectar</Button> : <a href="/auth" title="Entre para salvar na nuvem">Conectar conta</a>}
+      {user ? <Button variant="ghost" title="Desconectar da conta" onClick={() => signOut().catch(() => toast.error("Não foi possível sair da conta. Tente novamente."))}>Desconectar</Button> : <Button variant="ghost" onClick={()=>void navigate({to:"/auth"})}>Conectar conta</Button>}
     </div>
   </>;
 }
