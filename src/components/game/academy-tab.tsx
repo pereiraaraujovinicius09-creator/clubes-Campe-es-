@@ -23,14 +23,14 @@ export function AcademyTab({career:c,update}:Props){
  const goto=(v:Sub,id?:string)=>{setSub(v);setChosen(id??null);};
  useEffect(()=>{const back=(e:Event)=>{if(sub!=="resumo"){e.preventDefault();setSub("resumo");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
  return <section className="ao-office" data-academy-view={sub}><header className="ao-header"><GraduationCap size={29}/><div><span>FORMAÇÃO DE TALENTOS</span><h2>Categorias de base</h2></div><div className="ao-header-level"><small>CENTRO DE TREINAMENTO</small><b>Nível {a.level}/5</b></div></header>
- <nav className="ao-nav" aria-label="Setores da base">{nav.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>goto(id)}><Icon size={16}/>{label}{id==="olheiros"&&a.prospects.length>0&&<i>{a.prospects.length}</i>}</button>)}</nav>
+ <nav className="ao-nav" aria-label="Setores da base">{nav.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>goto(id)}><Icon size={16}/>{label}{id==="olheiros"&&a.prospects.length>0&&<i>{a.prospects.length}</i>}</button>)}</nav><div className="cc-workspace-scroll">
  <div className="ao-summary"><Metric label="ATLETAS" value={a.players.length}/><Metric label="CUSTO SEMANAL" value={money(academyWeeklyCost(a))}/><Metric label="PROMOVIDOS" value={a.promoted.length}/><Metric label="RELATÓRIOS" value={a.prospects.length}/></div>
  {sub==="resumo"&&<Overview career={c} goto={goto}/>}
  {sub==="jogadores"&&<Players career={c} update={update} initialId={chosen} onPromote={id=>goto("promocao",id)}/>}
  {sub==="treino"&&<Training career={c} update={update}/>}
  {sub==="olheiros"&&<Scouts career={c} update={update}/>}
  {sub==="competicoes"&&<Competitions career={c}/>}
- {sub==="promocao"&&<Promotion career={c} update={update} initialId={chosen}/>}
+ {sub==="promocao"&&<Promotion career={c} update={update} initialId={chosen}/>}</div>
  </section>;
 }
 function Overview({career:c,goto}:{career:CareerV2;goto:(v:Sub,id?:string)=>void}){
