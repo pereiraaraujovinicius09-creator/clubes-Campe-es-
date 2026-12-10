@@ -1,4 +1,5 @@
 import type {CareerV2,Player} from "./career";
+import {repairPlayerValue} from "./player-economy";
 import {loadDataPack,dataPackClubDirectory} from "./datapack";
 export function internationalMarket(c:CareerV2,limit=1500):Player[]{
  const pack=loadDataPack();if(!pack)return [];
@@ -15,5 +16,5 @@ export function internationalMarket(c:CareerV2,limit=1500):Player[]{
  }
  const lists=[...buckets.values()].map(a=>a.sort((x,y)=>y.rating-x.rating)),result:Player[]=[];
  for(let i=0;result.length<limit&&lists.some(a=>i<a.length);i++)for(const list of lists){if(result.length>=limit)break;if(list[i])result.push(list[i]!);}
- return [...new Map(result.map(p=>[p.id,p])).values()];
+ return [...new Map(result.map(p=>[p.id,repairPlayerValue(p)])).values()];
 }

@@ -1,5 +1,7 @@
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {internationalMarket} from "./international-market";
+import {chooseFormation,formationSlots,roleFit,parsePosition,type Role} from "./player-positions";
+import {marketValue,repairPlayerValue} from "./player-economy";
 import { dataPackSquad, dataPackClubCatalog, dataPackClubDirectory, dataPackCompetitionCatalog } from "./datapack";
 import { brasil2026Squad } from "./data/brasileirao-2026";
 import { brDay, trackMatch } from "./bux";
@@ -12,7 +14,7 @@ import { DEFAULT_STAFF } from './staff';
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; role?:Role; positionSource?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
@@ -84,12 +86,7 @@ const FIRST = ["Lucas", "Gabriel", "Mateus", "Rafael", "Thiago", "Bruno", "Diego
 const LAST = ["Silva", "Santos", "Souza", "Oliveira", "Pereira", "Lima", "Costa", "Ribeiro", "Almeida", "Rocha", "Martins", "Barbosa", "Araújo", "Teixeira", "Moura", "Cardoso", "Nunes", "Freitas", "Gomes", "Vieira", "Mendes", "Batista", "Ramos", "Dias", "Pires", "Lopes"];
 
 /** Simulated FC-style market curve; existing saved values are preserved. */
-export function playerValue(rating: number, age: number, potential?: number) {
-  const base = 60_000 * Math.exp(0.2 * (rating - 50));
-  const ageMod = age <= 19 ? 1.6 : age <= 23 ? 1.35 : age <= 27 ? 1.1 : age <= 29 ? 0.9 : age <= 31 ? 0.65 : age <= 33 ? 0.4 : 0.22;
-  const growth = potential && potential > rating && age <= 23 ? 1 + Math.min(12, potential - rating) * 0.03 : 1;
-  return Math.max(50_000, Math.round((base * ageMod * growth) / 50_000) * 50_000);
-}
+export const playerValue=marketValue;
 export const playerWage = (rating: number) => Math.round(Math.pow(Math.max(rating - 50, 1), 2.2) * 90 / 1000) * 1000;
 
 export function ensurePotential(p: Player): Player {
@@ -147,7 +144,7 @@ export function squadFromApi(clubId: string, rating: number, api: { id: number |
   return api.slice(0, 32).map((a) => {
     const age = a.age ?? 24;
     const rt = Math.round(rating - 7 + r() * 11 - (age < 20 ? 4 : 0));
-    const player: Player = { stamina: Math.max(50, Math.min(99, Math.round(65 + (rt - 60) * 0.55 + (r() * 18 - 9)))), id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, pos: mapApiPos(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
+    const player: Player = { stamina: Math.max(50, Math.min(99, Math.round(65 + (rt - 60) * 0.55 + (r() * 18 - 9)))), id: `${clubId}-api-${a.id}`, apiId: Number(a.id), clubId, name: a.name, ...parsePosition(a.position), age, ageUnknown: a.age == null, rating: rt, value: playerValue(rt, age), wage: playerWage(rt), real: true };
     return ensurePotential(applyTraits(player, `traits-api:${clubId}:${a.id}`));
   });
 }
@@ -231,15 +228,7 @@ export function computeTable(fixtures: Fixture[], ids?: string[], rules?:TableRu
 }
 
 // ---------- strength ----------
-export function bestEleven(squad: Player[], formation: CareerV2["formation"] = "4-3-3") {
-  const [d, m, a] = formation.split("-").map(Number) as [number, number, number];
-  const available = squad.filter(x => !x.injured);
-  const by = (p: Pos) => available.filter((x) => x.pos === p).sort((x, y) => y.rating - x.rating);
-  const pick = [...by("GOL").slice(0, 1), ...by("DEF").slice(0, d), ...by("MEI").slice(0, m), ...by("ATA").slice(0, a)];
-  const rest = available.filter((p) => !pick.includes(p)).sort((x, y) => y.rating - x.rating);
-  while (pick.length < 11 && rest.length) pick.push(rest.shift()!);
-  return pick;
-}
+export function bestEleven(squad:Player[],formation:CareerV2["formation"]="4-3-3"){return chooseFormation(squad,formation);}
 /** One lineup source for quick matches, minutes and formation strength. */
 export function disciplineKey(f:Fixture|undefined){return f?.competitionId??(f?.competition==="cup"?"cup":f?.division??"A");}
 export function eligiblePlayers(c:CareerV2):Player[]{
@@ -263,8 +252,9 @@ export function applyDiscipline(p:Player,key:string,cards?:{yellow:boolean;red:b
 export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]) {
   const [d,m,a]=formation.split("-").map(Number);
   const average=(pos:Pos,fallback:number)=>{
-    const players=xi.filter(p=>p.pos===pos);
-    return players.length?players.reduce((sum,p)=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-((100-(p.energy??100))*.075)+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
+    const slots=formationSlots(formation);
+    const players=xi.map((p,i)=>({p,slot:slots[i]})).filter(x=>x.slot?.group===pos);
+    return players.length?players.reduce((sum,{p,slot})=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-(slot?roleFit(p,slot)*.55:0)-((100-(p.energy??100))*.075)+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
   };
   const avg=xi.length?xi.reduce((sum,p)=>sum+p.rating,0)/xi.length:60;
   return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*2+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*2,overall:avg};
@@ -276,7 +266,7 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
-  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(p)));
+  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(repairPlayerValue(p))));
   const imported = dataPackSquad(clubId);
   if (imported.length) return imported.filter(p=>!career.transferredIn.includes(p.id)).map(p=>ensurePotential(ensureTraits(p)));
   const packed = brasil2026Squad(clubId);
@@ -308,7 +298,7 @@ export function createCareer(manager: string, clubId: string, apiSquad?: Player[
   const importedSquad = dataPackSquad(clubId);
   const packedSquad = brasil2026Squad(clubId);
   const rawSquad = importedSquad.length >= 11 ? importedSquad : (packedSquad.length >= 16 ? packedSquad : (apiSquad && apiSquad.length >= 16 ? apiSquad : generateSquad(clubId, club.rating)));
-  const squad = rawSquad.map(ensurePotential).map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
+  const squad = rawSquad.map(repairPlayerValue).map(ensurePotential).map(p => ({ ...p, stamina: p.stamina ?? Math.max(50, Math.min(99, Math.round(65 + (p.rating - 60) * 0.55 + (seeded("stamina:" + p.id)() * 18 - 9)))), energy: p.energy ?? 100 }));
   const base: CareerV2 = {
     version: 2, manager, clubId, season: "2026", date: "2026-01-05", balance: club.budget, consumables: { boost: 2, medicalKit: 2 },
     squad, otherSquads: {}, fixtures: hasCareerLeague ? [] : makeFixtures(`${clubId}:${manager}:2026`, fallbackLeagueIds), market: [], offers: [], news: [],
@@ -512,6 +502,15 @@ export function ensureFields(c: CareerV2): CareerV2 {
     next.market=[...new Map([...(next.market??[]),...international].map(p=>[p.id,p])).values()].sort((a,b)=>b.rating-a.rating);
     next.internationalMarketVersion=1;
   }
+  const source=new Map<string,Player>();
+  const getSource=(id:string)=>{if(!source.has(id)){for(const p of dataPackSquad(id))source.set(p.id,p);} };
+  getSource(next.clubId);
+  const repair=(p:Player)=>{const original=source.get(p.id);return repairPlayerValue(original?.role?{...p,pos:original.pos,role:original.role,positionSource:original.positionSource}:p);};
+  next.squad=next.squad.map(repair);
+  next.market=(next.market??[]).map(repairPlayerValue);
+  if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>{getSource(id);return [id,players.map(repair)];}));
+  if(next.negotiations)next.negotiations=next.negotiations.map(d=>d.playerSnapshot?{...d,playerSnapshot:repairPlayerValue(d.playerSnapshot)}:d);
+  if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));
   academy(next); // older saves get an academy without touching anything else
   finance(next); // older saves: existing debt becomes an installment contract, nothing is reset
   return next;

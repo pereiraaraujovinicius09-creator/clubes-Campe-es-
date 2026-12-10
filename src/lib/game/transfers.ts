@@ -2,6 +2,7 @@ import { CLUBS } from './clubs';
 import { dataPackClubCatalog } from './datapack';
 import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Player } from './career';
 import { book, budgetError, trackTransferCash } from './finance';
+import {repairPlayerValue} from "./player-economy";
 
 export type WorldClub = { id: string; apiId: number; name: string; country: string | null; fetchedAt: string | null };
 export type DealTerms = { kind: 'buy' | 'loan'; fee: number; wage: number; months: number; signingBonus?: number; performanceBonus?: number };
@@ -53,7 +54,7 @@ export function importWorldSquad(c: CareerV2, club: Omit<WorldClub, 'id'>, api: 
 /** A contract ending within 180 days discounts the asking fee by 20%. */
 export function askingFee(c: CareerV2, p: Player, kind: 'buy' | 'loan' = 'buy') {
   const expiring = p.contractUntil && p.contractUntil <= addDays(c.date, 180) ? 0.8 : 1;
-  return Math.round(p.value * (kind === 'loan' ? 0.12 : 1.1) * expiring);
+  return Math.round(repairPlayerValue(p).value * (kind === 'loan' ? 0.12 : 1.1) * expiring);
 }
 
 function validTerms(t: DealTerms) {
