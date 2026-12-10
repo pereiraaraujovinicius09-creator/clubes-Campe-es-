@@ -97,7 +97,7 @@ export function Game({ slotId, userId }: Props) {
   // Não dispara consultas em série para todos os clubes ao abrir uma carreira.
   const queueSave = (c: CareerV2) => {
     void saveSlotCareer(slotId, userId, c).then((id) => { rowId.current = id ?? slotId ?? null; }).catch(() => {
-      toast.error(userId ? "Carreira guardada neste aparelho. A sincronização será tentada novamente." : "Não foi possível salvar neste aparelho.");
+      toast.error("Não foi possível guardar o progresso neste aparelho. Tente salvar novamente antes de sair.");
     });
   };
 
@@ -128,7 +128,7 @@ export function Game({ slotId, userId }: Props) {
     try {
       await saveSlotCareer(slotId, userId, career);
       const status = getSlotSaveStatus(slotId, userId);
-      if (userId && (status === "pending" || status === "error")) {
+      if (userId && (status === "pending" || status === "saving" || status === "error")) {
         toast.info("Progresso salvo neste aparelho. A sincronização com a nuvem será retomada quando a conexão voltar.");
       } else {
         toast.success("Progresso salvo! Você saiu da carreira.");
@@ -149,7 +149,7 @@ export function Game({ slotId, userId }: Props) {
        <div className="reboot-career-stage">
           <div className="g-save-status" role="status" aria-live="polite">
             <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
-            <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
+            <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId && saveState==="saved" ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div>
           <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>

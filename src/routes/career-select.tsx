@@ -16,7 +16,8 @@ import { CLUBS } from "@/lib/game/clubs";
 import { initializeDataPackStorage, loadDataPack, dataPackClubCatalog, dataPackClubDirectory, dataPackCountryCatalog, dataPackSquad, getDataPackLogo } from "@/lib/game/datapack";
 import { brDay, buxItem, clubUnlockId, FREE_CLUBS, isClubAvailable, type BuxAccount } from "@/lib/game/bux";
 import { loadBuxAccount } from "@/lib/game/bux-storage";
-import { createSlot, deleteSlot, listSlots, migrateLegacySave, migrateLegacySlots, renameSlot, setActiveSlot } from "@/lib/game/career-slots";
+import { createSlotDurable, deleteSlotDurable, getSlotDurable, listSlots, migrateLegacySave, migrateLegacySlots, setActiveSlot } from "@/lib/game/career-slots";
+import { saveSlotCareer } from "@/lib/game/career-slot-storage";
 import { initializeSeason } from "@/lib/game/seasons";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -189,7 +190,8 @@ export function CareerSelect() {
       if(financeMode==="sandbox"&&capital>0){const result=injectClubCapital(c,capital);if(result.error)throw Error(result.error);c=result.career;}
       setCreationProgress(75);setCreationStage("Salvando a carreira");
       await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-      createSlot(manager, clubId, c, user?.id ?? null);
+      const slot=await createSlotDurable(manager, clubId, c, user?.id ?? null);
+      await saveSlotCareer(slot,user?.id??null,c);
       setCreationProgress(100);setCreationStage("Carreira criada");
       // Vai direto para o jogo da carreira recém-criada.
       await navigate({to:"/career",replace:true});
@@ -201,16 +203,16 @@ export function CareerSelect() {
   };
 
   useEffect(()=>{const back=(e:Event)=>{if(busy){e.preventDefault();return;}if(openDelete||openRename){e.preventDefault();setOpenDelete(null);setOpenRename(null);}else if(creating){e.preventDefault();if(step>0)setStep(v=>v-1);else setCreating(false);}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[busy,openDelete,openRename,creating,step]);
-  const handleDelete = (id: string) => {
-    try{deleteSlot(id, user?.id ?? null);}catch{toast.error("Não foi possível excluir a carreira.");return;}
+  const handleDelete = async (id: string) => {
+    try{await deleteSlotDurable(id, user?.id ?? null);}catch{toast.error("Não foi possível excluir a carreira.");return;}
     setOpenDelete(null);
     refresh();
     toast.success("Carreira excluída.");
   };
 
-  const handleRename = (id: string) => {
+  const handleRename = async (id: string) => {
     if (!renameName.trim()) return toast.error("Informe um nome válido para a carreira.");
-    try{renameSlot(id, renameName, user?.id ?? null);}catch{toast.error("Não foi possível renomear a carreira.");return;}
+    try{const c=await getSlotDurable(id,user?.id??null);if(!c)throw Error("Carreira indisponível");await saveSlotCareer(id,user?.id??null,{...c,manager:renameName.trim()});}catch{toast.error("Não foi possível renomear a carreira.");return;}
     setOpenRename(null);
     setRenameName("");
     refresh();

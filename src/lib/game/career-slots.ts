@@ -16,7 +16,7 @@ function accountScope(userId: string | null): string { return userId ? encodeURI
 function slotPrefix(userId: string | null) { return SLOT_PREFIX + accountScope(userId) + ":"; }
 function slotKey(id: string, userId: string | null) { return slotPrefix(userId) + id; }
 function activeKey(userId: string | null) { return ACTIVE_PREFIX + accountScope(userId); }
-function newSlotId() {
+export function newSlotId() {
   const id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
   return "slot-" + id;
@@ -46,6 +46,11 @@ export function listSlots(userId: string | null = null): CareerSlot[] {
         const raw = localStorage.getItem(key);
         if (!raw) continue;
         const career: unknown = JSON.parse(raw);
+        if (career && typeof career==="object" && "indexedSlot" in career && career.indexedSlot===true && "summary" in career) {
+          const summary=career.summary as CareerSlot;
+          if(summary?.id===key.slice(prefix.length))slots.push(summary);
+          continue;
+        }
         if (!isCareerSnapshot(career)) continue;
         let clubName = career.clubId;
         try { registerClubIdentities(career.seasonState?.clubs??[]);clubName = dataPackClubCatalog().find(x=>x.id===career.clubId&&!/^\d+$/.test(x.name))?.name??career.seasonState?.clubs.find(x=>x.id===career.clubId&&!/^\d+$/.test(x.name))?.name??clubById(career.clubId).name; } catch { /* clube removido */ }
@@ -143,4 +148,43 @@ export function resetAllCareerSlotsForWorldImport(): number {
     }
   } catch { /* never touch unrelated account data */ }
   return removed;
+}
+
+// Large careers can exceed the WebView's localStorage quota. Only replace the
+// old snapshot with a compact index after the IndexedDB transaction commits.
+function openCareerDB():Promise<IDBDatabase>{
+  return new Promise((resolve,reject)=>{
+    const r=indexedDB.open("ccw-career-durable-v1",1);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("slots"))r.result.createObjectStore("slots");};
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+  });
+}
+async function slotDB<T>(mode:IDBTransactionMode,operation:(store:IDBObjectStore)=>IDBRequest<T>):Promise<T>{
+  const db=await openCareerDB();
+  try{return await new Promise<T>((resolve,reject)=>{
+    const tx=db.transaction("slots",mode),req=operation(tx.objectStore("slots"));
+    tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error??Error("Career storage aborted"));
+  });}finally{db.close();}
+}
+export async function getSlotDurable(id:string,userId:string|null):Promise<CareerV2|null>{
+  const local=getSlot(id,userId);
+  if(local)return local;
+  try{const c=await slotDB("readonly",s=>s.get(slotKey(id,userId)));return isCareerSnapshot(c)?c:null;}catch{return null;}
+}
+export async function saveSlotDurable(id:string,c:CareerV2,userId:string|null):Promise<void>{
+  const key=slotKey(id,userId);
+  try{saveSlot(id,c,userId);return;}catch(error){if(typeof indexedDB==="undefined")throw error;}
+  await slotDB("readwrite",s=>s.put(c,key));
+  let clubName=c.clubId;try{clubName=c.seasonState?.clubs.find(x=>x.id===c.clubId)?.name??clubById(c.clubId).name;}catch{}
+  const summary:CareerSlot={id,name:c.manager,manager:c.manager,clubId:c.clubId,clubName,season:c.season,division:divisionFromCareer(c),updatedAt:c.date,balance:c.balance};
+  // Reclaim only this career's redundant local copy, never another slot.
+  const marker=JSON.stringify({indexedSlot:true,summary});
+  try{localStorage.setItem(key,marker);}catch{localStorage.removeItem(key);localStorage.setItem(key,marker);}
+}
+export async function createSlotDurable(manager:string,clubId:string,c:CareerV2,userId:string|null):Promise<string>{
+  const id=newSlotId();await saveSlotDurable(id,{...c,manager:manager.trim(),clubId},userId);setActiveSlot(id,userId);return id;
+}
+export async function deleteSlotDurable(id:string,userId:string|null):Promise<void>{
+  if(typeof indexedDB!=="undefined")await slotDB("readwrite",s=>s.delete(slotKey(id,userId)));
+  deleteSlot(id,userId);
 }

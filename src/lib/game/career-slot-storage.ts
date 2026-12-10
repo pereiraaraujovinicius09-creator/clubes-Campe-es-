@@ -1,72 +1,95 @@
-// Armazenamento de carreira por slot de carreira.
-// Espelha a interface usada pelo Game (load/save/status/subscribe/retry) mas
-// opera no localStorage de slots (career-slots.ts), preservando o save único
-// anterior e o salvamento na nuvem via supabase quando houver usuário.
+// Slot-scoped autosave: one durable local snapshot plus an independent cloud queue.
 import type { CareerV2 } from "./career";
 import {initializeDataPackStorage} from "./datapack";
-import {
-  loadCareer as loadCloudCareer,
-  saveCareer as saveCloudCareer,
-  getSaveStatus as cloudSaveStatus,
-  subscribeSave as cloudSubscribeSave,
-  retryCareerSave as cloudRetryCareerSave,
-  type SaveStatus,
-  type Loaded,
-} from "./storage";
-import {
-  getSlot, saveSlot, deleteSlot, listSlots, createSlot, renameSlot,
-  setActiveSlot, getActiveSlot, migrateLegacySave, type CareerSlot,
-} from "./career-slots";
-
-const GUEST_LEGACY_KEY = "ccw-career-v2";
-const scope=(slotId:string|null,userId:string|null)=>JSON.stringify([userId,slotId]);
-const localStatus=new Map<string,SaveStatus>(),localListeners=new Map<string,Set<()=>void>>();
-function setLocalStatus(slotId:string|null,userId:string|null,status:SaveStatus){const key=scope(slotId,userId);localStatus.set(key,status);localListeners.get(key)?.forEach(fn=>fn());}
-
-/** Carrega a carreira de um slot. Guest sem slot ativo lê o save legado único. */
-export async function loadSlotCareer(slotId: string | null, userId: string | null): Promise<Loaded> {
-  await initializeDataPackStorage();
-  if (!slotId) {
-    // Sem slot: se há save legado único, migra para um novo slot.
-    const migrated = migrateLegacySave(userId);
-    if (migrated) {
-      setActiveSlot(migrated, userId);
-      return loadSlotCareer(migrated, userId);
-    }
-    return Promise.resolve({ career: null, rowId: null });
+import {supabase} from "@/integrations/supabase/client";
+import type {Json} from "@/integrations/supabase/types";
+import {careerClub} from "./seasons";
+import type {SaveStatus,Loaded} from "./storage";
+import {getSlotDurable,saveSlotDurable,migrateLegacySave,setActiveSlot} from "./career-slots";
+export {deleteSlot,renameSlot,createSlot,getSlot,listSlots,setActiveSlot,getActiveSlot,migrateLegacySave,type CareerSlot} from "./career-slots";
+export type {SaveStatus} from "./storage";
+export const GUEST_LEGACY_KEY="ccw-career-v2";
+type Pending={career:CareerV2;updatedAt:string};
+type Writer={status:SaveStatus;listeners:Set<()=>void>;pending:Pending|null;running:Promise<void>|null;local:Promise<void>;timer:ReturnType<typeof setTimeout>|null;attempts:number};
+const writers=new Map<string,Writer>();
+const scope=(slot:string|null,user:string|null)=>JSON.stringify([user,slot]);
+function state(slot:string|null,user:string|null):Writer{
+ const k=scope(slot,user);let w=writers.get(k);if(!w){w={status:"idle",listeners:new Set(),pending:null,running:null,local:Promise.resolve(),timer:null,attempts:0};writers.set(k,w);}return w;
+}
+function status(w:Writer,value:SaveStatus){w.status=value;w.listeners.forEach(fn=>fn());}
+const dirtyKey=(slot:string,user:string)=>"ccw-slot-dirty:"+encodeURIComponent(user)+":"+slot;
+function setDirty(slot:string,user:string,value:string|null){try{if(value)localStorage.setItem(dirtyKey(slot,user),value);else localStorage.removeItem(dirtyKey(slot,user));}catch{/* local career is still durable */}}
+function dirty(slot:string,user:string){try{return localStorage.getItem(dirtyKey(slot,user));}catch{return null;}}
+// Map existing slot-UUID identifiers to database UUIDs without replacing the local slot.
+// Old non-UUID slot names get a stable account-scoped UUID.
+export async function cloudCareerId(slot:string,user:string):Promise<string>{
+ const id=slot.replace(/^slot-/,"");
+ if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return id.toLowerCase();
+ const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(scope(slot,user))));
+ bytes[6]=(bytes[6]!&15)|80;bytes[8]=(bytes[8]!&63)|128;
+ const h=Array.from(bytes.slice(0,16),b=>b.toString(16).padStart(2,"0")).join("");
+ return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join("-");
+}
+function flush(slot:string,user:string,w:Writer):Promise<void>{
+ if(w.running)return w.running;
+ w.running=(async()=>{
+  status(w,"saving");
+  while(w.pending){
+   const item=w.pending,c=item.career;
+   const id=await cloudCareerId(slot,user);
+   const {data,error}=await supabase.from("careers").upsert({
+    id,user_id:user,club_id:c.clubId,club_name:careerClub(c,c.clubId).name,
+    season:c.season,current_date:c.date.slice(0,10)+"T12:00:00Z",balance:Math.round(c.balance),
+    transfer_budget:Math.round(Math.max(c.balance,0)),data:c as unknown as Json,updated_at:item.updatedAt
+   },{onConflict:"id"}).select("id").single();
+   if(error||!data){console.warn("[career sync]",error?.code,error?.message);throw Error(error?.message??"Cloud save unavailable");}
+   if(w.pending===item){w.pending=null;setDirty(slot,user,null);}
   }
-  const career = getSlot(slotId, userId);
-  if (!career) return Promise.resolve({ career: null, rowId: null });
-  return Promise.resolve({ career, rowId: slotId });
+  w.attempts=0;status(w,"saved");
+ })().catch(()=>{
+  status(w,"pending");
+  const delay=Math.min(30000,1000*2**Math.min(w.attempts++,5));
+  w.timer=setTimeout(()=>{w.timer=null;void flush(slot,user,w);},delay);
+ }).finally(()=>{w.running=null;});
+ return w.running;
 }
-
-/** Salva a carreira no slot e, se houver usuário, também na nuvem. */
-export function saveSlotCareer(slotId: string | null, userId: string | null, c: CareerV2): Promise<string | null> {
-  if (!slotId) return Promise.resolve(null);
-  try { saveSlot(slotId, c, userId); } catch (error) { setLocalStatus(slotId,userId,"error");return Promise.reject(error); }
-  setLocalStatus(slotId,userId,"saved");
-  if (userId) {
-    return saveCloudCareer(userId, slotId, c).then(() => slotId).catch(() => {setLocalStatus(slotId,userId,"pending");return slotId;});
-  }
-  return Promise.resolve(slotId);
+export async function loadSlotCareer(slot:string|null,user:string|null):Promise<Loaded>{
+ await initializeDataPackStorage();
+ if(!slot){const id=migrateLegacySave(user);if(id){setActiveSlot(id,user);return loadSlotCareer(id,user);}return {career:null,rowId:null};}
+ const local=await getSlotDurable(slot,user);
+ if(!user)return {career:local,rowId:slot};
+ const w=state(slot,user);
+ if(local){
+   // Local progress is authoritative on this device; retry unsynced or legacy slots.
+   const stamp=dirty(slot,user);
+   if(stamp||w.status==="idle"){w.pending={career:local,updatedAt:stamp??new Date().toISOString()};setDirty(slot,user,w.pending.updatedAt);void flush(slot,user,w);}
+   return {career:local,rowId:slot};
+ }
+ try{
+   const id=await cloudCareerId(slot,user);
+   const {data,error}=await supabase.from("careers").select("data").eq("user_id",user).eq("id",id).maybeSingle();
+   if(error)throw error;
+   const c=data?.data as unknown as CareerV2|null;
+   if(c?.version===2&&Array.isArray(c.squad)&&Array.isArray(c.fixtures)){await saveSlotDurable(slot,c,user);status(w,"saved");return {career:c,rowId:slot};}
+ }catch(e){throw Error("Não foi possível recuperar a carreira da nuvem: "+(e instanceof Error?e.message:String(e)));}
+ return {career:null,rowId:null};
 }
-
-export function getSlotSaveStatus(slotId: string | null, userId: string | null): SaveStatus {
-  const local=localStatus.get(scope(slotId,userId));
-  if(local==="error")return "error";
-  if (userId) {const cloud=cloudSaveStatus(userId);return cloud==="idle"?(local??"pending"):cloud;}
-  return slotId ? local??"saved" : "idle";
+export async function saveSlotCareer(slot:string|null,user:string|null,c:CareerV2):Promise<string|null>{
+ if(!slot)throw Error("Nenhum slot ativo");
+ const w=state(slot,user),snapshot=structuredClone(c),updatedAt=new Date().toISOString();
+ status(w,"saving");
+ const task=w.local.catch(()=>{}).then(async()=>{
+   await saveSlotDurable(slot,snapshot,user);
+   if(user){setDirty(slot,user,updatedAt);w.pending={career:snapshot,updatedAt};}
+ });
+ w.local=task;
+ try{await task;}catch(error){status(w,"error");throw error;}
+ if(!user){status(w,"saved");return slot;}
+ if(w.timer){clearTimeout(w.timer);w.timer=null;}
+ // Local commit is enough to leave safely; cloud may be offline or slow.
+ void flush(slot,user,w);
+ return slot;
 }
-
-export function subscribeSlotSave(slotId: string | null, userId: string | null, callback: () => void) {
-  const key=scope(slotId,userId),listeners=localListeners.get(key)??new Set<()=>void>();localListeners.set(key,listeners);listeners.add(callback);const off=userId?cloudSubscribeSave(userId,callback):()=>{};
-  return ()=>{listeners.delete(callback);off();};
-}
-
-export function retrySlotSave(slotId: string | null, userId: string | null, c: CareerV2 | null) {
-  if (!slotId || !c) return Promise.resolve();
-  return saveSlotCareer(slotId,userId,c);
-}
-
-export { deleteSlot, renameSlot, createSlot, getSlot, listSlots, setActiveSlot, getActiveSlot, migrateLegacySave, type CareerSlot, GUEST_LEGACY_KEY };
-export type { CareerSlot, SaveStatus };
+export function getSlotSaveStatus(slot:string|null,user:string|null):SaveStatus{return slot?state(slot,user).status:"idle";}
+export function subscribeSlotSave(slot:string|null,user:string|null,cb:()=>void){const w=state(slot,user);w.listeners.add(cb);return()=>{w.listeners.delete(cb);};}
+export function retrySlotSave(slot:string|null,user:string|null,c:CareerV2|null){return slot&&c?saveSlotCareer(slot,user,c):Promise.resolve(null);}
