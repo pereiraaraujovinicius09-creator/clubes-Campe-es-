@@ -142,7 +142,7 @@ describe("MATCHDAY competition formats",()=>{
  const f:Fixture={home:"a",away:"b",round:1,date:"2027-03-01",competition:"cup",competitionName:"Libertadores",formatPhase:"Oitavas"};
  expect(phaseCalendar(f,"2027")?.date).toBe("2027-08-11");expect(phaseCalendar({...f,formatPhase:"Final"},"2027")?.date).toBe("2027-11-27");
  expect(phaseCalendar({...f,competitionName:"Copa do Brasil",formatPhase:"Final"},"2027")?.date).toBe("2027-12-05");
- expect(phaseCalendar({...f,formatPhase:"Fase regular"},"2027",5)?.date).toBe("2027-05-27");
+ expect(phaseCalendar({...f,formatPhase:"Fase regular"},"2027",5)?.date).toBe("2027-05-26");
  });
  it("resolves saved numeric club IDs without displaying them as names",()=>{
  registerClubIdentities([{id:"987654",name:"Clube de Teste",short:"CT"} as Club]);
