@@ -1,0 +1,23 @@
+import type {CareerV2,NewsItem,Fixture} from "./career";
+import {allFixtures,careerClub,seasonTable} from "./seasons";
+export function clubNews(c:CareerV2):NewsItem[]{
+ const all=allFixtures(c).filter(f=>f.home===c.clubId||f.away===c.clubId).filter(f=>f.home!=="BYE"&&f.away!=="BYE");
+ const games=all.filter(f=>f.hg!=null&&f.ag!=null).sort((a,b)=>b.date.localeCompare(a.date));
+ const upcoming=all.find(f=>f.hg==null&&f.ag==null);
+ const name=careerClub(c,c.clubId).name;
+ const opponent=(f:Fixture)=>careerClub(c,f.home===c.clubId?f.away:f.home).name;
+ const derived:NewsItem[]=[];
+ if(upcoming){derived.push({id:"preview-"+(upcoming.id??upcoming.date+upcoming.home+upcoming.away),date:c.date,kind:"info",title:name+" encara "+opponent(upcoming),body:(upcoming.competitionName??"Campeonato")+" · "+(upcoming.formatPhase??"Rodada "+upcoming.round)+" · "+upcoming.date.split("-").reverse().join("/")+(upcoming.home===c.clubId?" · Em casa.":" · Fora de casa.")});}
+ for(const f of games.slice(0,12)){
+  const home=f.home===c.clubId,my=home?f.hg!:f.ag!,other=home?f.ag!:f.hg!,result=my>other?"vence":my===other?"empata com":"perde para";
+  const scorers=(f.goals??[]).filter(g=>g.clubId===c.clubId).map(g=>g.player);
+  derived.push({id:"recap-"+(f.id??f.date+f.home+f.away),date:f.date,kind:"result",title:name+" "+result+" "+opponent(f)+" ("+my+"–"+other+")",body:(f.competitionName??"Campeonato")+" · "+(f.formatPhase??"Rodada "+f.round)+(scorers.length?" · Gols: "+[...new Set(scorers)].join(", "):".")+(f.penalties?" Pênaltis: "+f.penalties.join("–")+".":"")});
+ }
+ const injured=c.squad.filter(p=>p.injured);
+ if(injured.length)derived.push({id:"medical-"+c.date,date:c.date,kind:"info",title:"Departamento médico: "+injured.length+" desfalque(s)",body:injured.map(p=>p.name+" ("+(p.injuryDays??1)+" dias)").join(" · ")});
+ const table=seasonTable(c),rank=table.findIndex(r=>r.clubId===c.clubId);
+ if(rank>=0&&table[rank]!.p>0)derived.push({id:"standings-"+c.date,date:c.date,kind:"info",title:name+" ocupa a "+(rank+1)+"ª posição",body:table[rank]!.pts+" pontos em "+table[rank]!.p+" jogos. "+table[rank]!.w+" vitórias, "+table[rank]!.d+" empates e "+table[rank]!.l+" derrotas."});
+ for(const d of c.transferHistory??[]){const row=d as unknown as {id?:string;date?:string;playerName?:string;player?:string;kind?:string;fromClub?:string;toClub?:string};const p=row.playerName??row.player;if(!p||!row.date)continue;derived.push({id:"market-"+(row.id??row.date+p),date:row.date,kind:"transfer",title:p+" · "+(row.kind==="renew"?"Contrato renovado":"Movimentação no mercado"),body:"Operação registrada na carreira."});}
+ const events=(c.news??[]).filter(n=>n.kind!=="result"||!n.id.startsWith("res-"));
+ return [...new Map([...derived,...events].map(n=>[n.id,n])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,45);
+}

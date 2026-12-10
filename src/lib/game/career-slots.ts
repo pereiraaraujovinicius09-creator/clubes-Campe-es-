@@ -1,7 +1,8 @@
 // Cada conta possui seu próprio espaço de carreiras neste aparelho.
 // Saves antigos sem proprietário são preservados; só a conta owner pode importá-los.
 import type { CareerV2 } from "./career";
-import { clubById } from "./clubs";
+import { clubById,registerClubIdentities } from "./clubs";
+import {dataPackClubCatalog} from "./datapack";
 
 const SLOT_PREFIX = "ccw-slot:";
 const ACTIVE_PREFIX = "ccw-active-slot:";
@@ -47,7 +48,7 @@ export function listSlots(userId: string | null = null): CareerSlot[] {
         const career: unknown = JSON.parse(raw);
         if (!isCareerSnapshot(career)) continue;
         let clubName = career.clubId;
-        try { clubName = clubById(career.clubId).name; } catch { /* clube removido */ }
+        try { registerClubIdentities(career.seasonState?.clubs??[]);clubName = dataPackClubCatalog().find(x=>x.id===career.clubId&&!/^\d+$/.test(x.name))?.name??career.seasonState?.clubs.find(x=>x.id===career.clubId&&!/^\d+$/.test(x.name))?.name??clubById(career.clubId).name; } catch { /* clube removido */ }
         slots.push({ id: key.slice(prefix.length), name: career.manager, manager: career.manager,
           clubId: career.clubId, clubName, season: career.season, division: divisionFromCareer(career),
           updatedAt: career.date, balance: career.balance });

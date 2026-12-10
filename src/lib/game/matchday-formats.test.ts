@@ -3,6 +3,9 @@ import {initialFormat,nextFormat,formatFinished,repeatedLeague,leaguePhase,promo
 import type {DataPackCompetition} from "./datapack";
 import {repairSouthAmericanCatalog} from "./south-american-catalog";
 import type {Club} from "./clubs";
+import {clubById,registerClubIdentities} from "./clubs";
+import {phaseCalendar} from "./annual-calendar";
+import {clubNews} from "./club-news";
 import {confirmedCompetitionGroups,standingZones} from "./standing-zones";
 import {balancedGroupDraw,fixtureGroups,groupStandings} from "./competition-draw";
 import {computeTable,type CareerV2,type Fixture} from "./career";
@@ -124,6 +127,16 @@ describe("MATCHDAY competition formats",()=>{
  const p={...comp("Copa do Brasil",128,"cup"),id:"copa"};
  const c={clubId:p.teamIds[0],seasonState:{competitionMeta:[p],divisions:{}}} as unknown as CareerV2;
  expect(confirmedCompetitionGroups(c,[])).toEqual([["copa",[]]]);
+ });
+ it("keeps annual continental and national knockout stages in their intended months",()=>{
+ const f:Fixture={home:"a",away:"b",round:1,date:"2027-03-01",competition:"cup",competitionName:"Libertadores",formatPhase:"Oitavas"};
+ expect(phaseCalendar(f,"2027")?.date).toBe("2027-08-11");expect(phaseCalendar({...f,formatPhase:"Final"},"2027")?.date).toBe("2027-11-27");
+ expect(phaseCalendar({...f,competitionName:"Copa do Brasil",formatPhase:"Final"},"2027")?.date).toBe("2027-12-05");
+ expect(phaseCalendar({...f,formatPhase:"Fase regular"},"2027",5)?.date).toBe("2027-05-27");
+ });
+ it("resolves saved numeric club IDs without displaying them as names",()=>{
+ registerClubIdentities([{id:"987654",name:"Clube de Teste",short:"CT"} as Club]);
+ expect(clubById("987654").name).toBe("Clube de Teste");expect(clubById("998877").name).not.toBe("998877");
  });
  it("preserves incomplete membership rather than inventing clubs",()=>{const p=comp("UEFA Champions League",35,"international");expect(initialFormat(p,p.teamIds,"2027","2027-01-01")).toBeUndefined();});
 });

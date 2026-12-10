@@ -4,6 +4,8 @@ import { Landmark,Building2,Handshake,Wallet,Hammer,Ticket,BookOpen,PiggyBank,Ex
 import {toast} from "sonner";
 import {confirmAction,handleExternalLink} from "@/lib/platform-services";
 import {clubById} from "@/lib/game/clubs";
+import {allFixtures,careerClub} from "@/lib/game/seasons";
+import {clubNews} from "@/lib/game/club-news";
 import {dataPackClubCatalog} from "@/lib/game/datapack";
 import {EXPANSION,SPONSOR_EXIT_FEE,acceptSponsor,cancelSponsor,counterSponsor,expandStadium,gateIncome,money,payDebt,sponsorExitFee,type CareerV2} from "@/lib/game/career";
 import {cashReserve,injectClubCapital,requestDebtNegotiation,CAPITAL_LIMIT,CATEGORY_LABEL,EXPENSE,INCOME,LOAN_OPTIONS,OVERDRAFT_RATE,STRUCTURAL_DEBT,finance,installment,loanCapacity,monthStatement,monthlyInstallments,payroll,reallocateBudget,takeLoan,transferRemaining,weeklyFixed} from "@/lib/game/finance";
@@ -11,14 +13,14 @@ import {BuxShop} from "./bux-shop";
 import {StaffTab} from "./staff-tab";
 import {Crest} from "./onboarding";
 import {DEBT_PENDING,DEBT_REFERENCES,SECTOR_WEIGHTS_2025,SOURCES,SPONSOR_MAP_2025,STATUS_LABEL,sourceById,type DataStatus} from "@/lib/game/finance-data";
-type Sub="diretoria"|"financas"|"divida"|"estadio"|"patrocinio"|"staff"|"bux"|"fontes";
+type Sub="diretoria"|"noticias"|"financas"|"divida"|"estadio"|"patrocinio"|"staff"|"bux"|"fontes";
 type Props={career:CareerV2;update:(c:CareerV2)=>void};
 const fmtDate=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("pt-BR",{timeZone:"UTC"});
 const monthName=(k:string)=>new Date(k+"-15T12:00:00Z").toLocaleDateString("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"});
 const apply=(r:{career:CareerV2;error?:string},update:Props["update"],ok:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(ok);}};
 export function Tag({status}:{status:DataStatus}){return <em className={"g-src g-src-"+status}>{STATUS_LABEL[status]}</em>;}
 const departments=[
- ["diretoria",LayoutDashboard,"Diretoria"],["financas",Wallet,"Finanças"],["divida",Landmark,"Dívidas"],["patrocinio",Handshake,"Patrocínios"],["estadio",Building2,"Estádio"],["staff",Users,"Equipe"],["bux",Coins,"Bux"],["fontes",BookOpen,"Referências"]
+ ["diretoria",LayoutDashboard,"Diretoria"],["noticias",BookOpen,"Notícias"],["financas",Wallet,"Finanças"],["divida",Landmark,"Dívidas"],["patrocinio",Handshake,"Patrocínios"],["estadio",Building2,"Estádio"],["staff",Users,"Equipe"],["bux",Coins,"Bux"],["fontes",BookOpen,"Referências"]
 ] as const;
 function Metric({label,value,detail,tone}:{label:string;value:ReactNode;detail?:ReactNode;tone?:string}){return <div className="cm-metric" data-tone={tone}><small>{label}</small><strong>{value}</strong>{detail&&<span>{detail}</span>}</div>;}
 function Panel({title,children,wide=false}:{title:string;children:ReactNode;wide?:boolean}){return <section className={"cm-panel"+(wide?" cm-wide":"")}><h3>{title}</h3>{children}</section>;}
@@ -28,7 +30,7 @@ function Action({children,onClick,disabled=false,secondary=false}:{children:Reac
 function Bar({value}:{value:number}){return <div className="cm-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}
 function useClub(){const [sub,setSub]=useState<Sub>("diretoria");return{sub,setSub};}
 export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props&{userId?:string|null;initialSub?:Sub}){
- const [sub,setSub]=useState<Sub>(initialSub);const content=useRef<HTMLDivElement>(null);const club=dataPackClubCatalog().find(c=>c.id===career.clubId)??clubById(career.clubId);
+ const [sub,setSub]=useState<Sub>(initialSub);const content=useRef<HTMLDivElement>(null);const club=careerClub(career,career.clubId);
  useEffect(()=>{const node=content.current;if(node){node.scrollTop=0;const stage=node.closest<HTMLElement>(".reboot-career-stage");if(stage)stage.scrollTop=0;}},[sub]);
  useEffect(()=>{const back=(e:Event)=>{if(sub!=="diretoria"){e.preventDefault();setSub("diretoria");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
  return <div className="cm-office">
@@ -36,6 +38,7 @@ export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props
  <nav className="cm-nav" aria-label="Setores do clube">{departments.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>setSub(id)}><Icon size={17}/><span>{label}</span>{id==="patrocinio"&&career.sponsorOffers.length>0&&<i>{career.sponsorOffers.length}</i>}</button>)}</nav>
  <div className="cm-body" ref={content} key={sub}>
  {sub==="diretoria"&&<Board career={career} goto={setSub} stadiumName={club.stadium}/>}
+ {sub==="noticias"&&<ClubNews career={career}/>}
  {sub==="financas"&&<Finances career={career} update={update}/>}
  {sub==="divida"&&<Debt career={career} update={update}/>}
  {sub==="patrocinio"&&<Sponsors career={career} update={update}/>}
@@ -46,8 +49,8 @@ export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props
  </div></div>;
 }
 function Board({career:c,goto,stadiumName}:{career:CareerV2;goto:(s:Sub)=>void;stadiumName:string}){
- const fixed=weeklyFixed(c),reserve=cashReserve(c),coverage=c.balance>=reserve,played=c.fixtures.filter(f=>f.hg!=null&&f.ag!=null&&(f.home===c.clubId||f.away===c.clubId)),wins=played.filter(f=>f.home===c.clubId?f.hg!>f.ag!:f.ag!>f.hg!).length;
- const tiles=[["financas",Wallet,"Tesouraria",money(transferRemaining(c)),"Verba de transferências"],["divida",Landmark,"Dívidas",money(c.debt),"Contratos e negociação"],["patrocinio",Handshake,"Comercial",c.sponsorOffers.length+" propostas",c.sponsors.length+" contratos ativos"],["estadio",Building2,"Estádio",c.stadium.capacity.toLocaleString("pt-BR")+" lugares",stadiumName],["staff",Users,"Funcionários",(c.staff?.length??0)+" profissionais","Comissão técnica"],["fontes",BookOpen,"Documentos","Dados do clube","Referências financeiras"]] as const;
+ const fixed=weeklyFixed(c),reserve=cashReserve(c),coverage=c.balance>=reserve,played=allFixtures(c).filter(f=>f.hg!=null&&f.ag!=null&&(f.home===c.clubId||f.away===c.clubId)),wins=played.filter(f=>f.home===c.clubId?f.hg!>f.ag!:f.ag!>f.hg!).length;
+ const tiles=[["noticias",BookOpen,"Notícias",clubNews(c)[0]?.title??"Sem notícias","Central de imprensa"],["financas",Wallet,"Tesouraria",money(transferRemaining(c)),"Verba de transferências"],["divida",Landmark,"Dívidas",money(c.debt),"Contratos e negociação"],["patrocinio",Handshake,"Comercial",c.sponsorOffers.length+" propostas",c.sponsors.length+" contratos ativos"],["estadio",Building2,"Estádio",c.stadium.capacity.toLocaleString("pt-BR")+" lugares",stadiumName],["staff",Users,"Funcionários",(c.staff?.length??0)+" profissionais","Comissão técnica"],["fontes",BookOpen,"Documentos","Dados do clube","Referências financeiras"]] as const;
  return <div className="cm-board"><div className="cm-board-summary"><div className="cm-board-intro"><span>RELATÓRIO DA DIRETORIA · {c.season}</span><h3>Gestão do clube</h3><p>{c.manager} · {fmtDate(c.date)}</p></div><Metric label="Situação do caixa" value={coverage?"Reserva coberta":"Atenção ao caixa"} detail={"Reserva: "+money(reserve)} tone={coverage?"good":"bad"}/><Metric label="Saldo fixo semanal" value={money(fixed.net)} tone={fixed.net>=0?"good":"bad"}/><Metric label="Desempenho na temporada" value={played.length?Math.round(wins/played.length*100)+"% vitórias":"Sem jogos"} detail={played.length+" partidas"}/></div>
  <div className="cm-dept-grid">{tiles.map(([id,Icon,title,value,detail])=><button key={id} className="cm-dept-tile" onClick={()=>goto(id)}><Icon size={21}/><div><span>{title}</span><b>{value}</b><small>{detail}</small></div><ChevronRight size={16}/></button>)}</div>
  <p className="cm-note">Indicadores calculados a partir da carreira, não uma avaliação oficial do clube real.</p></div>;
@@ -122,4 +125,9 @@ function Sources({ career }: { career: CareerV2 }) {
       </section>
     </>
   );
+}
+
+function ClubNews({career}:{career:CareerV2}){
+ const [filter,setFilter]=useState("all");const items=clubNews(career).filter(n=>filter==="all"||n.kind===filter);
+ return <section className="cm-panel"><h3>Central de imprensa</h3><p>Notícias geradas pelos acontecimentos desta carreira.</p><div className="cm-segments">{[["all","Todas"],["result","Resultados"],["info","Clube"],["offer","Propostas"],["transfer","Mercado"]].map(([key,label])=><button key={key} aria-selected={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div><div className="cm-facts">{items.map(n=><article key={n.id} style={{padding:"8px",borderBottom:"1px solid #444"}}><small>{fmtDate(n.date)} · {n.kind==="result"?"PARTIDA":n.kind==="offer"?"PROPOSTA":n.kind==="transfer"?"MERCADO":"CLUBE"}</small><h4 style={{fontWeight:850,fontSize:"12px",margin:"4px 0"}}>{n.title}</h4><p style={{fontSize:"11px",lineHeight:1.4}}>{n.body}</p></article>)}</div>{!items.length&&<p>Nenhuma notícia nesta categoria.</p>}</section>;
 }

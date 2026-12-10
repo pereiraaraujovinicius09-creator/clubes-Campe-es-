@@ -3,6 +3,7 @@
 // opera no localStorage de slots (career-slots.ts), preservando o save único
 // anterior e o salvamento na nuvem via supabase quando houver usuário.
 import type { CareerV2 } from "./career";
+import {initializeDataPackStorage} from "./datapack";
 import {
   loadCareer as loadCloudCareer,
   saveCareer as saveCloudCareer,
@@ -23,7 +24,8 @@ const localStatus=new Map<string,SaveStatus>(),localListeners=new Map<string,Set
 function setLocalStatus(slotId:string|null,userId:string|null,status:SaveStatus){const key=scope(slotId,userId);localStatus.set(key,status);localListeners.get(key)?.forEach(fn=>fn());}
 
 /** Carrega a carreira de um slot. Guest sem slot ativo lê o save legado único. */
-export function loadSlotCareer(slotId: string | null, userId: string | null): Promise<Loaded> {
+export async function loadSlotCareer(slotId: string | null, userId: string | null): Promise<Loaded> {
+  await initializeDataPackStorage();
   if (!slotId) {
     // Sem slot: se há save legado único, migra para um novo slot.
     const migrated = migrateLegacySave(userId);

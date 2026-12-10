@@ -29,6 +29,7 @@ import { liveSeed, liveStorageKey, loadLive } from "@/lib/match/live-lock";
 import { ovrTier } from "@/lib/game/ovr-tier";
 import { Crest } from "./onboarding";
 import { ClubTab } from "./club-tab";
+import {clubNews} from "@/lib/game/club-news";
 import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
 import { AcademyTab } from "./academy-tab";
@@ -106,7 +107,7 @@ export function Game({ slotId, userId }: Props) {
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
 
-  const club = dataPackClubCatalog().find((item) => item.id === career.clubId) ?? clubById(career.clubId);
+  const club = careerClub(career,career.clubId);
   const nf = nextFixture(career);
   const matchDay = !!nf && career.date >= nf.date;
 
@@ -298,7 +299,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   <Button variant="outline" onClick={()=>goto("tabela")}>Ver classificação final</Button><Button className="g-btn g-btn-play" onClick={onNext}>INICIAR TEMPORADA {Number(career.season) + 1}</Button>
  </> : <><p>Seu clube não tem mais partidas agendadas. Finalize os jogos restantes e processe o calendário normal, incluindo salários e contratos.</p><Button className="g-btn g-btn-play" onClick={()=>updateCareer(advanceToSeasonEnd(career))}><FastForward /> CONCLUIR JOGOS RESTANTES</Button><Button variant="ghost" onClick={onAdvance}>Avançar um dia</Button></>}</section>}</section>
   <section className="reboot-dashboard-side"><div className="reboot-dash-head"><span>PERFORMANCE</span><button onClick={()=>goto("tabela")}>Classificação ›</button></div><div className="reboot-metric-grid"><div><small>POSIÇÃO</small><b>{pos>0?pos+"º":"—"}</b></div><div><small>PONTOS</small><b>{row?.pts??0}</b></div><div><small>VITÓRIAS</small><b>{wins}</b></div><div><small>ENERGIA XI</small><b>{energy}%</b></div></div><div className="reboot-form"><span>ÚLTIMOS JOGOS</span>{recent.map((f,i)=>{const own=f.home===career.clubId?f.hg!:f.ag!,rival=f.home===career.clubId?f.ag!:f.hg!;return <b key={i} data-result={own>rival?"win":own===rival?"draw":"loss"}>{own>rival?"V":own===rival?"E":"D"}</b>})}</div><div className="reboot-dash-head"><span>AGENDA</span><button onClick={()=>goto("calendario")}>Ver tudo ›</button></div>{upcoming.map((f,i)=>{const opponent=careerClub(career,f.home===career.clubId?f.away:f.home);return <button className="reboot-fixture" key={f.id??i} onClick={()=>goto("calendario")}><span>{f.date.slice(8,10)}/{f.date.slice(5,7)}</span><Crest club={opponent} size={24}/><b>{opponent.name}</b></button>})}</section>
-  <section className="reboot-dash-news"><Newspaper size={19}/><div><small>NOTÍCIA DO CLUBE</small><b>{career.news[0]?.title??"Comece sua temporada"}</b></div><button onClick={()=>goto("elenco")}>GERENCIAR ELENCO ›</button></section></div>;
+  <section className="reboot-dash-news"><Newspaper size={19}/><div><small>NOTÍCIA DO CLUBE</small><b>{clubNews(career)[0]?.title??"Comece sua temporada"}</b></div><button onClick={()=>goto("clube")}>NOTÍCIAS DO CLUBE ›</button></section></div>;
 }
 
 function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Tab)=>void}){

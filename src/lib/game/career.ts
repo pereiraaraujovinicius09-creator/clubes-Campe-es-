@@ -455,14 +455,14 @@ export function completeRound(c: CareerV2, hg: number, ag: number, goals?: Goal[
   const isHome = nf.home === c.clubId;
   const my = isHome ? hg : ag, opp = isHome ? ag : hg;
   next.buxDaily = trackMatch(next.buxDaily, today, { my, opp, cup: nf.competition === 'cup' });
-  const club = clubById(c.clubId);
+  const club = careerClub(c,c.clubId);
   const gate = isHome ? gateIncome(c) : null;
   const award = my > opp ? 1_200_000 : my === opp ? 500_000 : 200_000;
   book(next, "premiacao", `Premiação · rodada ${nf.round}`, award);
   if (gate) book(next, "bilheteria", `Bilheteria · ${gate.attendance.toLocaleString("pt-BR")} torcedores`, gate.income);
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
-  const oppClub = clubById(isHome ? nf.away : nf.home);
+  const oppClub = careerClub(c,isHome ? nf.away : nf.home);
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   return advanceDay(next).career;
@@ -490,7 +490,7 @@ export function sellPlayer(c: CareerV2, playerId: string, fee: number, toClub?: 
 
 // ---------- finances ----------
 export function ensureFields(c: CareerV2): CareerV2 {
-  const club = clubById(c.clubId);
+  const club = careerClub(c,c.clubId);
   const next = initializeSeason({
     ...c,
     consumables: c.consumables ?? { boost: 2, medicalKit: 2 },

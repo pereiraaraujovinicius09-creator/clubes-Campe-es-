@@ -1,4 +1,5 @@
 import {repairSouthAmericanCatalog,brazilCupName,libName,sulName} from "./south-american-catalog";
+import {registerClubIdentities} from "./clubs";
 import type { Player, Pos } from "./career";
 import { CLUBS } from "./clubs";
 
@@ -197,6 +198,7 @@ export function dataPackClubCatalog() {
   // With an active DataPack, show only clubs actually supplied by that pack.
   clubCatalogCachePack = pack;
   clubCatalogCache = [...byId.values()];
+  registerClubIdentities(clubCatalogCache);
   return clubCatalogCache;
 }
 
