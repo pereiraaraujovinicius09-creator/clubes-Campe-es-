@@ -220,7 +220,7 @@ export function CareerSelect() {
   };
 
   return (
-    <div className="reboot-library cc-mobile-library">
+    <div className="reboot-library cc-mobile-library cc-fc-library">
       <header className="reboot-library-top"><button onClick={()=>navigate({to:"/",replace:true})}><ArrowLeft size={19}/> INÍCIO</button><div><Trophy size={23}/> CENTRAL DE CARREIRAS</div><button onClick={()=>void openCreator()}><Plus size={19}/> NOVA CARREIRA</button></header>
       <main className="reboot-library-main"><div className="reboot-library-title"><span>SELECIONE UM SAVE</span><h1>Suas histórias</h1><p>{slots.length} carreira(s) neste aparelho · {user?"Conta conectada":"Modo local"}</p></div><div className="reboot-library-grid"><button className="reboot-new-slot" onClick={()=>void openCreator()}><Plus size={36}/><b>CRIAR CARREIRA</b><small>Personalize seu treinador e escolha um clube</small></button>{slots.map(s=><article className="reboot-library-slot" key={s.id}><div className="reboot-library-club"><Shield size={35}/><div><small>{s.season} · {s.division}</small><h2>{s.clubName}</h2><p>{s.manager}</p></div></div><div className="reboot-library-cash"><small>CAIXA</small><b>{money(s.balance)}</b></div><div className="reboot-library-actions"><button onClick={()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});}}><Play size={17}/> ABRIR</button><button aria-label="Renomear carreira" onClick={()=>{setOpenRename(s.id);setRenameName(s.name);}}><Edit3 size={17}/></button><button aria-label="Excluir carreira" onClick={()=>setOpenDelete(s.id)}><Trash2 size={17}/></button></div></article>)}</div></main>
       {creating&&<div className="new-career-studio reboot-creator cc-mobile-creator">

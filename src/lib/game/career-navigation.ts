@@ -14,3 +14,19 @@ export function activeCareerSection(tab:string){
  if(["calendario","tabela","temporada"].includes(tab))return "calendario";
  return "menu";
 }
+
+// The console hub has seven persistent destinations. Legacy navigation is
+// retained for old routes; this mapping is only used by the new presentation.
+export const CONSOLE_HUB_TABS=[
+ {id:"inicio",label:"Central"},{id:"noticias",label:"Notícias"},{id:"plantel",label:"Elenco"},
+ {id:"mercado",label:"Transferências"},{id:"base",label:"Base"},{id:"temporada",label:"Temporada"},{id:"clube",label:"Clube"}
+] as const;
+export function consoleHubSection(tab:string){
+ if(tab==="noticias")return "noticias";
+ if(tab==="base")return "base";
+ if(["elenco","plantel","escalacao","tatica","treino","equipe","desempenho"].includes(tab))return "plantel";
+ if(tab==="mercado")return "mercado";
+ if(["temporada","tabela","calendario"].includes(tab))return "temporada";
+ if(["clube","gestao","financas","estadio","bux","projeto","planejamento","manager"].includes(tab))return "clube";
+ return tab==="menu"?"menu":"inicio";
+}

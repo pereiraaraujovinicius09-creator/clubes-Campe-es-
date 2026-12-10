@@ -1,4 +1,5 @@
 
+import "../game/fc-inspired.css";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -125,7 +126,7 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="reboot-launcher cc-mobile-launch">
+    <div className="reboot-launcher cc-mobile-launch cc-fc-launch">
       <header className="reboot-launch-header"><button className="reboot-brand" onClick={()=>setTab("inicio")}><Trophy size={23}/><span>CLUBE CAMPEÃO <b>WORLD</b></span></button><div className="reboot-launch-wallet"><Coins size={17}/><button onClick={()=>setTab("bux")}>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</button></div><button className="reboot-account" onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={17}/>{user?"Sair da conta":"Entrar"}</button></header>
       <main className="reboot-launch-content" data-hub-page={tab}>
         {tab==="inicio"&&<motion.div className="reboot-start-screen" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.22}}><section className="reboot-title-scene"><span className="reboot-launch-label">CLUB CHAMPIONS · MODO CARREIRA</span><h1>O FUTEBOL<br/><em>É SEU.</em></h1><p>Do primeiro contrato à conquista do título.</p><div className="reboot-launch-actions"><button className="reboot-play" onClick={()=>openCareer()}><Play size={24}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={20}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> NOVA CARREIRA</button></div></section><aside className="reboot-career-dock"><div className="reboot-dash-head"><span>SEUS SAVES</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>{slots.length?slots.map(s=><button className="reboot-save-tile" key={s.id} onClick={()=>openCareer(s.id)}><Shield size={27}/><div><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></div><Play size={17}/></button>):<div className="reboot-save-empty"><Trophy size={36}/><b>Sua primeira temporada</b><small>Crie uma carreira e assuma o comando.</small></div>}</aside></motion.div>}
