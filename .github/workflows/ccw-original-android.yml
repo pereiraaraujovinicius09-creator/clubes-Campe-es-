@@ -37,6 +37,18 @@ jobs:
           bunx --no-install vite build --config vite.android.config.ts --mode android
           test -s native/www/index.html
           test -d native/www/assets
+      - name: Verify compact career geometry in Chromium
+        run: |
+          mkdir -p /tmp/ccw-layout-test
+          npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
+          /tmp/ccw-layout-test/node_modules/.bin/playwright install --with-deps chromium
+          node scripts/check-career-layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Career-layout-screens
+          path: /tmp/ccw-layout-screens
+          if-no-files-found: ignore
       - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools build-tools;35.0.0 platforms;android-35'

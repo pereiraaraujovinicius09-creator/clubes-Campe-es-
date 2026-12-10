@@ -85,7 +85,7 @@ export function Game({ slotId, userId }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  useEffect(() => { document.querySelector(".reboot-career-content")?.scrollTo?.({top:0,behavior:"instant"}); }, [tab, !!career]);
+  useEffect(() => { document.querySelector(".cc-fc-content")?.scrollTo?.({top:0,behavior:"instant"}); }, [tab, !!career]);
 
   useEffect(() => subscribeSlotSave(slotId, userId, () => setSaveState(getSlotSaveStatus(slotId, userId))), [slotId, userId]);
   useEffect(() => {
@@ -240,15 +240,15 @@ export function Game({ slotId, userId }: Props) {
 
   return (
     <div className="g-app g-shell reboot-career cc-premium cc-mobile-game cc-console cc-fc-shell">
-      <header className="reboot-career-top"><div className="cc-premium-identity"><Crest club={club} size={42}/><div className="reboot-club-name"><small>CLUB CHAMPIONS · {career.season}</small><b>{club.name}</b><span>{career.manager}</span></div></div><div className="cc-premium-header-meta"><div className="reboot-top-date"><CalendarDays size={16}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><button className="reboot-top-money" aria-label="Abrir finanças" onClick={()=>setTab("financas")}><Wallet size={16}/><span>{money(career.balance)}</span></button></div><div className="g-save-status" role="status" aria-live="polite">
+      <header className="reboot-career-top"><div className="cc-premium-identity"><Crest club={club} size={42}/><div className="reboot-club-name"><small>CLUB CHAMPIONS · {career.date.slice(0,4)}</small><b>{club.name}</b><span>{career.manager}</span></div></div><div className="cc-premium-header-meta"><div className="reboot-top-date"><CalendarDays size={16}/><span>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span></div><button className="reboot-top-money" aria-label="Abrir finanças" onClick={()=>setTab("financas")}><Wallet size={16}/><span>{money(career.balance)}</span></button></div><div className="g-save-status" role="status" aria-live="polite">
             <span className={saveState === "saving" ? "is-saving" : ""}>{saveState === "saving" ? <CloudUpload size={14} /> : <CloudCheck size={14} />}</span>
             <span>{saveState === "saving" ? "Salvando alterações…" : saveState === "pending" ? "Salvo no aparelho · sincronização pendente" : saveState === "error" ? "Falha no salvamento" : userId && saveState==="saved" ? "Sincronizado na nuvem" : "Salvo neste aparelho"}</span>
             {(saveState === "pending" || saveState === "error") && <Button variant="ghost" size="icon" title="Tentar salvar novamente" aria-label="Tentar salvar novamente" onClick={() => { if (career) queueSave(career); }}><RefreshCw /></Button>}
           </div><button className="reboot-exit" aria-label="Sair e salvar carreira" disabled={leaving} onClick={exitCareer}><LogOut size={18}/><span>{leaving?"Salvando":"Sair"}</span></button></header>
-      <div className="reboot-career-grid">
+      <div className="cc-fc-workspace" style={{display:"flex",flexDirection:"column",width:"100%",height:"100%",minWidth:0,minHeight:0,overflow:"hidden"}}>
        <nav className="cc-fc-nav" aria-label="Departamentos da carreira">{CONSOLE_HUB_TABS.map(({id,label})=><button key={id} aria-current={consoleHubSection(tab)===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
-       <div className="reboot-career-stage">
-          <motion.main key={tab} className="reboot-career-content" data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
+       <div className="cc-fc-stage" style={{flex:"1 1 0%",width:"100%",minWidth:0,minHeight:0,height:"auto",overflow:"hidden",display:"flex",flexDirection:"column"}}>
+          <motion.main key={tab} className="cc-fc-content" style={{width:"100%",maxWidth:"none",flex:"1 1 0%",minWidth:0,minHeight:0,height:"auto",overflow:"hidden"}} data-page={tab} initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.18,ease:"easeOut"}}>
             {!(["base","menu","inicio","clube","financas","gestao","bux","elenco","equipe","tatica","treino","mercado","tabela","noticias","estadio","escalacao","projeto","desempenho","planejamento","calendario"] as Tab[]).includes(tab)&&<div className="reboot-page-title"><span>DEPARTAMENTO · {career.season}</span><h1>{({base:"Categorias de base",menu:"Departamentos",planejamento:"Projeto de temporada",desempenho:"Central de desempenho",projeto:"Projeto do técnico",plantel:"Equipe",gestao:"Clube",temporada:"Temporada",manager:"Perfil do técnico",treino:"Centro de treinamento",inicio:"Central",calendario:"Calendário",tabela:"Competições",elenco:"Gestão do elenco",mercado:"Mercado mundial",clube:"Diretoria",financas:"Tesouraria",tatica:"Plano de jogo",equipe:"Comissão técnica",bux:"Central Bux",noticias:"Notícias",estadio:"Estádio",escalacao:"Escalação"})[tab]}</h1></div>}
             {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => setLive(structuredClone(career))} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={update} />}
             {tab==="menu"&&<CareerMenu goto={setTab}/>}
