@@ -19,12 +19,20 @@ describe('Persistent world market rules', () => {
   });
   it('uses the discounted quote when evaluating a pending negotiation', () => {
     const c = world(), p = c.market.find(x => x.clubId === 'world-529'); if (!p) throw Error('fixture');
-    p.value = 1_000_000; p.contractUntil = addDays(c.date, 100);
+    // The selling club owns the authoritative contract; the market is a search index.
+    const actual = clubSquad(c,p.clubId).find(x=>x.id===p.id)!;
+    actual.value = 1_000_000; actual.contractUntil = addDays(c.date, 100);
+    p.value = actual.value; p.contractUntil = actual.contractUntil;
     const proposal = proposeDeal(c, p.id, { kind: 'buy', fee: 880_000, wage: p.wage, months: 24 });
     expect(proposal.error).toBeUndefined();
     proposal.career.date = addDays(c.date, 1);
     processMarketDay(proposal.career);
     expect(proposal.career.negotiations?.[0]?.status).toBe('accepted');
+  });
+  it('uses the same contract and price in the imported roster and market', () => {
+    const c=world(),p=clubSquad(c,'world-529')[0]!,listed=c.market.find(x=>x.id===p.id)!;
+    expect(listed.contractUntil).toBe(p.contractUntil);
+    expect(askingFee(c,listed)).toBe(askingFee(c,p));
   });
   it('imports only supplied API identities and never replaces the user squad', () => {
     const c = world(); expect(c.otherSquads?.['world-529']).toHaveLength(22);

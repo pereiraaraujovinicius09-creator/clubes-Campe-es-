@@ -329,6 +329,14 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
     if (CLUBS.some(x => x.id === club.id)) continue;
     pool.push(...(career.otherSquads?.[club.id] ?? []).filter(p => !career.loans?.some(l => l.playerId === p.id)));
   }
+  // Keep watched players visible while their club still owns them.
+  for(const watched of career.marketWatchlist??[]){
+    const previous=career.market.find(p=>p.id===watched.playerId);
+    if(previous&&previous.clubId!==career.clubId){
+      const p=previous.clubId==="livre"?previous:aiSquad(career,previous.clubId).find(x=>x.id===previous.id);
+      if(p)pool.push(p);
+    }
+  }
   // Keep active negotiations visible even when weekly scouting refreshes the market.
   for(const deal of career.negotiations??[]){
     if(!negotiationActive(deal,date))continue;

@@ -44,9 +44,9 @@ export function importWorldSquad(c: CareerV2, club: Omit<WorldClub, 'id'>, api: 
   // Once imported, the career's ownership is authoritative. A later API refresh must not undo deals.
   if (next.otherSquads?.[id]) return next;
   const occupied = [...next.squad, ...Object.values(next.otherSquads ?? {}).flat()];
-  const players = squadFromApi(id, CLUBS.find(x => x.id === id)?.rating ?? 76, api).filter(p => !occupied.some(x => same(x, p)));
-  putSquad(next, id, players.map(p => ({ ...p, contractUntil: addDays(next.date, 730) })));
-  next.market = [...next.market, ...players.filter(p => !next.market.some(x => same(x, p)))];
+  const players = squadFromApi(id, CLUBS.find(x => x.id === id)?.rating ?? 76, api).filter(p => !occupied.some(x => same(x, p))).map(p => ({ ...p, contractUntil: addDays(next.date, 730) }));
+  putSquad(next, id, players);
+  next.market = [...next.market.filter(p=>!players.some(x=>same(x,p))), ...players];
   return next;
 }
 
@@ -75,7 +75,8 @@ export function counterIncomingOffer(c:CareerV2,id:string,fee:number):{career:Ca
   return {career:next};
 }
 export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { career: CareerV2; error?: string } {
-  const p = c.market.find(x => x.id === playerId);
+  const listed = c.market.find(x => x.id === playerId);
+  const p = listed && (listed.clubId === 'livre' ? listed : clubSquad(c, listed.clubId).find(x=>x.id===playerId));
   if (!p || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Jogador já está emprestado.' };
@@ -115,6 +116,8 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
     next.loans.push({ playerId: p.id, owner: from, borrower: to, until, originalWage: p.wage, originalContract: p.contractUntil });
   }
   next.market = next.market.filter(x => !same(x, p));
+  if(next.marketWatchlist)next.marketWatchlist=next.marketWatchlist.filter(x=>x.playerId!==p.id);
+  if(next.marketSaleList)next.marketSaleList=next.marketSaleList.filter(x=>x.playerId!==p.id);
   next.offers = next.offers.filter(x => x.playerId !== p.id);
   if (to === c.clubId) next.transferredIn = [...new Set([...next.transferredIn, p.id])];
   if (from === c.clubId) next.transferredOut = [...new Set([...next.transferredOut, p.id])];
