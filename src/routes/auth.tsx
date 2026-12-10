@@ -74,7 +74,7 @@ export function AuthPage() {
   };
 
   return (
-    <main className="reboot-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
+    <main className="reboot-auth cc-mobile-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
       <form className="reboot-auth-form" onSubmit={submit}>
         <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <span className="auth-kicker">SUA JORNADA CONTINUA AQUI</span>

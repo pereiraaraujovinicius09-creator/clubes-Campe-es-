@@ -9,6 +9,12 @@ public class MainActivity extends BridgeActivity {
  @Override public void onCreate(Bundle savedInstanceState){
   registerPlugin(GodotReplayPlugin.class);
   super.onCreate(savedInstanceState);
+  // Keep the game canvas at the intended CSS scale, not a desktop-sized web page.
+  if(getBridge()!=null && getBridge().getWebView()!=null){
+   getBridge().getWebView().getSettings().setTextZoom(100);
+   getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
+   getBridge().getWebView().setHorizontalScrollBarEnabled(false);
+  }
   immersive();
  }
  @Override public void onWindowFocusChanged(boolean hasFocus){

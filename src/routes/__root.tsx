@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider } from '@/components/auth-provider';
 import appCss from "../styles.css?url";
+import "../components/game/mobile-game.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 

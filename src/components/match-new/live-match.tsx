@@ -85,7 +85,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const time=world.minute;
  if(!restored)return null;
  return <div className="ccn-overlay">
-  <div className="ccn-shell arena-broadcast reboot-broadcast">
+  <div className="ccn-shell arena-broadcast reboot-broadcast cc-mobile-broadcast">
    
    <header className="ccn-score ccn-broadcast-score">
     <button className="ccn-close" onClick={close} disabled={world.running||(started&&!world.finished)} aria-label="Fechar"><X size={18}/></button>
@@ -98,7 +98,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onSpeed={()=>setSpeed(s=>s===1?2:s===2?3:1)} onTactics={()=>setTab("tática")} speed={speed}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
-   <StadiumCrowd homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
+   <StadiumCrowd compact homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
    <div className="ccn-control-row">
     <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":started?"RETOMAR":"COMEÇAR"}</Button>
     <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
