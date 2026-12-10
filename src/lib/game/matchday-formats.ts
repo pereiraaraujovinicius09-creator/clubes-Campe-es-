@@ -3,14 +3,24 @@ import type {DataPackCompetition} from "./datapack";
 import {roundRobin} from "./seasons";
 // Profiles from the supplied MATCHDAY 2026/27 guide. Match counts gate activation;
 // incomplete memberships retain their existing calendar instead of inventing clubs.
-type Format={turns:number;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][]};
+type Format={turns:number;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][];direct?:number;singleAccess?:boolean;preliminary?:number[][];sixAccess?:boolean};
 const norm=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function matchdayFormat(comp:DataPackCompetition,ids=comp.teamIds):Format|undefined{
  const n=norm(comp.name),country=norm(comp.country??""),size=ids.length;
  if(comp.type==="league"){
   if(size===24&&/brasileir.*serie c|serie c.*brasileir/.test(n))return {turns:1,split:[4,4],splitTurns:2,qualify:8};
-  if(size===20&&/brasileir.*serie b|serie b.*brasileir/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2};
-  if(size===96&&/brasileir.*serie d|serie d.*brasileir/.test(n))return {turns:2,groups:16,advance:4,legs:2,finalLegs:1};
+  if(size===20&&/brasileir.*serie b|serie b.*brasileir/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2,direct:2,singleAccess:true};
+  if(size===96&&/brasileir.*serie d|serie d.*brasileir/.test(n))return {turns:2,groups:16,advance:4,legs:2,finalLegs:1,sixAccess:true};
+  if(size===24&&/^(england|inglaterra)$/.test(country)){
+   if(/^(championship|efl championship|league one|efl league one)$/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2,direct:2};
+   if(/^(league two|efl league two)$/.test(n))return {turns:2,promotionPairs:[[4,7],[5,6]],legs:2,direct:3};
+   if(/^(national league|vanarama national league)$/.test(n))return {turns:2,promotionPairs:[[2,0],[3,0]],preliminary:[[4,7],[5,6]],legs:1,direct:1};
+  }
+  if(size===22&&/spain|espanha/.test(country)&&/laliga hypermotion|segunda division/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2,direct:2};
+  if(size===20&&/italy|italia/.test(country)&&/^serie b$/.test(n))return {turns:2,promotionPairs:[[3,0],[4,0]],preliminary:[[5,8],[6,7]],legs:2,direct:2};
+  if(size===20&&/j2 league/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:1,direct:2};
+  if(size===18&&/yelo league|thai league 2/.test(n))return {turns:2,promotionPairs:[[3,6],[4,5]],legs:2,direct:2};
+  if(size===8&&/canadian premier league/.test(n))return {turns:4,advance:4,legs:2,finalLegs:1};
   if(size===12&&/scottish premiership|swiss super league/.test(n))return {turns:3,split:[6,6],splitTurns:1};
   if(size===12&&/austrian bundesliga|danish superliga|nike liga/.test(n))return {turns:2,split:[6,6],splitTurns:2};
   if(size===12&&/besta deild karla/.test(n))return {turns:2,split:[6,6],splitTurns:1};
@@ -44,8 +54,20 @@ export function repeatedLeague(ids:string[],year:string,id:string,start:string,t
 }
 export function leaguePhase(ids:string[],id:string,start:string,games:number):Fixture[]{
  if(ids.length%2||games%2||games>=ids.length)return [];
- // Balanced cyclic draw: distinct opponents, equal home and away counts.
- return Array.from({length:games/2},(_,k)=>ids.map((home,i):Fixture=>({home,away:ids[(i+k+1)%ids.length]!,round:k+1,date:addDays(start,k*7),division:id,competition:"league",scheduleSource:"simulated"}))).flat();
+ // A regular graph built from distinct round-robin matchdays; orient Euler
+ // circuits so every club has exactly half its fixtures at home.
+ const fixtures=repeatedLeague(ids,start.slice(0,4),id,start,1).filter(f=>f.round<=games);
+ const incident=new Map(ids.map(id=>[id,[] as number[]]));
+ fixtures.forEach((f,i)=>{incident.get(f.home)!.push(i);incident.get(f.away)!.push(i);});
+ const used=new Set<number>();
+ for(const id of ids){
+  let cursor=id;
+  while(true){
+   const edge=incident.get(cursor)?.find(i=>!used.has(i));if(edge===undefined)break;
+   used.add(edge);const f=fixtures[edge]!,other=f.home===cursor?f.away:f.home;f.home=cursor;f.away=other;cursor=other;
+  }
+ }
+ return fixtures;
 }
 function tag(rows:Fixture[],comp:DataPackCompetition,phase:string,group?:string):Fixture[]{return rows.map((f,i)=>({...f,id:comp.id+"-"+phase+"-"+(group??"all")+"-"+i,competitionId:comp.id,competitionName:comp.name,division:comp.id,formatPhase:phase,...(group?{formatGroup:group}:{})}));}
 export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,start:string):Fixture[]|undefined{
@@ -66,7 +88,7 @@ function knockout(comp:DataPackCompetition,pairs:[string,string][],phase:string,
 export function formatFinished(comp:DataPackCompetition,rows:Fixture[]):boolean{
  const p=matchdayFormat(comp),last=rows.at(-1)?.formatPhase;if(!p||!last)return true;
  if(rows.some(f=>f.hg==null||f.ag==null))return false;
- if(p.promotionPairs)return last==="Playoffs de acesso";
+ if(p.promotionPairs)return p.singleAccess?last==="Playoffs de acesso":last==="Final de acesso";
  if(p.swiss||p.advance)return last==="Final"&&winners(rows.filter(f=>f.formatPhase==="Final")).length===1;
  if(p.split)return last==="Fase decisiva";
  return true;
@@ -79,18 +101,33 @@ export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,n
   const entrants=p.qualify?table.slice(0,p.qualify):table;let offset=0;
   return p.split.flatMap((count,i)=>{const ids=p.qualify?entrants.filter((_,j)=>j%p.split!.length===i):entrants.slice(offset,offset+=count);return tag(repeatedLeague(ids,year,comp.id,start,p.splitTurns??1).map(f=>({...f,round:f.round+round-1})),comp,"Fase decisiva",p.qualify?"Grupo "+String.fromCharCode(65+i):i===0?"Título":"Permanência");});
  }
- if(p.promotionPairs)return knockout(comp,p.promotionPairs.map(([a,b])=>[table[b-1]!,table[a-1]!]),"Playoffs de acesso",round,start,p.legs??2);
+ if(p.promotionPairs){
+  if(last==="Fase regular"&&p.preliminary)return knockout(comp,p.preliminary.map(([a,b])=>[table[b-1]!,table[a-1]!]),"Repescagem de acesso",round,start,1);
+  if(last==="Fase regular")return knockout(comp,p.promotionPairs.map(([a,b])=>[table[b-1]!,table[a-1]!]),"Playoffs de acesso",round,start,p.legs??2);
+  if(last==="Repescagem de acesso"){const won=winners(stage);if(won.length!==2)return [];return knockout(comp,p.promotionPairs.map(([a],i)=>[won[1-i]!,table[a-1]!]),"Playoffs de acesso",round,start,p.legs??2);}
+  if(last==="Playoffs de acesso"){const won=winners(stage);if(won.length!==2)return [];return knockout(comp,[[won[0]!,won[1]!]],"Final de acesso",round,start,1);}
+ }
  if(p.swiss&&last==="Fase de liga")return knockout(comp,pair(table.slice(8,24)),"Playoffs",round,start,2);
  if(p.swiss&&last==="Playoffs"){const won=winners(stage);if(won.length!==8)return [];return knockout(comp,table.slice(0,8).map((id,i)=>[won[7-i]!,id]),"Oitavas",round,start,2);}
  let ids:string[]=[];
  if(p.advance&&last==="Fase regular"){
   ids=[...new Set(stage.map(f=>f.formatGroup??"all"))].flatMap(group=>{const fs=stage.filter(f=>(f.formatGroup??"all")===group);return rank(fs,[...new Set(fs.flatMap(f=>[f.home,f.away]))],comp).slice(0,p.advance);});
- }else if(p.swiss||p.advance)ids=winners(stage);
+ }else if(p.sixAccess&&last==="Quartas"){
+  const won=winners(stage),lost=stage.filter(x=>!x.id?.endsWith("-ida")).flatMap(x=>x.winner?[x.home===x.winner?x.away:x.home]:[]);
+  if(won.length!==4||lost.length!==4)return [];
+  // The guide specifies six promotions but not the last two places' bracket.
+  // Simulation choice: semifinalists qualify; two other places via a separate playoff.
+  return [...knockout(comp,pair(won),"Semifinais",round,start,2),...knockout(comp,pair(lost),"Acesso adicional",round,start,2)];
+ }else if(p.sixAccess&&last==="Acesso adicional")ids=winners(rows.filter(x=>x.formatPhase==="Semifinais"));
+ else if(p.swiss||p.advance)ids=winners(stage);
  if(ids.length<2)return [];
  const name=ids.length===2?"Final":ids.length===4?"Semifinais":ids.length===8?"Quartas":ids.length===16?"Oitavas":"Eliminatória "+ids.length;
  return knockout(comp,pair(ids),name,round,start,ids.length===2?p.finalLegs??1:p.legs??1);
 }
 export function promotedByPlayoff(comp:DataPackCompetition,rows:Fixture[]):string[]{
- if(!matchdayFormat(comp)?.promotionPairs||!formatFinished(comp,rows))return [];
- return [...rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp).slice(0,2),...winners(rows.filter(f=>f.formatPhase==="Playoffs de acesso"))];
+ const p=matchdayFormat(comp);if(!p||!formatFinished(comp,rows))return [];
+ if(p.promotionPairs)return [...rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp).slice(0,p.direct??2),...winners(rows.filter(f=>f.formatPhase===(p.singleAccess?"Playoffs de acesso":"Final de acesso")))];
+ if(p.qualify===8&&p.split){const fs=rows.filter(x=>x.formatPhase==="Fase decisiva");return [...new Set(fs.map(x=>x.formatGroup))].flatMap(g=>{const group=fs.filter(x=>x.formatGroup===g);return rank(group,[...new Set(group.flatMap(x=>[x.home,x.away]))],comp).slice(0,2);});}
+ if(p.sixAccess)return [...winners(rows.filter(f=>f.formatPhase==="Quartas")),...winners(rows.filter(f=>f.formatPhase==="Acesso adicional"))];
+ return [];
 }

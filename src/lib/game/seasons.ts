@@ -497,14 +497,27 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
     const upper=importedLeagues.find(x=>/brasileir.*serie a|serie a.*brasileir/.test(normal(x.name)));
     const lower=importedLeagues.find(x=>/brasileir.*serie b|serie b.*brasileir/.test(normal(x.name)));
-    if(upper&&lower&&upper.teamIds.length===20&&lower.teamIds.length===20){
-      const up=promotedByPlayoff(lower,state.competitionFixtures?.[lower.id]??[]);
-      const down=seasonTable(c,upper.id).slice(-4).map(x=>x.clubId);
-      if(up.length===4&&new Set(up).size===4&&down.length===4){
-        upper.teamIds=[...upper.teamIds.filter(id=>!down.includes(id)),...up];lower.teamIds=[...lower.teamIds.filter(id=>!up.includes(id)),...down];
-        state.divisions[upper.id]=upper.teamIds;state.divisions[lower.id]=lower.teamIds;
-        state.history.at(-1)!.promoted=up;state.history.at(-1)!.relegated=down;
-      }
+    const third=importedLeagues.find(x=>/brasileir.*serie c|serie c.*brasileir/.test(normal(x.name)));
+    const fourth=importedLeagues.find(x=>/brasileir.*serie d|serie d.*brasileir/.test(normal(x.name)));
+    const swaps:{upper:typeof importedLeagues[number];lower:typeof importedLeagues[number];up:string[];down:string[]}[]=[];
+    const queueSwap=(a:typeof importedLeagues[number]|undefined,b:typeof importedLeagues[number]|undefined,count:number,regularOnly=false)=>{
+      if(!a||!b)return;
+      const up=promotedByPlayoff(b,state.competitionFixtures?.[b.id]??[]);
+      const rows=regularOnly?(c.seasonState?.competitionFixtures?.[a.id]??[]).filter(f=>f.formatPhase==="Fase regular"):leagueFixtures(c,a.id);
+      const down=computeTable(rows,a.teamIds,a.rules).slice(-count).map(x=>x.clubId);
+      if(up.length===count&&new Set(up).size===count&&down.length===count&&up.every(id=>b.teamIds.includes(id))&&down.every(id=>a.teamIds.includes(id)))swaps.push({upper:a,lower:b,up,down});
+    };
+    if(upper?.teamIds.length===20&&lower?.teamIds.length===20)queueSwap(upper,lower,4);
+    if(lower?.teamIds.length===20&&third?.teamIds.length===24)queueSwap(lower,third,4);
+    // Six D promotions require six C relegations to preserve the 24-club C.
+    // The supplied guide does not specify the relegation count; use this explicit simulation rule.
+    if(third?.teamIds.length===24&&fourth?.teamIds.length===96)queueSwap(third,fourth,6,true);
+    const history=state.history.at(-1)!;
+    if(swaps.length){history.promoted=[];history.relegated=[];}
+    for(const {upper,lower,up,down} of swaps){
+      upper.teamIds=[...upper.teamIds.filter(id=>!down.includes(id)),...up];lower.teamIds=[...lower.teamIds.filter(id=>!up.includes(id)),...down];
+      state.divisions[upper.id]=upper.teamIds;state.divisions[lower.id]=lower.teamIds;
+      history.promoted.push(...up);history.relegated.push(...down);
     }
   }
   state.calendarRevision=7;
