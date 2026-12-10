@@ -29,7 +29,7 @@ function Bar({value}:{value:number}){return <div className="cm-bar"><i style={{w
 function useClub(){const [sub,setSub]=useState<Sub>("diretoria");return{sub,setSub};}
 export function ClubTab({career,update,userId=null,initialSub="diretoria"}:Props&{userId?:string|null;initialSub?:Sub}){
  const [sub,setSub]=useState<Sub>(initialSub);const content=useRef<HTMLDivElement>(null);const club=dataPackClubCatalog().find(c=>c.id===career.clubId)??clubById(career.clubId);
- useEffect(()=>{content.current?.scrollTo({top:0});},[sub]);
+ useEffect(()=>{const node=content.current;if(node){node.scrollTop=0;const stage=node.closest<HTMLElement>(".reboot-career-stage");if(stage)stage.scrollTop=0;}},[sub]);
  useEffect(()=>{const back=(e:Event)=>{if(sub!=="diretoria"){e.preventDefault();setSub("diretoria");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
  return <div className="cm-office">
  <header className="cm-header"><Crest club={club} size={36}/><div><span>DEPARTAMENTO DO CLUBE</span><h2>{club.name}</h2></div><div className="cm-header-cash"><small>CAIXA DISPONÍVEL</small><b>{money(career.balance)}</b></div>{sub!=="diretoria"&&<button className="cm-back" onClick={()=>setSub("diretoria")} aria-label="Voltar à diretoria"><ChevronLeft size={18}/> Diretoria</button>}</header>
