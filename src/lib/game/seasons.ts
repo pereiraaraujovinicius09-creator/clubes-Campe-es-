@@ -1,3 +1,4 @@
+import {initialFormat,nextFormat,formatFinished,promotedByPlayoff} from "./matchday-formats";
 import { CLUBS, clubById, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog } from './datapack';
 import { agePlayer, addDays, advanceDay, aiSquad, bestEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
@@ -16,7 +17,7 @@ export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.f
 export const competitionRules = (c:CareerV2,id:string) => c.seasonState?.competitionMeta?.find(comp=>comp.id===id)?.rules;
 export const seasonTable = (c: CareerV2, division = divisionOf(c)) => computeTable(leagueFixtures(c, division), c.seasonState?.divisions[division],competitionRules(c,division));
 export const allFixtures = (c: CareerV2) => [...c.fixtures, ...c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].sort((a, b) => a.date.localeCompare(b.date) || (a.competition === 'cup' ? 1 : -1));
-export const seasonFinished = (c: CareerV2) => { const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
+export const seasonFinished = (c: CareerV2) => { if(!Object.entries(c.seasonState?.competitionFixtures??{}).every(([id,rows])=>{const comp=c.seasonState?.competitionMeta?.find(x=>x.id===id);return !comp||formatFinished(comp,rows);}))return false; const cups = [c.seasonState?.cup ?? [], ...Object.values(c.seasonState?.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))]; return allFixtures(c).every(f => f.hg != null && f.ag != null) && cups.every(rows => { const last = Math.max(0, ...rows.map(f => f.round)); const final = rows.filter(f => f.round === last); return !rows.length || (final.length === 1 && !!final[0]?.winner) || (/recopa/i.test(final[0]?.competitionName??"") && final.length===2 && final.every(f=>f.hg!=null) && !!final.find(f=>f.id?.endsWith("-volta"))?.winner); }); };
 
 export function clubCompetitions(clubId: string) {
   const valid = new Set(dataPackClubCatalog().map(club => club.id));
@@ -38,6 +39,15 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   // Legacy demo matches omitted competition; retain scores and normalize only missing fields.
   if(c.fixtures.some(f=>!f.competition)) c={...c,fixtures:c.fixtures.map(f=>f.competition?f:{...f,competition:'league',division:f.division??'A'})};
   if (c.seasonState) {
+    if(c.seasonState.calendarRevision===6){
+      const next=structuredClone(c),state=next.seasonState!;let changed=false;
+      for(const comp of state.competitionMeta??[]){
+        const rows=state.competitionFixtures?.[comp.id];if(!rows?.length||rows.some(f=>f.hg!=null&&f.away!=="BYE"))continue;
+        const updated=initialFormat(comp,state.divisions[comp.id]??comp.teamIds,c.season,addDays(c.date,1));
+        if(updated?.length){state.competitionFixtures![comp.id]=updated;changed=true;}
+      }
+      state.calendarRevision=7;if(changed)interleaveCalendar(allFixtures(next),addDays(c.date,1));c=next;
+    }
     for(const [id,rows] of Object.entries(c.seasonState.competitionFixtures??{}))if(/recopa/i.test(rows[0]?.competitionName??"")&&!rows.some(f=>f.id?.endsWith("-volta"))&&rows.every(f=>f.hg==null))delete c.seasonState.competitionFixtures![id];
     if((c.seasonState.calendarRevision??0)<5 && allFixtures(c).some(f=>f.hg==null && f.competition==="league" && (f.competitionId==="1410" || /brasileir.*serie a|serie a.*brasileir/.test((f.competitionName??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())))){
       const migrated=structuredClone(c);
@@ -46,7 +56,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
       c=migrated;
     }
     const memberships = domesticCompetitionScope(c.clubId);
-    if(c.seasonState.calendarRevision!==6){
+    if((c.seasonState.calendarRevision??0)<6){
       const expanded=structuredClone(c), state=expanded.seasonState!;
       const known=new Set(dataPackClubCatalog().map(club=>club.id));
       state.competitionFixtures??={};
@@ -56,7 +66,9 @@ export function initializeSeason(c: CareerV2): CareerV2 {
         const ids=[...new Set(comp.teamIds)].filter(id=>known.has(id));
         if(ids.length<2)continue;
         let rows:Fixture[];
-        if(isPaulista(comp.name))rows=paulistaFixtures(ids,c.season,comp.id,comp.name,addDays(c.date,1));
+        const formatted=initialFormat(comp,ids,c.season,addDays(c.date,1));
+        if(formatted?.length){rows=formatted;if(comp.type==="league")state.divisions[comp.id]=ids;}
+        else if(isPaulista(comp.name))rows=paulistaFixtures(ids,c.season,comp.id,comp.name,addDays(c.date,1));
         else if(comp.type==="league"){
           const format=comp.id==="13200"?{groups:16,teamsPerGroup:6}:comp.rules?.groupFormat;
           const groups=format&&ids.length===format.groups*format.teamsPerGroup?Array.from({length:format.groups},(_,i)=>ids.filter((_,j)=>j%format.groups===i)):[ids];
@@ -145,10 +157,11 @@ export function initializeSeason(c: CareerV2): CareerV2 {
           return drawn;
         })()
       : [comp.teamIds];
-    competitionFixtures[comp.id] = isPaulista(comp.name) ? paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart) : groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name}));
+    competitionFixtures[comp.id] = initialFormat(comp,comp.teamIds,c.season,scheduleStart) ?? (isPaulista(comp.name) ? paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart) : groups.flatMap(ids => roundRobin(ids,c.season,comp.id,scheduleStart)).map(fixture=>({...fixture,competitionId:comp.id,competitionName:comp.name})));
   }
   for (const comp of importedCups) {
     if(/recopa/i.test(comp.name))continue;
+    const formatted=initialFormat(comp,comp.teamIds,c.season,scheduleStart);if(formatted?.length){competitionFixtures[comp.id]=formatted;continue;}
     if(isPaulista(comp.name)){competitionFixtures[comp.id]=paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart);continue;}
     if(/copa do brasil/i.test(comp.name)){competitionFixtures[comp.id]=brazilCupRound(brazilCupEntrants(comp.teamIds,1),1,c.season,comp.id,comp.name);continue;}
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
@@ -157,7 +170,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   const careerClubIds = new Set([c.clubId, ...reserves.map(club => club.id), ...importedLeagues.flatMap(comp => comp.teamIds), ...importedCups.flatMap(comp => comp.teamIds)]);
   const careerClubs = worldClubs.filter(club => careerClubIds.has(club.id));
-  next.seasonState = { schema: 1, calendarRevision: 6, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
+  next.seasonState = { schema: 1, calendarRevision: 7, clubs: [...careerClubs, ...reserves], divisions, cup: [], history: [], competitionMeta: [...importedLeagues,...importedCups], competitionFixtures };
   // Elencos dos demais clubes são carregados sob demanda por aiSquad().
   // Pré-carregar o mundo inteiro aqui travava celulares com DataPacks grandes.
   next.otherSquads ??= {};
@@ -345,6 +358,19 @@ export function progressCup(c: CareerV2) {
   const state = c.seasonState;
   if (!state) return;
   for(const [id,rows] of Object.entries(state.competitionFixtures??{})){
+    if(!rows.some(f=>f.formatPhase))continue;
+    const comp=state.competitionMeta?.find(x=>x.id===id);if(!comp)continue;
+    const added=nextFormat(comp,rows,c.season,c.date);if(!added.length)continue;
+    const occupied=allFixtures(c);
+    for(const f of added){
+      let date=f.date;
+      if(f.id?.endsWith("-volta")){const first=added.find(x=>x.id===f.id?.replace(/-volta$/,"-ida"));if(first)date=[date,addDays(first.date,3)].sort().at(-1)!;}
+      while(occupied.some(x=>[x.home,x.away].some(k=>k===f.home||k===f.away)&&Math.abs(Date.parse(x.date)-Date.parse(date))<259200000))date=addDays(date,1);
+      f.date=date;occupied.push(f);
+    }
+    rows.push(...added);
+  }
+  for(const [id,rows] of Object.entries(state.competitionFixtures??{})){
     if(!rows.length||!isPaulista(rows[0]?.competitionName??'')||rows.some(f=>f.competition==='cup')||rows.some(f=>f.hg==null||f.ag==null))continue;
     const ids=[...new Set(rows.flatMap(f=>[f.home,f.away]))];
     const qualified=computeTable(rows,ids).slice(0,8).map(p=>p.clubId);
@@ -354,7 +380,7 @@ export function progressCup(c: CareerV2) {
     rows.push(...cupRound(entrants,round,addDays(c.date,3),c.season).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:rows[0]?.competitionName})));
     interleaveCalendar(allFixtures(c),addDays(c.date,1));
   }
-  const cups = [state.cup, ...Object.values(state.competitionFixtures ?? {}).filter(rows => rows.some(f => f.competition === 'cup'))];
+  const cups = [state.cup, ...Object.values(state.competitionFixtures ?? {}).filter(rows => !rows.some(f=>f.formatPhase)&&rows.some(f => f.competition === 'cup'))];
   for (const cup of cups) {
     if (!cup.length) continue;
     const latest = Math.max(...cup.map(f => f.round));
@@ -467,6 +493,21 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
   state.divisions['A'] = [...a.map(x => x.clubId).filter(id => !relegated.includes(id)), ...promoted];
   state.divisions['B'] = [...b.map(x => x.clubId).filter(id => !promoted.includes(id)), ...relegated];
   }
+  if(importedLeagues.length){
+    const normal=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const upper=importedLeagues.find(x=>/brasileir.*serie a|serie a.*brasileir/.test(normal(x.name)));
+    const lower=importedLeagues.find(x=>/brasileir.*serie b|serie b.*brasileir/.test(normal(x.name)));
+    if(upper&&lower&&upper.teamIds.length===20&&lower.teamIds.length===20){
+      const up=promotedByPlayoff(lower,state.competitionFixtures?.[lower.id]??[]);
+      const down=seasonTable(c,upper.id).slice(-4).map(x=>x.clubId);
+      if(up.length===4&&new Set(up).size===4&&down.length===4){
+        upper.teamIds=[...upper.teamIds.filter(id=>!down.includes(id)),...up];lower.teamIds=[...lower.teamIds.filter(id=>!up.includes(id)),...down];
+        state.divisions[upper.id]=upper.teamIds;state.divisions[lower.id]=lower.teamIds;
+        state.history.at(-1)!.promoted=up;state.history.at(-1)!.relegated=down;
+      }
+    }
+  }
+  state.calendarRevision=7;
   next.season = nextYear;
   // Never move the clock backwards when an old career has an unusually late calendar.
   next.date = offseason.date;
@@ -477,7 +518,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     state.competitionFixtures = {};
     for (const comp of importedLeagues) {
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures[comp.id] = isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name}));
+      if (ids.length >= 2) state.competitionFixtures[comp.id] = initialFormat(comp,ids,next.season,nextStart) ?? (isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : roundRobin(ids, next.season, comp.id, nextStart).map(f=>({...f,competitionId:comp.id,competitionName:comp.name})));
     }
   } else {
     next.fixtures = Object.entries(state.divisions).flatMap(([division, ids]) => roundRobin(ids, next.season, division, nextStart));
@@ -489,7 +530,7 @@ export function startNextSeason(c: CareerV2, today: string = brDay()): { career:
     for (const comp of importedCups) {
       if(/recopa/i.test(comp.name))continue;
       const ids = comp.teamIds.filter(id => state.clubs.some(club => club.id === id));
-      if (ids.length >= 2) state.competitionFixtures![comp.id] = isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name }));
+      if (ids.length >= 2) state.competitionFixtures![comp.id] = initialFormat(comp,ids,next.season,nextStart) ?? (isPaulista(comp.name) ? paulistaFixtures(ids,next.season,comp.id,comp.name,nextStart) : cupRound(ids, 1, addDays(next.date, 9), next.season).map(f => ({ ...f, id: `${comp.id}-${f.id}`, competitionId: comp.id, competitionName: comp.name })));
     }
   } else if (importedLeagues.length) {
     state.cup = [];
