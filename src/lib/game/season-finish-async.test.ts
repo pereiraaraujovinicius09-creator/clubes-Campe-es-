@@ -1,8 +1,8 @@
 import {describe,it,expect} from "vitest";
 import {createCareer,advanceToSeasonEnd,advanceToSeasonEndAsync,type CareerV2,type Fixture} from "./career";
-import {seasonFinished} from "./seasons";
+import {seasonFinished,initializeSeason} from "./seasons";
 function fixture():CareerV2{
- const c=createCareer("Teste encerramento","corinthians");
+ const c=initializeSeason(createCareer("Teste encerramento","corinthians"));
  const rows:Fixture[]=[{home:"flamengo",away:"santos",round:1,date:"2026-12-02",competition:"league",division:"A"},{home:"flamengo",away:"santos",round:2,date:"2026-12-06",competition:"league",division:"A"}];
  return {...c,date:"2026-12-01",fixtures:rows,seasonState:{...c.seasonState!,cup:[],competitionMeta:[],competitionFixtures:{}}};
 }

@@ -17,7 +17,7 @@ export type SeasonState = { schema: 1; calendarRevision?: number; divisions: Rec
 export type SeasonReference = { year: string; source: 'API-Football'; verifiedAt: string | null; fixtures: { id: number; date: string; home: number; away: number; hg: number | null; ag: number | null; round: string }[]; standings: { rank: number; team: { name: string }; points: number; all: { played: number } }[]; scorers: { name: string; club: string; goals: number | null; assists: number | null }[]; assists: { name: string; club: string; goals: number | null; assists: number | null }[]; unavailable: string[] };
 export type Leader = { playerId: string; player: string; clubId: string; goals: number; assists: number };
 export const careerClub = (c: CareerV2, id: string) => {
- const imported=dataPackClubCatalog().find(x=>x.id===id),saved=c.seasonState?.clubs.find(x=>x.id===id);
+ const imported=dataPackClubCatalog().find(x=>x.id===id),saved=c.seasonState?.clubs?.find(x=>x.id===id);
  return [imported,saved,c.worldClubs?.find(x=>x.id===id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
 };
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
