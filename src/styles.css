@@ -2366,3 +2366,66 @@ body{margin:0;min-width:0;overflow-x:hidden;background:var(--ccw-bg);}
  .world-stadium-ui.g-shell .g-save-status{font-size:9px;min-height:15px;padding:0 10px;}
 }
 @media(orientation:portrait) and (max-width:650px){.ws-launch{height:auto;grid-template-columns:1fr;}.ws-launch-stadium{min-height:280px;}.ws-dashboard{grid-template-columns:1fr;grid-template-rows:auto;}.ws-match{grid-row:1;min-height:230px;}.ws-mini-field{min-height:180px;}.ws-edition{display:none;}.ws-news-strip{grid-column:1;}}
+
+/* Career studio and football department — independent screens. */
+.new-career-studio{position:fixed;inset:0;z-index:1000;background:#101114;color:#f7f5ef;display:grid;grid-template-rows:auto minmax(0,1fr) auto;font-family:system-ui,sans-serif;}
+.ncs-head,.ncs-footer{display:flex;align-items:center;gap:12px;padding:9px 15px;background:#1b1c20;border-bottom:1px solid #a1824f;}
+.ncs-head>svg{color:#e8bf73;}.ncs-head>b{font-size:14px;white-space:nowrap;}
+.ncs-head nav{display:flex;gap:5px;flex:1;justify-content:center;min-width:0;}
+.ncs-head nav button{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;min-height:34px;color:#a8a8aa;padding:4px 8px;border-bottom:2px solid transparent;}
+.ncs-head nav button span{display:grid;place-items:center;width:19px;height:19px;background:#3a3a3e;border-radius:50%;}
+.ncs-head nav button[aria-current=step]{color:#e8bf73;border-color:#e8bf73;}
+.ncs-head nav button[aria-current=step] span{background:#e8bf73;color:#15120e;}
+.ncs-close{min-width:35px;min-height:35px;display:grid;place-items:center;}
+.ncs-body{overflow:auto;min-height:0;padding:9px 14px;}
+.ncs-profile,.ncs-contract{height:100%;display:grid;grid-template-columns:minmax(160px,.75fr) minmax(0,1.65fr);gap:12px;}
+.ncs-preview{min-width:0;background:radial-gradient(ellipse at 50% 30%,#4c4230,#17181b 70%);border:1px solid #6d593a;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:5px;overflow:hidden;text-align:center;}
+.mp-avatar{width:min(100%,190px);max-height:25dvh;min-height:100px;filter:drop-shadow(0 7px 7px #0007);}
+.mp-avatar.small{width:70px;height:80px;min-height:0;}
+.ncs-preview>span,.ncs-preview small{font-size:11px;color:#e8bf73;}
+.ncs-preview h2{font-weight:900;font-size:20px;overflow-wrap:anywhere;}
+.ncs-custom,.ncs-contract>section{min-width:0;overflow:auto;padding:8px;background:#1b1c20;border-top:2px solid #e8bf73;}
+.ncs-custom h2,.ncs-contract h2,.ncs-clubs h2{font-size:14px;font-weight:900;letter-spacing:.05em;margin:0 0 8px;}
+.ncs-inputs{display:grid;grid-template-columns:2fr 1fr 1.3fr 1.3fr;gap:7px;}
+.ncs-inputs label,.debt-input-grid label{display:grid;gap:3px;font-size:10px;color:#c7c7c7;font-weight:700;min-width:0;}
+.ncs-inputs input,.ncs-inputs select,.ncs-clubs input,.debt-input-grid select,.squad-roster-tools input{min-width:0;min-height:32px;background:#292a2d;color:#fff;border:1px solid #66563d;border-radius:4px;padding:5px 7px;font-size:12px;}
+.ncs-custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px;}
+.ncs-custom-grid>div{min-width:0;display:grid;gap:4px;}
+.ncs-custom-grid b,.ncs-capital b{font-size:11px;color:#e8bf73;}
+.ncs-swatches,.ncs-options{display:flex;gap:4px;flex-wrap:wrap;}
+.ncs-swatches button{width:30px;height:30px;border:2px solid #777;border-radius:5px;}
+.ncs-swatches button[aria-pressed=true]{outline:2px solid #e8bf73;outline-offset:1px;border-color:white;}
+.ncs-options button,.finance-capital-options button{font-size:10px;font-weight:750;padding:5px 7px;min-height:30px;background:#303135;color:white;border:1px solid #555;}
+.ncs-options button[aria-pressed=true],.finance-capital-options button[aria-pressed=true],.ncs-mode button[aria-pressed=true],.ncs-clubs button[aria-pressed=true],.squad-roster-tools button[aria-pressed=true]{background:#403622;border-color:#e8bf73;color:#f5d79f;}
+.ncs-footer{border-bottom:0;border-top:1px solid #66563d;justify-content:space-between;}
+.ncs-footer button{display:flex;align-items:center;gap:7px;padding:7px 13px;min-height:38px;background:#2b2c30;font-size:12px;font-weight:850;}
+.ncs-footer button:disabled{opacity:.4;}.ncs-footer>span{font-size:10px;color:#b5b5b5;}
+.ncs-clubs{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2.5fr) minmax(135px,1fr);gap:8px;height:100%;}
+.ncs-clubs>aside,.ncs-clubs>section{min-width:0;overflow:auto;background:#1b1c20;border-top:2px solid #e8bf73;padding:8px;}
+.ncs-country{display:flex;align-items:center;gap:7px;width:100%;min-height:35px;padding:5px;border:1px solid #39393a;background:#292a2d;margin-bottom:3px;font-size:12px;text-align:left;}
+.ncs-division h3{font-size:11px;color:#e8bf73;padding:6px 0;}
+.ncs-division>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:5px;}
+.ncs-division button{display:grid;justify-items:center;align-content:center;text-align:center;gap:4px;padding:6px;min-height:86px;background:#282a2d;border:1px solid #555;}
+.ncs-division button:disabled{opacity:.5;}
+.ncs-division img,.ncs-crest{width:35px;height:35px;object-fit:contain;display:grid;place-items:center;font-size:11px;font-weight:900;border-radius:4px;}
+.ncs-division b{font-size:11px;overflow-wrap:anywhere;}.ncs-division small{font-size:9px;color:#dfc18a;}
+.ncs-club-summary h3{font-size:18px;font-weight:900;}.ncs-club-summary p,.ncs-club-summary small{font-size:11px;color:#aaa;}
+.ncs-club-summary label{display:grid;gap:3px;font-size:10px;color:#c6c6c6;margin:10px 0;}.ncs-club-summary label b{font-size:13px;color:white;}
+.ncs-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.ncs-mode button{display:grid;gap:5px;text-align:left;padding:10px;border:1px solid #555;background:#282a2d;}
+.ncs-mode small,.ncs-capital p{font-size:11px;color:#bbb;}.ncs-capital{margin:8px 0;display:grid;gap:5px;}
+.ncs-contract-summary{display:grid;gap:4px;margin-top:10px;padding:9px;border:1px solid #66563d;font-size:12px;}
+.ncs-loading{display:grid;align-content:center;justify-items:center;gap:10px;}.ncs-loading svg{color:#e8bf73;}
+.squad-command-head,.finance-command{display:grid;grid-template-columns:2fr repeat(3,1fr);align-items:center;gap:6px;background:#1a1b1e;border-bottom:2px solid #e8bf73;padding:9px;}
+.squad-command-head>div,.finance-command>div{display:grid;gap:3px;min-width:0;}.squad-command-head b{font-size:23px;color:#e8bf73;}.squad-command-head small,.finance-command span,.finance-command small{font-size:9px;color:#bdbdbd;}.squad-command-head h2{font-size:18px;font-weight:900;}
+.squad-roster-tools{display:flex;align-items:center;gap:7px;margin-bottom:8px;}.squad-roster-tools input{flex:1;}.squad-roster-tools>div{display:flex;gap:3px;}.squad-roster-tools button{min-height:34px;background:#292a2d;border:1px solid #555;padding:4px 8px;font-size:11px;}
+.squad-command .wc-player-grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));}
+.squad-command .wc-player-card{min-height:122px;background:linear-gradient(155deg,#4b4030,#18191d 60%);border-radius:5px;}
+.player-dossier{max-width:800px!important;}
+.finance-command{grid-template-columns:repeat(3,minmax(0,1fr));}
+.finance-command strong{color:#e8bf73;font-weight:900;font-size:clamp(15px,2.4vw,28px);overflow-wrap:anywhere;}
+.finance-capital-options{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0;}
+.debt-input-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:7px;margin:7px 0;}
+.debt-negotiation p,.finance-capital p{font-size:12px;color:#c1c1c1;}
+@media(orientation:landscape) and (max-height:540px){.ncs-head,.ncs-footer{padding:5px 10px;}.ncs-body{padding:5px 9px;}.mp-avatar{max-height:40dvh;}.ncs-preview h2{font-size:17px;}.ncs-custom-grid{gap:5px;margin-top:6px;}.ncs-custom h2{margin-bottom:5px;}.ncs-options button{min-height:26px;padding:3px 5px;}.ncs-inputs input,.ncs-inputs select{min-height:30px;}.ncs-swatches button{width:27px;height:27px;}}
+@media(orientation:portrait){.ncs-profile,.ncs-contract,.ncs-clubs{height:auto;grid-template-columns:1fr;}.ncs-inputs{grid-template-columns:1fr 1fr;}.ncs-head>b{display:none;}.ncs-head nav button{font-size:9px;padding:3px;}.ncs-preview{min-height:160px;}.ncs-clubs>aside:first-child{max-height:170px;}.squad-roster-tools{flex-wrap:wrap;}.finance-command{grid-template-columns:1fr;}.squad-command-head{grid-template-columns:1fr 1fr 1fr;}.squad-command-head>div:first-child{grid-column:1/-1;}}

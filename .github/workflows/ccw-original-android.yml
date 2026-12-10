@@ -28,7 +28,7 @@ jobs:
       - name: Install Android shell
         run: npm --prefix native install --no-audit --no-fund
       - name: Test original game engine
-        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts
       - name: Bundle original application
         run: |
           bunx --no-install vite build --config vite.android.config.ts --mode android

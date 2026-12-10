@@ -3,16 +3,16 @@ import { clubById } from "./clubs";
 import { STAFF_SALARY_IBGE_2024, startingDebt, type DataStatus } from "./finance-data";
 
 export type FinanceCategory =
-  | "bilheteria" | "patrocinio" | "bonus_patrocinio" | "premiacao" | "venda_jogadores" | "emprestimo_recebido"
+  | "aporte" | "bilheteria" | "patrocinio" | "bonus_patrocinio" | "premiacao" | "venda_jogadores" | "emprestimo_recebido"
   | "salarios_jogadores" | "salarios_funcionarios" | "categorias_base" | "manutencao" | "juros" | "amortizacao" | "compra_jogadores" | "obras" | "multas";
 
 export const CATEGORY_LABEL: Record<FinanceCategory, string> = {
-  bilheteria: "Bilheteria", patrocinio: "Patrocínios", bonus_patrocinio: "Bônus de patrocínio", premiacao: "Premiação",
+  aporte: "Aporte fictício de capital", bilheteria: "Bilheteria", patrocinio: "Patrocínios", bonus_patrocinio: "Bônus de patrocínio", premiacao: "Premiação",
   venda_jogadores: "Venda de jogadores", emprestimo_recebido: "Empréstimos recebidos",
   salarios_jogadores: "Salários do elenco", salarios_funcionarios: "Salários de funcionários", categorias_base: "Categorias de base", manutencao: "Manutenção do estádio",
   juros: "Juros", amortizacao: "Amortização de dívidas", compra_jogadores: "Compra de jogadores", obras: "Obras", multas: "Multas contratuais",
 };
-export const INCOME: FinanceCategory[] = ["bilheteria", "patrocinio", "bonus_patrocinio", "premiacao", "venda_jogadores", "emprestimo_recebido"];
+export const INCOME: FinanceCategory[] = ["aporte","bilheteria", "patrocinio", "bonus_patrocinio", "premiacao", "venda_jogadores", "emprestimo_recebido"];
 export const EXPENSE: FinanceCategory[] = ["salarios_jogadores", "salarios_funcionarios", "categorias_base", "manutencao", "juros", "amortizacao", "compra_jogadores", "obras", "multas"];
 
 export type DebtContract = {
@@ -31,6 +31,8 @@ export type DebtContract = {
 
 export type FinanceState = {
   version: 1;
+  capitalBySeason?: Record<string,number>;
+  debtProposal?: {debtId:string;months:number;downPayment:number;submitted:string;due:string;status:"pending"|"accepted"|"rejected";message?:string};
   debts: DebtContract[];
   months: Record<string, Partial<Record<FinanceCategory, number>>>;
   budget: { season: string; transfer: number; transferSpent: number; wagesMonthly: number };
@@ -155,7 +157,9 @@ export function amortize(c: CareerV2, amount: number, debtId?: string): { career
   const f = finance(next);
   const target = debtId ? f.debts.find((d) => d.id === debtId) : [...f.debts].filter((d) => d.balance > 0).sort((a, b) => b.monthlyRate - a.monthlyRate)[0];
   if (!target) return { career: c, error: "Dívida não encontrada." };
-  const value = Math.min(amount, target.balance);
+  if(!Number.isFinite(amount)||amount<=0)return {career:c,error:"Informe um valor válido."};
+  const value = Math.min(Math.floor(amount), target.balance);
+  if(c.financeMode==="realistic"&&next.balance-value<cashReserve(next))return {career:c,error:"A diretoria exige reserva de caixa para salários e parcelas."};
   if (value <= 0) return { career: c };
   if (value > next.balance) return { career: c, error: "Saldo insuficiente para essa amortização." };
   target.balance -= value;
@@ -186,6 +190,7 @@ function payInstallments(c: CareerV2) {
 /** Daily money routine. Runs from advanceDay so it can never be skipped. */
 export function processFinanceDay(c: CareerV2) {
   const f = finance(c);
+  resolveDebtProposal(c);
   if (f.budget.season !== c.season) {
     f.budget = boardBudget(c, c.season);
     c.news.unshift({ id: `budget-${c.season}`, date: c.date, kind: "info", title: `Orçamento ${c.season} aprovado`, body: `Transferências: R$ ${f.budget.transfer.toLocaleString("pt-BR")} · Folha mensal: R$ ${f.budget.wagesMonthly.toLocaleString("pt-BR")}. Valores definidos pela regra do jogo.` });
@@ -223,4 +228,42 @@ export function monthStatement(c: CareerV2, key: string) {
   const income = INCOME.reduce((s, k) => s + (m[k] ?? 0), 0);
   const expense = EXPENSE.reduce((s, k) => s - (m[k] ?? 0), 0);
   return { key, rows: m, income, expense, result: income - expense };
+}
+
+/** All capital is simulated and isolated to an individual career. */
+export function cashReserve(c:CareerV2){return Math.ceil(payroll(c)+monthlyInstallments(c));}
+export const CAPITAL_LIMIT=500_000_000;
+export function injectClubCapital(c:CareerV2,amount:number):{career:CareerV2;error?:string}{
+ if(c.financeMode!=="sandbox")return{career:c,error:"Aportes estão disponíveis somente no modo livre."};
+ if(!Number.isSafeInteger(amount)||amount<=0)return{career:c,error:"Valor de aporte inválido."};
+ const n=structuredClone(c),f=finance(n),spent=f.capitalBySeason?.[n.season]??0;
+ if(amount+spent>CAPITAL_LIMIT)return{career:c,error:"Limite de R$ 500 milhões por temporada atingido."};
+ (f.capitalBySeason??={})[n.season]=spent+amount;
+ book(n,"aporte","Aporte de capital fictício",amount);f.budget.transfer+=Math.floor(amount*.6);
+ return{career:n};
+}
+export function requestDebtNegotiation(c:CareerV2,debtId:string,months:number,downPayment:number):{career:CareerV2;error?:string}{
+ const n=structuredClone(c),f=finance(n),d=f.debts.find(x=>x.id===debtId&&x.balance>0);
+ if(!d)return{career:c,error:"Contrato não encontrado."};
+ if(f.debtProposal?.status==="pending")return{career:c,error:"Já existe uma proposta em análise."};
+ if(f.debtProposal&&c.date<iso(f.debtProposal.submitted,30))return{career:c,error:"Aguarde 30 dias entre propostas."};
+ if(![36,60,120,180,240,360].includes(months)||!Number.isSafeInteger(downPayment)||downPayment<Math.ceil(d.balance*.05)||downPayment>=d.balance)return{career:c,error:"Entrada mínima de 5% da dívida e prazo válido."};
+ if(c.balance-downPayment<cashReserve(n))return{career:c,error:"Entrada compromete a reserva de caixa."};
+ f.debtProposal={debtId,months,downPayment,submitted:c.date,due:iso(c.date,7),status:"pending"};
+ return{career:n};
+}
+export function resolveDebtProposal(c:CareerV2){
+ const f=finance(c),p=f.debtProposal;if(!p||p.status!=="pending"||p.due>c.date)return;
+ const d=f.debts.find(x=>x.id===p.debtId&&x.balance>0);
+ const reject=(message:string)=>{p.status="rejected";p.message=message;c.news.unshift({id:"debt-proposal-"+p.submitted,date:c.date,kind:"info",title:"Renegociação recusada",body:message});};
+ if(!d||p.downPayment>=d.balance||c.balance-p.downPayment<cashReserve(c)){reject("O saldo ou a reserva de caixa mudou.");return;}
+ const rate=Math.max(d.monthlyRate,.006),newBalance=d.balance-p.downPayment;
+ const due=installment({balance:newBalance,monthlyRate:rate,installmentsTotal:p.months,installmentsPaid:0});
+ const monthlyRevenue=c.sponsors.reduce((sum,s)=>sum+s.weekly,0)*52/12;
+ const available=Math.max(0,monthlyRevenue-payroll(c)-f.staff.count*f.staff.monthlySalary-c.stadium.capacity*9*52/12);
+ const other=f.debts.filter(x=>x.id!==d.id).reduce((sum,x)=>sum+installment(x),0);
+ if(due+other>available*.8){reject("Credor recusou: receitas recorrentes não cobrem as parcelas propostas.");return;}
+ d.balance=newBalance;d.installmentsTotal=p.months;d.installmentsPaid=0;d.monthlyRate=rate;
+ book(c,"amortizacao","Entrada da renegociação", -p.downPayment);syncDebt(c);p.status="accepted";p.message="Novo prazo aprovado. Saldo restante preservado, com juros renegociados.";
+ c.news.unshift({id:"debt-proposal-"+p.submitted,date:c.date,kind:"info",title:"Renegociação aprovada",body:p.message});
 }

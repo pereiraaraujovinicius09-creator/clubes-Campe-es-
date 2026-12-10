@@ -5,6 +5,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import "./game-redesign.css";
 import { motion, useReducedMotion } from "motion/react";
 import { PlayerCard } from "./player-card";
+import { ManagerAvatar } from "./manager-avatar";
+import { managerProfile } from "@/lib/game/manager-profile";
 import "../arena.css";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Trophy, Home, CalendarDays, ListOrdered, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
@@ -366,7 +368,7 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  {title:"Desenvolvimento",value:"Plano de treino",detail:"Acompanhe a evolução do elenco",target:"treino",Icon:Shirt},
  {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Monte sua equipe",target:"equipe",Icon:Briefcase}
  ];
- return <div className="ccw-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><Briefcase size={30}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
+ return <div className="ccw-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div>;
 }
 
 const POS_ORDER: Pos[] = ["GOL", "DEF", "MEI", "ATA"];
@@ -376,7 +378,9 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
   const xi = manualXI.length === 11 ? manualXI : bestEleven(career.squad, career.formation);
   const [sel, setSel] = useState<Player | null>(null);
   const [movePlayerId, setMovePlayerId] = useState<string | null>(null);
-  const [view, setView] = useState<"pro" | "cards" | "base">("pro");
+  const [view, setView] = useState<"pro" | "cards" | "base">("cards");
+  const [filter,setFilter]=useState<"all"|Pos>("all");
+  const [query,setQuery]=useState("");
   const sorted = [...career.squad].sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.rating - a.rating);
   const toggle = (
     <div className="g-seg">
@@ -387,7 +391,8 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
   );
   if (view === "base") return <div className="g-stack">{toggle}<AcademyTab career={career} update={update} /></div>;
   return (
-    <div className="g-stack">
+    <div className="g-stack squad-command">
+      <header className="squad-command-head"><div><small>DEPARTAMENTO DE FUTEBOL</small><h2>GESTÃO DO ELENCO</h2></div><div><b>{career.squad.length}</b><small>ATLETAS</small></div><div><b>{teamRating(xi,career.formation)}</b><small>FORÇA</small></div><div><b>{career.squad.filter(p=>p.injured).length}</b><small>LESÕES</small></div></header>
       {toggle}
       {view==="pro"&&<section className="g-card ws-squad-field">
         <h3 className="g-h"><Shirt /> FORMAÇÃO · FORÇA {teamRating(xi, career.formation)}</h3>
@@ -398,7 +403,7 @@ function SquadTab({ career, update }: { career: CareerV2; update: (c: CareerV2) 
         <TacticalEditor title={clubById(career.clubId).name+" · "+career.formation} players={xi.map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} bench={career.squad.filter(p=>!xi.some(x=>x.id===p.id)).map(p=>({id:p.id,name:p.name,pos:p.pos,rating:p.rating,...(p.stamina === undefined ? {} : {stamina:p.stamina}),...(p.energy === undefined ? {} : {energy:p.energy}),...(p.injured === undefined ? {} : {injured:p.injured})}))} {...(career.lineupPositions ? {positions:career.lineupPositions} : {})} onMove={(id,point)=>update({...career,lineupPositions:{...(career.lineupPositions??{}),[id]:point}})} onSwap={(a,b)=>{const pos={...(career.lineupPositions??{})};const pa=pos[a]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===a)]??{x:50,y:50},pb=pos[b]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===b)]??{x:50,y:50};pos[a]=pb;pos[b]=pa;update({...career,lineupPositions:pos});}} onSubstitute={(outId,inId)=>{const positions={...(career.lineupPositions??{})};const point=positions[outId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(p=>p.id===outId)];delete positions[outId];if(point)positions[inId]=point;update({...career,lineupIds:xi.map(p=>p.id===outId?inId:p.id),lineupPositions:positions});}}/>
       </section>}
       {view==="cards"&&<section className="g-card ws-squad-cards">
-        <h3 className="g-h"><Shirt/> ELENCO COMPLETO</h3><div className="wc-player-grid">{sorted.map(p=><PlayerCard key={p.id} player={p} starter={xi.some(x=>x.id===p.id)} onClick={()=>{if(movePlayerId&&movePlayerId!==p.id&&xi.some(x=>x.id===p.id)){const pos={...(career.lineupPositions??{})};const pa=pos[movePlayerId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===movePlayerId)]??{x:50,y:50};const pb=pos[p.id]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===p.id)]??{x:50,y:50};pos[movePlayerId]=pb;pos[p.id]=pa;update({...career,lineupPositions:pos});setMovePlayerId(null);}else setSel(p);}}/>)}</div>
+        <div className="squad-roster-tools"><input aria-label="Buscar jogador" placeholder="Buscar jogador" value={query} onChange={e=>setQuery(e.target.value)}/><div>{(["all","GOL","DEF","MEI","ATA"] as const).map(pos=><button key={pos} aria-pressed={filter===pos} onClick={()=>setFilter(pos)}>{pos==="all"?"TODOS":pos}</button>)}</div></div><div className="wc-player-grid">{sorted.filter(p=>(filter==="all"||p.pos===filter)&&p.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).map(p=><PlayerCard key={p.id} player={p} starter={xi.some(x=>x.id===p.id)} onClick={()=>{if(movePlayerId&&movePlayerId!==p.id&&xi.some(x=>x.id===p.id)){const pos={...(career.lineupPositions??{})};const pa=pos[movePlayerId]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===movePlayerId)]??{x:50,y:50};const pb=pos[p.id]??DEFAULT_TACTICAL_POINTS[xi.findIndex(x=>x.id===p.id)]??{x:50,y:50};pos[movePlayerId]=pb;pos[p.id]=pa;update({...career,lineupPositions:pos});setMovePlayerId(null);}else setSel(p);}}/>)}</div>
       </section>}
       {sel && (
         <PlayerSheet player={sel} onClose={() => setSel(null)} actions={
@@ -423,7 +428,7 @@ function PlayerSheet({ player, onClose, actions, from }: { player: Player; onClo
   const a=playerAttributes(player);
   return (
     <div className="g-sheet-bg" onClick={onClose}>
-      <div className="g-sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="g-sheet player-dossier" onClick={(e) => e.stopPropagation()}>
         <Button variant="ghost" className="g-sheet-x" onClick={onClose} aria-label="Fechar"><X /></Button>
         <div className="g-card-player wc-profile-card"><Shirt className="wc-profile-shirt" size={52} aria-hidden="true"/>
           <span className={`g-ovr g-ovr-big fcm-${ovrTier(player.rating)}`}>{player.rating}</span>

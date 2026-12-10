@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { ManagerAvatar } from "@/components/game/manager-avatar";
+import { DEFAULT_MANAGER,MANAGER_SKINS,MANAGER_HAIR,MANAGER_OUTFITS,type ManagerProfile } from "@/lib/game/manager-profile";
+import { DEFAULT_TACTICS } from "@/lib/game/tactics";
+import { injectClubCapital } from "@/lib/game/finance";
 import { Trophy, Play, Plus, Trash2, Edit3, ArrowLeft, ChevronRight, LogOut, UserRound, X, Search, LoaderCircle, Globe2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -38,6 +43,10 @@ export function CareerSelect() {
   const [openRename, setOpenRename] = useState<string | null>(null);
   const [renameName, setRenameName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [step,setStep]=useState(0);
+  const [profile,setProfile]=useState<ManagerProfile>({...DEFAULT_MANAGER});
+  const [financeMode,setFinanceMode]=useState<"realistic"|"sandbox">("realistic");
+  const [capital,setCapital]=useState(0);
   const [pickerLoading, setPickerLoading] = useState(false);
   const [pickerSearch, setPickerSearch] = useState("");
   const [managerName, setManagerName] = useState("");
@@ -115,7 +124,7 @@ export function CareerSelect() {
   }, [selectedCountry, countryClubs]);
 
   const openCreator = async () => {
-    setCreating(true);
+    setCreating(true);setStep(0);setProfile({...DEFAULT_MANAGER});setFinanceMode("realistic");setCapital(0);
     setPickerLoading(true);
     setPickerSearch("");
     setSelectedCountry("");
@@ -166,7 +175,10 @@ export function CareerSelect() {
       base.manager = manager;
       const welcome = base.news.find(item => item.id === "welcome");
       if (welcome) welcome.title = manager + " é o novo técnico do " + (clubCatalog.find(club => club.id === clubId)?.name ?? "clube") + "!";
-      const c = base.seasonState ? base : initializeSeason(base);
+      base.managerProfile={...profile};base.financeMode=financeMode;
+      if(profile.style!=="equilibrado")base.teamTactics={...DEFAULT_TACTICS,mentality:profile.style==="ofensivo"?"ofensiva":"defensiva"};
+      let c = base.seasonState ? base : initializeSeason(base);
+      if(financeMode==="sandbox"&&capital>0){const result=injectClubCapital(c,capital);if(result.error)throw Error(result.error);c=result.career;}
       createSlot(manager, clubId, c, user?.id ?? null);
       // Vai direto para o jogo da carreira recém-criada.
       window.location.href = "/career";
@@ -289,106 +301,17 @@ export function CareerSelect() {
         </section>
       </main>
 
-      {/* Criador de carreira em tela inteira */}
-      {creating && (
-        <div className="cs-creator-screen">
-          {pickerLoading ? (
-            <div className="cs-creator-loading">
-              <div className="cs-loading-mark"><Trophy size={38} /></div>
-              <span className="cs-picker-kicker">CLUBE CAMPEÃO WORLD</span>
-              <h2>PREPARANDO O MUNDO DO FUTEBOL</h2>
-              <p>Carregando países, clubes e conferindo os elencos do DataPack…</p>
-              <div className="cs-loading-track"><span /></div>
-              <small>Organizando {clubCatalog.length.toLocaleString("pt-BR")} clubes · {loadedSquadCount.toLocaleString("pt-BR")} elencos encontrados</small>
-            </div>
-          ) : (
-            <>
-              <header className="cs-creator-topbar">
-                <div className="cs-creator-brand"><Trophy size={25} /><div><b>NOVA CARREIRA</b><small>ESCOLHA SEU CLUBE E COMECE A JORNADA</small></div></div>
-                <Button type="button" variant="ghost" className="cs-creator-exit" onClick={() => setCreating(false)}><X size={19} /> FECHAR</Button>
-              </header>
-              <div className="cs-creator-content">
-                <section className="cs-creator-countries">
-                  <div className="cs-creator-section-head"><span>01</span><div><h2>ESCOLHA O PAÍS</h2><p>Onde sua história vai começar?</p></div></div>
-                  <div className="cs-creator-country-list">
-                    {!loadDataPack() && <p className="g-mini">Modo demonstração: clubes brasileiros disponíveis sem importar arquivos. Elencos podem ser simulados. Importe um DataPack para ampliar o mundo.</p>}
-                    {!countryCatalog.length && <div role="alert"><p>Nenhum país disponível. Verifique o DataPack ou tente novamente.</p><Button onClick={()=>window.location.reload()}>Tentar novamente</Button></div>}
-                    {countryCatalog.map(({ name: country, code }) => {
-                      const count = clubDirectory.filter((entry) => entry.country === country).length;
-                      const flag = code ? String.fromCodePoint(...[...code].map((letter) => 127397 + letter.charCodeAt(0))) : country === "Brasil" ? "🇧🇷" : "🌍";
-                      return <button type="button" key={country} className={`cs-creator-country ${selectedCountry === country ? "is-active" : ""}`} onClick={() => { setSelectedCountry(country); setSelectedDivision(""); setSelectedClubId(""); setPickerSearch(""); }}>
-                        <span>{flag}</span><b>{country}</b><small>{count} clubes</small>{selectedCountry === country && <Check size={17} />}
-                      </button>;
-                    })}
-                  </div>
-                </section>
-                <section className="cs-creator-clubs">
-                  <div className="cs-creator-section-head"><span>02</span><div><h2>{selectedCountry ? `CLUBES · ${selectedCountry.toLocaleUpperCase("pt-BR")}` : "ESCOLHA SEU TIME"}</h2><p>{selectedCountry ? "Deslize pela lista ou pesquise o clube." : "Selecione um país para visualizar os clubes disponíveis."}</p></div></div>
-                  {selectedCountry ? (
-                    <>
-                      <div className="cs-creator-search"><Search size={19} /><Input value={pickerSearch} onChange={(e) => setPickerSearch(e.target.value)} placeholder="Buscar clube pelo nome..." className="cs-creator-search-input" /></div>
-                      {clubLogosLoading && <div className="cs-creator-logo-status"><LoaderCircle size={15} className="cs-spin" /> Carregando escudos dos clubes…</div>}
-                      <div className="cs-creator-club-list">
-                        {divisionGroups.map(([division, entries]) => <section key={division} style={{width:"100%", minWidth:0}}><h3 style={{padding:"12px 8px",fontSize:"14px",fontWeight:700}}>{division} · {entries.length} clubes</h3><div style={{display:"grid",gap:8}}>{entries.map(({ club }) => {
-                          const free = FREE_CLUBS.includes(club.id);
-                          const fromDataPack = dataPackClubIds.has(club.id);
-                          const unlocked = isOwner || fromDataPack || isClubAvailable(buxAccount?.unlocked ?? [], club.id);
-                          const price = buxItem(clubUnlockId(club.id))?.amount;
-                          return <button type="button" key={club.id} disabled={!unlocked} className={`cs-creator-club ${selectedClubId === club.id ? "is-active" : ""} ${!unlocked ? "is-locked" : ""}`} onClick={() => {
-                              setSelectedClubId(club.id);
-                              setPreparedCareer(null);
-                              setClubPreparing(true);
-                              window.requestAnimationFrame(() => {
-                                window.setTimeout(() => {
-                                  try {
-                                    const prepared = initializeSeason(createCareer(managerName.trim() || "Técnico", club.id));
-                                    setPreparedCareer(prepared);
-                                  } catch (error) {
-                                    console.error("Falha ao preparar clube:", error);
-                                    toast.error("Não foi possível preparar esse clube. Tente outro.");
-                                    setSelectedClubId("");
-                                  } finally {
-                                    setClubPreparing(false);
-                                  }
-                                }, 40);
-                              });
-                            }}>
-                            {clubLogoUrls[club.id] ? <img src={clubLogoUrls[club.id]} alt="" /> : <span className="cs-creator-club-fallback" style={{ background: club.color, color: club.color2 }}>{club.short.slice(0,3)}</span>}
-                            <span className="cs-creator-club-copy"><b>{club.name}</b><small>{fromDataPack ? "DATAPACK" : free ? "GRÁTIS" : unlocked ? "DESBLOQUEADO" : `${price ?? "—"} Bux`}</small></span>
-                            {selectedClubId === club.id && <Check className="cs-creator-selected-check" size={19} />}
-                          </button>;
-                        })}</div></section>)}
-                        {filteredCountryClubs.length === 0 && <div className="cs-creator-empty">{countryClubs.length ? "Nenhum clube encontrado com essa busca." : "Ainda não há clubes vinculados a este país no DataPack."}</div>}
-                      </div>
-                    </>
-                  ) : <div className="cs-creator-placeholder"><Globe2 size={42} /><b>O mundo está esperando</b><span>Escolha um país ao lado para ver seus clubes.</span></div>}
-                </section>
-                <aside className="cs-creator-summary">
-                  <div className="cs-creator-section-head"><span>03</span><div><h2>SEU CONTRATO</h2><p>Defina o nome do técnico.</p></div></div>
-                  <label className="cs-field-label" htmlFor="career-manager-name">NOME DO TÉCNICO</label>
-                  <Input id="career-manager-name" value={managerName} onChange={(e) => setManagerName(e.target.value)} placeholder="Ex.: Rafael Costa" maxLength={28} className="cs-input" />
-                  <div className="cs-creator-picked"><small>CLUBE ESCOLHIDO</small><b>{clubCatalog.find((club) => club.id === selectedClubId)?.name ?? "Nenhum clube selecionado"}</b><span>{selectedCountry || "Selecione um país"}</span></div>
-                  <p className="cs-form-hint">{isOwner ? "Conta do proprietário · Bucks infinitos." : user ? buxLoadError ? "Não foi possível carregar seus Bucks. Os três clubes gratuitos continuam disponíveis." : buxAccount ? `Saldo: ${buxAccount.balance.toLocaleString("pt-BR")} Bux.` : "Carregando sua carteira Bux…" : "A carreira fica salva neste navegador. Entre na conta para usar a carteira Bux."}</p>
-                  <Button className="cs-creator-start" disabled={busy || clubPreparing || !selectedClubId || !managerName.trim()} onClick={() => void startCareer(managerName.trim(), selectedClubId)}>{busy ? <><LoaderCircle className="cs-spin" size={18} /> PREPARANDO CARREIRA…</> : <>COMEÇAR CARREIRA <ChevronRight size={19} /></>}</Button>
-                  <Button type="button" variant="outline" className="cs-creator-cancel" onClick={() => setCreating(false)}>VOLTAR</Button>
-                </aside>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {creating && clubPreparing && (
-        <div className="cs-creator-loading cs-creator-loading-full" role="status" aria-live="polite">
-          <div className="cs-loading-mark"><Trophy size={42} /></div>
-          <span className="cs-picker-kicker">CLUBE CAMPEÃO WORLD</span>
-          <h2>PREPARANDO SEU CLUBE</h2>
-          <p>Carregando o elenco, organizando a temporada e otimizando os dados do time escolhido…</p>
-          <div className="cs-loading-track"><span /></div>
-          <small>{clubCatalog.find(club => club.id === selectedClubId)?.name ?? "Clube selecionado"}</small>
-        </div>
-      )}
-
+      {creating&&<div className="new-career-studio">
+       <header className="ncs-head"><Trophy size={25}/><b>CRIAR CARREIRA</b><nav>{["TREINADOR","CLUBE","CONTRATO"].map((name,i)=><button key={name} disabled={i>step} aria-current={i===step?"step":undefined} onClick={()=>setStep(i)}><span>{i+1}</span>{name}</button>)}</nav><button className="ncs-close" onClick={()=>setCreating(false)} aria-label="Fechar"><X size={20}/></button></header>
+       {pickerLoading?<div className="ncs-loading"><Trophy size={42}/><h2>PREPARANDO O MUNDO</h2><p>Carregando clubes e elencos do DataPack...</p><div className="cs-loading-track"><span/></div></div>:<motion.div key={step} initial={{opacity:0,x:8}} animate={{opacity:1,x:0}} transition={{duration:.18}} className="ncs-body">
+       {step===0&&<div className="ncs-profile"><aside className="ncs-preview"><span>SEU TREINADOR</span><ManagerAvatar profile={profile}/><h2>{managerName.trim()||"Novo técnico"}</h2><small>{profile.nationality} · {profile.age} anos</small></aside><section className="ncs-custom">
+       <h2>IDENTIDADE DO TREINADOR</h2><div className="ncs-inputs"><label>Nome<Input maxLength={28} value={managerName} onChange={e=>setManagerName(e.target.value)} placeholder="Nome do técnico"/></label><label>Idade<Input type="number" min={18} max={80} value={profile.age} onChange={e=>setProfile(p=>({...p,age:Number(e.target.value)}))}/></label><label>Nacionalidade<Input maxLength={40} value={profile.nationality} onChange={e=>setProfile(p=>({...p,nationality:e.target.value}))}/></label><label>Estilo<select value={profile.style} onChange={e=>setProfile(p=>({...p,style:e.target.value as ManagerProfile["style"]}))}><option value="equilibrado">Equilibrado</option><option value="ofensivo">Ofensivo</option><option value="defensivo">Defensivo</option></select></label></div>
+       <div className="ncs-custom-grid"><div><b>Tom de pele</b><div className="ncs-swatches">{MANAGER_SKINS.map((v,i)=><button key={v} aria-label={"Tom de pele "+(i+1)} aria-pressed={profile.skin===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,skin:i}))}/>)}</div></div><div><b>Cor do cabelo</b><div className="ncs-swatches">{MANAGER_HAIR.map((v,i)=><button key={v} aria-label={"Cor de cabelo "+(i+1)} aria-pressed={profile.hairColor===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,hairColor:i}))}/>)}</div></div><div><b>Cabelo</b><div className="ncs-options">{["Raspado","Curto","Penteado","Cacheado","Degradê"].map((v,i)=><button key={v} aria-pressed={profile.hair===i} onClick={()=>setProfile(p=>({...p,hair:i}))}>{v}</button>)}</div></div><div><b>Barba</b><div className="ncs-options">{["Sem barba","Bigode","Completa"].map((v,i)=><button key={v} aria-pressed={profile.beard===i} onClick={()=>setProfile(p=>({...p,beard:i}))}>{v}</button>)}</div></div><div><b>Roupa</b><div className="ncs-swatches">{MANAGER_OUTFITS.map((v,i)=><button key={v} aria-label={["Terno","Camiseta branca","Agasalho azul","Agasalho vermelho"][i]} aria-pressed={profile.outfit===i} style={{background:v}} onClick={()=>setProfile(p=>({...p,outfit:i}))}/>)}</div></div></div></section></div>}
+       {step===1&&<div className="ncs-clubs"><aside><h2>PAÍSES</h2>{countryCatalog.map(({name,code})=><button className="ncs-country" aria-pressed={selectedCountry===name} key={name} onClick={()=>{setSelectedCountry(name);setSelectedClubId("");setSelectedDivision("");setPickerSearch("");}}><span>{code?String.fromCodePoint(...[...code].map(x=>127397+x.charCodeAt(0))):"🌍"}</span>{name}</button>)}</aside><section><h2>{selectedCountry||"ESCOLHA UM PAÍS"}</h2><Input value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)} placeholder="Buscar clube"/>{clubLogosLoading&&<small>Carregando escudos…</small>}{divisionGroups.map(([division,entries])=><div className="ncs-division" key={division}><h3>{division}</h3><div>{entries.map(({club})=>{const unlocked=isOwner||dataPackClubIds.has(club.id)||isClubAvailable(buxAccount?.unlocked??[],club.id);return <button key={club.id} disabled={!unlocked} aria-pressed={selectedClubId===club.id} onClick={()=>{setSelectedClubId(club.id);setSelectedDivision(division);setPreparedCareer(null);}}>{clubLogoUrls[club.id]?<img src={clubLogoUrls[club.id]} alt=""/>:<span className="ncs-crest" style={{background:club.color,color:club.color2}}>{club.short}</span>}<b>{club.name}</b><small>{unlocked?"GER "+club.rating:(buxItem(clubUnlockId(club.id))?.amount??"—")+" Bux"}</small></button>;})}</div></div>)}</section><aside className="ncs-club-summary"><h2>SEU CLUBE</h2>{selectedClubId?(()=>{const club=clubCatalog.find(x=>x.id===selectedClubId);return club?<><h3>{club.name}</h3><p>{selectedCountry} · {selectedDivision}</p><label>Orçamento inicial<b>{money(club.budget)}</b></label><label>Dívida estimada<b>{money(club.debt)}</b></label><label>Estádio<b>{club.stadium}</b></label></>:null})():<p>Escolha o clube para continuar.</p>}<small>Clubes bloqueados podem ser desbloqueados pela Central Bux.</small></aside></div>}
+       {step===2&&<div className="ncs-contract"><aside className="ncs-preview"><ManagerAvatar profile={profile}/><h2>{managerName}</h2><small>{clubCatalog.find(x=>x.id===selectedClubId)?.name}</small></aside><section><h2>REGRAS DA SUA CARREIRA</h2><div className="ncs-mode"><button aria-pressed={financeMode==="realistic"} onClick={()=>{setFinanceMode("realistic");setCapital(0);}}><b>REALISTA</b><small>Orçamento limitado, credores rigorosos e reserva de caixa.</small></button><button aria-pressed={financeMode==="sandbox"} onClick={()=>setFinanceMode("sandbox")}><b>LIVRE</b><small>Permite aportes de dinheiro fictício no clube.</small></button></div>{financeMode==="sandbox"&&<div className="ncs-capital"><b>APORTE INICIAL · DINHEIRO DO JOGO</b><div className="ncs-options">{[0,10e6,50e6,100e6,500e6].map(v=><button key={v} aria-pressed={capital===v} onClick={()=>setCapital(v)}>{v?money(v):"Sem aporte"}</button>)}</div><p>Não envolve dinheiro real, Bux ou compras.</p></div>}<div className="ncs-contract-summary"><b>Contrato de treinador</b><span>{managerName} · {profile.nationality}</span><span>{clubCatalog.find(x=>x.id===selectedClubId)?.name} · {selectedDivision}</span><span>Estilo: {profile.style} · Modo {financeMode==="realistic"?"realista":"livre"}</span></div></section></div>}
+       </motion.div>}
+       <footer className="ncs-footer"><button disabled={busy} onClick={()=>step===0?setCreating(false):setStep(x=>x-1)}><ArrowLeft size={16}/> VOLTAR</button><span>ETAPA {step+1} DE 3</span><button className="ws-gold-action" disabled={pickerLoading||busy||(step===0&&(!managerName.trim()||!profile.nationality.trim()||!Number.isFinite(profile.age)||profile.age<18||profile.age>80))||(step>0&&!selectedClubId)} onClick={()=>step<2?setStep(x=>x+1):void startCareer(managerName.trim(),selectedClubId)}>{busy?"CRIANDO CARREIRA…":step===2?"ASSINAR E INICIAR":"CONTINUAR"}<ChevronRight size={18}/></button></footer>
+       </div>}
       {/* Renomear */}
       {openRename && (
         <div className="cs-modal" onClick={() => setOpenRename(null)}>

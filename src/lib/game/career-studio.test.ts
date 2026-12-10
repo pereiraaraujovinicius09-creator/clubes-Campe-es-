@@ -1,0 +1,9 @@
+import {describe,it,expect} from "vitest";
+import {createCareer,ensureFields,addDays} from "./career";
+import {injectClubCapital,finance,requestDebtNegotiation,resolveDebtProposal,cashReserve} from "./finance";
+import {DEFAULT_MANAGER} from "./manager-profile";
+describe("Career studio and finance rules",()=>{
+ it("persists avatar and mode across save migration",()=>{const c=createCareer("T","corinthians");c.managerProfile={...DEFAULT_MANAGER,skin:4,hair:3};c.financeMode="sandbox";const next=ensureFields(JSON.parse(JSON.stringify(c)));expect(next.managerProfile).toEqual(c.managerProfile);expect(next.financeMode).toBe("sandbox");});
+ it("allows only fictional sandbox capital and caps it per season",()=>{const c=createCareer("T","corinthians");expect(injectClubCapital(c,10000000).error).toBeTruthy();const s={...c,financeMode:"sandbox" as const};const r=injectClubCapital(s,500000000);expect(r.error).toBeUndefined();expect(r.career.balance).toBe(s.balance+500000000);expect(r.career.debt).toBe(s.debt);expect(finance(r.career).months[s.date.slice(0,7)]?.aporte).toBe(500000000);expect(injectClubCapital(r.career,1).error).toBeTruthy();});
+ it("requires cash reserve and reviews proposals after seven days",()=>{const c=createCareer("T","corinthians");const d=finance(c).debts[0]!;const entry=Math.ceil(d.balance*.05);expect(requestDebtNegotiation({...c,balance:0},d.id,180,entry).error).toBeTruthy();c.balance=entry+cashReserve(c)+1000000;const r=requestDebtNegotiation(c,d.id,180,entry);expect(r.error).toBeUndefined();expect(r.career.debt).toBe(c.debt);resolveDebtProposal(r.career);expect(finance(r.career).debtProposal?.status).toBe("pending");r.career.date=addDays(c.date,7);resolveDebtProposal(r.career);expect(finance(r.career).debtProposal?.status).not.toBe("pending");expect(r.career.debt).toBeGreaterThan(0);});
+});

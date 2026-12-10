@@ -28,6 +28,8 @@ export type CareerV2 = {
   trainingFocus?: string[];
   trainingIntensity?: 'recovery'|'normal'|'high';
   manager: string;
+  managerProfile?: import("./manager-profile").ManagerProfile;
+  financeMode?: "realistic" | "sandbox";
   clubId: string;
   season: string;
   date: string; // ISO yyyy-mm-dd

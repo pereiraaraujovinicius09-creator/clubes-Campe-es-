@@ -3,7 +3,7 @@ import { Landmark, Building2, Handshake, Wallet, Hammer, Ticket, BookOpen, Piggy
 import { toast } from "sonner";
 import { clubById } from "@/lib/game/clubs";
 import { EXPANSION, SPONSOR_EXIT_FEE, acceptSponsor, cancelSponsor, counterSponsor, expandStadium, gateIncome, money, payDebt, sponsorExitFee, type CareerV2 } from "@/lib/game/career";
-import { CATEGORY_LABEL, EXPENSE, INCOME, LOAN_OPTIONS, OVERDRAFT_RATE, STRUCTURAL_DEBT, finance, installment, loanCapacity, monthStatement, monthlyInstallments, payroll, reallocateBudget, takeLoan, transferRemaining, weeklyFixed } from "@/lib/game/finance";
+import { cashReserve, injectClubCapital, requestDebtNegotiation, CAPITAL_LIMIT, CATEGORY_LABEL, EXPENSE, INCOME, LOAN_OPTIONS, OVERDRAFT_RATE, STRUCTURAL_DEBT, finance, installment, loanCapacity, monthStatement, monthlyInstallments, payroll, reallocateBudget, takeLoan, transferRemaining, weeklyFixed } from "@/lib/game/finance";
 import { BuxShop } from "./bux-shop";
 import { StaffTab } from "./staff-tab";
 import { DEBT_PENDING, DEBT_REFERENCES, SECTOR_WEIGHTS_2025, SOURCES, SPONSOR_MAP_2025, STATUS_LABEL, sourceById, type DataStatus } from "@/lib/game/finance-data";
@@ -22,7 +22,7 @@ export function ClubTab({ career, update, userId = null, initialSub = "financas"
   const [sub, setSub] = useState<Sub>(initialSub);
   const club = clubById(career.clubId);
   return (
-    <div className="g-stack g-club-screen">
+    <div className="g-stack g-club-screen new-finance-hub">
       <div className="g-seg g-seg-icons">
         {([...([["financas", Wallet, "Finanças"], ["divida", Landmark, "Dívidas"]] as const), ...([["estadio", Building2, "Estádio"], ["patrocinio", Handshake, "Patrocínio"]] as const)]).map(([k, Icon, l]) => (
           <button key={k} className={sub === k ? "on" : ""} onClick={() => setSub(k)}>
@@ -49,10 +49,13 @@ function Finances({ career, update }: Props) {
   const st = monthStatement(career, month);
   const b = f.budget;
   const used = payroll(career);
+  const [capital,setCapital]=useState(10_000_000);
   return (
     <>
+      <section className="finance-command"><div><span>TESOURARIA DO CLUBE</span><strong>{money(career.balance)}</strong><small>Caixa disponível</small></div><div><span>DÍVIDA TOTAL</span><strong>{money(career.debt)}</strong><small>Reserva recomendada: {money(cashReserve(career))}</small></div><div><span>RESULTADO FIXO SEMANAL</span><strong>{money(fx.net)}</strong><small>{career.financeMode==="sandbox"?"Modo livre":"Gestão financeira"}</small></div></section>
+      {career.financeMode==="sandbox"&&<section className="g-card finance-capital"><h3 className="g-h"><Coins/> INJETAR CAPITAL</h3><p>Dinheiro exclusivamente fictício. Limite restante nesta temporada: {money(CAPITAL_LIMIT-(f.capitalBySeason?.[career.season]??0))}.</p><div className="finance-capital-options">{[10e6,50e6,100e6,500e6].map(v=><button key={v} aria-pressed={capital===v} onClick={()=>setCapital(v)}>{money(v)}</button>)}</div><button className="g-btn" onClick={()=>apply(injectClubCapital(career,capital),update,"Aporte fictício registrado")}>CONFIRMAR APORTE</button></section>}
       <section className="g-card">
-        <h3 className="g-h"><Wallet /> CAIXA</h3>
+        <h3 className="g-h"><Wallet /> FLUXO DE CAIXA</h3>
         <div className={`g-big-money ${career.balance < 0 ? "g-neg-v" : ""}`}>{money(career.balance)}</div>
         <div className="g-facts">
           <div><span>Patrocínios/semana</span><b className="g-pos-v">+{money(fx.sponsors)}</b></div>
@@ -123,6 +126,11 @@ function Debt({ career, update }: Props) {
   const cap = loanCapacity(career);
   const [months, setMonths] = useState<number>(LOAN_OPTIONS[1].months);
   const opt = LOAN_OPTIONS.find((o) => o.months === months)!;
+  const [debtId,setDebtId]=useState(f.debts.find(d=>d.balance>0)?.id??"");
+  const [term,setTerm]=useState(180);
+  const debt=f.debts.find(d=>d.id===debtId&&d.balance>0)??f.debts.find(d=>d.balance>0);
+  const [entryPct,setEntryPct]=useState(10);
+  const entry=Math.ceil((debt?.balance??0)*entryPct/100);
   return (
     <>
       <section className="g-card">
@@ -135,6 +143,7 @@ function Debt({ career, update }: Props) {
         <p className="g-mini">Parcelas fixas (tabela Price) debitadas todo dia 1º. Amortizar antes reduz as próximas parcelas.</p>
       </section>
 
+      {debt&&<section className="g-card debt-negotiation"><h3 className="g-h"><Handshake/> MESA DE RENEGOCIAÇÃO</h3><p>O credor analisa a proposta em sete dias do jogo. Exige entrada, caixa reservado e receita recorrente suficiente. Não há perdão automático.</p><div className="debt-input-grid"><label>Contrato<select value={debt.id} onChange={e=>setDebtId(e.target.value)}>{f.debts.filter(d=>d.balance>0).map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><label>Prazo<select value={term} onChange={e=>setTerm(Number(e.target.value))}>{[36,60,120,180,240,360].map(v=><option key={v} value={v}>{v} meses</option>)}</select></label><label>Entrada<select value={entryPct} onChange={e=>setEntryPct(Number(e.target.value))}>{[5,10,15,20,30,40,50].map(v=><option key={v} value={v}>{v}%</option>)}</select></label></div><div className="g-facts"><div><span>Entrada</span><b>{money(entry)}</b></div><div><span>Parcela estimada</span><b>{money(installment({balance:debt.balance-entry,monthlyRate:Math.max(debt.monthlyRate,.006),installmentsTotal:term,installmentsPaid:0}))}</b></div></div>{f.debtProposal&&<p role="status">{f.debtProposal.status==="pending"?"EM ANÁLISE · "+fmtDate(f.debtProposal.due):f.debtProposal.message}</p>}<button className="g-btn" disabled={f.debtProposal?.status==="pending"} onClick={()=>apply(requestDebtNegotiation(career,debt.id,term,entry),update,"Proposta enviada ao credor")}>ENVIAR PROPOSTA</button></section>}
       {f.debts.map((d) => {
         const pct = d.original ? Math.round(((d.original - d.balance) / d.original) * 100) : 100;
         return (
