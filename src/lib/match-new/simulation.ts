@@ -39,7 +39,7 @@ export function buildClub(input:ClubInput,squad:MatchAthlete[],formation:MatchFo
 }
 function emptyPositions(club:MatchClub,side:MatchSide){
  const map:MatchWorld["positions"][MatchSide]={};
- club.starters.forEach((p,i)=>{const [lx,y]=formations[club.formation][i]??[50,50];const x=side==="home"?lx:100-lx;map[p.id]={x,y,tx:x,ty:y,facing:side==="home"?1:-1};});
+ club.starters.forEach((p,i)=>{const [lx,y]=formations[club.formation][i]??[50,50];const anchor=club.anchors?.[p.id]??{x:lx,y};const x=side==="home"?anchor.x:100-anchor.x;map[p.id]={x,y:anchor.y,tx:x,ty:anchor.y,facing:side==="home"?1:-1};});
  return map;
 }
 export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:MatchSide):MatchWorld{
@@ -49,7 +49,7 @@ export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:Ma
 }
 const local=(x:number,s:MatchSide)=>s==="home"?x:100-x;
 const world=(x:number,s:MatchSide)=>s==="home"?x:100-x;
-function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number):{x:number;y:number}{
+function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,presserId?:string):{x:number;y:number}{
  const club=w.clubs[s];const anchor=club.anchors?.[p.id];const [defaultX,defaultY]=formations[club.formation][i]??[50,50];const bx=anchor?.x??defaultX,by=anchor?.y??defaultY;const attackX=local(w.ball.x,s);const has=w.ball.side===s;let x=bx,y=by;
  const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
  const t=club.tactics,ins=t?.playerInstructions?.[p.id];
@@ -59,8 +59,7 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number):{x:number;y
  else if(p.role==="MEI"){x=bx+(attackX-48)*.3+(has?10:-6);y=by+(w.ball.y-by)*.3;}
  else{x=bx+(attackX-48)*.24+(has?15:-10);y=by+(w.ball.y-by)*.24;}
  if(!has&&p.role!=="GOL"){
-   const presser=closest(w,s,w.ball.x,w.ball.y);
-   if(presser?.p.id===p.id){x=attackX;y=w.ball.y;}
+   if(presserId===p.id){x=attackX;y=w.ball.y;}
    else x+=club.pressing*(t?.defensiveLine==="alta"?3:1.5);
  }
  if(p.role!=="GOL"&&!carrier&&t){
@@ -76,8 +75,11 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number):{x:number;y
 function movePlayers(w:MatchWorld){
  (["home","away"] as MatchSide[]).forEach(s=>{
   const club=w.clubs[s];
+  // Select the pressing player once before movement. Sequential position writes
+  // must not nominate multiple different pressers in the same tick.
+  const presserId=w.ball.side!==s?closest(w,s,w.ball.x,w.ball.y)?.p.id:undefined;
   club.starters.forEach((p,i)=>{if(p.red)return;
-   const target=targetFor(w,s,p,i);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
+   const target=targetFor(w,s,p,i,presserId);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
    const speed=(carrier?.30:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(0.92+p.stamina/1250)*(p.injured?.55:1);
@@ -195,7 +197,8 @@ function resolveShot(w:MatchWorld){
   else w.goals.push({side:s,playerId:shooter.id,player:shooter.name,minute:w.minute});
   log(w,"goal",`GOOOOL! ${shooter.name} marca! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`,s);
   w.momentum=s==="home"?85:-85;
-  w.ball={x:50,y:50,z:0,side:def,ownerId:w.clubs[def].starters.find(a=>a.role==="ATA")?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};
+  w.positions={home:emptyPositions(w.clubs.home,"home"),away:emptyPositions(w.clubs.away,"away")};
+  w.ball={x:50,y:50,z:0,side:def,ownerId:w.clubs[def].starters.find(a=>a.role==="ATA"&&!a.red&&!a.injured)?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};
  }else if(shot.result==="save"&&keeper){
   w.stats[def].saves=(w.stats[def].saves??0)+1;keeper.ratingMatch+=.4;log(w,"save",`${keeper.name} espalma a finalização!`,def);
   if(rng(w)<.28){restartPlay(w,s,"corner",s==="home"?99:1,w.ball.y<50?1:99);}
@@ -215,6 +218,16 @@ function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
 }
 function tickBall(w:MatchWorld){
  const b=w.ball;const s=b.side;
+ if(b.mode==="kickoff"){
+  const eligible=w.clubs[s].starters.filter(p=>!p.red&&!p.injured);
+  const kicker=eligible.find(p=>p.id===b.ownerId&&p.role!=="GOL")??eligible.find(p=>p.role==="ATA")??eligible.find(p=>p.role==="MEI")??eligible.find(p=>p.role!=="GOL")??eligible[0];
+  if(!kicker){changeOwner(w,s,null);return;}
+  const pos=w.positions[s][kicker.id];if(pos)Object.assign(pos,{x:50,y:50,tx:50,ty:50,vx:0,vy:0});
+  Object.assign(b,{x:50,y:50,z:0,ownerId:kicker.id,mode:"held"});
+  // Kickoff is a restart at midfield, not a teleport to the old carrier position.
+  if(!passBall(w,s,kicker))changeOwner(w,s,kicker);
+  return;
+ }
  if(w.restart){
   const restart=w.restart;
   const taker=w.clubs[restart.side].starters.find(p=>p.id===restart.takerId&&!p.red&&!p.injured);
@@ -268,10 +281,11 @@ function tickBall(w:MatchWorld){
  const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose)changeOwner(w,side,loose.p);
 }
 function manageCpu(w:MatchWorld,s:MatchSide){
- const c=w.clubs[s];const diff=w.score[s]-w.score[opposite(s)];const mood:MatchMood=diff<0?"ofensiva":diff>0?"defensiva":"equilibrada";if(s!==w.managed&&c.mentality!==mood){c.mentality=mood;log(w,"tactic",`${c.name} muda para postura ${mood}.`,s);}
+ const c=w.clubs[s];const diff=w.score[s]-w.score[opposite(s)];const mood:MatchMood=diff<0&&w.minute>=30?"ofensiva":diff>0&&w.minute>=65?"defensiva":"equilibrada";if(s!==w.managed&&c.mentality!==mood){c.mentality=mood;log(w,"tactic",`${c.name} muda para postura ${mood}.`,s);}
  if(s===w.managed||c.substitutions<=0||!c.bench.length)return;
  const tired=[...c.starters].filter(p=>p.role!=="GOL"&&!p.red).sort((a,b)=>Number(b.injured)-Number(a.injured)||a.energy-b.energy)[0];if(!tired||(!tired.injured&&tired.energy>47))return;
- const i=c.bench.findIndex(p=>p.role===tired.role);const incoming=c.bench[i<0?0:i];if(!incoming||incoming.injured||c.replacedIds?.includes(incoming.id))return;
+ const available=c.bench.filter(p=>!p.injured&&!p.red&&!c.replacedIds?.includes(p.id));
+ const incoming=available.filter(p=>p.role===tired.role).sort((a,b)=>(b.rating+b.energy*.15)-(a.rating+a.energy*.15))[0]??available.filter(p=>p.role!=="GOL").sort((a,b)=>(b.rating+b.energy*.15)-(a.rating+a.energy*.15))[0];if(!incoming)return;
  Object.assign(w,substituteMatch(w,s,tired.id,incoming.id));
 }
 function advanceOwnedMatch(w:MatchWorld):MatchWorld{
@@ -300,13 +314,13 @@ export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchF
  const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.anchors={};club.starters.forEach((p,i)=>{const [x,y]=formations[patch.formation!][i]??[50,50];club.anchors[p.id]={x,y};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
 }
 export function moveMatchPlayer(w:MatchWorld,s:MatchSide,id:string,x:number,y:number):MatchWorld{
- if(w.finished)return w;
+ if(w.finished||!Number.isFinite(x)||!Number.isFinite(y))return w;
  const next=structuredClone(w);next.clubs[s].anchors??={};const p=next.clubs[s].starters.find(a=>a.id===id);if(!p)return w;const nx=clamp(x,3,97),ny=clamp(y,5,95);next.clubs[s].anchors[id]={x:nx,y:ny};const pos=next.positions[s][id];if(pos){pos.tx=s==="home"?nx:100-nx;pos.ty=ny;}log(next,"tactic",`${p.name} reposicionado no campo.`,s);return next;
 }
 export function substituteMatch(w:MatchWorld,s:MatchSide,outId:string,inId:string):MatchWorld{
  if(w.finished)return w;
- const next=structuredClone(w);const c=next.clubs[s];c.anchors??={};if(c.substitutions<=0)return w;const outgoing=c.starters.find(p=>p.id===outId);const incoming=c.bench.find(p=>p.id===inId);if(!outgoing||!incoming||outgoing.red||incoming.injured||c.replacedIds?.includes(incoming.id))return w;c.replacedIds=[...(c.replacedIds??[]),outId];c.starters=c.starters.map(p=>p.id===outId?incoming:p);const anchor=c.anchors[outId]??{x:50,y:50};delete c.anchors[outId];c.anchors[inId]={...anchor};const oldPos=next.positions[s][outId];delete next.positions[s][outId];next.positions[s][inId]=oldPos?{...oldPos}:{x:s==="home"?anchor.x:100-anchor.x,y:anchor.y,tx:s==="home"?anchor.x:100-anchor.x,ty:anchor.y,facing:s==="home"?1:-1};c.bench=c.bench.filter(p=>p.id!==inId);c.bench.push(outgoing);c.substitutions--;if(next.ball.ownerId===outId)changeOwner(next,s,incoming);log(next,"sub",`${incoming.name} entra no lugar de ${outgoing.name}.`,s);return next;
+ const next=structuredClone(w);const c=next.clubs[s];c.anchors??={};if(c.substitutions<=0)return w;const outgoing=c.starters.find(p=>p.id===outId);const incoming=c.bench.find(p=>p.id===inId);if(!outgoing||!incoming||outgoing.red||incoming.injured||incoming.red||c.replacedIds?.includes(incoming.id))return w;c.replacedIds=[...(c.replacedIds??[]),outId];c.starters=c.starters.map(p=>p.id===outId?incoming:p);const anchor=c.anchors[outId]??{x:50,y:50};delete c.anchors[outId];c.anchors[inId]={...anchor};const oldPos=next.positions[s][outId];delete next.positions[s][outId];next.positions[s][inId]=oldPos?{...oldPos}:{x:s==="home"?anchor.x:100-anchor.x,y:anchor.y,tx:s==="home"?anchor.x:100-anchor.x,ty:anchor.y,facing:s==="home"?1:-1};c.bench=c.bench.filter(p=>p.id!==inId);c.bench.push(outgoing);c.substitutions--;if(next.ball.ownerId===outId)changeOwner(next,s,incoming);log(next,"sub",`${incoming.name} entra no lugar de ${outgoing.name}.`,s);return next;
 }
 
 /** Same deterministic fixed-step engine used by the match UI, no rendering needed. */
-export function simulateFullMatch(initial:MatchWorld):MatchWorld {let w=structuredClone(initial);for(let i=0;i<2000&&!w.finished;i++){w.running=true;w=advanceMatch(w);}return w;}
+export function simulateFullMatch(initial:MatchWorld):MatchWorld {const w=structuredClone(initial);for(let i=0;i<2000&&!w.finished;i++){w.running=true;advanceOwnedMatch(w);}return w;}
