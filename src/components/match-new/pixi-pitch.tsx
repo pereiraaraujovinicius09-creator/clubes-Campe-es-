@@ -19,14 +19,16 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:renderScale(settings.quality,window.devicePixelRatio),autoDensity:true,antialias:settings.quality==="high",background:0x14171b,preference:"webgl",powerPreference:"high-performance"});
    if(disposed){app.destroy(true,{children:true});return;}
    el!.appendChild(app.canvas);app.canvas.style.display="block";app.canvas.style.width="100%";app.canvas.style.height="100%";app.canvas.setAttribute("aria-label","Campo 2D PixiJS em perspectiva de TV");
-   const scene=new Container(),stadium=new Graphics(),players=new Container(),ball=new Container(),hud=new Container();
-   players.sortableChildren=true;scene.addChild(stadium,players,ball);app.stage.addChild(scene,hud);
+   const scene=new Container(),stadium=new Graphics(),players=new Container(),ball=new Container(),hud=new Container(),stands=new Container(),boards=new Container(),goals=new Container();
+   players.sortableChildren=true;scene.addChild(stadium,stands,boards,goals,players,ball);app.stage.addChild(scene,hud);
    const shadow=new Graphics().ellipse(0,1,4.2,1.8).fill({color:0x071710,alpha:.5}),sphere=new Graphics().circle(0,0,3.4).fill(0xffffff).stroke({color:0x24292e,width:.8});
    ball.addChild(shadow,sphere);
    const actors=new Map<string,Actor>();
    let W=1,H=1,pan=0,wide=false;
+   const fiel=/corinthians/i.test(latest.current.clubs.home.name);const homeColor=shirt(latest.current.clubs.home.color,0xeeeeee);let clock=0,celebrate=0,scoreTotal=latest.current.score.home+latest.current.score.away;const flags:Graphics[]=[];const nets:Graphics[]=[];
+   const referee=new Container();const refLeft=new Graphics().moveTo(-2,-7).lineTo(-3,0).stroke({color:0x161c22,width:2.8}),refRight=new Graphics().moveTo(2,-7).lineTo(3,0).stroke({color:0x161c22,width:2.8});const refBody=new Graphics().roundRect(-5,-17,10,10,2).fill(0xf8d64a).stroke({color:0x111820,width:.7}).circle(0,-20,3.3).fill(0xc98d62);referee.addChild(refLeft,refRight,refBody);players.addChild(referee);let rx=48,ry=63;
    let bx=latest.current.ball.x,by=latest.current.ball.y,bz=0;
-   const project=(x:number,y:number)=>{const d=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.70+.25*d),y:H*(.16+.77*d)};};
+   const project=(x:number,y:number)=>{const d=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.65+.19*d),y:H*(.22+.64*d)};};
    const path=(pts:number[][],fill?:number,stroke?:number)=>{
     const first=project(pts[0]![0]!,pts[0]![1]!);stadium.moveTo(first.x,first.y);
     for(const point of pts.slice(1)){const p=project(point[0]!,point[1]!);stadium.lineTo(p.x,p.y);}
@@ -47,18 +49,48 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    // Accessible mirror of the graphical control is supplied by the canvas label and keyboard button.
    const key=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==="c"&&!/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement|null)?.tagName??"")){wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";}};
    window.addEventListener("keydown",key);
+   const label=(parent:Container,value:string,x:number,y:number,size:number,color=0xf4f8fc)=>{const t=new Text({text:value,style:{fontFamily:"Arial",fontSize:size,fontWeight:"bold",fill:color}});t.anchor.set(.5);t.position.set(x,y);parent.addChild(t);return t;};
+   const reset=(c:Container)=>{for(const child of c.removeChildren())child.destroy({children:true});};
+   const drawGoal=(x:number,dir:number)=>{
+    const net=new Graphics(),p=(a:number,b:number,h=0)=>{const v=project(a,b);return{x:v.x,y:v.y-h*H};};
+    const line=(a:{x:number;y:number},b:{x:number;y:number},width:number,color:number,alpha=1)=>{net.moveTo(a.x,a.y).lineTo(b.x,b.y).stroke({width,color,alpha});};
+    const back=x+dir*4.2,y1=43,y2=57,top=.048;
+    const a=p(x,y1),b=p(x,y2),c=p(back,y2),d=p(back,y1),at=p(x,y1,top),bt=p(x,y2,top),ct=p(back,y2,top),dt=p(back,y1,top);
+    net.poly([at.x,at.y,bt.x,bt.y,c.x,c.y,d.x,d.y]).fill({color:0xc7e2e7,alpha:.18});
+    for(let i=0;i<=8;i++){const y=y1+(y2-y1)*i/8;line(p(x,y,top),p(back,y,top),.65,0xffffff,.62);line(p(back,y,top),p(back,y),.65,0xffffff,.55);}
+    for(let i=0;i<=5;i++){const h=top*i/5;line(p(back,y1,h),p(back,y2,h),.65,0xffffff,.62);line(p(x,y1,h),p(back,y1,h),.6,0xffffff,.45);line(p(x,y2,h),p(back,y2,h),.6,0xffffff,.45);}
+    for(const [v,u] of [[a,at],[b,bt],[at,bt]] as const)line(v,u,Math.max(1.7,W/350),0xffffff);
+    for(const [v,u] of [[at,dt],[bt,ct],[dt,ct],[dt,d],[ct,c],[d,c]] as const)line(v,u,1,0xd8e5eb,.85);
+    goals.addChild(net);nets.push(net);
+   };
    const resize=()=>{
     W=Math.max(1,el!.clientWidth);H=Math.max(1,el!.clientHeight);app.renderer.resize(W,H);stadium.clear();
-    stadium.rect(0,0,W,H).fill(0x18242b);
-    for(let r=0;r<4;r++){stadium.rect(0,r*H*.026,W,H*.026).fill(r%2?0x35444e:0x293740);for(let i=0;i<W/8;i++){stadium.rect(i*8+(r%2)*3,r*H*.026+2,3,3).fill([0x82919b,0x546977,0xc0c5c4,0x9d826d][(i+r*3)%4]!);}}
-    stadium.rect(0,H*.12,W,H*.027).fill(0x33576f);stadium.rect(0,H*.147,W,H*.853).fill(0x194733);
-    for(let i=0;i<10;i++)rect(i*10,0,10,100,i%2?0x377b4d:0x2e7045);
-    const line=0xe0efdf;
+    reset(stands);reset(boards);reset(goals);flags.length=0;nets.length=0;
+    stadium.rect(0,0,W,H).fill(0x101a24);
+    // Rectangular arena bowl, tiered grandstands, concrete aisles and roof trusses.
+    stadium.rect(W*.025,H*.008,W*.95,H*.18).fill(0x263441);
+    stadium.rect(W*.04,H*.028,W*.92,H*.018).fill(0xd5dde0);
+    stadium.rect(W*.035,H*.113,W*.93,H*.009).fill(0x8294a2);
+    for(let i=0;i<12;i++)stadium.rect(W*(.04+i*.08),H*.009,W*.004,H*.027).fill(0x8395a3);
+    const crowd=new Graphics();const rows=settings.quality==="low"?3:5,cols=Math.min(110,Math.max(30,Math.floor(W/6)));
+    const colors=fiel?[0xf4f5f5,0xe1e4e7,0x14181d,0x343b41]:[homeColor,0xe0e5e8,0x29343d,0x9caab4];
+    for(let r=0;r<rows;r++){const yy=H*(.05+r*.022);stadium.rect(W*.035,yy,W*.93,H*.019).fill(r%2?0x28333d:0x39444f);for(let k=0;k<cols;k++){if(k%19===0)continue;const xx=W*(.045+.91*k/cols);const cc=colors[(k*7+r*13)%colors.length]!;crowd.rect(xx,yy+H*.003,Math.max(1.4,W/cols*.53),Math.max(1,H*.012)).fill(cc);}}
+    stands.addChild(crowd);
+    for(const side of [-1,1]){const xx=side<0?W*.008:W*.91;stadium.rect(xx,H*.21,W*.08,H*.63).fill(0x35424d);for(let r=0;r<12;r++){const yy=H*(.225+r*.048);stadium.rect(xx+W*.008,yy,W*.064,H*.027).fill(r%2?0x27343f:0x52606c);for(let k=0;k<4;k++)crowd.rect(xx+W*(.012+k*.015),yy+H*.006,W*.007,H*.014).fill(colors[(r+k)%colors.length]!);}}
+    for(let i=0;i<6;i++){const flag=new Graphics().moveTo(0,0).lineTo(0,-H*.038).stroke({color:0xd9e3e8,width:1}).rect(0,-H*.039,W*.022,H*.018).fill(i%2?0x111820:homeColor).rect(0,-H*.028,W*.022,H*.007).fill(i%2?homeColor:0x111820);flag.position.set(W*(.12+i*.145),H*.145);stands.addChild(flag);flags.push(flag);}
+    stadium.rect(0,H*.18,W,H*.82).fill(0x173e2d);
+    // Preserve a runway around the playable rectangle for visible goal frames.
+    for(let i=0;i<10;i++)rect(i*10,0,10,100,i%2?0x347b4d:0x2b6e43);
+    const led=new Graphics().roundRect(W*.085,H*.176,W*.83,H*.034,2).fill(0x091625).stroke({color:0x4f9dc3,width:.8});boards.addChild(led);
+    for(let i=0;i<3;i++)label(boards,i===1?"CLUB CHAMPIONS":"NEXUS • FOOTBALL",W*(.23+i*.27),H*.193,Math.max(6,Math.min(12,H*.027)),0xbceeff);
+    label(stands,fiel?"NEO QUÍMICA ARENA  •  A CASA DO POVO":latest.current.clubs.home.name.toUpperCase()+"  •  MATCHDAY",W*.5,H*.019,Math.max(6,Math.min(10,H*.026)));
+    const bottom=new Graphics().rect(W*.085,H*.89,W*.83,H*.028).fill(0x0b1928).stroke({color:0x3d6e89,width:.7});boards.addChild(bottom);label(boards,"CLUB CHAMPIONS   •   NEXUS LIVE   •   CLUB CHAMPIONS",W*.5,H*.904,Math.max(6,Math.min(10,H*.025)),0x8ddeff);
+        const line=0xe0efdf;
     rect(0,0,100,100,undefined,line);path([[50,0],[50,100]],undefined,line);
     path(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;return [50+Math.cos(a)*8.7,50+Math.sin(a)*13.5];}),undefined,line);
     for(const x of [0,84])rect(x,20,16,60,undefined,line);
     for(const x of [0,94])rect(x,36,6,28,undefined,line);
-    for(const x of [-2.5,100]){rect(x,43,2.5,14,0xc3d5cf,line);for(let i=1;i<5;i++)path([[x,43+i*2.8],[x+2.5,43+i*2.8]],undefined,0xffffff);}
+    drawGoal(0,-1);drawGoal(100,1);
     for(const x of [11,50,89]){const p=project(x,50);stadium.circle(p.x,p.y,1.4).fill(line);}
     buttonView.position.set(7,6);playControl.view.position.set(7,H-42);tacticsControl.view.position.set(95,H-42);
    };
@@ -79,7 +111,10 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     const dt=Math.min(50,tick.deltaMS),w=latest.current,blend=1-Math.exp(-dt/55);
     const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;playControl.view.alpha=w.finished ? .5 : 1;
     if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
-    const zoom=wide?1:1.07;pan+=((wide?0:clamp((bx-50)*W*.0012,-W*.035,W*.035))-pan)*(1-Math.exp(-dt/300));scene.scale.set(zoom);scene.position.set(W*(1-zoom)/2-pan,H*(1-zoom)/2);
+    clock+=dt;const total=w.score.home+w.score.away;if(total>scoreTotal){celebrate=2200;scoreTotal=total;}celebrate=Math.max(0,celebrate-dt);for(let i=0;i<flags.length;i++){flags[i]!.rotation=settings.effects?Math.sin(clock*(celebrate?.013:.004)+i)* (celebrate?.38:.12):0;}stands.alpha=celebrate&&settings.effects?.88+.12*Math.sin(clock*.009):1;
+    const goal=w.goals.at(-1);for(let i=0;i<nets.length;i++){nets[i]!.alpha=celebrate&&goal&&((goal.side==="home"?1:0)===i)?.86+.14*Math.sin(clock*.024):1;}
+    rx+=(clamp(w.ball.x+(w.ball.side==="home"?-9:9),10,90)-rx)*blend*.6;ry+=(clamp(w.ball.y+(w.ball.y<50?12:-12),8,92)-ry)*blend*.6;const rp=project(rx,ry);referee.position.set(rp.x,rp.y);referee.zIndex=ry;referee.scale.set(clamp(W/690,.65,1.8)*(.74+ry*.005));refLeft.rotation=w.running?Math.sin(clock*.014)*.24:0;refRight.rotation=-refLeft.rotation;
+    const zoom=wide?1:1.035;pan+=((wide?0:clamp((bx-50)*W*.0006,-W*.017,W*.017))-pan)*(1-Math.exp(-dt/300));scene.scale.set(zoom);scene.position.set(W*(1-zoom)/2-pan,H*(1-zoom)/2);
     const active=new Set<string>();
     for(const side of ["home","away"] as const){const club=w.clubs[side];for(const p of club.starters){const pos=w.positions[side][p.id];if(!pos||p.red)continue;const id=side+":"+p.id;active.add(id);let a=actors.get(id);if(!a){a=actor(side,p,club,pos.x,pos.y);actors.set(id,a);}
      const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}
