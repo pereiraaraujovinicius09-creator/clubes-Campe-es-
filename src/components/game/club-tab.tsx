@@ -35,7 +35,7 @@ export function ClubTab({career,update,userId=null,initialSub="diretoria",onCare
  useEffect(()=>{const node=content.current;if(node){node.scrollTop=0;const stage=node.closest<HTMLElement>(".cc-fc-stage");if(stage)stage.scrollTop=0;}},[sub]);
  useEffect(()=>{const back=(e:Event)=>{if(sub!=="diretoria"){e.preventDefault();setSub("diretoria");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[sub]);
  return <div className="cm-office cc86-club" data-club-view={sub}>
- <header className="cc86-club-head"><h2>Gestão do clube</h2><span>{club.name}</span><b>{money(career.balance)}</b></header>
+ <header className="cc86-club-head"><h2>Direção e administração</h2><span>{club.name}</span><b>{money(career.balance)}</b></header>
  <nav className="cm-nav" aria-label="Setores do clube">{departments.map(([id,Icon,label])=><button key={id} aria-current={sub===id?"page":undefined} onClick={()=>setSub(id)}><Icon size={17}/><span>{label}</span>{id==="patrocinio"&&career.sponsorOffers.length>0&&<i>{career.sponsorOffers.length}</i>}</button>)}</nav>
  <div className="cm-body" ref={content} key={sub}>
  {sub==="diretoria"&&<Board career={career} goto={setSub} stadiumName={club.stadium} onCareerArea={onCareerArea}/>}
