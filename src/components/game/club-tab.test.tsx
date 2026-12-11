@@ -18,7 +18,7 @@ describe("Mobile club office",()=>{
  fireEvent.click(screen.getByRole("button",{name:"Resultados",exact:true}));
  expect(screen.getByRole("heading",{name:/Corinthians vence Flamengo/})).toBeTruthy();
  });
- it("displays ticket prices in reais and opens the stadium directly",()=>{const c=createCareer("Teste","corinthians"),update=vi.fn();render(<ClubTab career={c} update={update} initialSub="estadio"/>);expect(screen.getByText("R$ 60")).toBeTruthy();expect(screen.getByText("Próximo jogo em casa")).toBeTruthy();expect(screen.getByText("Receita de ingressos registrada")).toBeTruthy();});
+ it("displays ticket prices in reais and opens the stadium directly",()=>{const c=createCareer("Teste","corinthians"),update=vi.fn();render(<ClubTab career={c} update={update} initialSub="estadio"/>);expect(screen.getByText("R$ 60")).toBeTruthy();expect(screen.getByText("Próximo jogo em casa")).toBeTruthy();fireEvent.click(screen.getByRole("tab",{name:"Receitas"}));expect(screen.getByText("Receita de ingressos registrada")).toBeTruthy();});
  it("only exposes fictitious capital in sandbox careers",()=>{const c=createCareer("Teste","corinthians");const {rerender}=render(<ClubTab career={c} update={vi.fn()} initialSub="financas"/>);expect(screen.queryByRole("tab",{name:"Aportes"})).toBeNull();rerender(<ClubTab career={{...c,financeMode:"sandbox"}} update={vi.fn()} initialSub="financas"/>);expect(screen.getByRole("tab",{name:"Aportes"})).toBeTruthy();});
 });
 

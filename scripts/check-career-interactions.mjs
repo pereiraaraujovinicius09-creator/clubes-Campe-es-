@@ -11,7 +11,8 @@ await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.
 const browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
 mkdirSync("/tmp/ccw-layout-screens",{recursive:true});
 try{
-const page=await browser.newPage({viewport:{width:867,height:400},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+for(const [width,height] of [[867,400],[768,354]]){
+const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});
 const errors=[];page.on("pageerror",e=>errors.push(e.message));
 await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
 await page.addInitScript(snapshot=>{if(!localStorage.getItem("ccw-active-slot:guest")){localStorage.setItem("ccw-active-slot:guest","layout-smoke");localStorage.setItem("ccw-slot:guest:layout-smoke",snapshot);}},career);
@@ -23,13 +24,14 @@ await intro.waitFor({state:"visible",timeout:15000});
 await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
 await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
-async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>400+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+label+".png"});}
+async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>height+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));const frame=await page.locator(".cc86-frame").evaluate(el=>({scroll:el.scrollTop,body:document.scrollingElement.scrollTop,rect:el.getBoundingClientRect().toJSON(),nav:el.querySelector(".cc86-main-nav").getBoundingClientRect().toJSON()}));if(frame.scroll!==0||frame.body!==0||Math.abs(frame.rect.height-height)>2||frame.nav.bottom>box.y+3)throw Error("Fixed viewport failed "+JSON.stringify(frame));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+width+"x"+height+"-"+label+".png"});}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
 await go("Notícias",".next-newsroom","news");
 await page.locator(".cc-press-filters").getByRole("button",{name:"Resultados",exact:true}).click();
 await go("Elenco",".fo-squad","squad");
 async function footballGeometry(child,parent){const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<14)throw Error("Football clipped "+child+" "+JSON.stringify({a,b}));}
 await footballGeometry(".fo-player-row",".fo-player-list");
+const roster=page.locator(".fo-player-list");const before=await top.boundingBox();await roster.hover();await page.mouse.wheel(0,600);await page.waitForTimeout(150);const after=await top.boundingBox();const listScroll=await roster.evaluate(el=>el.scrollTop);if(!before||!after||Math.abs(before.y-after.y)>1||listScroll<=0)throw Error("Roster scroll moved the navigation or did not scroll");await roster.evaluate(el=>el.scrollTop=0);
 await page.locator(".fo-tabs").getByRole("tab",{name:"Atributos"}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Escalação",exact:true}).click();await verify("lineup",".fo-squad");
 await footballGeometry(".te-field",".te-field-wrap");
@@ -115,5 +117,9 @@ await page.getByRole("combobox",{name:"Horizonte"}).selectOption("90");await che
 await page.locator(".cpn-tabs").getByRole("button",{name:"Agenda",exact:true}).click();await checkPlanning("schedule");
 await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();await verify("planning-calendar",".cc-console-calendar");
 await go("Central",".cc-fc-hub","home");
-console.log("Real bundled career navigation passed");
+await page.getByRole("button",{name:"Todas as funções",exact:true}).click();await verify("all-functions",".cc-console-menu");
+await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
+await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
+console.log("Real bundled career navigation passed "+width+"x"+height);await page.close();
+}
 }finally{await browser.close();await new Promise(r=>server.close(r));}

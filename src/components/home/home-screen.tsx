@@ -1,5 +1,6 @@
 
 import "../game/fc-inspired.css";
+import "@/components/ui/console-layout.css";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -126,10 +127,10 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="reboot-launcher cc-mobile-launch cc-fc-launch">
+    <div className="cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch">
       <header className="reboot-launch-header"><button className="reboot-brand" onClick={()=>setTab("inicio")}><Trophy size={23}/><span>CLUBE CAMPEÃO <b>WORLD</b></span></button><div className="reboot-launch-wallet"><Coins size={17}/><button onClick={()=>setTab("bux")}>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</button></div><button className="reboot-account" onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={17}/>{user?"Sair da conta":"Entrar"}</button></header>
-      <main className="reboot-launch-content" data-hub-page={tab}>
-        {tab==="inicio"&&<motion.div className="reboot-start-screen" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.22}}><section className="reboot-title-scene"><span className="reboot-launch-label">CLUB CHAMPIONS · MODO CARREIRA</span><h1>O FUTEBOL<br/><em>É SEU.</em></h1><p>Do primeiro contrato à conquista do título.</p><div className="reboot-launch-actions"><button className="reboot-play" onClick={()=>openCareer()}><Play size={24}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={20}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> NOVA CARREIRA</button></div></section><aside className="reboot-career-dock"><div className="reboot-dash-head"><span>SEUS SAVES</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>{slots.length?slots.map(s=><button className="reboot-save-tile" key={s.id} onClick={()=>openCareer(s.id)}><Shield size={27}/><div><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></div><Play size={17}/></button>):<div className="reboot-save-empty"><Trophy size={36}/><b>Sua primeira temporada</b><small>Crie uma carreira e assuma o comando.</small></div>}</aside></motion.div>}
+      <div className="cc86-launch-workspace"><nav className="cc86-launch-rail" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content" data-hub-page={tab}>
+        {tab==="inicio"&&<motion.div className="reboot-start-screen" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.22}}><section className="reboot-title-scene"><span className="reboot-launch-label">CLUB CHAMPIONS · MODO CARREIRA</span><h1>O FUTEBOL<br/><em>É SEU.</em></h1><div className="cc86-launch-edition">MODO CARREIRA / WORLD</div><p>Do primeiro contrato à conquista do título.</p><div className="reboot-launch-actions"><button className="reboot-play" onClick={()=>openCareer()}><Play size={24}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={20}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> NOVA CARREIRA</button></div></section><aside className="reboot-career-dock"><div className="reboot-dash-head"><span>SEUS SAVES</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>{slots.length?slots.map(s=><button className="reboot-save-tile" key={s.id} onClick={()=>openCareer(s.id)}><Shield size={27}/><div><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></div><Play size={17}/></button>):<div className="reboot-save-empty"><Trophy size={36}/><b>Sua primeira temporada</b><small>Crie uma carreira e assuma o comando.</small></div>}</aside></motion.div>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
           {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">
@@ -173,8 +174,7 @@ export function HomeScreen() {
               {!activeCareer && <p className="hub-inline-hint">Crie uma carreira para começar a cumprir os objetivos.</p>}
             </>}
           </section>}
-        </main>
-        <nav className="reboot-launch-nav" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={20}/><span>{label}</span></button>)}</nav>
+        </main></div>
         {importingPack&&<ProgressLoading title="IMPORTANDO DATAPACK" description="Lendo o arquivo, preparando os clubes e salvando os escudos." stage="Importação de dados"/>}
     </div>
   );

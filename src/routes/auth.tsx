@@ -1,3 +1,4 @@
+import "@/components/ui/console-layout.css";
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,10 +75,9 @@ export function AuthPage() {
   };
 
   return (
-    <main className="reboot-auth cc-mobile-auth cc-fc-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
+    <main className="reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
       <form className="reboot-auth-form" onSubmit={submit}>
         <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
-        <span className="auth-kicker">SUA JORNADA CONTINUA AQUI</span>
         <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
         <p className="auth-sub">{mode === "signup" ? "Crie seu acesso para manter suas carreiras e recompensas protegidas." : mode === "forgot" ? "Informe seu e-mail para receber o link de redefinição." : "Entre para sincronizar seu progresso e continuar de onde parou."}</p>
         <input className="auth-input" type="email" required placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />

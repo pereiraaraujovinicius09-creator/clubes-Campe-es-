@@ -1,3 +1,4 @@
+import {ConsolePane} from "@/components/ui/console-layout";
 import "./academy-office.css";
 import "./academy-compact.css";
 import {useState,useEffect,useMemo,type ReactNode} from "react";
@@ -14,7 +15,7 @@ const growth=(y:Youth)=>overall(y)-(y.initialOverall??y.history[0]?.overall??ove
 const apply=(r:{career:CareerV2;error?:string},update:Props["update"],msg:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(msg);}};
 const nav=[["resumo",GraduationCap,"Central"],["jogadores",Users,"Atletas"],["treino",Dumbbell,"Treino e CT"],["olheiros",Binoculars,"Olheiros"],["competicoes",Trophy,"Torneios"],["promocao",ArrowUpCircle,"Promoção"]] as const;
 function Metric({label,value,detail}:{label:string;value:ReactNode;detail?:string}){return <div className="ao-metric"><small>{label}</small><b>{value}</b>{detail&&<span>{detail}</span>}</div>;}
-function Panel({title,children,tools,footer}:{title:string;children:ReactNode;tools?:ReactNode;footer?:ReactNode}){return <section className="ao-panel ac-pane"><header className="ac-pane-head"><h3>{title}</h3></header>{tools&&<div className="ac-pane-tools">{tools}</div>}<div className="ac-pane-scroll">{children}</div>{footer&&<footer className="ac-pane-footer">{footer}</footer>}</section>;}
+function Panel({title,children,tools,footer}:{title:string;children:ReactNode;tools?:ReactNode;footer?:ReactNode}){return <ConsolePane title={title} tools={tools} footer={footer} prefix="ac" className="ao-panel ac-pane">{children}</ConsolePane>;}
 function Action({children,click,disabled=false,secondary=false}:{children:ReactNode;click:()=>void;disabled?:boolean;secondary?:boolean}){return <button className={"ao-action"+(secondary?" secondary":"")} disabled={disabled} onClick={click}>{children}</button>;}
 function Facts({rows}:{rows:[string,ReactNode][]}){return <div className="ao-facts">{rows.map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;}
 function Bar({value}:{value:number}){return <div className="ao-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}

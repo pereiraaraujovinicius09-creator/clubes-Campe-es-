@@ -1,3 +1,4 @@
+import {ConsolePane} from "@/components/ui/console-layout";
 import "./market-office.css";
 import "./market-compact.css";
 import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
@@ -22,7 +23,7 @@ const labels={pending:"Aguardando resposta",counter:"Contraproposta",accepted:"O
 const tabs=[["central",Briefcase,"Central"],["buscar",Search,"Buscar"],["observados",Star,"Observados"],["propostas",ArrowLeftRight,"Propostas"],["vender",Wallet,"Vender"],["contratos",FileSignature,"Contratos"],["historico",Clock,"Histórico"]] as const;
 const format=(n:number)=>Math.max(0,Math.round(n||0)).toLocaleString("pt-BR");
 const parse=(s:string)=>Number(s.replace(/[^0-9]/g,""))||0;
-function Panel({title,children,tools,footer}:{title:string;children:ReactNode;tools?:ReactNode;footer?:ReactNode}){return <section className="mx-panel mc-pane"><header className="mc-pane-head"><h3>{title}</h3></header>{tools&&<div className="mc-pane-tools">{tools}</div>}<div className="mc-pane-scroll">{children}</div>{footer&&<footer className="mc-pane-footer">{footer}</footer>}</section>;}
+function Panel({title,children,tools,footer}:{title:string;children:ReactNode;tools?:ReactNode;footer?:ReactNode}){return <ConsolePane title={title} tools={tools} footer={footer} prefix="mc" className="mx-panel mc-pane">{children}</ConsolePane>;}
 function Metric({label,value}:{label:string;value:ReactNode}){return <div className="mx-metric"><small>{label}</small><b>{value}</b></div>;}
 function Action({children,click,disabled=false,secondary=false}:{children:ReactNode;click:()=>void;disabled?:boolean;secondary?:boolean}){return <button className={"mx-action"+(secondary?" secondary":"")} onClick={click} disabled={disabled}>{children}</button>;}
 function Facts({rows}:{rows:[string,ReactNode][]}){return <div className="mx-facts">{rows.map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;}

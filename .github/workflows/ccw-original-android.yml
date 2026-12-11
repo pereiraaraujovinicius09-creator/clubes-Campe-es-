@@ -41,7 +41,11 @@ jobs:
         run: |
           mkdir -p /tmp/ccw-layout-test
           npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
-          /tmp/ccw-layout-test/node_modules/.bin/playwright install --with-deps chromium
+          # Try the preinstalled Linux libraries first, avoiding unrelated APT mirror failures.
+          /tmp/ccw-layout-test/node_modules/.bin/playwright install chromium
+          if ! node -e 'require("/tmp/ccw-layout-test/node_modules/playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))'; then
+            /tmp/ccw-layout-test/node_modules/.bin/playwright install-deps chromium
+          fi
           node scripts/check-career-layout.mjs
           CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
           node scripts/check-career-interactions.mjs
