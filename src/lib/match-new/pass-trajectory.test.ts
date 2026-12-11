@@ -30,3 +30,31 @@ describe("fixed pass trajectory",()=>{
   expect(next.ball.y).toBe(10);
  });
 });
+
+describe("coordinated team steering",()=>{
+ it("keeps one ball hunter per team when the ball is loose",()=>{
+  const w=fixture();
+  for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)Object.assign(w.positions[side][p.id]!,{x:90,y:90,vx:0,vy:0});
+  Object.assign(w.ball,{x:10,y:10,z:0,mode:"loose",ownerId:null,targetId:null,vx:0,vy:0});
+  const next=advanceMatchBatch(w,1);
+  for(const side of ["home","away"] as const){
+   const hunters=Object.values(next.positions[side]).filter(p=>p.tx===10&&p.ty===10);
+   expect(hunters).toHaveLength(1);
+  }
+ });
+ it("keeps movement and match positions finite across a match",()=>{
+  let w=fixture();
+  for(let i=0;i<24&&!w.finished;i++){
+   w.running=true;w=advanceMatchBatch(w,80);
+   for(const side of ["home","away"] as const){
+    for(const p of Object.values(w.positions[side])){
+     expect(Number.isFinite(p.x)&&Number.isFinite(p.y)).toBe(true);
+     expect(p.x).toBeGreaterThanOrEqual(1);expect(p.x).toBeLessThanOrEqual(99);
+     expect(p.y).toBeGreaterThanOrEqual(1);expect(p.y).toBeLessThanOrEqual(99);
+    }
+    expect(w.stats[side].completedPasses).toBeLessThanOrEqual(w.stats[side].passes);
+   }
+  }
+  expect(w.finished).toBe(true);
+ });
+});
