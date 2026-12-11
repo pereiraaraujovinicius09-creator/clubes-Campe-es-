@@ -47,8 +47,40 @@ export function createWorld(home:MatchClub,away:MatchClub,seed:string,managed:Ma
 }
 const local=(x:number,s:MatchSide)=>s==="home"?x:100-x;
 const world=(x:number,s:MatchSide)=>s==="home"?x:100-x;
-function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,presserId?:string):{x:number;y:number}{
- const club=w.clubs[s];const anchor=club.anchors?.[p.id];const [defaultX,defaultY]=formations[normalizeFormation(club.formation)][i]??[50,50];const bx=anchor?.x??defaultX,by=anchor?.y??defaultY;const attackX=local(w.ball.x,s);const has=w.ball.side===s;let x=bx,y=by;
+// Team-level tactical assignments: at most two support outlets, one presser
+// and unique marking targets. Anchors keep players in their formation sectors.
+type TeamPlan={presserId?:string;support:Map<string,number>;marks:Map<string,string>;coverId?:string};
+function teamPlan(w:MatchWorld,s:MatchSide):TeamPlan{
+ const club=w.clubs[s],rival=opposite(s),ballX=local(w.ball.x,s);
+ const players=club.starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL"&&w.positions[s][p.id]);
+ const plan:TeamPlan={support:new Map(),marks:new Map()};
+ const defending=w.ball.side!==s,loose=w.ball.mode==="loose";
+ const distance=(p:MatchAthlete)=>Math.hypot(w.positions[s][p.id]!.x-w.ball.x,w.positions[s][p.id]!.y-w.ball.y);
+ if(defending||loose){
+  const ranked=[...players].sort((a,b)=>distance(a)-distance(b));
+  plan.presserId=loose?ranked[0]?.id:players.map(p=>({p,value:pressUtility(distance(p),p.energy,p.fatigue??0,p.tackling,club.pressing)+(club.tactics?.playerInstructions?.[p.id]?.pressing==="alta"?.08:0)})).sort((a,b)=>b.value-a.value)[0]?.p.id;
+  if(loose)return plan;
+  plan.coverId=ranked.find(p=>p.id!==plan.presserId&&p.role!=="ATA"&&distance(p)<26)?.id;
+  const available=w.clubs[rival].starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL"&&p.id!==w.ball.ownerId&&w.positions[rival][p.id]);
+  const used=new Set<string>();
+  for(const p of players){
+   if(p.id===plan.presserId||p.id===plan.coverId)continue;
+   const ins=club.tactics?.playerInstructions?.[p.id];
+   if((ins?.marking??club.tactics?.marking)!=="individual")continue;
+   const q=w.positions[s][p.id]!,a=club.anchors[p.id];
+   const candidate=available.filter(r=>!used.has(r.id)).map(r=>{const t=w.positions[rival][r.id]!;return {id:r.id,d:Math.hypot(q.x-t.x,q.y-t.y)+.4*Math.hypot(local(t.x,s)-(a?.x??local(q.x,s)),t.y-(a?.y??q.y))};}).sort((a,b)=>a.d-b.d)[0];
+   if(candidate&&candidate.d<36){used.add(candidate.id);plan.marks.set(p.id,candidate.id);}
+  }
+ }else if(w.ball.mode==="held"||w.ball.mode==="pass"){
+  const candidates=players.filter(p=>p.id!==w.ball.ownerId&&p.id!==w.ball.targetId&&p.role!=="DEF").map(p=>{const a=club.anchors[p.id],q=w.positions[s][p.id]!;return {p,y:a?.y??q.y,d:Math.hypot((a?.x??local(q.x,s))-ballX,(a?.y??q.y)-w.ball.y)};}).sort((a,b)=>a.d-b.d);
+  const left=candidates.find(c=>c.y<=w.ball.y),right=candidates.find(c=>c.y>w.ball.y);
+  if(left)plan.support.set(left.p.id,-1);
+  if(right)plan.support.set(right.p.id,1);
+ }
+ return plan;
+}
+function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,plan:TeamPlan):{x:number;y:number}{
+ const presserId=plan.presserId;const club=w.clubs[s];const anchor=club.anchors?.[p.id];const [defaultX,defaultY]=formations[normalizeFormation(club.formation)][i]??[50,50];const bx=anchor?.x??defaultX,by=anchor?.y??defaultY;const attackX=local(w.ball.x,s);const has=w.ball.side===s;let x=bx,y=by;
  const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
  const t=club.tactics,ins=t?.playerInstructions?.[p.id];
  if(p.role==="GOL"){x=7+clamp(attackX-65,0,20)*.12;y=50+(w.ball.y-50)*.22;}
@@ -70,6 +102,20 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,presserId?:s
  }
  if(has&&club.mentality==="ofensiva"&&p.role!=="GOL")x+=7;
  if(has&&club.mentality==="defensiva"&&p.role!=="GOL")x-=5;
+ // A pressing player must approach the ball itself, not a modified formation anchor.
+ if(!has&&presserId===p.id)return {x:w.ball.x,y:w.ball.y};
+ if(!carrier&&p.role!=="GOL"){
+  const outlet=plan.support.get(p.id);
+  if(outlet!==undefined){
+   const short=t?.possession||t?.buildUp==="curto";
+   const ahead=t?.counterAttack&&!short?17:short?5:10;
+   x=clamp(attackX+ahead,bx-14,bx+17);
+   y=clamp(w.ball.y+outlet*(short?15:21),by-17,by+17);
+  }else if(has&&p.role==="ATA"&&t?.counterAttack){x+=5;}
+  if(!has&&plan.coverId===p.id){x=clamp(attackX-8,bx-15,bx+14);y=clamp(w.ball.y,by-16,by+16);}
+  const markId=plan.marks.get(p.id),mark=markId?w.positions[opposite(s)][markId]:undefined;
+  if(!has&&mark){x=clamp(local(mark.x,s)-3,bx-13,bx+13);y=clamp(mark.y,by-15,by+15);}
+ }
  return {x:world(clamp(x,3,97),s),y:clamp(y,5,95)};
 }
 function movePlayers(w:MatchWorld){
@@ -77,9 +123,9 @@ function movePlayers(w:MatchWorld){
   const club=w.clubs[s];
   // Select the pressing player once before movement. Sequential position writes
   // must not nominate multiple different pressers in the same tick.
-  const presserId=w.ball.side!==s||w.ball.mode==="loose"?club.starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];return {id:p.id,score:q?pressUtility(Math.hypot(q.x-w.ball.x,q.y-w.ball.y),p.energy,p.fatigue??0,p.tackling,club.pressing):-1};}).sort((a,b)=>b.score-a.score)[0]?.id:undefined;
+  const plan=teamPlan(w,s);
   club.starters.forEach((p,i)=>{if(p.red)return;
-   const target=targetFor(w,s,p,i,presserId);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
+   const target=targetFor(w,s,p,i,plan);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
    const speed=(carrier?.30:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(0.92+p.stamina/1250)*(p.injured?.55:1)*(1-(p.fatigue??0)*.0012);
@@ -88,6 +134,8 @@ function movePlayers(w:MatchWorld){
    const desired=Math.min(maxSpeed,d*speed);
    let vx=((current as typeof current & {vx?:number}).vx??0)*.55+dx/d*desired*.45,vy=((current as typeof current & {vy?:number}).vy??0)*.55+dy/d*desired*.45;
    for(const teammate of club.starters){if(teammate.id===p.id||teammate.red)continue;const q=w.positions[s][teammate.id];if(!q)continue;const sx=current.x-q.x,sy=current.y-q.y,sep=Math.hypot(sx,sy);if(sep>0&&sep<2.5){vx+=sx/sep*(2.5-sep)*.12;vy+=sy/sep*(2.5-sep)*.12;}}
+   // Bound separation impulses so acceleration never creates a sprint beyond player attributes.
+   const velocity=Math.hypot(vx,vy);if(velocity>maxSpeed){vx*=maxSpeed/velocity;vy*=maxSpeed/velocity;}
    Object.assign(current,{vx,vy,x:clamp(current.x+vx,1,99),y:clamp(current.y+vy,1,99)});
    if(Math.abs(current.tx-current.x)>.12)current.facing=Math.sign(current.tx-current.x);
    w.positions[s][p.id]=current;
@@ -154,8 +202,10 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
    const pressure=marker?Math.max(0,10-marker.d):0;
    const dx=q.x-fromPos.x,dy=q.y-fromPos.y,den=dx*dx+dy*dy||1;
    let blocked=0;for(const rival of w.clubs[opposite(s)].starters){if(rival.red||rival.injured||rival.role==="GOL")continue;const r=w.positions[opposite(s)][rival.id];if(!r)continue;const t=((r.x-fromPos.x)*dx+(r.y-fromPos.y)*dy)/den;if(t<.08||t>.96)continue;const clearance=Math.hypot(r.x-(fromPos.x+dx*t),r.y-(fromPos.y+dy*t));blocked=Math.max(blocked,Math.max(0,4-clearance)*5); }
-   const rangePenalty=Math.max(0,d-24)*.9;
-   const score=p.vision*.55+forward*(club.tactics?.buildUp==="longo"?1.55:1.14)-d*(club.tactics?.possession?.65:.38)-pressure*2.2-blocked-rangePenalty+(p.role==="ATA"?5:p.role==="MEI"?8:0);
+   const rangePenalty=Math.max(0,d-(club.tactics?.buildUp==="longo"?38:24))*.9;
+   const short=club.tactics?.possession||club.tactics?.buildUp==="curto";
+   const recycling=p.id===w.ball.lastPasserId?5:0;
+   const score=p.vision*.32+(p.control??p.rating)*.20+forward*(club.tactics?.buildUp==="longo"?1.55:short?.78:1.14)-d*(short?.65:.38)-pressure*2.2-blocked-rangePenalty-recycling+(p.role==="ATA"?5:p.role==="MEI"?8:0);
    const offside=!exempt&&defenders.length>=2&&local(q.x,s)>50&&local(q.x,s)>Math.max(local(fromPos.x,s),defenders[1]!)+.6;
    return [{p,q,score:score-(offside?85:0)}];
   })
