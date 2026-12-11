@@ -90,3 +90,6 @@
 .arena-broadcast .ccn-result{grid-column:1/-1;}
 @media(orientation:landscape) and (max-height:520px){.arena-canvas{height:min(52dvh,290px);aspect-ratio:auto;}.arena-broadcast{grid-template-columns:minmax(0,1fr) minmax(180px,.42fr);}.arena-broadcast .ccn-possession i{width:45px;}}
 @media(orientation:portrait) and (max-width:650px){.arena-broadcast{display:flex;flex-direction:column;}.arena-broadcast>*{width:100%;}.arena-live-side{max-height:none;}}
+
+/* NEXUS broadcast viewport; pitch grass and club kits retain sporting colours. */
+.cc95-broadcast .arena-field{background:#0b1927;border:1px solid #33576f;border-radius:6px}.cc95-broadcast .arena-camera-label,.cc95-broadcast .ccw-pixi-mark,.cc95-broadcast .ccw-render-fps{background:#07111ce8;color:#8ddeff;border:1px solid #33576f;border-radius:4px;font-weight:800;letter-spacing:.04em}.cc95-broadcast .arena-camera-label{padding:4px 6px}
