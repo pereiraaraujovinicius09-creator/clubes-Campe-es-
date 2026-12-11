@@ -76,14 +76,14 @@ export function AuthPage() {
   };
 
   return (
-    <main className="cc95-auth reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
-      <form className="reboot-auth-form" onSubmit={submit}>
-        <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
+    <main className="cc95-auth reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art nx-access-art"><header><TrophyBrand/><small>NEXUS / WORLD</small></header><div><small>CLUB CHAMPIONS</small><h2>O FUTEBOL<br/><em>É SEU.</em></h2><p>Seu progresso. Sua história.</p></div><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
+      <form className="reboot-auth-form nx-access-form" onSubmit={submit}>
+        <nav className="nx-access-tabs" aria-label="Acesso à conta"><button type="button" aria-pressed={mode==="signin"} onClick={()=>{setMode("signin");setMsg(null);}}>Entrar</button><button type="button" aria-pressed={mode==="signup"} onClick={()=>{setMode("signup");setMsg(null);}}>Cadastrar</button><button type="button" aria-pressed={mode==="forgot"} onClick={()=>{setMode("forgot");setMsg(null);}}>Recuperar</button></nav><span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
         <p className="auth-sub">{mode === "signup" ? "Crie seu acesso para manter suas carreiras e recompensas protegidas." : mode === "forgot" ? "Informe seu e-mail para receber o link de redefinição." : "Entre para sincronizar seu progresso e continuar de onde parou."}</p>
-        <input className="auth-input" type="email" required placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <input className="auth-input" type="email" required aria-label="E-mail" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
         {mode !== "forgot" && (
-          <input className="auth-input" type="password" required minLength={6} placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+          <input className="auth-input" type="password" required minLength={6} aria-label="Senha" placeholder="Senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} />
         )}
         <Button className="auth-btn" disabled={busy || !ready} type="submit">
           {busy ? "Aguarde…" : mode === "signup" ? "Criar conta" : mode === "forgot" ? "Enviar link" : "Entrar"}
