@@ -14,6 +14,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from '@/components/auth-provider';
 import appCss from "../styles.css?url";
 import "../components/game/mobile-game.css";
+import "../components/ui/nexus-dialog.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
@@ -98,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Assuma o comando, construa seu elenco e leve seu clube ao topo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#0e1110" },
+      { name: "theme-color", content: "#07111c" },
     ],
     links: [
       {
