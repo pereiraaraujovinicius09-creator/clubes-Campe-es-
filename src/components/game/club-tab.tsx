@@ -45,7 +45,7 @@ export function ClubTab({career,update,userId=null,initialSub="diretoria",onCare
  {sub==="patrocinio"&&<Sponsors career={career} update={update}/>}
  {sub==="estadio"&&<Stadium career={career} update={update} stadiumName={club.stadium} city={club.city}/>}
  {sub==="staff"&&<StaffTab career={career} update={update}/>}
- {sub==="bux"&&<div className="cc86-club-scroll"><BuxShop career={career} update={update} userId={userId}/></div>}
+ {sub==="bux"&&<BuxShop career={career} update={update} userId={userId}/>}
  {sub==="fontes"&&<div className="cm-source-view cc86-club-scroll"><Sources career={career}/></div>}
  </div></div>;
 }

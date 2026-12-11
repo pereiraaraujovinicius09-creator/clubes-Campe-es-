@@ -95,6 +95,12 @@ const standings=page.locator(".lo-panel");await standings.locator(".lo-tr:not(.l
 await page.locator(".lo-nav").getByRole("button",{name:"Partidas",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Estatísticas",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Regulamento",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Tabela",exact:true}).click();
 await go("Clube",".cm-office","club");
 for(const [label,name] of [["Finanças","finance"],["Dívidas","debt"],["Estádio","stadium"]]){await page.locator(".cm-nav").getByRole("button",{name:label,exact:true}).click();await verify(name,".cm-office");}
+await page.locator(".cm-nav").getByRole("button",{name:"Bux",exact:true}).click();
+await verify("bux-items",".bx-office");
+for(const name of ["USAR BOOST","USAR KIT"]){const button=page.getByRole("button",{name,exact:true});const rect=await button.boundingBox(),area=await page.locator(".bx-workspace").boundingBox();if(!rect||!area||rect.y<area.y||rect.y+rect.height>area.y+area.height+1||rect.height<27)throw Error("Bux action clipped "+name+" "+JSON.stringify({rect,area}));}
+await page.getByRole("tab",{name:"Melhorias",exact:true}).click();await verify("bux-shop",".bx-office");await page.getByRole("tabpanel",{name:"Melhorias",exact:true}).waitFor();
+await page.getByRole("tab",{name:"Metas diárias",exact:true}).click();await verify("bux-goals",".bx-office");
+await page.getByRole("tab",{name:"Meus itens",exact:true}).click();await page.getByRole("button",{name:"USAR BOOST",exact:true}).waitFor();
 await go("Clube",".cm-office","club-planning-entry");
 await page.locator(".cm-nav").getByRole("button",{name:"Diretoria",exact:true}).click();
 await page.locator(".next-board-tiles").getByRole("button",{name:/Planejamento/}).click();
