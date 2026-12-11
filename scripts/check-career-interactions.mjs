@@ -41,10 +41,17 @@ await go("Base",".ao-office","academy");
 await page.locator(".ao-nav button").nth(1).click();await verify("academy-roster",".ao-office");
 await go("Temporada",".next-season","season");
 await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
+const calendar=page.locator(".sc-month-grid");await calendar.waitFor();
+async function checkMonth(){const r=await calendar.evaluate(el=>{const a=el.getBoundingClientRect();const days=[...el.querySelectorAll(".sc-day:not(:disabled)")];return {count:days.length,visible:days.filter(x=>{const b=x.getBoundingClientRect();return b.top>=a.top-1&&b.bottom<=a.bottom+1&&b.height>=17}).length,height:a.height}});if(r.count<28||r.visible!==r.count)throw Error("Calendar clipped: "+JSON.stringify(r));}
+await checkMonth();await page.getByRole("button",{name:"+30 dias",exact:true}).click();await checkMonth();await page.getByRole("button",{name:"Simular até esta data",exact:true}).click();await page.getByRole("dialog",{name:"Confirmar simulação"}).getByRole("button",{name:"Voltar",exact:true}).click();
+await page.getByRole("button",{name:"Próximo mês",exact:true}).click();await checkMonth();
 await page.locator(".cc-simple-tabs").getByRole("button",{name:"Competições"}).click();await verify("competitions",".lo-office");
+const standings=page.locator(".lo-panel");await standings.locator(".lo-tr:not(.lo-th)").first().waitFor();const visibleRows=await standings.evaluate(el=>{const r=el.getBoundingClientRect();return [...el.querySelectorAll(".lo-tr:not(.lo-th)")].filter(x=>{const b=x.getBoundingClientRect();return b.top>=r.top-1&&b.bottom<=r.bottom+1}).length});if(visibleRows<4)throw Error("Standings expose only "+visibleRows+" full rows");
+await page.locator(".lo-nav").getByRole("button",{name:"Partidas",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Estatísticas",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Regulamento",exact:true}).click();await page.locator(".lo-nav").getByRole("button",{name:"Tabela",exact:true}).click();
 await go("Clube",".cm-office","club");
 for(const [label,name] of [["Finanças","finance"],["Dívidas","debt"],["Estádio","stadium"]]){await page.locator(".cm-nav").getByRole("button",{name:label,exact:true}).click();await verify(name,".cm-office");}
 await go("Clube",".cm-office","club-planning-entry");
+await page.locator(".cm-nav").getByRole("button",{name:"Diretoria",exact:true}).click();
 await page.locator(".next-board-tiles").getByRole("button",{name:/Planejamento/}).click();
 await verify("planning-depth",".cc-plan-next");
 async function checkPlanning(name){

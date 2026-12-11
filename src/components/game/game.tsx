@@ -258,7 +258,7 @@ export function Game({ slotId, userId }: Props) {
             {tab==="desempenho"&&<PerformanceCenter career={career} update={update}/>}
             {tab==="planejamento"&&<PlanningOffice career={career} update={update} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
             {(["plantel","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
-            {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs"><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
+            {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
             {tab==="temporada"&&<SeasonOverview career={career} onOpen={setTab}/>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar onSimulateUntil={date=>void simulateToDate(date)}/>}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
