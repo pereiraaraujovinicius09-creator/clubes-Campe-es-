@@ -25,7 +25,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    ball.addChild(shadow,sphere);
    const actors=new Map<string,Actor>();
    let W=1,H=1,pan=0,wide=false;
-   const fiel=/corinthians/i.test(latest.current.clubs.home.name);const homeColor=shirt(latest.current.clubs.home.color,0xeeeeee);let clock=0,celebrate=0,scoreTotal=latest.current.score.home+latest.current.score.away;const flags:Graphics[]=[];const nets:Graphics[]=[];
+   const fiel=/corinthians/i.test(latest.current.clubs.home.name);const homeColor=shirt(latest.current.clubs.home.color,0xeeeeee);let clock=0,celebrate=0,scoreTotal=latest.current.score.home+latest.current.score.away;const flags:Graphics[]=[];const nets:Graphics[]=[];const celebration=new Container();const goalText=new Text({text:"GOL!",style:{fontFamily:"Arial",fontSize:32,fontWeight:"bold",fill:0xffffff,stroke:{color:0x102438,width:4}}});goalText.anchor.set(.5);celebration.addChild(goalText);celebration.visible=false;hud.addChild(celebration);
    const referee=new Container();const refLeft=new Graphics().moveTo(-2,-7).lineTo(-3,0).stroke({color:0x161c22,width:2.8}),refRight=new Graphics().moveTo(2,-7).lineTo(3,0).stroke({color:0x161c22,width:2.8});const refBody=new Graphics().roundRect(-5,-17,10,10,2).fill(0xf8d64a).stroke({color:0x111820,width:.7}).circle(0,-20,3.3).fill(0xc98d62);referee.addChild(refLeft,refRight,refBody);players.addChild(referee);let rx=48,ry=63;
    let bx=latest.current.ball.x,by=latest.current.ball.y,bz=0;
    const project=(x:number,y:number)=>{const d=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.65+.19*d),y:H*(.22+.64*d)};};
@@ -72,13 +72,13 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     stadium.rect(W*.04,H*.028,W*.92,H*.018).fill(0xd5dde0);
     stadium.rect(W*.035,H*.113,W*.93,H*.009).fill(0x8294a2);
     for(let i=0;i<12;i++)stadium.rect(W*(.04+i*.08),H*.009,W*.004,H*.027).fill(0x8395a3);
+    stadium.rect(0,H*.18,W,H*.82).fill(0x173e2d);
     const crowd=new Graphics();const rows=settings.quality==="low"?3:5,cols=Math.min(110,Math.max(30,Math.floor(W/6)));
     const colors=fiel?[0xf4f5f5,0xe1e4e7,0x14181d,0x343b41]:[homeColor,0xe0e5e8,0x29343d,0x9caab4];
     for(let r=0;r<rows;r++){const yy=H*(.05+r*.022);stadium.rect(W*.035,yy,W*.93,H*.019).fill(r%2?0x28333d:0x39444f);for(let k=0;k<cols;k++){if(k%19===0)continue;const xx=W*(.045+.91*k/cols);const cc=colors[(k*7+r*13)%colors.length]!;crowd.rect(xx,yy+H*.003,Math.max(1.4,W/cols*.53),Math.max(1,H*.012)).fill(cc);}}
     stands.addChild(crowd);
     for(const side of [-1,1]){const xx=side<0?W*.008:W*.91;stadium.rect(xx,H*.21,W*.08,H*.63).fill(0x35424d);for(let r=0;r<12;r++){const yy=H*(.225+r*.048);stadium.rect(xx+W*.008,yy,W*.064,H*.027).fill(r%2?0x27343f:0x52606c);for(let k=0;k<4;k++)crowd.rect(xx+W*(.012+k*.015),yy+H*.006,W*.007,H*.014).fill(colors[(r+k)%colors.length]!);}}
     for(let i=0;i<6;i++){const flag=new Graphics().moveTo(0,0).lineTo(0,-H*.038).stroke({color:0xd9e3e8,width:1}).rect(0,-H*.039,W*.022,H*.018).fill(i%2?0x111820:homeColor).rect(0,-H*.028,W*.022,H*.007).fill(i%2?homeColor:0x111820);flag.position.set(W*(.12+i*.145),H*.145);stands.addChild(flag);flags.push(flag);}
-    stadium.rect(0,H*.18,W,H*.82).fill(0x173e2d);
     // Preserve a runway around the playable rectangle for visible goal frames.
     for(let i=0;i<10;i++)rect(i*10,0,10,100,i%2?0x347b4d:0x2b6e43);
     const led=new Graphics().roundRect(W*.085,H*.176,W*.83,H*.034,2).fill(0x091625).stroke({color:0x4f9dc3,width:.8});boards.addChild(led);
@@ -92,7 +92,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     for(const x of [0,94])rect(x,36,6,28,undefined,line);
     drawGoal(0,-1);drawGoal(100,1);
     for(const x of [11,50,89]){const p=project(x,50);stadium.circle(p.x,p.y,1.4).fill(line);}
-    buttonView.position.set(7,6);playControl.view.position.set(7,H-42);tacticsControl.view.position.set(95,H-42);
+    celebration.position.set(W*.5,H*.36);goalText.style.fontSize=Math.max(18,Math.min(42,H*.12));buttonView.position.set(7,6);playControl.view.position.set(7,H-42);tacticsControl.view.position.set(95,H-42);
    };
    const observer=new ResizeObserver(resize);observer.observe(el!);resize();
    function actor(side:MatchSide,p:MatchWorld["clubs"]["home"]["starters"][number],club:MatchWorld["clubs"]["home"],x:number,y:number):Actor{
@@ -112,7 +112,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;playControl.view.alpha=w.finished ? .5 : 1;
     if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
     clock+=dt;const total=w.score.home+w.score.away;if(total>scoreTotal){celebrate=2200;scoreTotal=total;}celebrate=Math.max(0,celebrate-dt);for(let i=0;i<flags.length;i++){flags[i]!.rotation=settings.effects?Math.sin(clock*(celebrate?.013:.004)+i)* (celebrate?.38:.12):0;}stands.alpha=celebrate&&settings.effects?.88+.12*Math.sin(clock*.009):1;
-    const goal=w.goals.at(-1);for(let i=0;i<nets.length;i++){nets[i]!.alpha=celebrate&&goal&&((goal.side==="home"?1:0)===i)?.86+.14*Math.sin(clock*.024):1;}
+    const goal=w.goals.at(-1);celebration.visible=celebrate>0&&!!goal; if(celebration.visible&&goal){const title="GOL • "+w.clubs[goal.side].short.toUpperCase();if(goalText.text!==title)goalText.text=title;celebration.alpha=Math.min(1,celebrate/300);celebration.scale.set(settings.effects?1+.07*Math.sin(clock*.011):1);}for(let i=0;i<nets.length;i++){const net=nets[i]!;const ripple=celebrate&&goal&&((goal.side==="home"?1:0)===i)&&settings.effects?Math.sin(clock*.024)*Math.min(1,celebrate/1000):0;net.x=ripple*1.2;net.alpha=1-Math.abs(ripple)*.09;}
     rx+=(clamp(w.ball.x+(w.ball.side==="home"?-9:9),10,90)-rx)*blend*.6;ry+=(clamp(w.ball.y+(w.ball.y<50?12:-12),8,92)-ry)*blend*.6;const rp=project(rx,ry);referee.position.set(rp.x,rp.y);referee.zIndex=ry;referee.scale.set(clamp(W/690,.65,1.8)*(.74+ry*.005));refLeft.rotation=w.running?Math.sin(clock*.014)*.24:0;refRight.rotation=-refLeft.rotation;
     const zoom=wide?1:1.035;pan+=((wide?0:clamp((bx-50)*W*.0006,-W*.017,W*.017))-pan)*(1-Math.exp(-dt/300));scene.scale.set(zoom);scene.position.set(W*(1-zoom)/2-pan,H*(1-zoom)/2);
     const active=new Set<string>();
