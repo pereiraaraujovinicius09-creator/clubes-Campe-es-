@@ -19,7 +19,7 @@ function CanvasPitch({world,onPlayer}:Props){
   const settings=readGameSettings(),counter=new FrameCounter();let raf=0,last=0,nextDraw=0,W=1,H=1,dpr=1,pan=0;
   let bx=latest.current.ball.x,by=latest.current.ball.y,bz=0;
   const bg=document.createElement("canvas"),bc=bg.getContext("2d");if(!bc)return;
-  const project=(x:number,y:number)=>{const depth=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.67+.29*depth),y:H*(.17+.75*depth)};};
+  const project=(x:number,y:number)=>{const depth=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.65+.19*depth),y:H*(.22+.64*depth)};};
   const path=(c:CanvasRenderingContext2D,pts:number[][],fill?:string,stroke?:string)=>{c.beginPath();pts.forEach(([x,y],i)=>{const p=project(x!,y!);if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=Math.max(1,W/580);c.stroke();}};
   const rect=(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,fill?:string,stroke?:string)=>path(c,[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],fill,stroke);
   const rebuild=()=>{
@@ -28,14 +28,21 @@ function CanvasPitch({world,onPlayer}:Props){
    bc.fillStyle="#142029";bc.fillRect(0,0,W,H);
    // Cached stands, alternating pitch stripes and projected field lines.
    for(let row=0;row<5;row++){bc.fillStyle=row%2?"#263747":"#1b2a39";bc.fillRect(0,row*H*.024,W,H*.024);for(let k=0;k<Math.ceil(W/7);k++){bc.fillStyle=["#708390","#a8b3b4","#435467","#a26c55"][(k*13+row*7)%4]!;bc.fillRect(k*7+(row%2)*3,row*H*.024+2,3,3);}}
-   bc.fillStyle="#33576f";bc.fillRect(0,H*.125,W,H*.018);
-   bc.fillStyle="#123b2d";bc.fillRect(0,H*.15,W,H*.85);
+   bc.fillStyle="#a6b6c0";bc.fillRect(W*.03,H*.125,W*.94,H*.018);bc.fillStyle="#102438";bc.fillRect(W*.08,H*.17,W*.84,H*.034);bc.fillStyle="#8ddeff";bc.font=`bold ${Math.max(7,H*.025)}px Arial`;bc.textAlign="center";bc.fillText("CLUB CHAMPIONS  •  NEXUS LIVE  •  CLUB CHAMPIONS",W*.5,H*.194);
+   bc.fillStyle="#123b2d";bc.fillRect(0,H*.21,W,H*.79);
    for(let i=0;i<10;i++)rect(bc,i*10,0,10,100,i%2?"#367f4e":"#2d7045");
    const line="#e4f0df";rect(bc,0,0,100,100,undefined,line);path(bc,[[50,0],[50,100]],undefined,line);
    path(bc,Array.from({length:65},(_,i)=>{const a=i/64*Math.PI*2;return [50+Math.cos(a)*8.7,50+Math.sin(a)*13.5];}),undefined,line);
    for(const x of [0,84])rect(bc,x,20,16,60,undefined,line);
    for(const x of [0,94])rect(bc,x,36,6,28,undefined,line);
-   for(const x of [-2.5,100]){rect(bc,x,43,2.5,14,"#ffffff30",line);for(let i=1;i<5;i++)path(bc,[[x,43+i*2.8],[x+2.5,43+i*2.8]],undefined,"#ffffff80");}
+   for(const x of [0,100]){
+    const back=x+(x===0?-4.2:4.2),p=(xx:number,yy:number,h=0)=>{const v=project(xx,yy);return{x:v.x,y:v.y-h*H};};
+    const segment=(a:{x:number;y:number},b:{x:number;y:number},width=1,stroke="#ffffff")=>{bc.beginPath();bc.moveTo(a.x,a.y);bc.lineTo(b.x,b.y);bc.lineWidth=width;bc.strokeStyle=stroke;bc.stroke();};
+    const height=.048;for(let i=0;i<=8;i++){const y=43+14*i/8;segment(p(x,y,height),p(back,y,height),.7,"#ffffffa0");segment(p(back,y,height),p(back,y),.7,"#ffffffa0");}
+    for(let i=0;i<=5;i++){const h=height*i/5;segment(p(back,43,h),p(back,57,h),.7,"#ffffffa0");}
+    segment(p(x,43),p(x,43,height),2);segment(p(x,57),p(x,57,height),2);segment(p(x,43,height),p(x,57,height),2);
+    segment(p(x,43,height),p(back,43,height));segment(p(x,57,height),p(back,57,height));segment(p(back,43,height),p(back,57,height));segment(p(back,43,height),p(back,43));segment(p(back,57,height),p(back,57));
+   }
    for(const x of [11,50,89]){const p=project(x,50);bc.fillStyle=line;bc.beginPath();bc.arc(p.x,p.y,1.5,0,Math.PI*2);bc.fill();}
   };
   const observer=new ResizeObserver(rebuild);observer.observe(el);rebuild();
@@ -47,9 +54,9 @@ function CanvasPitch({world,onPlayer}:Props){
    const blend=1-Math.exp(-dt/58);
    // Goal/restart teleports should snap rather than animate across the entire field.
    if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
-   pan+=(clamp((bx-50)*W*.0012,-W*.06,W*.06)-pan)*(1-Math.exp(-dt/320));
+   pan+=(clamp((bx-50)*W*.0006,-W*.012,W*.012)-pan)*(1-Math.exp(-dt/320));
    ctx.fillStyle="#142029";ctx.fillRect(0,0,W,H);ctx.save();
-   const zoom=1.06;ctx.translate(W/2-pan,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(bg,0,0,W,H);
+   const zoom=1.015;ctx.translate(W/2-pan,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(bg,0,0,W,H);
    const list:{a:Actor;p:MatchWorld["clubs"]["home"]["starters"][number];shirt:string;secondary:string;moving:boolean}[]=[];
    const active=new Set<string>();
    for(const side of ["home","away"] as const){const club=w.clubs[side];for(const p of club.starters){const pos=w.positions[side][p.id];if(!pos||p.red)continue;const key=side+":"+p.id;active.add(key);let a=actors.current.get(key);if(!a){a={id:p.id,side,x:pos.x,y:pos.y,phase:0};actors.current.set(key,a);}const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}const moving=settings.effects&&w.running&&dist>.12;if(moving)a.phase+=dt*.014;list.push({a,p,shirt:color(club.color,side==="home"?"#eeeeee":"#ee4555"),secondary:color(club.color2,"#1b2530"),moving});}}
