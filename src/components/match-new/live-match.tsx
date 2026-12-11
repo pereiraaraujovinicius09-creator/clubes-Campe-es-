@@ -1,3 +1,5 @@
+import {momentumPresentation} from "@/lib/presentation/view-model";
+import {emitFeedback} from "@/lib/presentation/feedback";
 import {FORMATIONS,formationSlots,normalizeFormation} from "@/lib/game/player-positions";
 import { captureReplayFrame, openGodotReplay, godotReplayAvailable, type ReplayFrame } from "@/lib/match-new/godot-replay";
 import type { MatchReport } from "@/lib/game/match-report";
@@ -43,6 +45,8 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  const [tacticalSelected,setTacticalSelected]=useState<string|null>(null);
  const [restored,setRestored]=useState(false);
  const finished=useRef(false);
+ const feedbackScore=useRef<number|null>(null);
+ useEffect(()=>{if(!restored)return;const n=world.score.home+world.score.away;if(feedbackScore.current!==null&&n>feedbackScore.current)emitFeedback("goal",storageKey+":"+n);feedbackScore.current=n;},[restored,world.score.home,world.score.away,storageKey]);
  const replayFrames=useRef<ReplayFrame[]>([]);
  const [replayError,setReplayError]=useState("");
  useEffect(()=>{replayFrames.current=[];},[storageKey]);
@@ -94,7 +98,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-score-mid"><strong>{world.score.home} <small>:</small> {world.score.away}</strong><span>{world.finished?"APITO FINAL":!world.running&&world.minute===45?"INTERVALO":world.minute===0?"AGUARDANDO INÍCIO":fmt(time)+"′"}</span></div>
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
-   <div className="arena-live-view"><div className="ccn-momentum" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(50+world.momentum/2)} title={Math.abs(world.momentum)<15?"Equilíbrio territorial":world.momentum>0?home.name+" pressiona":away.name+" pressiona"}><i style={{width:`${50+world.momentum/2}%`,transition:"width 250ms linear"}}/></div>
+   <div className="arena-live-view"><div className="ccn-momentum" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={momentumPresentation(world.momentum).home} title={Math.abs(world.momentum)<15?"Equilíbrio territorial":world.momentum>0?home.name+" pressiona":away.name+" pressiona"}><i style={{width:`${50+world.momentum/2}%`,transition:"width 250ms linear"}}/></div>
    <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onSpeed={()=>setSpeed(s=>s===1?2:s===2?3:1)} onTactics={()=>setTab("tática")} speed={speed}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · {Math.round(selectedPlayer.fatigue??0)}% fadiga · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}

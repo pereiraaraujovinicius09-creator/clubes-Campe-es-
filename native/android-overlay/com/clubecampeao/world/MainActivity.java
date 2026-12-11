@@ -8,6 +8,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
  @Override public void onCreate(Bundle savedInstanceState){
   registerPlugin(GodotReplayPlugin.class);
+  registerPlugin(GameFeedbackPlugin.class);
   super.onCreate(savedInstanceState);
   // Keep the game canvas at the intended CSS scale, not a desktop-sized web page.
   if(getBridge()!=null && getBridge().getWebView()!=null){
