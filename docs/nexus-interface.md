@@ -7,3 +7,6 @@ A new sector workspace places club, market and academy navigation in an independ
 
 ## Generation 3
 New match lobby, live command console, match indicators and final result summary, training and staff dashboards, account access navigation, finance and negotiation surfaces, and career studio design. The core action and simulation implementations remain unchanged. Some internal forms are still existing layouts. Not a claim of 100% completion.
+
+## Generation 4 — final known-gap pass
+Inventory workspace: wallet header, responsive section rail, item stock and existing catalogue and daily goals. Calendar: live career date, monthly remaining matches, selected day, match-day legend and confirmation styling. Broadcast: both Pixi and Canvas renderers use the Nexus stadium chrome, HUD and possession indicator; sporting grass and club kits retain their own colours. Shared dialogs and internal form controls use the Nexus palette with focus states and reduced-motion support. Existing business rules, career persistence, wallet operations, simulation and render FPS settings are unchanged. This pass covers the previously identified gaps at the source level; it is not a claim of full screen coverage, runtime test success or a published APK. Verify automated tests, mobile layouts, all routes and actual Android performance before release.
