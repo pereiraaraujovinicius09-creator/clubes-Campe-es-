@@ -36,7 +36,19 @@ await page.locator(".fo-department-nav").getByRole("tab",{name:"Tática",exact:t
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Comissão",exact:true}).click();await verify("staff",".fo-staff");
 await go("Transferências",".mx-office","market");
 await page.locator(".mx-command-grid").getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
+async function marketControl(sel,parent){const a=await page.locator(sel).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Market control clipped "+sel+" "+JSON.stringify({a,b}));}
+await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");
+await marketControl(".mx-results .mx-row",".mc-pane:first-child .mc-pane-scroll");
+await page.getByRole("button",{name:"Filtros de mercado",exact:true}).click();
+await page.getByRole("dialog",{name:"Filtros de mercado"}).getByRole("button",{name:"Aplicar filtros"}).click();
+await page.getByRole("button",{name:"Fazer proposta",exact:true}).click();
+await verify("market-wizard",".mc-office");await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
+await page.getByRole("button",{name:/Avançar para contrato/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
+await page.getByRole("button",{name:/Revisar acordo/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
+await page.getByRole("button",{name:"Voltar",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste");
+for(const [label,name] of [["Observados","watch"],["Propostas","offers"],["Vender","sell"],["Contratos","contracts"],["Histórico","history"]]){await page.locator(".mx-nav").getByRole("button",{name:label,exact:true}).click();await verify("market-"+name,".mc-office");if(name==="sell"||name==="contracts")await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");if(name==="offers")await page.getByRole("button",{name:/Recebidas/}).click();if(name==="history")await page.getByRole("button",{name:"Mercado mundial",exact:true}).click();}
+
 await go("Base",".ao-office","academy");
 await page.locator(".next-academy-levels button").last().waitFor();
 async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
