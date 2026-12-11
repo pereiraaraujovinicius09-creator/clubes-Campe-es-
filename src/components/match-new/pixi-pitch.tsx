@@ -42,7 +42,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     const view=new Container();const bg=new Graphics().roundRect(0,0,width,36,7).fill(0x102438).stroke({color:0x59c8ff,width:1});const text=new Text({text:label,style:{fontFamily:"Arial",fontSize:11,fontWeight:"bold",fill:0x8ddeff}});text.anchor.set(.5);text.position.set(width/2,18);view.addChild(bg,text);const control=new PixiButton(view);control.onPress.connect(action);hud.addChild(view);return{view,text,bg,control};
    }
    const playControl=hudButton("INICIAR",()=>{if(!latest.current.finished)callbacks.current.onPlay?.();},82);
-   const speedControl=hudButton("1x",()=>callbacks.current.onSpeed?.(),44);
+   
    const tacticsControl=hudButton("TÁTICA",()=>callbacks.current.onTactics?.(),68);
    // Accessible mirror of the graphical control is supplied by the canvas label and keyboard button.
    const key=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==="c"&&!/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement|null)?.tagName??"")){wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";}};
@@ -60,7 +60,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     for(const x of [0,94])rect(x,36,6,28,undefined,line);
     for(const x of [-2.5,100]){rect(x,43,2.5,14,0xc3d5cf,line);for(let i=1;i<5;i++)path([[x,43+i*2.8],[x+2.5,43+i*2.8]],undefined,0xffffff);}
     for(const x of [11,50,89]){const p=project(x,50);stadium.circle(p.x,p.y,1.4).fill(line);}
-    buttonView.position.set(7,6);playControl.view.position.set(7,H-42);speedControl.view.position.set(95,H-42);tacticsControl.view.position.set(145,H-42);
+    buttonView.position.set(7,6);playControl.view.position.set(7,H-42);tacticsControl.view.position.set(95,H-42);
    };
    const observer=new ResizeObserver(resize);observer.observe(el!);resize();
    function actor(side:MatchSide,p:MatchWorld["clubs"]["home"]["starters"][number],club:MatchWorld["clubs"]["home"],x:number,y:number):Actor{
@@ -77,7 +77,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    app.ticker.add(tick=>{
     if(settings.showFps){const measured=counter.sample(performance.now());if(measured!==null&&fpsLabel.current)fpsLabel.current.textContent=measured+" FPS";}
     const dt=Math.min(50,tick.deltaMS),w=latest.current,blend=1-Math.exp(-dt/55);
-    const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;const speedLabel=String(callbacks.current.speed)+"x";if(speedControl.text.text!==speedLabel)speedControl.text.text=speedLabel;playControl.view.alpha=w.finished ? .5 : 1;
+    const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;playControl.view.alpha=w.finished ? .5 : 1;
     if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
     const zoom=wide?1:1.07;pan+=((wide?0:clamp((bx-50)*W*.0012,-W*.035,W*.035))-pan)*(1-Math.exp(-dt/300));scene.scale.set(zoom);scene.position.set(W*(1-zoom)/2-pan,H*(1-zoom)/2);
     const active=new Set<string>();
