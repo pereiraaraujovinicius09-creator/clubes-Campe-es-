@@ -28,12 +28,24 @@ async function go(label,selector,name){await top.getByRole("button",{name:label,
 await go("Notícias",".next-newsroom","news");
 await page.locator(".cc-press-filters").getByRole("button",{name:"Resultados",exact:true}).click();
 await go("Elenco",".fo-squad","squad");
+async function footballGeometry(child,parent){const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<14)throw Error("Football clipped "+child+" "+JSON.stringify({a,b}));}
+await footballGeometry(".fo-player-row",".fo-player-list");
 await page.locator(".fo-tabs").getByRole("tab",{name:"Atributos"}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Escalação",exact:true}).click();await verify("lineup",".fo-squad");
+await footballGeometry(".te-field",".te-field-wrap");
+const pitch=await page.locator(".te-field").boundingBox();if(!pitch||pitch.height<115)throw Error("Lineup field too small "+JSON.stringify(pitch));
+const chips=await page.locator(".te-field .te-player").count();if(chips!==11)throw Error("Missing starting players "+chips);
+await footballGeometry(".te-reserve",".te-bench-list");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Condição",exact:true}).click();await verify("fitness",".fo-squad");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Treino",exact:true}).click();await verify("training",".ft-training");
+await footballGeometry(".ft-training-row",".ft-roster-scroll");await footballGeometry(".fs-heading .fo-action",".fs-heading");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Tática",exact:true}).click();await verify("tactics",".ft-tactics");
+await footballGeometry(".ft-field",".ft-pitch-panel");await footballGeometry(".fs-heading .fo-action",".fs-heading");
+await page.locator(".fo-nav").getByRole("button",{name:"Defesa e linhas",exact:true}).click();await page.locator(".fo-nav").getByRole("button",{name:"Individual",exact:true}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Comissão",exact:true}).click();await verify("staff",".fo-staff");
+await page.locator(".fo-nav").getByRole("button",{name:"Profissionais",exact:true}).click();await footballGeometry(".fo-player-row",".fo-player-list");
+await page.locator(".fo-department-nav").getByRole("tab",{name:"Análise",exact:true}).click();await verify("performance",".fs-performance");const navBox=await page.locator(".fo-department-nav").boundingBox(),perfBox=await page.locator(".fs-performance").boundingBox();if(!navBox||!perfBox||navBox.y+navBox.height>perfBox.y+2)throw Error("Analysis navigation overlaps content");
+await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Vestiário",exact:true}).click();await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Escalação",exact:true}).click();
 await go("Transferências",".mx-office","market");
 await page.locator(".mx-command-grid").getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
 async function marketControl(sel,parent){const a=await page.locator(sel).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Market control clipped "+sel+" "+JSON.stringify({a,b}));}

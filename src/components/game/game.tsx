@@ -6,6 +6,7 @@ import "./game-redesign.css";
 import "./career-premium.css";
 import "./fc-inspired.css";
 import "./departments-next.css";
+import "./football-compact.css";
 import {SeasonOverview} from "./season-overview";
 import {CAREER_GROUPS,activeCareerSection,CONSOLE_HUB_TABS,consoleHubSection,type MenuDestination} from "@/lib/game/career-navigation";
 import { useNavigate } from "@tanstack/react-router";
@@ -255,7 +256,6 @@ export function Game({ slotId, userId }: Props) {
             {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => setLive(structuredClone(career))} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={update} />}
             {tab==="menu"&&<CareerMenu goto={setTab}/>}
             {tab==="projeto"&&<LifeOffice career={career} update={update}/>}
-            {tab==="desempenho"&&<PerformanceCenter career={career} update={update}/>}
             {tab==="planejamento"&&<PlanningOffice career={career} update={update} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
             {(["plantel","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
@@ -264,6 +264,7 @@ export function Game({ slotId, userId }: Props) {
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
             {(["elenco","escalacao","condicao","equipe","tatica","treino","desempenho"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" className="fo-department-nav">{([["elenco","Jogadores"],["escalacao","Escalação"],["condicao","Condição"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"],["desempenho","Análise"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
+            {tab==="desempenho"&&<PerformanceCenter career={career} update={update}/>}
             {tab==="base"&&<AcademyTab career={career} update={update}/>}
             {tab === "treino" && <TrainingTab career={career} update={update} />}
             {(tab==="elenco"||tab==="escalacao"||tab==="condicao")&&<SquadOffice key={tab} career={career} update={update} initialView={tab==="escalacao"?"escalacao":tab==="condicao"?"condicao":"plantel"} onViewChange={view=>setTab(view==="plantel"?"elenco":view==="base"?"base":view)}/>}
