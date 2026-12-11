@@ -16,6 +16,7 @@ func _ready():
 	if bridge:
 		var parsed = JSON.parse_string(bridge.getReplay())
 		if parsed is Dictionary and parsed.get("version") == 1 and parsed.get("frames") is Array:
+			Engine.max_fps=clampi(int(parsed.get("fps",60)),30,120)
 			frames=parsed.frames
 			home=parsed.get("home",{})
 			away=parsed.get("away",{})

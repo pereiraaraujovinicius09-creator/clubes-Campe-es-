@@ -1,3 +1,5 @@
+import {GameSettingsPanel} from "./game-settings-panel";
+import {applyGameSettings,readGameSettings} from "@/lib/presentation/game-settings";
 
 import "../game/fc-inspired.css";
 import "@/components/ui/console-layout.css";
@@ -15,10 +17,11 @@ import type { CareerV2 } from "@/lib/game/career";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, clearDataPack, DATAPACK_MAX_BYTES, dataPackCompetitionCatalog, type DataPackImport } from "@/lib/game/datapack";
 
-type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack";
+type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack" | "configuracoes";
 
 export function HomeScreen() {
   const reducedMotion=useReducedMotion();
+  useEffect(()=>applyGameSettings(readGameSettings()),[]);
   const navigate = useNavigate();
   const { user, ready, signOut } = useAuth();
   const [tab, setTab] = useState<HubTab>("inicio");
@@ -124,6 +127,7 @@ export function HomeScreen() {
     { id: "bux" as const, label: "Loja (Bux)", icon: ShoppingCart },
     { id: "desafios" as const, label: "Desafios diários", icon: CheckSquare },
     { id: "datapack" as const, label: "DataPack", icon: Database },
+    { id: "configuracoes" as const, label: "Configurações", icon: Settings },
   ];
 
   return (
@@ -131,6 +135,7 @@ export function HomeScreen() {
       <header className="reboot-launch-header"><button className="reboot-brand" onClick={()=>setTab("inicio")}><Trophy size={23}/><span>CLUBE CAMPEÃO <b>WORLD</b></span></button><div className="reboot-launch-wallet"><Coins size={17}/><button onClick={()=>setTab("bux")}>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</button></div><button className="reboot-account" onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={17}/>{user?"Sair da conta":"Entrar"}</button></header>
       <div className="cc86-launch-workspace"><nav className="cc86-launch-rail" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content" data-hub-page={tab}>
         {tab==="inicio"&&<motion.div className="reboot-start-screen" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.22}}><section className="reboot-title-scene"><span className="reboot-launch-label">CLUB CHAMPIONS · MODO CARREIRA</span><h1>O FUTEBOL<br/><em>É SEU.</em></h1><div className="cc86-launch-edition">MODO CARREIRA / WORLD</div><p>Do primeiro contrato à conquista do título.</p><div className="reboot-launch-actions"><button className="reboot-play" onClick={()=>openCareer()}><Play size={24}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={20}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={20}/> NOVA CARREIRA</button></div></section><aside className="reboot-career-dock"><div className="reboot-dash-head"><span>SEUS SAVES</span><button onClick={()=>navigate({to:"/career-select"})}>Gerenciar ›</button></div>{slots.length?slots.map(s=><button className="reboot-save-tile" key={s.id} onClick={()=>openCareer(s.id)}><Shield size={27}/><div><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></div><Play size={17}/></button>):<div className="reboot-save-empty"><Trophy size={36}/><b>Sua primeira temporada</b><small>Crie uma carreira e assuma o comando.</small></div>}</aside></motion.div>}
+        {tab==="configuracoes"&&<GameSettingsPanel/>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
           {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">

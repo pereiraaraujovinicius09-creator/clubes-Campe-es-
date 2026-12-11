@@ -1,3 +1,4 @@
+import {readGameSettings} from "@/lib/presentation/game-settings";
 import type { MatchWorld, MatchSide } from "./model";
 export type ReplayFrame={tick:number;minute:number;score:[number,number];ball:[number,number,number];players:{id:string;side:MatchSide;n:number;x:number;y:number}[]};
 const bridge=()=>typeof window!=="undefined"?(window as Window & {ccwGodotReplay?:(payload:string)=>Promise<void>}).ccwGodotReplay:undefined;
@@ -10,5 +11,5 @@ export function godotReplayAvailable(){return Boolean(bridge());}
 export async function openGodotReplay(w:MatchWorld,history:ReplayFrame[]){
  const run=bridge();if(!run)throw new Error("Native renderer not available");
  const frames=history.length?history.slice(-100):[captureReplayFrame(w)];
- await run(JSON.stringify({version:1,home:{name:w.clubs.home.name,color:w.clubs.home.color},away:{name:w.clubs.away.name,color:w.clubs.away.color},frames}));
+ await run(JSON.stringify({version:1,fps:readGameSettings().fps,home:{name:w.clubs.home.name,color:w.clubs.home.color},away:{name:w.clubs.away.name,color:w.clubs.away.color},frames}));
 }

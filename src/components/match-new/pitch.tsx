@@ -1,3 +1,4 @@
+import {readGameSettings,renderScale,FrameCounter} from "@/lib/presentation/game-settings";
 import { useEffect, useRef, useState } from "react";
 import type { MatchSide, MatchWorld } from "@/lib/match-new/model";
 
@@ -7,7 +8,7 @@ type Hit={id:string;side:MatchSide;x:number;y:number;r:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const color=(value:string,fallback:string)=>/^#[0-9a-f]{3,8}$/i.test(value)?value:fallback;
 function CanvasPitch({world,onPlayer}:Props){
- const canvas=useRef<HTMLCanvasElement>(null);
+ const canvas=useRef<HTMLCanvasElement>(null),fpsLabel=useRef<HTMLOutputElement>(null);
  const latest=useRef(world);
  const actors=useRef(new Map<string,Actor>());
  const hit=useRef<Hit[]>([]);
@@ -15,14 +16,14 @@ function CanvasPitch({world,onPlayer}:Props){
  useEffect(()=>{
   const el=canvas.current;if(!el)return;
   const ctx=el.getContext("2d",{alpha:false});if(!ctx)return;
-  let raf=0,last=0,W=1,H=1,dpr=1,pan=0;
+  const settings=readGameSettings(),counter=new FrameCounter();let raf=0,last=0,nextDraw=0,W=1,H=1,dpr=1,pan=0;
   let bx=latest.current.ball.x,by=latest.current.ball.y,bz=0;
   const bg=document.createElement("canvas"),bc=bg.getContext("2d");if(!bc)return;
   const project=(x:number,y:number)=>{const depth=clamp(y/100,0,1);return {x:W/2+(x/100-.5)*W*(.67+.29*depth),y:H*(.17+.75*depth)};};
   const path=(c:CanvasRenderingContext2D,pts:number[][],fill?:string,stroke?:string)=>{c.beginPath();pts.forEach(([x,y],i)=>{const p=project(x!,y!);if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});if(fill){c.closePath();c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=Math.max(1,W/580);c.stroke();}};
   const rect=(c:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,fill?:string,stroke?:string)=>path(c,[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],fill,stroke);
   const rebuild=()=>{
-   const b=el.getBoundingClientRect();W=Math.max(1,b.width);H=Math.max(1,b.height);dpr=Math.min(window.devicePixelRatio||1,2);
+   const b=el.getBoundingClientRect();W=Math.max(1,b.width);H=Math.max(1,b.height);dpr=renderScale(settings.quality,window.devicePixelRatio);
    el.width=bg.width=Math.round(W*dpr);el.height=bg.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);bc.setTransform(dpr,0,0,dpr,0,0);
    bc.fillStyle="#142029";bc.fillRect(0,0,W,H);
    // Cached stands, alternating pitch stripes and projected field lines.
@@ -39,6 +40,9 @@ function CanvasPitch({world,onPlayer}:Props){
   };
   const observer=new ResizeObserver(rebuild);observer.observe(el);rebuild();
   const frame=(now:number)=>{
+   if(document.hidden){last=0;nextDraw=0;counter.reset();raf=requestAnimationFrame(frame);return;}
+   const period=1000/settings.fps;if(nextDraw&&now+0.5<nextDraw){raf=requestAnimationFrame(frame);return;}nextDraw=nextDraw?Math.max(now-period,nextDraw)+period:now+period;
+   if(settings.showFps){const measured=counter.sample(now);if(measured!==null&&fpsLabel.current)fpsLabel.current.textContent=measured+" FPS";}
    const dt=Math.min(50,last?now-last:16.7);last=now;const w=latest.current;
    const blend=1-Math.exp(-dt/58);
    // Goal/restart teleports should snap rather than animate across the entire field.
@@ -48,7 +52,7 @@ function CanvasPitch({world,onPlayer}:Props){
    const zoom=1.06;ctx.translate(W/2-pan,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(bg,0,0,W,H);
    const list:{a:Actor;p:MatchWorld["clubs"]["home"]["starters"][number];shirt:string;secondary:string;moving:boolean}[]=[];
    const active=new Set<string>();
-   for(const side of ["home","away"] as const){const club=w.clubs[side];for(const p of club.starters){const pos=w.positions[side][p.id];if(!pos||p.red)continue;const key=side+":"+p.id;active.add(key);let a=actors.current.get(key);if(!a){a={id:p.id,side,x:pos.x,y:pos.y,phase:0};actors.current.set(key,a);}const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}const moving=w.running&&dist>.12;if(moving)a.phase+=dt*.014;list.push({a,p,shirt:color(club.color,side==="home"?"#eeeeee":"#ee4555"),secondary:color(club.color2,"#1b2530"),moving});}}
+   for(const side of ["home","away"] as const){const club=w.clubs[side];for(const p of club.starters){const pos=w.positions[side][p.id];if(!pos||p.red)continue;const key=side+":"+p.id;active.add(key);let a=actors.current.get(key);if(!a){a={id:p.id,side,x:pos.x,y:pos.y,phase:0};actors.current.set(key,a);}const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}const moving=settings.effects&&w.running&&dist>.12;if(moving)a.phase+=dt*.014;list.push({a,p,shirt:color(club.color,side==="home"?"#eeeeee":"#ee4555"),secondary:color(club.color2,"#1b2530"),moving});}}
    for(const k of actors.current.keys())if(!active.has(k))actors.current.delete(k);
    list.sort((a,b)=>a.a.y-b.a.y);const hits:Hit[]=[];
    for(const {a,p,shirt,secondary,moving} of list){
@@ -68,7 +72,7 @@ function CanvasPitch({world,onPlayer}:Props){
   };
   raf=requestAnimationFrame(frame);return()=>{cancelAnimationFrame(raf);observer.disconnect();};
  },[]);
- return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● CÂMERA TV</span></div>;
+ return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
 }
 
 export function NewPitch(props:Props){

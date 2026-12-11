@@ -20,7 +20,7 @@ public class MainActivity extends BridgeActivity {
  }
  @Override public void onWindowFocusChanged(boolean hasFocus){
   super.onWindowFocusChanged(hasFocus);
-  if(hasFocus) immersive();
+  if(hasFocus){immersive();DisplayPolicy.apply(this,DisplayPolicy.limit(this));}
  }
  private void immersive(){
   if(Build.VERSION.SDK_INT>=30){

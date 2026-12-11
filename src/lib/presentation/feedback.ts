@@ -1,3 +1,4 @@
+import {readGameSettings} from "./game-settings";
 export type FeedbackEvent="tap"|"navigate"|"drawer"|"tactic"|"urgent"|"transfer"|"goal";
 export type FeedbackPreferences={sound:boolean;haptics:boolean};
 export interface AudioBackend{play(event:FeedbackEvent):void;pause?():void;dispose?():void}
@@ -9,7 +10,7 @@ function nativeHaptics(kind:"tick"|"confirm"|"alert"){const cap=(window as unkno
 class ProceduralAudio implements AudioBackend{
  private ctx?:AudioContext;private voices=0;
  unlock(){if(typeof window==="undefined")return;try{const C=window.AudioContext??(window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;if(!C)return;this.ctx??=new C();void this.ctx.resume().catch(()=>{});}catch{}}
- play(event:FeedbackEvent){const ctx=this.ctx;if(!ctx||ctx.state!=="running"||this.voices>=3)return;const c=config[event],now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(c.hz,now);osc.frequency.exponentialRampToValueAtTime(c.hz*(event==="transfer"||event==="goal"?1.5:.75),now+c.ms/1000);gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(.035,now+.008);gain.gain.exponentialRampToValueAtTime(.001,now+c.ms/1000);osc.connect(gain).connect(ctx.destination);this.voices++;osc.onended=()=>{this.voices=Math.max(0,this.voices-1);osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+c.ms/1000+.01);}
+ play(event:FeedbackEvent){const ctx=this.ctx;if(!ctx||ctx.state!=="running"||this.voices>=3)return;const volume=readGameSettings().uiVolume/100;if(volume<=0)return;const c=config[event],now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.setValueAtTime(c.hz,now);osc.frequency.exponentialRampToValueAtTime(c.hz*(event==="transfer"||event==="goal"?1.5:.75),now+c.ms/1000);gain.gain.setValueAtTime(.001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0011,.035*volume),now+.008);gain.gain.exponentialRampToValueAtTime(.001,now+c.ms/1000);osc.connect(gain).connect(ctx.destination);this.voices++;osc.onended=()=>{this.voices=Math.max(0,this.voices-1);osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+c.ms/1000+.01);}
  pause(){if(this.ctx?.state==="running")void this.ctx.suspend().catch(()=>{});}
  dispose(){if(this.ctx){void this.ctx.close().catch(()=>{});this.ctx=undefined;}}
 }

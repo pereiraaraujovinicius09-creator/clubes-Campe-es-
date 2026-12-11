@@ -1,3 +1,4 @@
+import {readGameSettings,renderScale,FrameCounter} from "@/lib/presentation/game-settings";
 import { useEffect,useRef } from "react";
 import { Application,Container,Graphics,Text,Rectangle } from "pixi.js";
 import { Button as PixiButton } from "@pixi/ui";
@@ -7,14 +8,15 @@ type Actor={node:Container;legs:Container;left:Graphics;right:Graphics;ring:Grap
 const clamp=(n:number,a:number,b:number)=>Math.min(b,Math.max(a,n));
 const shirt=(c:string,fb:number)=>/^#[0-9a-f]{6}$/i.test(c)?parseInt(c.slice(1),16):fb;
 export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed=1}:Props){
+ const fpsLabel=useRef<HTMLOutputElement>(null);
  const host=useRef<HTMLDivElement>(null),latest=useRef(world),callbacks=useRef({onPlayer,onFailure,onPlay,onSpeed,onTactics,speed});
  useEffect(()=>{latest.current=world;callbacks.current={onPlayer,onFailure,onPlay,onSpeed,onTactics,speed};},[world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed]);
  useEffect(()=>{
   const el=host.current;if(!el)return;
   let disposed=false,cleanup=()=>{};
-  const app=new Application();
+  const app=new Application(),settings=readGameSettings(),counter=new FrameCounter();
   async function init(){
-   await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:Math.min(window.devicePixelRatio||1,2),autoDensity:true,antialias:true,background:0x14171b,preference:"webgl",powerPreference:"high-performance"});
+   await app.init({width:Math.max(1,el!.clientWidth),height:Math.max(1,el!.clientHeight),resolution:renderScale(settings.quality,window.devicePixelRatio),autoDensity:true,antialias:settings.quality==="high",background:0x14171b,preference:"webgl",powerPreference:"high-performance"});
    if(disposed){app.destroy(true,{children:true});return;}
    el!.appendChild(app.canvas);app.canvas.style.display="block";app.canvas.style.width="100%";app.canvas.style.height="100%";app.canvas.setAttribute("aria-label","Campo 2D PixiJS em perspectiva de TV");
    const scene=new Container(),stadium=new Graphics(),players=new Container(),ball=new Container(),hud=new Container();
@@ -70,8 +72,10 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     node.eventMode="static";node.cursor="pointer";node.hitArea=new Rectangle(-10,-25,20,28);node.on("pointertap",()=>callbacks.current.onPlayer?.(side,p.id));players.addChild(node);
     return {node,legs,left,right,ring,number:num,x,y,phase:0};
    }
-   app.ticker.maxFPS=60;
+   app.ticker.maxFPS=settings.fps;
+   const visibility=()=>{counter.reset();if(document.hidden)app.stop();else app.start();};document.addEventListener("visibilitychange",visibility);visibility();
    app.ticker.add(tick=>{
+    if(settings.showFps){const measured=counter.sample(performance.now());if(measured!==null&&fpsLabel.current)fpsLabel.current.textContent=measured+" FPS";}
     const dt=Math.min(50,tick.deltaMS),w=latest.current,blend=1-Math.exp(-dt/55);
     const nextLabel=w.finished?"FIM":w.running?"PAUSAR":w.elapsed?"RETOMAR":"INICIAR";if(playControl.text.text!==nextLabel)playControl.text.text=nextLabel;const speedLabel=String(callbacks.current.speed)+"x";if(speedControl.text.text!==speedLabel)speedControl.text.text=speedLabel;playControl.view.alpha=w.finished ? .5 : 1;
     if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
@@ -80,17 +84,17 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     for(const side of ["home","away"] as const){const club=w.clubs[side];for(const p of club.starters){const pos=w.positions[side][p.id];if(!pos||p.red)continue;const id=side+":"+p.id;active.add(id);let a=actors.get(id);if(!a){a=actor(side,p,club,pos.x,pos.y);actors.set(id,a);}
      const dist=Math.hypot(pos.x-a.x,pos.y-a.y);if(dist>25){a.x=pos.x;a.y=pos.y;}else{a.x+=(pos.x-a.x)*blend;a.y+=(pos.y-a.y)*blend;}
      const xy=project(a.x,a.y);a.node.position.set(xy.x,xy.y);a.node.zIndex=a.y;a.node.scale.set(clamp(W/690,.65,1.8)*(.74+a.y*.005));a.ring.visible=w.ball.ownerId===p.id&&w.ball.side===side;
-     if(w.running&&dist>.1)a.phase+=dt*.014;const stride=w.running&&dist>.1?Math.sin(a.phase)*3:0;
+     if(settings.effects&&w.running&&dist>.1)a.phase+=dt*.014;const stride=settings.effects&&w.running&&dist>.1?Math.sin(a.phase)*3:0;
      a.left.rotation=stride*.16;a.right.rotation=-stride*.16;
     }}
     for(const [id,a] of actors)if(!active.has(id)){players.removeChild(a.node);a.node.destroy({children:true});actors.delete(id);}
     const q=project(bx,by);ball.position.set(q.x,q.y);ball.scale.set(clamp(W/700,.8,1.5));sphere.y=-clamp(bz*2.4,0,24);
    });
    const lost=(e:Event)=>{e.preventDefault();callbacks.current.onFailure();};app.canvas.addEventListener("webglcontextlost",lost);
-   cleanup=()=>{observer.disconnect();window.removeEventListener("keydown",key);app.canvas.removeEventListener("webglcontextlost",lost);app.destroy(true,{children:true});};
+   cleanup=()=>{document.removeEventListener("visibilitychange",visibility);observer.disconnect();window.removeEventListener("keydown",key);app.canvas.removeEventListener("webglcontextlost",lost);app.destroy(true,{children:true});};
   }
   void init().catch(e=>{console.warn("Pixi renderer fallback",e);try{app.destroy(true,{children:true});}catch{}if(!disposed)callbacks.current.onFailure();});
   return()=>{disposed=true;cleanup();};
  },[]);
- return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">WORLD · LIVE</span></div>;
+ return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">WORLD · LIVE</span>{readGameSettings().showFps&&<output className="ccw-render-fps" ref={fpsLabel}>— FPS</output>}</div>;
 }

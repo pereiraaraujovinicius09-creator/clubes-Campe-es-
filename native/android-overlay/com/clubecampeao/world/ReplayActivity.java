@@ -7,6 +7,7 @@ import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.UsedByGodot;
 
 public class ReplayActivity extends GodotActivity {
+ @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)DisplayPolicy.apply(this,DisplayPolicy.limit(this));}
  @Override public Set<GodotPlugin> getHostPlugins(Godot engine) {
   return Collections.singleton(new ReplayData(engine));
  }

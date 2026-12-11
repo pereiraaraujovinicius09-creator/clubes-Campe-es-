@@ -125,6 +125,16 @@ await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();awa
 await go("Central",".cc-fc-hub","home");
 await page.getByRole("button",{name:"Todas as funções",exact:true}).click();await verify("all-functions",".cc-console-menu");
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
+await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
+await page.locator(".gs-office").waitFor();
+await page.getByRole("group",{name:"Limite de FPS"}).getByRole("button",{name:"120",exact:true}).click();
+await page.getByRole("group",{name:"Qualidade gráfica"}).getByRole("button",{name:"Baixa",exact:true}).click();
+await page.getByRole("switch",{name:"Contador de FPS"}).click();
+const settings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ccw-game-settings-v1")));if(settings.fps!==120||settings.quality!=="low"||!settings.showFps)throw Error("Settings not saved");
+await page.locator(".cc86-launch-rail").getByRole("button",{name:"Início",exact:true}).click();await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
+if(await page.getByRole("group",{name:"Limite de FPS"}).getByRole("button",{name:"120",exact:true}).getAttribute("aria-pressed")!=="true")throw Error("Settings not restored");
+await page.screenshot({path:"/tmp/ccw-layout-screens/settings-"+width+".png"});
+await page.getByRole("button",{name:"Restaurar padrão",exact:true}).click();
 await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
 console.log("Real bundled career navigation passed "+width+"x"+height);await page.close();
 }
