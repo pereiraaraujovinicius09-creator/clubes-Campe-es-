@@ -67,6 +67,8 @@ function CanvasPitch({world,onPlayer}:Props){
     ctx.font="bold 6px system-ui";ctx.textAlign="center";ctx.lineWidth=1.7;ctx.strokeStyle="#111";ctx.strokeText(String(p.number),0,-10);ctx.fillStyle="#fff";ctx.fillText(String(p.number),0,-10);ctx.restore();
     hits.push({id:a.id,side:a.side,x:(x-W/2)*zoom+W/2-pan,y:(y-10*scale-H/2)*zoom+H/2,r:Math.max(10,12*scale)});
    }
+   const owner=w.ball.mode==="held"&&w.ball.ownerId?actors.current.get(w.ball.side+":"+w.ball.ownerId):undefined;
+   if(owner){bx=owner.x+(w.ball.side==="home"?1.2:-1.2);by=owner.y+1.4;}
    const bp=project(bx,by),ballScale=clamp(W/700,.75,1.5);ctx.fillStyle="#06130b80";ctx.beginPath();ctx.ellipse(bp.x,bp.y+1,3.8*ballScale,1.6*ballScale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.strokeStyle="#101820";ctx.lineWidth=.8;ctx.beginPath();ctx.arc(bp.x,bp.y-clamp(bz*2.4,0,24),3.2*ballScale,0,Math.PI*2);ctx.fill();ctx.stroke();
    ctx.restore();hit.current=hits;raf=requestAnimationFrame(frame);
   };
