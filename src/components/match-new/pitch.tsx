@@ -25,10 +25,10 @@ function CanvasPitch({world,onPlayer}:Props){
   const rebuild=()=>{
    const b=el.getBoundingClientRect();W=Math.max(1,b.width);H=Math.max(1,b.height);dpr=renderScale(settings.quality,window.devicePixelRatio);
    el.width=bg.width=Math.round(W*dpr);el.height=bg.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);bc.setTransform(dpr,0,0,dpr,0,0);
-   bc.fillStyle="#142029";bc.fillRect(0,0,W,H);
+   bc.fillStyle="#0b1927";bc.fillRect(0,0,W,H);
    // Cached stands, alternating pitch stripes and projected field lines.
-   for(let row=0;row<5;row++){bc.fillStyle=row%2?"#263747":"#1b2a39";bc.fillRect(0,row*H*.024,W,H*.024);for(let k=0;k<Math.ceil(W/7);k++){bc.fillStyle=["#708390","#a8b3b4","#435467","#a26c55"][(k*13+row*7)%4]!;bc.fillRect(k*7+(row%2)*3,row*H*.024+2,3,3);}}
-   bc.fillStyle="#e8ecec";bc.fillRect(0,H*.125,W,H*.018);
+   for(let row=0;row<5;row++){bc.fillStyle=row%2?"#25435b":"#172d42";bc.fillRect(0,row*H*.024,W,H*.024);for(let k=0;k<Math.ceil(W/7);k++){bc.fillStyle=["#708390","#a8b3b4","#435467","#a26c55"][(k*13+row*7)%4]!;bc.fillRect(k*7+(row%2)*3,row*H*.024+2,3,3);}}
+   bc.fillStyle="#59c8ff";bc.fillRect(0,H*.125,W,H*.018);
    bc.fillStyle="#123b2d";bc.fillRect(0,H*.15,W,H*.85);
    for(let i=0;i<10;i++)rect(bc,i*10,0,10,100,i%2?"#367f4e":"#2d7045");
    const line="#e4f0df";rect(bc,0,0,100,100,undefined,line);path(bc,[[50,0],[50,100]],undefined,line);
@@ -48,7 +48,7 @@ function CanvasPitch({world,onPlayer}:Props){
    // Goal/restart teleports should snap rather than animate across the entire field.
    if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx+=(w.ball.x-bx)*blend;by+=(w.ball.y-by)*blend;}bz+=(w.ball.z-bz)*blend;
    pan+=(clamp((bx-50)*W*.0012,-W*.06,W*.06)-pan)*(1-Math.exp(-dt/320));
-   ctx.fillStyle="#142029";ctx.fillRect(0,0,W,H);ctx.save();
+   ctx.fillStyle="#0b1927";ctx.fillRect(0,0,W,H);ctx.save();
    const zoom=1.06;ctx.translate(W/2-pan,H/2);ctx.scale(zoom,zoom);ctx.translate(-W/2,-H/2);ctx.drawImage(bg,0,0,W,H);
    const list:{a:Actor;p:MatchWorld["clubs"]["home"]["starters"][number];shirt:string;secondary:string;moving:boolean}[]=[];
    const active=new Set<string>();
@@ -59,7 +59,7 @@ function CanvasPitch({world,onPlayer}:Props){
     const point=project(a.x,a.y),scale=clamp(W/700,.65,2)*(.72+a.y*.005),x=point.x,y=point.y;
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     ctx.fillStyle="#07181066";ctx.beginPath();ctx.ellipse(3,1,6,2.5,0,0,Math.PI*2);ctx.fill();
-    if(w.ball.ownerId===p.id&&w.ball.side===a.side){ctx.strokeStyle="#fff1a0";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,0,8,3.5,0,0,Math.PI*2);ctx.stroke();}
+    if(w.ball.ownerId===p.id&&w.ball.side===a.side){ctx.strokeStyle="#8ddeff";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,0,8,3.5,0,0,Math.PI*2);ctx.stroke();}
     const stride=moving?Math.sin(a.phase)*3:0;
     ctx.strokeStyle=secondary;ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-2,-7);ctx.lineTo(-3+stride,-1);ctx.moveTo(2,-7);ctx.lineTo(3-stride,-1);ctx.stroke();
     ctx.fillStyle=shirt;ctx.strokeStyle="#111b24";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-4,-17);ctx.lineTo(-7,-13);ctx.lineTo(-5,-10);ctx.lineTo(-3,-12);ctx.lineTo(-3,-7);ctx.lineTo(3,-7);ctx.lineTo(3,-12);ctx.lineTo(5,-10);ctx.lineTo(7,-13);ctx.lineTo(4,-17);ctx.closePath();ctx.fill();ctx.stroke();
@@ -72,7 +72,7 @@ function CanvasPitch({world,onPlayer}:Props){
   };
   raf=requestAnimationFrame(frame);return()=>{cancelAnimationFrame(raf);observer.disconnect();};
  },[]);
- return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
+ return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● NEXUS / CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
 }
 
 export function NewPitch(props:Props){
