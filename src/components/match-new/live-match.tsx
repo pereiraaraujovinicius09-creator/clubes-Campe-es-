@@ -5,7 +5,7 @@ import {FORMATIONS,formationSlots,normalizeFormation} from "@/lib/game/player-po
 import { captureReplayFrame, openGodotReplay, godotReplayAvailable, type ReplayFrame } from "@/lib/match-new/godot-replay";
 import type { MatchReport } from "@/lib/game/match-report";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, Pause, Play, SkipForward, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
+import { BarChart3, Pause, Play, Trophy, Users, Swords, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import { TacticalEditor } from "@/components/game/tactical-editor";
@@ -39,7 +39,6 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost,tactics]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
- const [speed,setSpeed]=useState(1);
  const [started,setStarted]=useState(false);
  const [selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null);
  const [subOut,setSubOut]=useState<string|null>(null);
@@ -65,9 +64,9 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  useEffect(()=>{if(restored&&(!world.running||world.elapsed%18===0)){try{localStorage.setItem(key,JSON.stringify({...world,running:false}));}catch{}}},[world,restored,key]);
  useEffect(()=>{
   if(!world.running||world.finished)return;
-  const timer=window.setInterval(()=>setWorld(w=>{return advanceMatchBatch(w,2*speed);}),120);
+  const timer=window.setInterval(()=>setWorld(w=>{return advanceMatchBatch(w,1);}),85);
   return()=>window.clearInterval(timer);
- },[world.running,world.finished,speed]);
+ },[world.running,world.finished]);
  useEffect(()=>{
   if(world.finished&&!finished.current){finished.current=true;
  const total=world.stats.home.possession+world.stats.away.possession||1;
@@ -76,7 +75,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  onFinish({home:world.score.home,away:world.score.away,goals:world.goals,report,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:world.clubs[managedSide].starters.map(p=>p.id),positions:world.clubs[managedSide].anchors,playedMinutes:Object.fromEntries(Object.entries(world.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries([...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))});}
  },[world.finished,onFinish]);
  useEffect(()=>{
-  const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}if(e.key>="1"&&e.key<="3")setSpeed(Number(e.key));};
+  const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}};
   window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[]);
  const play=()=>{setStarted(true);setWorld(w=>({...w,running:!w.running&&!w.finished}));};
@@ -100,13 +99,13 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
    <div className="arena-live-view nx-live-field"><div className="nx-live-indicators"><span><b>{poss}%</b> POSSE</span><span><b>{world.stats.home.shots}–{world.stats.away.shots}</b> CHUTES</span><span><b>{world.clubs[managedSide].substitutions}</b> TROCAS</span></div><div className="ccn-momentum" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={momentumPresentation(world.momentum).home} title={Math.abs(world.momentum)<15?"Equilíbrio territorial":world.momentum>0?home.name+" pressiona":away.name+" pressiona"}><i style={{width:`${50+world.momentum/2}%`,transition:"width 250ms linear"}}/></div>
-   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onSpeed={()=>setSpeed(s=>s===1?2:s===2?3:1)} onTactics={()=>setTab("tática")} speed={speed}/>
+   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onTactics={()=>setTab("tática")}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · {Math.round(selectedPlayer.fatigue??0)}% fadiga · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
    <StadiumCrowd compact homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
    <div className="ccn-control-row">
     <Button onClick={play} disabled={world.finished} className="ccn-play">{world.running?<Pause/>:<Play/>}{world.running?"PAUSAR":started?"RETOMAR":"COMEÇAR"}</Button>
-    <Button variant="outline" onClick={()=>setSpeed(s=>s===1?2:s===2?3:1)}><SkipForward/> {speed}x</Button>
+
     {godotReplayAvailable()&&<Button variant="outline" onClick={()=>void launchReplay()} title="Replay nativo Godot">Replay</Button>}
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
    </div>{replayError&&<small role="alert">{replayError}</small>}
