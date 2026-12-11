@@ -1,3 +1,4 @@
+import {buyerUtility,sellerPremium} from "./manager-systems";
 import { CLUBS } from './clubs';
 import { dataPackClubCatalog } from './datapack';
 import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Player } from './career';
@@ -160,7 +161,9 @@ export function processMarketDay(c: CareerV2) {
     if (deal.status !== 'pending' || deal.created >= c.date) continue;
     const p = negotiationPlayer(c,deal);
     if (!p) { deal.status = 'rejected'; continue; }
-    const ask = askingFee(c, p, deal.kind);
+    const competition=(c.negotiations??[]).filter(x=>x.id!==deal.id&&x.playerId===p.id&&negotiationActive(x,c.date)).length;
+    const expiring=!!p.contractUntil&&p.contractUntil<=addDays(c.date,180);
+    const ask = Math.round(askingFee(c,p,deal.kind)*(p.clubId==="livre"||expiring?1:sellerPremium(clubSquad(c,p.clubId),p,competition)));
     if (deal.fee >= ask && deal.wage >= p.wage) deal.status = 'accepted';
     else if (deal.fee >= ask * 0.65) { deal.status = 'counter'; deal.fee = ask; deal.wage = Math.max(p.wage, deal.wage); }
     else deal.status = 'rejected';
@@ -193,10 +196,11 @@ export function processMarketDay(c: CareerV2) {
   const ids = [...new Set([...dataPackClubCatalog().map(x => x.id), ...Object.keys(c.otherSquads ?? {})])].filter(x => x !== c.clubId);
   const from = ids[Math.floor(r() * ids.length)], to = ids[Math.floor(r() * ids.length)];
   if (!from || !to || from === to) return;
-  const available = clubSquad(c, from).filter(p => !c.loans?.some(x => x.playerId === p.id)&&!c.negotiations?.some(x=>x.playerId===p.id&&negotiationActive(x,c.date)));
-  const p = available[Math.floor(r() * available.length)];
-  if (!p) return;
-  const kind = r() < 0.25 ? 'loan' : 'buy';
-  const result = transferPlayer(c, p.id, from, to, { kind, fee: Math.round(p.value * (kind === 'loan' ? 0.12 : 1)), wage: p.wage, months: kind === 'loan' ? 6 : 24 });
+  const seller=clubSquad(c,from),buyer=clubSquad(c,to),cashAvailable=budget(c,to);
+  const available=seller.filter(p=>!c.loans?.some(x=>x.playerId===p.id)&&!c.negotiations?.some(x=>x.playerId===p.id&&negotiationActive(x,c.date)));
+  const kind=r()<.25?"loan":"buy";
+  const ranked=available.map(p=>{const fee=Math.round(p.value*(kind==="loan"?.12:1)*sellerPremium(seller,p));return {p,fee,score:buyerUtility(buyer,p,cashAvailable,fee)};}).filter(x=>x.score>=42).sort((a,b)=>b.score-a.score);
+  const pick=ranked[0];if(!pick)return;
+  const result=transferPlayer(c,pick.p.id,from,to,{kind,fee:pick.fee,wage:pick.p.wage,months:kind==="loan"?6:24});
   if (!result.error) Object.assign(c, result.career);
 }

@@ -1,3 +1,4 @@
+import {fatigue,matchLoad,recoveryLoad,injuryProbability,fatiguePerformance,buyerUtility} from "./manager-systems";
 import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {verifiedPosition} from "./transfermarkt-positions";
@@ -19,7 +20,7 @@ import {tickClubPlan} from "./club-planning";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
@@ -266,7 +267,7 @@ export function matchLineStrength(xi: Player[], formation: CareerV2["formation"]
   const average=(pos:Pos,fallback:number)=>{
     const slots=formationSlots(formation);
     const players=xi.map((p,i)=>({p,slot:slots[i]})).filter(x=>x.slot?.group===pos);
-    return players.length?players.reduce((sum,{p,slot})=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-(slot?roleFit(p,slot)*.55:0)-((100-(p.energy??100))*.075)+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
+    return players.length?players.reduce((sum,{p,slot})=>{const a=playerAttributes(p);const skill=pos==="GOL"?(a.reflexes+a.handling)/2:pos==="ATA"?(a.finishing+a.control)/2:pos==="DEF"?(a.tackling+a.positioning)/2:(a.passing+a.vision)/2;return sum+p.rating*.7+skill*.3-(slot?roleFit(p,slot)*.55:0)-((100-(p.energy??100))*.075)-fatigue(p)*.075+((p.traits?.morale??70)-70)*.035;},0)/players.length:fallback-12;
   };
   const avg=xi.length?xi.reduce((sum,p)=>sum+p.rating,0)/xi.length:60;
   return {attack:average("ATA",avg)*0.65+average("MEI",avg)*0.35+(a-2)*4+(m-4)*0.5,defense:average("DEF",avg)*0.65+average("GOL",avg)*0.25+average("MEI",avg)*0.1+(d-4)*4,overall:avg};
@@ -390,6 +391,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
     ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: Math.min(100, (p.energy ?? 100) + 1) }
     : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
+  next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,next.trainingIntensity,weekday>=1&&weekday<=5)}));
   if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
     if(p.injured || (p.energy??100)<50)return ensurePotential(p);
     const focus=next.trainingFocus?.includes(p.id)??false;
@@ -418,16 +420,12 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   next.offers = next.offers.filter((o) => o.expires >= next.date);
   // AI offer for one of your players
   if (r() < 0.22 && next.squad.length > 18) {
-    const listed = next.squad.filter(p=>next.marketSaleList?.some(x=>x.playerId===p.id)&&!next.loans?.some(x=>x.playerId===p.id)&&!next.offers.some(o=>o.playerId===p.id));
-    const target = listed.length && r()<.75 ? listed[Math.floor(r()*listed.length)]! : [...next.squad].sort((a, b) => b.rating - a.rating)[Math.floor(r() * Math.min(8,next.squad.length))]!;
-    const buyers = CLUBS.filter((x) => x.id !== c.clubId);
-    const from = buyers[Math.floor(r() * buyers.length)]!;
-    const asking=next.marketSaleList?.find(x=>x.playerId===target.id)?.asking;
-    const fee = Math.round((Math.min(asking??target.value,target.value*1.15) * (0.85 + r() * 0.5)) / 50_000) * 50_000;
-    if (!next.offers.some((o) => o.playerId === target.id)) {
-      const o: Offer = { id: `of-${next.date}-${target.id}`, playerId: target.id, fromClub: from.id, fee, expires: addDays(next.date, 3) };
-      next.offers.unshift(o);
-      next.news.unshift({ id: o.id, date: next.date, kind: "offer", title: `Proposta do ${from.name}`, body: `${from.name} oferece ${money(fee)} por ${target.name}. Responda no Mercado em até 3 dias.` });
+    const targets=next.squad.filter(p=>!next.loans?.some(l=>l.playerId===p.id)&&!next.offers.some(o=>o.playerId===p.id));
+    const candidates=CLUBS.filter(x=>x.id!==c.clubId);
+    const buyer=candidates[Math.floor(r()*candidates.length)];
+    if(buyer){const cash=next.aiBalances?.[buyer.id]??buyer.budget;const roster=aiSquad(next,buyer.id);
+      const ranked=targets.map(p=>{const asking=next.marketSaleList?.find(x=>x.playerId===p.id)?.asking;const fee=Math.max(1,Math.round(Math.min(asking??p.value,p.value*1.15)*(.92+r()*.18)));return {p,fee,score:buyerUtility(roster,p,cash,fee)+(asking!=null?12:0)};}).filter(x=>x.score>=48).sort((a,b)=>b.score-a.score);
+      const target=ranked[0];if(target){const o:Offer={id:"of-"+next.date+"-"+target.p.id,playerId:target.p.id,fromClub:buyer.id,fee:target.fee,expires:addDays(next.date,3)};next.offers.unshift(o);next.news.unshift({id:o.id,date:next.date,kind:"offer",title:"Proposta do "+buyer.name,body:buyer.name+" busca reforço para "+target.p.pos+" e oferece "+money(o.fee)+" por "+target.p.name+". Prazo: 3 dias."});}
     }
   }
   if (new Date(`${next.date}T00:00:00Z`).getUTCDay() === 1) next.market = refreshMarket(next, next.date);
@@ -518,7 +516,8 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     const minutes=Math.max(0,Math.min(90,Math.round(playedMinutes ? (playedMinutes[p.id]??0) : starters.has(p.id)?90:0)));
     const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
-    if(!playedMinutes&&minutes)updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));
+    if(minutes)updated.fatigue=matchLoad(p,minutes);
+    if(!playedMinutes&&minutes){updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)){updated.injured=true;updated.injuryDays=3+Math.floor(seeded("injury-length:"+nf.date+":"+p.id)()*12);next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);

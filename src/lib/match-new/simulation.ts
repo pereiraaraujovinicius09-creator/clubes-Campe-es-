@@ -1,3 +1,4 @@
+import {decideAction,pressUtility} from "./utility-ai";
 import { playerAttributes } from "../game/player-traits";
 import {FORMATIONS,formationSlots,normalizeFormation,roleFit} from "../game/player-positions";
 import type { ClubInput, MatchAthlete, MatchClub, MatchFormation, MatchGoal, MatchLog, MatchMood, MatchNumbers, MatchSide, MatchWorld, PlayerRole, SquadInput } from "./model";
@@ -12,10 +13,10 @@ function rng(w:MatchWorld){w.seed=(Math.imul(w.seed,1664525)+1013904223)>>>0;ret
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
 function log(w:MatchWorld,kind:MatchLog["kind"],text:string,side?:MatchSide){w.events.unshift({id:w.nextEvent++,minute:w.minute,kind,text,...(side?{side}:{})});w.events=w.events.slice(0,80);}
 function posRole(s?:string):PlayerRole{const v=(s??"").toLowerCase();if(v.includes("gol")||v.includes("goal"))return"GOL";if(["def","zag","ld","le"].some(x=>v.includes(x)))return"DEF";if(["mei","mid","vol","mc"].some(x=>v.includes(x)))return"MEI";return"ATA";}
-function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{stamina?:number;energy?:number;injured?:boolean;injuryDays?:number;role?:import("../game/player-positions").Role;secondaryRoles?:import("../game/player-positions").Role[];positionUnknown?:boolean}):MatchAthlete{
+function buildAthlete(id:string,name:string,role:PlayerRole,rating:number,number:number,traits?:unknown,condition?:{stamina?:number;energy?:number;fatigue?:number;injured?:boolean;injuryDays?:number;role?:import("../game/player-positions").Role;secondaryRoles?:import("../game/player-positions").Role[];positionUnknown?:boolean}):MatchAthlete{
  const r=hash(id);const roll=(n:number)=>((Math.imul(r+n,1103515245)+12345)>>>0)%17-8;
  const attr=playerAttributes({id,pos:role,rating});
- return {id,name,role,naturalRole:condition?.role,secondaryRoles:condition?.secondaryRoles,positionUnknown:condition?.positionUnknown,number,rating,pace:attr.pace,passing:attr.passing,shooting:attr.finishing,tackling:attr.tackling,vision:attr.vision,reflexes:attr.reflexes,handling:attr.handling,control:attr.control,positioning:attr.positioning,composure:attr.composure,stamina:clamp(condition?.stamina??(78+roll(6)),50,99),morale:clamp((traits as {morale?:number}|undefined)?.morale??70,0,100),energy:clamp(condition?.energy??100,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
+ return {id,name,role,naturalRole:condition?.role,secondaryRoles:condition?.secondaryRoles,positionUnknown:condition?.positionUnknown,number,rating,pace:attr.pace,passing:attr.passing,shooting:attr.finishing,tackling:attr.tackling,vision:attr.vision,reflexes:attr.reflexes,handling:attr.handling,control:attr.control,positioning:attr.positioning,composure:attr.composure,stamina:clamp(condition?.stamina??(78+roll(6)),50,99),morale:clamp((traits as {morale?:number}|undefined)?.morale??70,0,100),energy:clamp(condition?.energy??100,0,100),fatigue:clamp(condition?.fatigue??0,0,100),yellow:false,red:false,injured:condition?.injured??false,injuryDays:condition?.injuryDays??0,goals:0,assists:0,ratingMatch:6.5,traits};
 }
 export function buildSquad(seed:string,rating:number,input:SquadInput[]=[]):MatchAthlete[]{
  const roles:PlayerRole[]=["GOL","DEF","DEF","DEF","DEF","MEI","MEI","MEI","ATA","ATA","ATA","GOL","DEF","DEF","MEI","MEI","ATA","ATA"];
@@ -74,12 +75,12 @@ function movePlayers(w:MatchWorld){
   const club=w.clubs[s];
   // Select the pressing player once before movement. Sequential position writes
   // must not nominate multiple different pressers in the same tick.
-  const presserId=w.ball.side!==s?closest(w,s,w.ball.x,w.ball.y)?.p.id:undefined;
+  const presserId=w.ball.side!==s?club.starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];return {id:p.id,score:q?pressUtility(Math.hypot(q.x-w.ball.x,q.y-w.ball.y),p.energy,p.fatigue??0,p.tackling,club.pressing):-1};}).sort((a,b)=>b.score-a.score)[0]?.id:undefined;
   club.starters.forEach((p,i)=>{if(p.red)return;
    const target=targetFor(w,s,p,i,presserId);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
    const carrier=w.ball.ownerId===p.id&&w.ball.side===s;
-   const speed=(carrier?.30:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(0.92+p.stamina/1250)*(p.injured?.55:1);
+   const speed=(carrier?.30:.19)*(0.72+p.pace/170)*(0.72+p.energy/360)*(0.92+p.stamina/1250)*(p.injured?.55:1)*(1-(p.fatigue??0)*.0012);
    const dx=current.tx-current.x,dy=current.ty-current.y,d=Math.hypot(dx,dy)||1;
    const maxSpeed=(carrier?1.20+p.pace/100:.75+p.pace/100)*(0.6+p.energy/250)*(p.injured?.45:1);
    const desired=Math.min(maxSpeed,d*speed);
@@ -207,12 +208,13 @@ function resolveShot(w:MatchWorld){
 }
 function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
  if(p.role==="GOL"){passBall(w,s,p);return;}
- const x=local(w.ball.x,s);const instruction=w.clubs[s].tactics?.playerInstructions?.[p.id];const pressure=closest(w,opposite(s),w.ball.x,w.ball.y);
- const marked=pressure&&pressure.d<9;
- if(x>67&&rng(w)<(x>82?.19:.085)*(0.7+p.shooting/160)*(instruction?.shootFrequency==="alta"?1.4:instruction?.shootFrequency==="baixa"?.65:1)){shoot(w,s,p);return;}
- if(marked&&rng(w)<.12+p.passing/800){if(passBall(w,s,p))return;}
- if(x<67&&rng(w)<.075)passBall(w,s,p);
+ const club=w.clubs[s],x=local(w.ball.x,s),instruction=club.tactics?.playerInstructions?.[p.id],nearest=closest(w,opposite(s),w.ball.x,w.ball.y);
+ // Preserve the original action cadence; utility chooses between actions, not every animation tick.
+ if(rng(w)>(x>82?.23:x>67?.14:nearest&&nearest.d<9?.17:.09))return;
+ const action=decideAction({progress:x/100,centrality:1-Math.abs(w.ball.y-50)/50,pressure:nearest?clamp(1-nearest.d/12,0,1):0,passing:p.passing/100,shooting:p.shooting/100,control:(p.control??p.rating)/100,vision:p.vision/100,energy:p.energy/100,fatigue:(p.fatigue??0)/100,morale:p.morale/100,urgency:w.minute>65&&w.score[s]<w.score[opposite(s)]?1:0,shootBias:(instruction?.shootFrequency==="alta"?.12:instruction?.shootFrequency==="baixa"?-.10:0)+(club.mentality==="ofensiva"?.05:club.mentality==="defensiva"?-.06:0),possession:!!club.tactics?.possession},rng(w));
+ if(action==="shoot")shoot(w,s,p);else if(action==="pass")passBall(w,s,p);
 }
+
 function tickBall(w:MatchWorld){
  const b=w.ball;const s=b.side;
  if(b.mode==="kickoff"){
@@ -292,7 +294,7 @@ function advanceOwnedMatch(w:MatchWorld):MatchWorld{
  movePlayers(w);tickBall(w);
  (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{p.energy=Math.max(15,p.energy-(.010+w.clubs[s].pressing*.003)*(1.18-p.stamina/500)*w.clubs[s].energyDrainMult);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
- if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+Math.pow(1-p.energy/100,2)*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side);}});}
+ if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+(Math.pow(1-p.energy/100,2)+.65*Math.pow((p.fatigue??0)/100,2))*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35+(p.fatigue??0)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side);}});}
  if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){if(w.pendingShot)resolveShot(w);delete w.restart;w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)p.energy=Math.min(100,p.energy+3+w.clubs[side].halftimeEnergyBonus);w.positions={home:emptyPositions(w.clubs.home,"home"),away:emptyPositions(w.clubs.away,"away")};const kicker=w.clubs.away.starters.find(p=>!p.red&&!p.injured&&p.role==="ATA")??w.clubs.away.starters.find(p=>!p.red&&!p.injured);w.ball={x:50,y:50,z:0,side:"away",ownerId:kicker?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620+w.added*18){if(w.pendingShot)resolveShot(w);w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}

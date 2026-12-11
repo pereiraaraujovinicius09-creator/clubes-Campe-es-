@@ -1,3 +1,4 @@
+import {hierarchy,fatigue} from "./manager-systems";
 import type {CareerV2,Player,Fixture} from "./career";
 import {ensureTraits} from "./player-traits";
 import {chooseFormation,formationSlots,roleFit} from "./player-positions";
@@ -52,13 +53,14 @@ export function trackDressingRoom(c:CareerV2,f:Fixture,minutes:Record<string,num
   promise.minutes+=logged[promise.playerId]??0;promise.remaining=Math.max(0,promise.remaining-1);
   if(promise.remaining===0){const ok=promise.minutes>=promise.target;promise.status=ok?"fulfilled":"missed";morale.set(promise.playerId,(morale.get(promise.playerId)??0)+(ok?6:-8));c.news=[{id:"promise-"+promise.playerId+"-"+promise.created,date:c.date,kind:"info",title:ok?"Compromisso cumprido":"Compromisso não cumprido",body:promise.name+" · "+promise.minutes+"/"+promise.target+" minutos nos três jogos. "+(ok?"A confiança aumentou.":"O jogador ficou insatisfeito.")},...(c.news??[])].slice(0,40);}
  }
+ const last=room.matches.slice(-3);if(last.length===3)for(const p of c.squad){const played=last.reduce((n,m)=>n+(m.minutes[p.id]??0),0);if(!p.injured&&p.age>=23&&p.rating>=Math.max(65,...c.squad.filter(x=>x.pos===p.pos).map(x=>x.rating))-3&&played<45)morale.set(p.id,(morale.get(p.id)??0)-(hierarchy(p).group==="Líder"?3:2));}
  if(morale.size)c.squad=c.squad.map(p=>{if(!morale.has(p.id))return p;const x=ensureTraits(p);return {...x,traits:{...x.traits!,morale:clamp(x.traits!.morale+morale.get(p.id)!)}};});
  if(!c.squad.some(p=>p.id===room.captainId))delete room.captainId;
  c.dressingRoom=room;
 }
 export function recommendLineup(c:CareerV2,eligible:Player[],mode:"strong"|"fresh"|"youth"){
  const byId=new Map(eligible.map(p=>[p.id,p]));
- const weight=(p:Player)=>mode==="fresh"?p.rating*.65+(p.energy??100)*.29+(p.traits?.morale??70)*.06:mode==="youth"?p.rating*.75+(p.energy??100)*.15+(p.age<=21?9:0)+(p.traits?.morale??70)*.01:p.rating*.87+(p.energy??100)*.10+(p.traits?.morale??70)*.03;
+ const weight=(p:Player)=>mode==="fresh"?p.rating*.65+((p.energy??100)-fatigue(p)*.4)*.29+(p.traits?.morale??70)*.06:mode==="youth"?p.rating*.75+(p.energy??100)*.15+(p.age<=21?9:0)+(p.traits?.morale??70)*.01:p.rating*.87+(p.energy??100)*.10+(p.traits?.morale??70)*.03;
  const chosen=chooseFormation(eligible.map(p=>({...p,rating:clamp(weight(p),1,99)})),c.formation).map(p=>byId.get(p.id)!);
  return chosen;
 }
