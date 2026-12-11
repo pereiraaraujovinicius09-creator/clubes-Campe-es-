@@ -132,7 +132,11 @@ await page.getByRole("group",{name:"Qualidade gráfica"}).getByRole("button",{na
 await page.getByRole("switch",{name:"Contador de FPS"}).click();
 const settings=await page.evaluate(()=>JSON.parse(localStorage.getItem("ccw-game-settings-v1")));if(settings.fps!==120||settings.quality!=="low"||!settings.showFps)throw Error("Settings not saved");
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Início",exact:true}).click();await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
-if(await page.getByRole("group",{name:"Limite de FPS"}).getByRole("button",{name:"120",exact:true}).getAttribute("aria-pressed")!=="true")throw Error("Settings not restored");
+await page.locator('.gs-options button[aria-pressed="true"]').filter({hasText:/^120$/}).waitFor({timeout:3000});
+if(await page.getByRole("group",{name:"Qualidade gráfica"}).getByRole("button",{name:"Baixa",exact:true}).getAttribute("aria-pressed")!=="true"||await page.getByRole("switch",{name:"Contador de FPS"}).getAttribute("aria-checked")!=="true")throw Error("Settings not restored completely");
+await page.reload({waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
+await page.locator('.gs-options button[aria-pressed="true"]').filter({hasText:/^120$/}).waitFor({timeout:5000});
+if(await page.getByRole("group",{name:"Qualidade gráfica"}).getByRole("button",{name:"Baixa",exact:true}).getAttribute("aria-pressed")!=="true"||await page.getByRole("switch",{name:"Contador de FPS"}).getAttribute("aria-checked")!=="true")throw Error("Settings lost after reload");
 await page.screenshot({path:"/tmp/ccw-layout-screens/settings-"+width+".png"});
 await page.getByRole("button",{name:"Restaurar padrão",exact:true}).click();
 await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});

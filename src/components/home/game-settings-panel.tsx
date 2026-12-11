@@ -1,11 +1,10 @@
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import {Settings,Monitor,Volume2,Activity,RotateCcw} from "lucide-react";
 import {DEFAULT_SETTINGS,readGameSettings,saveGameSettings,type GameSettings,type FpsLimit,type GraphicsQuality} from "@/lib/presentation/game-settings";
 import {readFeedback,setFeedback,emitFeedback,type FeedbackPreferences} from "@/lib/presentation/feedback";
 import "./game-settings-panel.css";
 export function GameSettingsPanel(){
- const [s,setS]=useState<GameSettings>(DEFAULT_SETTINGS),[a,setA]=useState<FeedbackPreferences>({sound:false,haptics:false});
- useEffect(()=>{setS(readGameSettings());setA(readFeedback());},[]);
+ const [s,setS]=useState<GameSettings>(readGameSettings),[a,setA]=useState<FeedbackPreferences>(readFeedback);
  const patch=(p:Partial<GameSettings>)=>setS(saveGameSettings({...s,...p}));
  const audio=(p:Partial<FeedbackPreferences>)=>{const n={...a,...p};setA(n);setFeedback(n);};
  const toggle=(label:string,value:boolean,change:()=>void)=><button className="gs-toggle" type="button" role="switch" aria-label={label} aria-checked={value} onClick={change}><span>{label}</span><b>{value?"LIGADO":"DESLIGADO"}</b></button>;
