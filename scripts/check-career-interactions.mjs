@@ -44,6 +44,26 @@ await page.getByRole("button",{name:"Calendário",exact:true}).click();await ver
 await page.locator(".cc-simple-tabs").getByRole("button",{name:"Competições"}).click();await verify("competitions",".lo-office");
 await go("Clube",".cm-office","club");
 for(const [label,name] of [["Finanças","finance"],["Dívidas","debt"],["Estádio","stadium"]]){await page.locator(".cm-nav").getByRole("button",{name:label,exact:true}).click();await verify(name,".cm-office");}
+await go("Clube",".cm-office","club-planning-entry");
+await page.locator(".next-board-tiles").getByRole("button",{name:/Planejamento/}).click();
+await verify("planning-depth",".cc-plan-next");
+async function checkPlanning(name){
+ const workspace=page.locator(".cpn-workspace");
+ const geometry=await workspace.evaluate(el=>({area:el.getBoundingClientRect().toJSON(),panes:[...el.querySelectorAll(":scope > .cpn-pane")].map(p=>({rect:p.getBoundingClientRect().toJSON(),scroll:p.scrollHeight,client:p.clientHeight,width:p.scrollWidth,clientWidth:p.clientWidth}))}));
+ const {area,panes}=geometry;
+ if(panes.length!==2||panes.some(p=>p.rect.width<area.width*.32||p.rect.height<area.height*.90||p.rect.bottom>area.bottom+2||p.width>p.clientWidth+4)||panes.reduce((n,p)=>n+p.rect.width,0)<area.width*.96)throw Error("Planning "+name+" wasted or clipped layout: "+JSON.stringify(geometry));
+ await verify("planning-"+name,".cc-plan-next");
+}
+await checkPlanning("depth");
+await page.locator(".cpn-role").last().click();
+await page.getByRole("button",{name:/Buscar reforços/}).click();
+await checkPlanning("scout");
+await page.getByRole("combobox",{name:"Perfil do reforço"}).selectOption("quality");
+await page.locator(".cpn-tabs").getByRole("button",{name:"Contratos",exact:true}).click();await checkPlanning("contracts");
+await page.locator(".cpn-tabs").getByRole("button",{name:"Caixa",exact:true}).click();await checkPlanning("finance");
+await page.getByRole("combobox",{name:"Horizonte"}).selectOption("90");await checkPlanning("finance90");
+await page.locator(".cpn-tabs").getByRole("button",{name:"Agenda",exact:true}).click();await checkPlanning("schedule");
+await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();await verify("planning-calendar",".cc-console-calendar");
 await go("Central",".cc-fc-hub","home");
 console.log("Real bundled career navigation passed");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
