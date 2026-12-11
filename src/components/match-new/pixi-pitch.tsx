@@ -88,6 +88,8 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
      a.left.rotation=stride*.16;a.right.rotation=-stride*.16;
     }}
     for(const [id,a] of actors)if(!active.has(id)){players.removeChild(a.node);a.node.destroy({children:true});actors.delete(id);}
+    const owner=w.ball.mode==="held"&&w.ball.ownerId?actors.get(w.ball.side+":"+w.ball.ownerId):undefined;
+    if(owner){bx=owner.x+(w.ball.side==="home"?1.2:-1.2);by=owner.y+1.4;}
     const q=project(bx,by);ball.position.set(q.x,q.y);ball.scale.set(clamp(W/700,.8,1.5));sphere.y=-clamp(bz*2.4,0,24);
    });
    const lost=(e:Event)=>{e.preventDefault();callbacks.current.onFailure();};app.canvas.addEventListener("webglcontextlost",lost);
