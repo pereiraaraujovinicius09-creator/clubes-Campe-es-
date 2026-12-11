@@ -1,9 +1,10 @@
+import {fatigue} from "./manager-systems";
 import type {CareerV2,Player} from "./career";
 import {ensureTraits} from "./player-traits";
 import {book} from "./finance";
 
 export type ResultMark="V"|"E"|"D";
-export type LifeKind="crisis"|"streak"|"fatigue"|"youth"|"fans";
+export type LifeKind="crisis"|"streak"|"fatigue"|"youth"|"fans"|"deadline"|"locker";
 export type LifeChoice={id:string;label:string;detail:string;morale?:number;energy?:number;trust?:number;fans?:number;chemistry?:number;youth?:boolean;cost?:number};
 export type LifeEvent={id:string;kind:LifeKind;date:string;expires:string;title:string;detail:string;choices:LifeChoice[]};
 export type LifeLog={id:string;date:string;title:string;detail:string};
@@ -30,6 +31,8 @@ export function tickClubLife(c:CareerV2,rating:number){
  const expired=state.pending.filter(e=>e.expires<c.date);
  for(const e of expired)append(state,{id:e.id,date:c.date,title:e.title,detail:"Prazo encerrado sem decisão. Nenhuma despesa foi feita."});
  if(expired.length)state.pending=state.pending.filter(e=>e.expires>=c.date);
+ const closing=[...(c.offers??[]).filter(o=>o.expires===c.date),...(c.negotiations??[]).filter(d=>d.expires===c.date&&["pending","counter","accepted"].includes(d.status))];
+ if(closing.length){const id="deadline-"+c.date;if(!c.news.some(n=>n.id===id))pushNews(c,id,"Dia decisivo no mercado",closing.length+" negociações expiram hoje. Revise propostas antes de avançar o calendário.");}
 }
 export function recordClubLife(c:CareerV2,my:number,opp:number,minutes:Record<string,number>,rating:number,opponentRating:number){
  const state=clubLife(c,rating);c.clubLife=state;
@@ -60,11 +63,12 @@ export function recordClubLife(c:CareerV2,my:number,opp:number,minutes:Record<st
      {id:"rest",label:"Dar uma folga programada",detail:"+6 de energia · +3 de moral",energy:6,morale:3},
      {id:"focus",label:"Manter os pés no chão",detail:"+4 de confiança · +2 de entrosamento",trust:4,chemistry:2}]);
  }
- const tired=c.squad.filter(p=>!p.injured&&(p.energy??100)<65).length;
- if(tired>=4)event(c,state,"fatigue","Comissão alerta para o desgaste",tired+" jogadores estão com energia abaixo de 65%.",[
+ const tired=c.squad.filter(p=>!p.injured&&((p.energy??100)<65||fatigue(p)>=65)).length;
+ if(tired>=4)event(c,state,"fatigue","Comissão alerta para o desgaste",tired+" jogadores apresentam energia baixa ou fadiga acumulada elevada.",[
    {id:"recover",label:"Sessão de recuperação",detail:"+8 de energia · treino em modo recuperação",energy:8},
    {id:"team",label:"Trabalho coletivo leve",detail:"+4 de energia · +2 de entrosamento",energy:4,chemistry:2},
    {id:"maintain",label:"Manter o planejamento",detail:"+2 de confiança · nenhum bônus físico",trust:2}]);
+ const unhappy=c.squad.filter(p=>(p.traits?.morale??70)<45);if(unhappy.length>=3)event(c,state,"locker","Vestiário sob pressão",unhappy.length+" atletas demonstram insatisfação. Converse com o grupo ou preserve a rotina.",[{id:"dialogue",label:"Reunião com o grupo",detail:"+4 de moral · +2 de entrosamento",morale:4,chemistry:2},{id:"captains",label:"Ouvir as lideranças",detail:"+3 de entrosamento · +2 de confiança",chemistry:3,trust:2},{id:"wait",label:"Manter rotina",detail:"Sem alteração imediata"}]);
  const young=c.squad.filter(p=>p.age<=21&&!p.injured);
  if(state.matches%6===0&&young.length&&state.youthMinutes/state.matches<60)event(c,state,"youth","Base pede espaço","A comissão quer desenvolver os jovens que já fazem parte do elenco principal.",[
    {id:"mentor",label:"Mentoria dos veteranos",detail:"+6 de moral e +3 de entrosamento para os jovens",youth:true,morale:6,chemistry:3},

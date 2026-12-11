@@ -1,4 +1,4 @@
-import {fatigue,matchLoad,recoveryLoad,injuryProbability,fatiguePerformance,buyerUtility} from "./manager-systems";
+import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility} from "./manager-systems";
 import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {verifiedPosition} from "./transfermarkt-positions";
