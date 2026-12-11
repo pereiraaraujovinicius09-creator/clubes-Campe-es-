@@ -27,7 +27,7 @@ export function TacticsTab({career,update}:Props){
  const apply=()=>{const next=edited.formation===career.formation?career:resetLineup(career,edited.formation);update({...next,teamTactics:structuredClone(edited)});toast.success("Plano tático salvo");};
  const safeRole=ins&&p&&(roles[p.pos].includes(ins.role)?ins.role:roles[p.pos][0]);
  return <section className="fo-office ft-office ft-tactics fs-office">
- <header className="fs-heading"><Crest club={club} size={18}/><h2>Central tática</h2><div className="ft-save-state" role="status">{dirty?"Não salvo":"Plano salvo"}</div><button className="fo-action" onClick={apply}><Save size={14}/> Aplicar táticas</button></header>
+ <header className="fs-heading"><Crest club={club} size={18}/><h2>Prancheta tática</h2><div className="ft-save-state" role="status">{dirty?"Não salvo":"Plano salvo"}</div><button className="fo-action" onClick={apply}><Save size={14}/> Aplicar táticas</button></header>
  <nav className="fo-nav" aria-label="Setores da tática">{([["estrategia",Swords,"Estratégia"],["linhas",Shield,"Defesa e linhas"],["individual",Users,"Individual"]] as const).map(([id,Icon,label])=><button key={id} aria-current={view===id?"page":undefined} onClick={()=>setView(id)}><Icon size={16}/>{label}</button>)}</nav><div className="fs-workspace">
  <div className="ft-workspace"><section className="fo-panel ft-pitch-panel"><div className="ft-pitch-title"><h3>{edited.formation} · {MENTALITY_LABEL[edited.mentality]}</h3><span>{xi.length}/11 titulares</span></div><div className="ft-field" aria-label="Campo tático">
  <div className="ft-field-lines"><i/><i/><i/><i/></div>

@@ -1,3 +1,4 @@
+import "@/components/ui/future-console.css";
 import "@/components/ui/console-layout.css";
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
@@ -75,7 +76,7 @@ export function AuthPage() {
   };
 
   return (
-    <main className="reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
+    <main className="cc95-auth reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art"><TrophyBrand/><h2>O FUTEBOL<br/>É SEU.</h2><p>Seu progresso. Sua história.</p><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
       <form className="reboot-auth-form" onSubmit={submit}>
         <span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
