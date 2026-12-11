@@ -56,6 +56,8 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,presserId?:s
  else if(p.role==="DEF"){x=bx+(attackX-48)*(has?.2:.13)+(has?5:-6);y=by+(w.ball.y-by)*.2;}
  else if(p.role==="MEI"){x=bx+(attackX-48)*.3+(has?10:-6);y=by+(w.ball.y-by)*.3;}
  else{x=bx+(attackX-48)*.24+(has?15:-10);y=by+(w.ball.y-by)*.24;}
+ if(w.ball.mode==="loose"&&presserId===p.id)return {x:clamp(w.ball.x,1,99),y:clamp(w.ball.y,1,99)};
+ if(has&&w.ball.mode==="pass"&&w.ball.targetId===p.id&&w.ball.passDestination)return w.ball.passDestination;
  if(!has&&p.role!=="GOL"){
    if(presserId===p.id){x=attackX;y=w.ball.y;}
    else x+=club.pressing*(t?.defensiveLine==="alta"?3:1.5);
@@ -75,7 +77,7 @@ function movePlayers(w:MatchWorld){
   const club=w.clubs[s];
   // Select the pressing player once before movement. Sequential position writes
   // must not nominate multiple different pressers in the same tick.
-  const presserId=w.ball.side!==s?club.starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];return {id:p.id,score:q?pressUtility(Math.hypot(q.x-w.ball.x,q.y-w.ball.y),p.energy,p.fatigue??0,p.tackling,club.pressing):-1};}).sort((a,b)=>b.score-a.score)[0]?.id:undefined;
+  const presserId=w.ball.side!==s||w.ball.mode==="loose"?club.starters.filter(p=>!p.red&&!p.injured&&p.role!=="GOL").map(p=>{const q=w.positions[s][p.id];return {id:p.id,score:q?pressUtility(Math.hypot(q.x-w.ball.x,q.y-w.ball.y),p.energy,p.fatigue??0,p.tackling,club.pressing):-1};}).sort((a,b)=>b.score-a.score)[0]?.id:undefined;
   club.starters.forEach((p,i)=>{if(p.red)return;
    const target=targetFor(w,s,p,i,presserId);const current=w.positions[s][p.id]??{...target,tx:target.x,ty:target.y,facing:1};
    current.tx=target.x;current.ty=target.y;
@@ -107,7 +109,8 @@ function changeOwner(w:MatchWorld,s:MatchSide,p:MatchAthlete|null){
  w.ball.ownerId=p?.id??null;
  w.ball.targetId=null;
  w.ball.lastPasserId=null;
- w.ball.mode="held";
+ w.ball.mode=p?"held":"loose";
+ delete w.ball.passDestination;delete w.ball.passTicks;w.ball.z=0;
  w.ball.vx=0;w.ball.vy=0;w.ball.vz=0;
  if(p){
   const pos=w.positions[s][p.id];
@@ -149,8 +152,8 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
    const d=Math.hypot(q.x-fromPos.x,q.y-fromPos.y);
    const marker=closest(w,opposite(s),q.x,q.y);
    const pressure=marker?Math.max(0,10-marker.d):0;
-   const lane=closest(w,opposite(s),(fromPos.x+q.x)/2,(fromPos.y+q.y)/2);
-   const blocked=lane&&lane.d<3.5?13:0;
+   const dx=q.x-fromPos.x,dy=q.y-fromPos.y,den=dx*dx+dy*dy||1;
+   let blocked=0;for(const rival of w.clubs[opposite(s)].starters){if(rival.red||rival.injured||rival.role==="GOL")continue;const r=w.positions[opposite(s)][rival.id];if(!r)continue;const t=((r.x-fromPos.x)*dx+(r.y-fromPos.y)*dy)/den;if(t<.08||t>.96)continue;const clearance=Math.hypot(r.x-(fromPos.x+dx*t),r.y-(fromPos.y+dy*t));blocked=Math.max(blocked,Math.max(0,4-clearance)*5); }
    const rangePenalty=Math.max(0,d-24)*.9;
    const score=p.vision*.55+forward*(club.tactics?.buildUp==="longo"?1.55:1.14)-d*(club.tactics?.possession?.65:.38)-pressure*2.2-blocked-rangePenalty+(p.role==="ATA"?5:p.role==="MEI"?8:0);
    const offside=!exempt&&defenders.length>=2&&local(q.x,s)>50&&local(q.x,s)>Math.max(local(fromPos.x,s),defenders[1]!)+.6;
@@ -166,8 +169,12 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
  w.ball.ownerId=null;
  w.ball.targetId=pick.p.id;
  w.ball.lastPasserId=from.id;
- w.ball.vx=(pick.q.x-w.ball.x)*.16;
- w.ball.vy=(pick.q.y-w.ball.y)*.16;
+ const travel=clamp(Math.hypot(pick.q.x-w.ball.x,pick.q.y-w.ball.y)/5,1,6);
+ const aim={x:clamp(pick.q.x+(pick.q.vx??0)*travel*.55,2,98),y:clamp(pick.q.y+(pick.q.vy??0)*travel*.55,2,98)};
+ const dx=aim.x-w.ball.x,dy=aim.y-w.ball.y,d=Math.hypot(dx,dy)||1;
+ const speed=clamp(3.6+d*.065,4,6.8);
+ w.ball.passDestination=aim;w.ball.passTicks=0;w.ball.z=0;w.ball.vz=0;
+ w.ball.vx=dx/d*speed;w.ball.vy=dy/d*speed;
  log(w,"pass",`${from.name} procura ${pick.p.name} com um passe.`,s);
  return true;
 }
@@ -240,10 +247,23 @@ function tickBall(w:MatchWorld){
   delete w.restart;return;
  }
  if(b.mode==="pass"&&b.targetId){
-  const target=w.positions[s][b.targetId];if(!target){b.mode="loose";b.targetId=null;return;}
-  const dx=target.x-b.x,dy=target.y-b.y;const distance=Math.hypot(dx,dy);if(distance<2.8){b.x=target.x;b.y=target.y;const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId&&!p.red&&!p.injured);if(receiver){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;}else changeOwner(w,s,null);return;}const speed=clamp(.23+distance*.045,.8,4.5);
-  b.x+=dx/distance*speed;b.y+=dy/distance*speed;
-  const interceptor=closest(w,opposite(s),b.x,b.y);if(interceptor&&interceptor.d<2.0&&rng(w)<.08){w.stats[opposite(s)].tackles++;log(w,"tackle",`${interceptor.p.name} intercepta o passe!`,opposite(s));changeOwner(w,opposite(s),interceptor.p);return;}
+  const receiver=w.clubs[s].starters.find(p=>p.id===b.targetId&&!p.red&&!p.injured);
+  const target=receiver?w.positions[s][receiver.id]:undefined;
+  if(!receiver||!target){b.mode="loose";b.targetId=null;delete b.passDestination;return;}
+  // Restore old saves with a fixed destination on their first tick.
+  if(!b.passDestination){const dx=target.x-b.x,dy=target.y-b.y,d=Math.hypot(dx,dy)||1;b.passDestination={x:target.x,y:target.y};b.vx=dx/d*5;b.vy=dy/d*5;}
+  const aim=b.passDestination,ox=b.x,oy=b.y,remaining=Math.hypot(aim.x-ox,aim.y-oy),speed=Math.hypot(b.vx,b.vy)||5;
+  const fraction=Math.min(1,remaining/speed);
+  const nx=ox+b.vx*fraction,ny=oy+b.vy*fraction;
+  const dx=nx-ox,dy=ny-oy,len=dx*dx+dy*dy||1;
+  const distanceToSegment=(x:number,y:number)=>{const t=clamp(((x-ox)*dx+(y-oy)*dy)/len,0,1);return {d:Math.hypot(x-ox-dx*t,y-oy-dy*t),t};};
+  const rivals=w.clubs[opposite(s)].starters.flatMap(p=>{const pos=w.positions[opposite(s)][p.id];if(!pos||p.red||p.injured||p.role==="GOL")return [];const hit=distanceToSegment(pos.x,pos.y);return hit.d<2.0?[{p,...hit}]:[];}).sort((a,b)=>a.t-b.t);
+  const reception=distanceToSegment(target.x,target.y);
+  const interceptor=rivals.find(r=>r.t<=reception.t||reception.d>2.2);
+  if(interceptor&&rng(w)<clamp(.18+interceptor.p.tackling/200-interceptor.d*.12,.12,.65)){w.stats[opposite(s)].tackles++;log(w,"tackle",interceptor.p.name+" intercepta o passe!",opposite(s));changeOwner(w,opposite(s),interceptor.p);return;}
+  b.x=clamp(nx,1,99);b.y=clamp(ny,1,99);b.z=0;b.passTicks=(b.passTicks??0)+1;
+  if(reception.d<=2.2){const passer=b.lastPasserId;w.stats[s].completedPasses++;changeOwner(w,s,receiver);w.ball.lastPasserId=passer;return;}
+  if(remaining<=speed||b.passTicks>24){b.mode="loose";b.targetId=null;b.vx=0;b.vy=0;delete b.passDestination;delete b.passTicks;}
   return;
  }
  if(b.mode==="shot"){b.vy+=(b.spin??0)*b.vx*.05;b.vx*=.98;b.vy*=.98;b.spin=(b.spin??0)*.94;b.x+=b.vx;b.y+=b.vy;b.z+=b.vz;b.vz-=.22;if(b.z<0){b.z=0;b.vz=Math.abs(b.vz)*.42;b.vx*=.85;b.vy*=.85;}if(w.pendingShot){w.pendingShot.ticks++;if(w.pendingShot.ticks>=7||b.x<0||b.x>100){b.z=0;resolveShot(w);}}return;}
@@ -277,7 +297,7 @@ function tickBall(w:MatchWorld){
   }
   decideWithBall(w,s,carrier);return;
  }
- const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose)changeOwner(w,side,loose.p);
+ const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose&&loose.d<2.5)changeOwner(w,side,loose.p);
 }
 function manageCpu(w:MatchWorld,s:MatchSide){
  const c=w.clubs[s];const diff=w.score[s]-w.score[opposite(s)];const mood:MatchMood=diff<0&&w.minute>=30?"ofensiva":diff>0&&w.minute>=65?"defensiva":"equilibrada";if(s!==w.managed&&c.mentality!==mood){c.mentality=mood;log(w,"tactic",`${c.name} muda para postura ${mood}.`,s);}
