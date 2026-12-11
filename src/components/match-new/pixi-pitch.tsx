@@ -35,11 +35,11 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    };
    const rect=(x:number,y:number,w:number,h:number,fill?:number,stroke?:number)=>path([[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],fill,stroke);
    const buttonView=new Container();
-   const buttonBg=new Graphics().roundRect(0,0,104,32,7).fill(0x202329).stroke({color:0xd6b56f,width:1});
-   const buttonText=new Text({text:"CÂMERA TV",style:{fontFamily:"Arial",fontSize:10,fontWeight:"bold",fill:0xf2d18b}});buttonText.anchor.set(.5);buttonText.position.set(52,16);buttonView.addChild(buttonBg,buttonText);
+   const buttonBg=new Graphics().roundRect(0,0,104,32,7).fill(0x102438).stroke({color:0x59c8ff,width:1});
+   const buttonText=new Text({text:"CÂMERA TV",style:{fontFamily:"Arial",fontSize:10,fontWeight:"bold",fill:0x8ddeff}});buttonText.anchor.set(.5);buttonText.position.set(52,16);buttonView.addChild(buttonBg,buttonText);
    const cameraButton=new PixiButton(buttonView);cameraButton.onPress.connect(()=>{wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";});hud.addChild(buttonView);
    function hudButton(label:string,action:()=>void,width:number){
-    const view=new Container();const bg=new Graphics().roundRect(0,0,width,36,7).fill(0x202329).stroke({color:0xd6b56f,width:1});const text=new Text({text:label,style:{fontFamily:"Arial",fontSize:11,fontWeight:"bold",fill:0xf2d18b}});text.anchor.set(.5);text.position.set(width/2,18);view.addChild(bg,text);const control=new PixiButton(view);control.onPress.connect(action);hud.addChild(view);return{view,text,bg,control};
+    const view=new Container();const bg=new Graphics().roundRect(0,0,width,36,7).fill(0x102438).stroke({color:0x59c8ff,width:1});const text=new Text({text:label,style:{fontFamily:"Arial",fontSize:11,fontWeight:"bold",fill:0x8ddeff}});text.anchor.set(.5);text.position.set(width/2,18);view.addChild(bg,text);const control=new PixiButton(view);control.onPress.connect(action);hud.addChild(view);return{view,text,bg,control};
    }
    const playControl=hudButton("INICIAR",()=>{if(!latest.current.finished)callbacks.current.onPlay?.();},82);
    const speedControl=hudButton("1x",()=>callbacks.current.onSpeed?.(),44);
@@ -51,7 +51,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
     W=Math.max(1,el!.clientWidth);H=Math.max(1,el!.clientHeight);app.renderer.resize(W,H);stadium.clear();
     stadium.rect(0,0,W,H).fill(0x18242b);
     for(let r=0;r<4;r++){stadium.rect(0,r*H*.026,W,H*.026).fill(r%2?0x35444e:0x293740);for(let i=0;i<W/8;i++){stadium.rect(i*8+(r%2)*3,r*H*.026+2,3,3).fill([0x82919b,0x546977,0xc0c5c4,0x9d826d][(i+r*3)%4]!);}}
-    stadium.rect(0,H*.12,W,H*.027).fill(0xd4c7a3);stadium.rect(0,H*.147,W,H*.853).fill(0x194733);
+    stadium.rect(0,H*.12,W,H*.027).fill(0x33576f);stadium.rect(0,H*.147,W,H*.853).fill(0x194733);
     for(let i=0;i<10;i++)rect(i*10,0,10,100,i%2?0x377b4d:0x2e7045);
     const line=0xe0efdf;
     rect(0,0,100,100,undefined,line);path([[50,0],[50,100]],undefined,line);
@@ -64,7 +64,7 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    };
    const observer=new ResizeObserver(resize);observer.observe(el!);resize();
    function actor(side:MatchSide,p:MatchWorld["clubs"]["home"]["starters"][number],club:MatchWorld["clubs"]["home"],x:number,y:number):Actor{
-    const node=new Container(),legs=new Container(),left=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),right=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),ring=new Graphics().ellipse(0,0,8,3.6).stroke({color:0xf4d17e,width:1.4});
+    const node=new Container(),legs=new Container(),left=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),right=new Graphics().moveTo(0,0).lineTo(0,6).stroke({color:shirt(club.color2,0x202833),width:3,cap:"round"}),ring=new Graphics().ellipse(0,0,8,3.6).stroke({color:0x8ddeff,width:1.4});
     const body=new Graphics().poly([-4,-17,-7,-13,-5,-10,-3,-12,-3,-7,3,-7,3,-12,5,-10,7,-13,4,-17]).fill(shirt(club.color,side==="home"?0xf0f0f0:0xad4855)).stroke({color:0x151b21,width:.8}).circle(0,-20,3.4).fill(0xd9ac86);
     const num=new Text({text:String(p.number),style:{fontFamily:"Arial",fontSize:7,fontWeight:"bold",fill:0xffffff,stroke:{color:0x14171a,width:1.6}}});num.anchor.set(.5);num.position.set(0,-12);
     left.position.set(-2,-7);right.position.set(2,-7);legs.addChild(left,right);
@@ -96,5 +96,5 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
   void init().catch(e=>{console.warn("Pixi renderer fallback",e);try{app.destroy(true,{children:true});}catch{}if(!disposed)callbacks.current.onFailure();});
   return()=>{disposed=true;cleanup();};
  },[]);
- return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">WORLD · LIVE</span>{readGameSettings().showFps&&<output className="ccw-render-fps" ref={fpsLabel}>— FPS</output>}</div>;
+ return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">NEXUS · AO VIVO</span>{readGameSettings().showFps&&<output className="ccw-render-fps" ref={fpsLabel}>— FPS</output>}</div>;
 }
