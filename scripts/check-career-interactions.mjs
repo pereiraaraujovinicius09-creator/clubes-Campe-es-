@@ -38,7 +38,26 @@ await go("Transferências",".mx-office","market");
 await page.locator(".mx-command-grid").getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
 await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste");
 await go("Base",".ao-office","academy");
-await page.locator(".ao-nav button").nth(1).click();await verify("academy-roster",".ao-office");
+await page.locator(".next-academy-levels button").last().waitFor();
+async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
+await inPane(".next-academy-levels button:last-child",".next-academy-path");
+await inPane(".next-academy-prospects .next-primary",".next-academy-prospects");
+await page.locator(".ao-nav").getByRole("button",{name:"Atletas",exact:true}).click();await verify("academy-roster",".ao-office");
+await inPane(".ao-roster .ao-athlete-row",".ao-roster .ac-pane-scroll");
+await inPane(".ac-pane-footer .ao-action",".ao-roster .ac-pane:nth-child(2)");
+await page.locator(".ao-roster").getByRole("button",{name:"Evolução",exact:true}).click();
+await page.locator(".ao-nav").getByRole("button",{name:"Treino e CT",exact:true}).click();await verify("academy-training",".ao-office");
+await inPane("select[aria-label=Intensidade]",".ac-pane:first-child .ac-pane-scroll");
+await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
+await page.locator(".ao-nav").getByRole("button",{name:"Olheiros",exact:true}).click();await verify("academy-scouts",".ao-office");
+await page.getByRole("button",{name:"Contratados",exact:true}).click();
+await page.getByRole("button",{name:"Mercado de olheiros",exact:true}).click();
+await inPane(".ao-scout-row .ao-action",".ac-pane:first-child .ac-pane-scroll");
+await page.locator(".ao-nav").getByRole("button",{name:"Torneios",exact:true}).click();await verify("academy-competitions",".ao-office");
+await inPane(".ao-table tbody tr",".ac-pane:first-child .ac-pane-scroll");
+await page.locator(".ao-nav").getByRole("button",{name:"Promoção",exact:true}).click();await verify("academy-promotion",".ao-office");
+await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
+
 await go("Temporada",".next-season","season");
 await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
 const calendar=page.locator(".sc-month-grid");await calendar.waitFor();
