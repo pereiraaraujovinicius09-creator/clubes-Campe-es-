@@ -32,6 +32,7 @@ export type MatchNumbers = { shots: number; target: number; possession: number; 
 export type MatchGoal = { side: MatchSide; playerId: string; player: string; assistId?: string; assist?: string; minute: number };
 export type MatchWorld = {
   seed: number; elapsed: number; minute: number; half: 1 | 2; added: number;
+  halftimeReviewed?:boolean;
   running: boolean; finished: boolean; score: Record<MatchSide, number>;
   ball: MatchBall; clubs: Record<MatchSide, MatchClub>;
   positions: Record<MatchSide, Record<string, {x:number;y:number;tx:number;ty:number;facing:number;vx?:number;vy?:number}>>;

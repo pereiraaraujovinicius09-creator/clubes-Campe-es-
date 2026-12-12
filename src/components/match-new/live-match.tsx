@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { NewPitch } from "@/components/match-new/pitch";
 import { TacticalEditor } from "@/components/game/tactical-editor";
 import {StadiumCrowd} from "@/components/game/stadium-crowd";
+import {MatchCommand,halfTimePending} from "@/components/game/match-command";
 import "@/components/match-new/match.css";
 import { advanceMatchBatch, buildClub, buildSquad, createWorld, swapMatchSlots, setMatchTactic, substituteMatch } from "@/lib/match-new/simulation";
 import type { ClubInput, MatchFormation, MatchGoal, MatchMood, MatchSide, MatchWorld, SquadInput } from "@/lib/match-new/model";
@@ -39,6 +40,8 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  },[home,away,seed,homeSquad,awaySquad,roster,homeFormation,awayFormation,homePositions,awayPositions,managedSide,boost,tactics]);
  const [world,setWorld]=useState<MatchWorld>(initial);
  const [tab,setTab]=useState<Tab>("lances");
+ const [command,setCommand]=useState<"lineup"|"plan"|"individual"|null>(null);
+ const openCommand=(view:"lineup"|"plan"|"individual")=>{setWorld(w=>({...w,running:false}));setCommand(view);};
  const [started,setStarted]=useState(false);
  const [selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null);
  const [subOut,setSubOut]=useState<string|null>(null);
@@ -75,10 +78,10 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
  onFinish({home:world.score.home,away:world.score.away,goals:world.goals,report,squad:[...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:world.clubs[managedSide].starters.map(p=>p.id),positions:world.clubs[managedSide].anchors,playedMinutes:Object.fromEntries(Object.entries(world.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries([...world.clubs[managedSide].starters,...world.clubs[managedSide].bench].filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))});}
  },[world.finished,onFinish]);
  useEffect(()=>{
-  const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>({...w,running:!w.running&&!w.finished}));}};
+  const handler=(e:KeyboardEvent)=>{if(e.code==="Space"){e.preventDefault();setWorld(w=>halfTimePending(w)?w:({...w,running:!w.running&&!w.finished}));}};
   window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[]);
- const play=()=>{setStarted(true);setWorld(w=>({...w,running:!w.running&&!w.finished}));};
+ const play=()=>{if(command)return;setStarted(true);setWorld(w=>halfTimePending(w)?w:({...w,running:!w.running&&!w.finished}));};
 
  const changeMood=(v:MatchMood)=>setWorld(w=>setMatchTactic(w,managedSide,{mentality:v}));
  const changeFormation=(v:MatchFormation)=>setWorld(w=>setMatchTactic(w,managedSide,{formation:v}));
@@ -99,7 +102,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-club ccn-away">{away.name}<i style={{background:away.color}}/></div>
    </header>
    <div className="arena-live-view nx-live-field"><div className="nx-live-indicators"><span><b>{poss}%</b> POSSE</span><span><b>{world.stats.home.shots}–{world.stats.away.shots}</b> CHUTES</span><span><b>{world.clubs[managedSide].substitutions}</b> TROCAS</span></div><div className="ccn-momentum" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={momentumPresentation(world.momentum).home} title={Math.abs(world.momentum)<15?"Equilíbrio territorial":world.momentum>0?home.name+" pressiona":away.name+" pressiona"}><i style={{width:`${50+world.momentum/2}%`,transition:"width 250ms linear"}}/></div>
-   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onTactics={()=>setTab("tática")}/>
+   <NewPitch world={world} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onTactics={()=>openCommand("plan")}/>
    
    {selectedPlayer&&selected&&<div className="ccn-player-card"><b>{selectedPlayer.name}</b><span>{selectedPlayer.role} · {selectedPlayer.rating} GER · {Math.round(selectedPlayer.energy)}% energia · {Math.round(selectedPlayer.fatigue??0)}% fadiga · Nota {selectedPlayer.ratingMatch.toFixed(1)}</span><button onClick={()=>setSelected(null)}>×</button></div>}
    <StadiumCrowd compact finished={world.finished} homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
@@ -110,7 +113,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     <div className="ccn-possession"><span>{poss}%</span><i><b style={{width:poss+"%"}}/></i><span>{100-poss}%</span></div>
    </div>{replayError&&<small role="alert">{replayError}</small>}
    </div><aside className="arena-live-side nx-live-command"><header className="nx-live-heading"><span>NEXUS / AO VIVO</span><b>{tab==="lances"?"Linha do tempo":tab==="times"?"Escalações":tab==="tática"?"Plano tático":tab==="elenco"?"Substituições":"Estatísticas"}</b></header><nav className="ccn-tabs">
-    {([["lances",MessageSquare,"LANCES"],["times",Users,"TIMES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}
+    {([["lances",MessageSquare,"LANCES"],["times",Users,"TIMES"],["tática",Swords,"TÁTICA"],["elenco",Users,"ELENCO"],["dados",BarChart3,"ESTATÍSTICAS"]] as const).map(([id,Icon,label])=><button key={id} className={tab===id?"active":""} onClick={()=>{if(id==="tática")openCommand("plan");else if(id==="elenco")openCommand("lineup");else setTab(id);}}><Icon size={16}/>{label}</button>)}
    </nav>
    <section className="ccn-panel">
     {tab==="lances"&&<ol className="ccn-feed">{world.events.slice(0,30).map(e=><li key={e.id}><time>{e.minute}′</time><span className="nx-live-event-dot"/><span>{e.text}</span></li>)}</ol>}
@@ -126,6 +129,7 @@ export function LiveMatch({home,away,seed,storageKey=seed,homeSquad,awaySquad,ro
     </div>}
     {tab==="dados"&&<div className="ccn-stats">{(["home","away"] as MatchSide[]).map(side=><div key={side}><h4>{world.clubs[side].name}</h4><p>Finalizações <b>{world.stats[side].shots}</b></p><p>No alvo <b>{world.stats[side].target}</b></p><p>Passes <b>{world.stats[side].completedPasses}/{world.stats[side].passes}</b></p><p>Desarmes <b>{world.stats[side].tackles}</b></p><p>Faltas <b>{world.stats[side].fouls}</b></p><p>Defesas <b>{world.stats[side].saves??0}</b></p><p>Impedimentos <b>{world.stats[side].offsides??0}</b></p><p>Amarelos / vermelhos <b>{world.stats[side].yellows??0} / {world.stats[side].reds??0}</b></p><p>Gols esperados <b>{world.stats[side].xg.toFixed(2)}</b></p></div>)}</div>}
    </section></aside>
+   {(halfTimePending(world)||command)&&!world.finished&&<MatchCommand key={command??"interval"} world={world} side={managedSide} initialView={command??"advice"} update={setWorld} onClose={()=>setCommand(null)} onContinue={()=>{setCommand(null);setWorld(w=>({...w,halftimeReviewed:true,running:true}));}}/>}
    {world.finished&&<div className="ccn-result nx-final-result"><Trophy/><small>NEXUS / RESULTADO FINAL</small><b>PARTIDA ENCERRADA</b><strong>{home.short} {world.score.home} x {world.score.away} {away.short}</strong><div className="nx-final-stats"><span>Posse {poss}% – {100-poss}%</span><span>Chutes {world.stats.home.shots} – {world.stats.away.shots}</span></div><Button onClick={close}>VOLTAR À CARREIRA</Button></div>}
   </div>
  </div>;

@@ -106,7 +106,8 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,plan:TeamPla
    y=50+(y-50)*(t.width==="ampla"?1.18:t.width==="estreita"?.78:1);
    x+=p.role==="DEF"?(t.defensiveLine==="alta"?8:t.defensiveLine==="baixa"?-7:0):0;
    x+=has?(t.depth==="alta"?5:t.depth==="baixa"?-5:0):0;
-   x+=has?(ins?.attackSupport==="alta"?4:ins?.attackSupport==="baixa"?-4:0):(ins?.defensiveCover==="alta"?-4:0);
+   x+=has?(ins?.attackSupport==="alta"?4:ins?.attackSupport==="baixa"?-4:0):(ins?.defensiveCover==="alta"?-4:ins?.defensiveCover==="baixa"?2:0);
+   if(ins?.role==="Ponta")y=50+(y-50)*1.15;else if(ins?.role==="Volante"&&!has)x-=3;else if(ins?.role==="Centroavante"&&has)x+=3;else if(ins?.role==="Lateral"&&has)y=50+(y-50)*1.12;
  }
  if(has&&club.mentality==="ofensiva"&&p.role!=="GOL")x+=7;
  if(has&&club.mentality==="defensiva"&&p.role!=="GOL")x-=5;
@@ -398,7 +399,7 @@ export function advanceMatchBatch(previous:MatchWorld,count:number):MatchWorld{
  return w;
 }
 export function advanceMatch(previous:MatchWorld):MatchWorld{return advanceMatchBatch(previous,1);}
-export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number}):MatchWorld{
+export function setMatchTactic(w:MatchWorld,s:MatchSide,patch:{formation?:MatchFormation;mentality?:MatchMood;pressing?:number;tactics?:import("../game/tactics").TeamTactics}):MatchWorld{
  if(w.finished||Object.entries(patch).every(([key,value])=>w.clubs[s][key as keyof MatchClub]===value))return w;
  const next=structuredClone(w);const club=next.clubs[s];Object.assign(club,patch);if(patch.formation){club.formation=normalizeFormation(patch.formation);const slots=formationSlots(club.formation),old=[...club.starters],ordered:typeof old=[];const used=new Set<string>();for(const slot of slots){const player=old.filter(p=>!used.has(p.id)).sort((a,b)=>roleFit({pos:a.role,role:a.naturalRole,secondaryRoles:a.secondaryRoles,positionUnknown:a.positionUnknown},slot)-roleFit({pos:b.role,role:b.naturalRole,secondaryRoles:b.secondaryRoles,positionUnknown:b.positionUnknown},slot))[0];if(player){ordered.push(player);used.add(player.id);}}club.starters=ordered;club.anchors={};club.starters.forEach((p,i)=>{club.anchors[p.id]={...slots[i]!.point};});}log(next,"tactic",`Ajuste tático: ${next.clubs[s].name}.`,s);return next;
 }
