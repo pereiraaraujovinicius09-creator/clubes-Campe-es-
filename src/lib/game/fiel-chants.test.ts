@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
 import {describe,expect,it} from "vitest";
 import {chooseChant,isFiel,parseChantPack,rivalUse,type ChantTrack} from "./fiel-chants";
 const track=(id:string,use:ChantTrack["use"]):ChantTrack=>({id,audio:"AAAA",use});
@@ -28,10 +29,10 @@ describe("Fiel crowd pack",()=>{
   expect(rivalUse("São Paulo FC")).toBe("sao-paulo");
  });
 });
-it("ships all eleven Fiel recordings in the public game assets",()=>{const p=parseChantPack(readFileSync(new URL("../../../public/audio/fiel.crowdpack.json",import.meta.url),"utf8"));expect(p.tracks).toHaveLength(11);expect(p.tracks.every(t=>t.audio.length>10000)).toBe(true);expect(p.tracks.some(t=>t.use==="opening")).toBe(true);expect(p.tracks.some(t=>t.use==="sao-paulo")).toBe(true);});
+it("ships all eleven Fiel recordings in the public game assets",()=>{const p=parseChantPack(readFileSync(resolve(process.cwd(),"public/audio/fiel.crowdpack.json"),"utf8"));expect(p.tracks).toHaveLength(11);expect(p.tracks.every(t=>t.audio.length>10000)).toBe(true);expect(p.tracks.some(t=>t.use==="opening")).toBe(true);expect(p.tracks.some(t=>t.use==="sao-paulo")).toBe(true);});
 
 it("maps the actual internal audio IDs to the reviewed recordings",()=>{
- const p=parseChantPack(readFileSync(new URL("../../../public/audio/fiel.crowdpack.json",import.meta.url),"utf8"));
+ const p=parseChantPack(readFileSync(resolve(process.cwd(),"public/audio/fiel.crowdpack.json"),"utf8"));
  expect(Object.fromEntries(p.tracks.map(t=>[t.id,t.use]))).toEqual({"fiel-01":"pressure","fiel-02":"opening","fiel-03":"normal","fiel-04":"celebration","fiel-05":"opening","fiel-06":"victory","fiel-07":"support","fiel-08":"support","fiel-09":"off","fiel-10":"sao-paulo","fiel-11":"sp-rivals"});
  expect(p.tracks.find(t=>t.id==="fiel-08")?.audio.length).toBe(172276);
 });
