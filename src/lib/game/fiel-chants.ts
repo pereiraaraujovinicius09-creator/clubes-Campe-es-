@@ -1,4 +1,4 @@
-// User-supplied stadium recordings are imported locally, never downloaded from social media.
+// User-authorized stadium recordings are bundled with the game; no player imports.
 export type ChantUse="off"|"normal"|"opening"|"pressure"|"support"|"victory"|"goal"|"palmeiras"|"sao-paulo"|"santos";
 export type ChantTrack={id:string;audio:string;use:ChantUse};
 export type ChantPack={format:"nexus-fiel-v1";tracks:ChantTrack[]};
@@ -34,8 +34,12 @@ export function chooseChant(tracks:ChantTrack[],opponent:string,minute:number,go
  }
  return tracks.find(t=>priorities.includes(t.use));
 }
-const DB="nexus-fiel-audio-v1";
-function database():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("packs");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-export async function saveChantPack(pack:ChantPack){const db=await database();try{await new Promise<void>((resolve,reject)=>{const tx=db.transaction("packs","readwrite");tx.objectStore("packs").put(pack,"fiel");tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}finally{db.close();}}
-export async function loadChantPack():Promise<ChantPack|null>{const db=await database();try{return await new Promise((resolve,reject)=>{const r=db.transaction("packs").objectStore("packs").get("fiel");r.onsuccess=()=>resolve(r.result??null);r.onerror=()=>reject(r.error);});}finally{db.close();}}
+let bundle:Promise<ChantPack>|null=null;
+export function loadBundledChantPack():Promise<ChantPack>{
+ if(!bundle)bundle=fetch(import.meta.env.BASE_URL+"audio/fiel.crowdpack.json").then(async response=>{
+  if(!response.ok)throw Error("Áudio da Fiel indisponível.");
+  return parseChantPack(await response.text());
+ }).catch(error=>{bundle=null;throw error;});
+ return bundle;
+}
 export function chantUrl(track:ChantTrack){const bytes=Uint8Array.from(atob(track.audio),c=>c.charCodeAt(0));return URL.createObjectURL(new Blob([bytes],{type:"audio/mpeg"}));}
