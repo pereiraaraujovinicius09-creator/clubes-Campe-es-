@@ -1,0 +1,39 @@
+name: Publicar APK 133
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-apk-133.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Confirmar compilacao 133
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh run watch 48907245693 --exit-status --interval 10
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClubeCampeaoWorld-Original-APK
+          run-id: '48907245693'
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Publicar APK limpo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find apk -type f -iname '*.apk')
+          if [ "${#files[@]}" -ne 1 ]; then exit 1; fi
+          cp "${files[0]}" Club-Champions-133.apk
+          if ! gh release view apk-133 >/dev/null 2>&1; then
+            gh release create apk-133 --target 83ae4b80808853949a44beadaaf6b19b70e3227f --title 'Club Champions - APK 133' --notes 'Remove a vinheta final dos audios da Fiel.'
+          fi
+          gh release upload apk-133 Club-Champions-133.apk --clobber
+          gh release view apk-133 --json url,assets
