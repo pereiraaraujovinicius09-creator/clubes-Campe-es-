@@ -3,12 +3,12 @@ import type {CareerV2,NewsItem} from './career';
 import {addDays,seeded,money} from './career';
 export type AiSponsor={name:string;weekly:number;start:string;until:string};
 export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number};
-export type WorldLife={lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
+export type WorldLife={coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
 export function worldState(c:CareerV2):WorldLife{return c.worldLife??=( {commercialCursor:0,sportCursor:0,localCursor:0,clubs:{},events:[]} );}
 export function worldEvent(c:CareerV2,event:NewsItem){const s=worldState(c);if(!s.events.some(x=>x.id===event.id))s.events=[event,...s.events].slice(0,100);}
 const sample=(ids:string[],start:number,n:number)=>Array.from({length:Math.min(ids.length,n)},(_,i)=>ids[(start+i)%ids.length]!);
 export function worldTickClubs(s:WorldLife,ids:string[],local:string[]){
- const commercial=sample(ids,s.commercialCursor,12),global=sample(ids,s.sportCursor,3),near=sample(local,s.localCursor,2);
+ const commercial=sample(ids,s.commercialCursor,ids.length>100?24:12),global=sample(ids,s.sportCursor,ids.length>100?6:3),near=sample(local,s.localCursor,2);
  s.commercialCursor=(s.commercialCursor+commercial.length)%Math.max(1,ids.length);s.sportCursor=(s.sportCursor+global.length)%Math.max(1,ids.length);s.localCursor=(s.localCursor+near.length)%Math.max(1,local.length);
  return {commercial:[...new Set([...commercial,...near])],sporting:[...new Set([...global,...near])]};
 }

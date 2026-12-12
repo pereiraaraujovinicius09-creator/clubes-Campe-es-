@@ -22,6 +22,7 @@ import { managerProfile } from "@/lib/game/manager-profile";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import {PacedMatch} from "./paced-match";
 import {simulateUserFixture} from "@/lib/game/user-fixture";
+import {coachFormation,worldCoach,COACH_STYLE,STRATEGY_LABEL,clubStrategy} from "@/lib/game/world-coaches";
 import { Trophy, Home, CalendarDays, ListOrdered, Menu, ChevronRight, Search, Users as UsersIcon, Shirt, ArrowLeftRight, Building2, Play, FastForward, SkipForward, Newspaper, Wallet, X, CloudCheck, CloudUpload, RefreshCw, Swords, Briefcase, Coins, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { CLUBS, clubById } from "@/lib/game/clubs";
@@ -228,7 +229,7 @@ export function Game({ slotId, userId }: Props) {
   const fixture=allFixtures(next).find(f=>f.round===nf.round&&f.home===nf.home&&f.away===nf.away&&f.competition===nf.competition&&f.competitionId===nf.competitionId&&f.id===nf.id);
   const goals=fixture?.goals??[];
   const opponentId=nf.home===career.clubId?nf.away:nf.home;
-  const candidates=[...matchEleven(career),...bestEleven(aiSquad(career,opponentId),"4-4-2")];
+  const candidates=[...matchEleven(career),...bestEleven(aiSquad(career,opponentId),coachFormation(career,opponentId))];
   let state=(career.season+":"+nf.round+":"+nf.home+":"+nf.away+":"+score.join("-")).split("").reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,2166136261);
   const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
   const scored=new Map<string,number>(); goals.forEach(g=>scored.set(g.playerId,(scored.get(g.playerId)??0)+1));
@@ -294,6 +295,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const done = useRef(false);
   if (!nf) return null;
   const isHome = nf.home === career.clubId;
+  const rivalFormation=coachFormation(career,isHome?nf.away:nf.home);
   const home = careerClub(career, nf.home), away = careerClub(career, nf.away);
   const order = (sq: Player[], formation: CareerV2['formation'], manualIds?: string[]) => { const manual = (manualIds ?? []).map(id => sq.find(p => p.id === id)).filter((p): p is Player => !!p && !p.injured); const xi = manual.length === 11 ? manual : bestEleven(sq.filter(p=>!p.injured), formation); return [...xi, ...sq.filter(p => !xi.includes(p)).sort((a,b) => b.rating-a.rating).slice(0,7)]; };
   const hs = isHome ? eligiblePlayers(career) : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : eligiblePlayers(career);
@@ -302,8 +304,8 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   return <LiveMatch
     home={{ name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
     away={{ name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}
-    homeSquad={order(hs,isHome ? career.formation : '4-4-2',isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? '4-4-2' : career.formation,!isHome?career.lineupIds:undefined)}
-    homeFormation={isHome ? career.formation : '4-4-2'} awayFormation={isHome ? '4-4-2' : career.formation} {...(isHome?{homePositions:lineupCoordinates(career)}:{awayPositions:lineupCoordinates(career)})} managedSide={isHome ? 'home' : 'away'}
+    homeSquad={order(hs,isHome ? career.formation : rivalFormation,isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? rivalFormation : career.formation,!isHome?career.lineupIds:undefined)}
+    homeFormation={isHome ? career.formation : rivalFormation} awayFormation={isHome ? rivalFormation : career.formation} {...(isHome?{homePositions:lineupCoordinates(career)}:{awayPositions:lineupCoordinates(career)})} managedSide={isHome ? 'home' : 'away'}
     tactics={{...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation}}
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
@@ -318,14 +320,14 @@ function MatchPreGame({career,fixture,onBack,onPlay,onSimulate,updateCareer}:{ca
  const home=careerClub(career,fixture.home),away=careerClub(career,fixture.away);
  const homeSquad=fixture.home===career.clubId?eligiblePlayers(career):aiSquad(career,fixture.home);
  const awaySquad=fixture.away===career.clubId?eligiblePlayers(career):aiSquad(career,fixture.away);
- const homeXI=fixture.home===career.clubId?matchEleven(career):bestEleven(homeSquad,"4-4-2");
- const awayXI=fixture.away===career.clubId?matchEleven(career):bestEleven(awaySquad,"4-4-2");
+ const homeXI=fixture.home===career.clubId?matchEleven(career):bestEleven(homeSquad,coachFormation(career,fixture.home));
+ const awayXI=fixture.away===career.clubId?matchEleven(career):bestEleven(awaySquad,coachFormation(career,fixture.away));
  const ownXI=fixture.home===career.clubId?homeXI:awayXI, rivalXI=fixture.home===career.clubId?awayXI:homeXI;
  const ownClub=fixture.home===career.clubId?home:away,rivalClub=fixture.home===career.clubId?away:home;
  const energy=Math.round(ownXI.reduce((sum,p)=>sum+(p.energy??100),0)/Math.max(1,ownXI.length));
  return <section className="cc-pregame cc-mobile-pregame nx-match-lobby">
   <aside className="nx-lobby-brief"><header><button onClick={onBack}>← VOLTAR</button><small>{fmtDate(fixture.date)}</small></header><div className="nx-lobby-teams"><small>{fixture.competitionName??"Campeonato"}</small><div><Crest club={home} size={40}/><b>{home.name}</b></div><strong>VS</strong><div><Crest club={away} size={40}/><b>{away.name}</b></div></div><div className="nx-lobby-readiness"><span>ENERGIA DOS TITULARES <b>{energy}%</b></span><AnimatedMeter value={energy} label="Energia dos titulares"/><span>{career.formation} · {ownXI.length}/11 titulares</span></div></aside>
-  <section className="nx-lobby-work"><header className="nx-lobby-tabs"><h2>Preparação da partida</h2><nav aria-label="Escalações do pré-jogo"><button aria-pressed={lineupView==="own"} onClick={()=>setLineupView("own")}>Meu time</button><button aria-pressed={lineupView==="rival"} onClick={()=>setLineupView("rival")}>Adversário</button></nav></header><div className="nx-lobby-lineup">{lineupView==="own"?<TacticalEditor title={ownClub.name+" · "+career.formation} formation={career.formation} players={ownXI} bench={eligiblePlayers(career).filter(p=>!ownXI.some(x=>x.id===p.id))} positions={lineupCoordinates(career,ownXI)} onSwap={(a,b)=>updateCareer(swapLineup(career,a,b))} onSubstitute={(a,b)=>updateCareer(substituteLineup(career,a,b))}/>:<div className="nx-rival-lineup"><h3>{rivalClub.name} · Escalação provável</h3>{rivalXI.map((p,i)=><div key={p.id}><span>{i+1}</span><b>{p.name}</b><small>{p.role??p.pos}</small><strong>{p.rating}</strong></div>)}</div>}</div><footer className="nx-main-actions"><button className="nx-primary" onClick={onPlay}><Play size={16}/> JOGAR</button><button onClick={onSimulate}><FastForward size={16}/> SIMULAR PARTIDA</button></footer></section>
+  <section className="nx-lobby-work"><header className="nx-lobby-tabs"><h2>Preparação da partida</h2><nav aria-label="Escalações do pré-jogo"><button aria-pressed={lineupView==="own"} onClick={()=>setLineupView("own")}>Meu time</button><button aria-pressed={lineupView==="rival"} onClick={()=>setLineupView("rival")}>Adversário</button></nav></header><div className="nx-lobby-lineup">{lineupView==="own"?<TacticalEditor title={ownClub.name+" · "+career.formation} formation={career.formation} players={ownXI} bench={eligiblePlayers(career).filter(p=>!ownXI.some(x=>x.id===p.id))} positions={lineupCoordinates(career,ownXI)} onSwap={(a,b)=>updateCareer(swapLineup(career,a,b))} onSubstitute={(a,b)=>updateCareer(substituteLineup(career,a,b))}/>:<div className="nx-rival-lineup"><h3>{rivalClub.name} · {coachFormation(career,rivalClub.id)}</h3><p style={{fontSize:12,opacity:.8,margin:"5px 0"}}>{worldCoach(career,rivalClub.id).name} · {COACH_STYLE[worldCoach(career,rivalClub.id).style]} · {STRATEGY_LABEL[clubStrategy(career,rivalClub.id)]}</p>{rivalXI.map((p,i)=><div key={p.id}><span>{i+1}</span><b>{p.name}</b><small>{p.role??p.pos}</small><strong>{p.rating}</strong></div>)}</div>}</div><footer className="nx-main-actions"><button className="nx-primary" onClick={onPlay}><Play size={16}/> JOGAR</button><button onClick={onSimulate}><FastForward size={16}/> SIMULAR PARTIDA</button></footer></section>
  </section>;
 }
 

@@ -1,0 +1,10 @@
+import {describe,it,expect} from 'vitest';
+import {createCareer,addDays,type Player} from './career';
+import {worldCoach,coachFormation,coachTactics,recordAiResult,clubStrategy,transferPreference} from './world-coaches';
+import {worldNews} from './club-news';
+describe('autonomous directors and coaches',()=>{
+ it('assigns stable tactical identities without changing saved career on reads',()=>{const c=createCareer('Teste','corinthians'),before=JSON.stringify(c),a=worldCoach(c,'flamengo');expect(worldCoach(c,'flamengo')).toEqual(a);expect(coachTactics(c,'flamengo').formation).toBe(coachFormation(c,'flamengo'));expect(JSON.stringify(c)).toBe(before);});
+ it('replaces a coach after a severe losing streak and changes tactical identity',()=>{const c=createCareer('Teste','corinthians'),id='flamengo',old=worldCoach(c,id);for(let i=0;i<7;i++){c.date=addDays(c.date,7);recordAiResult(c,id,0,2,c.date);}const coach=worldCoach(c,id);expect(coach.generation).toBeGreaterThan(old.generation);expect(coach.style).not.toBe(old.style);expect(worldNews(c).some(x=>x.title.includes('comando técnico'))).toBe(true);expect(worldCoach(JSON.parse(JSON.stringify(c)),id)).toEqual(coach);});
+ it('does not replace winning managers or the human coach',()=>{const c=createCareer('Teste','corinthians'),id='flamengo';for(let i=0;i<10;i++){c.date=addDays(c.date,7);recordAiResult(c,id,2,0,c.date);recordAiResult(c,c.clubId,0,5,c.date);}expect(worldCoach(c,id).generation).toBe(0);expect(c.worldLife?.coaches?.[c.clubId]).toBeUndefined();});
+ it('prefers prospects at development clubs and reduces spending in financial distress',()=>{const c=createCareer('Teste','corinthians');c.aiBalances={flamengo:1};expect(clubStrategy(c,'flamengo')).toBe('economical');const p={age:19,rating:70,potential:85} as Player;expect(transferPreference('developer',p,1000000,100000)).toBeGreaterThan(transferPreference('developer',{...p,age:34},1000000,100000));expect(transferPreference('economical',p,1000000,500000)).toBeLessThan(transferPreference('economical',p,1000000,100000));});
+});

@@ -1,16 +1,18 @@
 import {matchEleven,bestEleven,aiSquad,nextFixture,matchLineStrength,type CareerV2,type Player} from "./career";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
+import {coachFormation,coachTactics} from "./world-coaches";
 import {simulateDetailedMatch} from "@/lib/career/simulation";
 import type {Goal} from "./seasons";
 import type {MatchReport} from "./match-report";
 export function simulateUserFixture(career: CareerV2) {
   const nf=nextFixture(career);
   const ownHome=nf?.home===career.clubId;
-  const homeFormation=ownHome?career.formation:"4-4-2",awayFormation=ownHome?"4-4-2":career.formation;
+  const rivalId=ownHome?nf?.away:nf?.home,rivalFormation=rivalId?coachFormation(career,rivalId):"4-4-2";
+  const homeFormation=ownHome?career.formation:rivalFormation,awayFormation=ownHome?rivalFormation:career.formation;
   const home=ownHome?matchEleven(career):bestEleven(nf?aiSquad(career,nf.home):[],homeFormation);
   const away=ownHome?bestEleven(nf?aiSquad(career,nf.away):[],awayFormation):matchEleven(career);
   const tactics={...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation};
-  const rival={...DEFAULT_TACTICS,formation:"4-4-2" as const};
+  const rival=rivalId?coachTactics(career,rivalId):{...DEFAULT_TACTICS,formation:"4-4-2" as const};
   const hT=ownHome?tactics:rival,aT=ownHome?rival:tactics;
   const energy=(players:Player[])=>players.reduce((n,p)=>n+(p.energy??100),0)/Math.max(1,players.length);
   const h=tacticalStrength(matchLineStrength(home,homeFormation),hT,aT,energy(home)),a=tacticalStrength(matchLineStrength(away,awayFormation),aT,hT,energy(away));

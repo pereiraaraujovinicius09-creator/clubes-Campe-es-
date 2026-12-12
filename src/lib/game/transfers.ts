@@ -4,6 +4,7 @@ import { dataPackClubCatalog } from './datapack';
 import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Player } from './career';
 import { book, budgetError, trackTransferCash } from './finance';
 import {careerClub} from './seasons';
+import {clubStrategy,transferPreference} from './world-coaches';
 import {worldState,settleAiClub,worldTickClubs,worldTransferWindow,worldEvent} from './world-life';
 import {repairPlayerValue} from "./player-economy";
 
@@ -241,25 +242,25 @@ export function processAutonomousWorld(c:CareerV2){
  const window=worldTransferWindow(c.date);
  const random=seeded('world-market:'+c.clubId+':'+c.date);
  for(const to of activeIds){
-  const buyer=clubSquad(c,to),cashAvailable=budget(c,to);
+  const buyer=clubSquad(c,to),cashAvailable=budget(c,to),strategy=clubStrategy(c,to);
   if(!buyer.length||buyer.length>=32||cashAvailable<=0)continue;
   // Outside registration windows only out-of-contract players are considered.
   const sellers=window?[...new Set([...activeIds.filter(id=>id!==to),...Array.from({length:2},()=>ids[Math.floor(random()*ids.length)]!).filter(id=>id!==to)])].slice(0,4):[];
   const free=c.market.filter(p=>p.clubId==='livre'&&!blockedPlayer(c,p)).slice(0,30);
-  const kind=window&&random()<.22?'loan':'buy';
+  const kind=window&&random()<(strategy==='economical'?.48:strategy==='developer'?.28:.15)?'loan':'buy';
   const candidates:{p:Player;from:string;fee:number;score:number;kind:'buy'|'loan'}[]=[];
   for(const from of sellers){
    const roster=clubSquad(c,from);if(roster.length<=18)continue;
    for(const p of roster){
     if(!canLose(roster,p)||blockedPlayer(c,p)||buyer.some(x=>same(x,p)))continue;
     const fee=Math.max(1,Math.round(p.value*(kind==='loan'?.12:Math.min(1.2,sellerPremium(roster,p)))));
-    const score=buyerUtility(buyer,p,cashAvailable,fee);
-    if(score>=52&&cashAvailable-fee>=p.wage*3)candidates.push({p,from,fee,score,kind});
+    const score=buyerUtility(buyer,p,cashAvailable,fee)+transferPreference(strategy,p,cashAvailable,fee);
+    if(score>=52&&cashAvailable-fee>=p.wage*3&&fee<=cashAvailable*(strategy==='economical'?.28:strategy==='developer'?.45:.65))candidates.push({p,from,fee,score,kind});
    }
   }
-  for(const p of free){if(buyer.some(x=>same(x,p)))continue;const score=buyerUtility(buyer,p,cashAvailable,0);if(score>=60&&cashAvailable>=p.wage*4)candidates.push({p,from:'livre',fee:0,score:score-3,kind:'buy'});}
+  for(const p of free){if(buyer.some(x=>same(x,p)))continue;const score=buyerUtility(buyer,p,cashAvailable,0)+transferPreference(strategy,p,cashAvailable,0);if(score>=60&&cashAvailable>=p.wage*4)candidates.push({p,from:'livre',fee:0,score:score-3,kind:'buy'});}
   candidates.sort((a,b)=>b.score-a.score||a.p.id.localeCompare(b.p.id));const pick=candidates[0];
-  if(!pick||random()>(window?.77:.22))continue;
-  transferPlayer(c,pick.p.id,pick.from,to,{kind:pick.kind,fee:pick.fee,wage:pick.p.wage,months:pick.kind==='loan'?6:24},true);
+  if(!pick||random()>(window?(strategy==='ambitious'?.84:strategy==='economical'?.48:.70):.22))continue;
+  transferPlayer(c,pick.p.id,pick.from,to,{kind:pick.kind,fee:pick.fee,wage:pick.p.wage,months:pick.kind==='loan'?6:strategy==='developer'&&pick.p.age<=23?36:24},true);
  }
 }

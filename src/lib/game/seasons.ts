@@ -6,9 +6,11 @@ import {brazilCupName,libName,sulName} from "./south-american-catalog";
 import {championOf,countryLeagueTier,rankedLeague,renewContinentalPlaces,directExchangeCount,accessPairs,accessPlayoffFixtures,accessExchange} from "./competition-qualification";
 import { CLUBS, clubById, registerClubIdentities, type Club } from './clubs';
 import { dataPackClubCatalog, dataPackCompetitionCatalog, dataPackClubDirectory } from './datapack';
-import { agePlayer, addDays, advanceDay, advanceDaySteps, aiSquad, bestEleven, matchEleven, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
+import { agePlayer, addDays, advanceDay, advanceDaySteps, aiSquad, bestEleven, matchEleven, matchLineStrength, computeTable, generateSquad, playerValue, playerWage, refreshMarket, seeded, teamRating, type CareerV2, type Fixture, type Player, type Row } from './career';
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
+import {coachFormation,coachTactics,recordAiResult} from './world-coaches';
+import {tacticalStrength} from './tactics';
 import { brDay, trackSeason } from './bux';
 import {clubLife} from "./club-life";
 import {dressingRoom} from "./dressing-room";
@@ -568,7 +570,7 @@ export function progressCup(c: CareerV2) {
 
 export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, goals?: Goal[],playedMinutes?:Record<string,number>,aiParticipants?:(id:string)=>Participant[]) {
   if (f.hg != null || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return;
-  const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):(aiParticipants?.(id)??bestEleven(aiSquad(c,id),"4-4-2").map(player=>({player,minutes:90})));
+  const participants=(id:string)=>id===c.clubId?(playedMinutes?c.squad.filter(p=>(playedMinutes[p.id]??0)>0).map(player=>({player,minutes:playedMinutes[player.id]!})):matchEleven(c).map(player=>({player,minutes:90}))):(aiParticipants?.(id)??bestEleven(aiSquad(c,id),coachFormation(c,id)).map(player=>({player,minutes:90})));
   const homeParticipants=f.home==="BYE"?[]:participants(f.home),awayParticipants=f.away==="BYE"?[]:participants(f.away);
   f.hg = hg; f.ag = ag; f.resultSource = 'simulated';
   const r = seeded(`${c.season}:${f.competition}:${f.round}:${f.home}:${f.away}:goals`);
@@ -585,6 +587,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
   }
   if(f.home!=="BYE"&&f.away!=="BYE"){
     trackAnnualMatch(c,f,homeParticipants,awayParticipants);
+    recordAiResult(c,f.home,hg,ag,f.date);recordAiResult(c,f.away,ag,hg,f.date);
   }
   if (f.competition === 'cup') {
     if(f.id?.endsWith('-ida')){f.winner=hg>=ag?f.home:f.away;return;}
@@ -603,11 +606,13 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
 }
 export function* simulateDueSteps(c: CareerV2, through: string):Generator<void,void> {
   // Squads and starting XIs do not change during this simulation pass.
-  const teams=new Map<string,{rating:number;players:Participant[]}>();
-  const team=(id:string)=>{let t=teams.get(id);if(!t){const squad=aiSquad(c,id);t={rating:teamRating(squad),players:bestEleven(squad,"4-4-2").map(player=>({player,minutes:90}))};teams.set(id,t);}return t;};
+  const teams=new Map<string,{rating:number;players:Participant[];formation:CareerV2["formation"]}>();
+  const team=(id:string)=>{const formation=coachFormation(c,id);let t=teams.get(id);if(!t||t.formation!==formation){const squad=aiSquad(c,id),xi=bestEleven(squad,formation);t={rating:xi.length?Math.round(xi.reduce((a,p)=>a+p.rating,0)/xi.length):60,formation,players:xi.map(player=>({player,minutes:90}))};teams.set(id,t);}return t;};
   for (const f of allFixtures(c)) {
     if (f.hg != null || f.date > through || f.home === c.clubId || f.away === c.clubId) continue;
-    const res = simulateMatch(team(f.home).rating, team(f.away).rating, `${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`);
+    const h=team(f.home),a=team(f.away),ht=coachTactics(c,f.home),at=coachTactics(c,f.away);
+    const hs=tacticalStrength(matchLineStrength(h.players.map(p=>p.player),h.formation),ht,at,100),as=tacticalStrength(matchLineStrength(a.players.map(p=>p.player),a.formation),at,ht,100);
+    const res = simulateMatch(h.rating,a.rating,`${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`,{home:hs,away:as});
     recordFixture(c, f, res.homeGoals, res.awayGoals,undefined,undefined,id=>team(id).players);
     c.aiBalances ??= {};
     for (const id of [f.home, f.away]) c.aiBalances[id] = (c.aiBalances[id] ?? careerClub(c, id).budget) + 300_000;

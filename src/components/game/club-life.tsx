@@ -5,6 +5,7 @@ import {clubLife,lifeGoals,resolveLifeEvent} from "@/lib/game/club-life";
 import {allFixtures,careerClub} from "@/lib/game/seasons";
 import {aiSquad,bestEleven,matchEleven,nextFixture,type CareerV2} from "@/lib/game/career";
 import {Crest} from "./onboarding";
+import {coachFormation} from "@/lib/game/world-coaches";
 
 function Meter({label,value}:{label:string;value:number}){return <div className="cc-life-meter"><span>{label}<b>{value}%</b></span><div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}><i style={{width:value+"%"}} data-level={value<40?"low":value<65?"mid":"high"}/></div></div>;}
 export function LifeSummary({career,onOpen}:{career:CareerV2;onOpen:()=>void}){
@@ -25,7 +26,7 @@ export function LifeOffice({career,update}:{career:CareerV2;update:(c:CareerV2)=
 }
 export function ScoutBrief({career}:{career:CareerV2}){
  const [open,setOpen]=useState(false),f=nextFixture(career);
- const report=useMemo(()=>{if(!open||!f)return null;const id=f.home===career.clubId?f.away:f.home,club=careerClub(career,id),xi=bestEleven(aiSquad(career,id),"4-4-2"),mine=matchEleven(career);
+ const report=useMemo(()=>{if(!open||!f)return null;const id=f.home===career.clubId?f.away:f.home,club=careerClub(career,id),xi=bestEleven(aiSquad(career,id),coachFormation(career,id)),mine=matchEleven(career);
  const recent=allFixtures(career).filter(x=>x.hg!=null&&x.ag!=null&&(x.home===id||x.away===id)&&x.home!=="BYE"&&x.away!=="BYE").slice(-5).map(x=>{const a=x.home===id?x.hg!:x.ag!,b=x.home===id?x.ag!:x.hg!;return {a,b,result:a>b?"V":a===b?"E":"D"};});
  const threats=[...xi].filter(p=>p.pos!=="GOL").sort((a,b)=>b.rating-a.rating).slice(0,3);
  const avg=(xs:typeof xi)=>Math.round(xs.reduce((n,p)=>n+p.rating,0)/Math.max(1,xs.length));

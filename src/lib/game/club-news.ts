@@ -33,7 +33,7 @@ export function clubNews(c:CareerV2):NewsItem[]{
 export function worldNews(c:CareerV2):NewsItem[]{
  const rows:NewsItem[]=(c.transferHistory??[]).filter(t=>t.ai).slice(0,120).map(t=>{
  const from=marketClubName(c,t.from),to=marketClubName(c,t.to);
- const action=t.kind==='renew'?from+' renova com '+t.player:t.kind==='release'?from+' libera '+t.player:t.kind==='return'?t.player+' retorna a '+to:to+(t.kind==='loan'?' empresta ':' contrata ')+t.player;
+ const action=t.kind==='renew'?from+' renova com '+t.player:t.kind==='release'?from+' libera '+t.player:t.kind==='return'?t.player+' retorna a '+to:to+(t.kind==='loan'?' recebe por empréstimo ':' contrata ')+t.player;
  return {id:'world-transfer-'+t.id,date:t.date,kind:'transfer',title:action,body:(t.kind==='renew'?from:from+' → '+to)+' · '+(t.fee?'R$ '+t.fee.toLocaleString('pt-BR'):'Sem taxa de transferência')+(t.until?' · Contrato até '+t.until:'')+'. Evento simulado da carreira.'};});
  return [...rows,...c.worldLife?.events??[]].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100);
 }
