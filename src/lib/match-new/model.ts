@@ -24,7 +24,7 @@ export type MatchBall = {
   ownerId: string | null; targetId: string | null; lastPasserId: string | null;
   mode: "held" | "pass" | "shot" | "loose" | "kickoff";
   vx: number; vy: number; vz: number; spin?:number;
-  passDestination?: {x:number;y:number}; passTicks?:number;
+  passDestination?: {x:number;y:number}; passTicks?:number; postShot?:boolean;
 };
 export type MatchEventKind = "kickoff" | "pass" | "dribble" | "tackle" | "shot" | "goal" | "save" | "miss" | "foul" | "yellow" | "red" | "corner" | "offside" | "throwin" | "goalkick" | "penalty" | "injury" | "sub" | "tactic" | "halftime" | "fulltime";
 export type MatchLog = { id: number; minute: number; side?: MatchSide; kind: MatchEventKind; text: string };
