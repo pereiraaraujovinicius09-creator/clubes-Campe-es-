@@ -1,0 +1,13 @@
+import {describe,expect,it} from "vitest";
+import type {CareerV2,Fixture} from "./career";
+import {heart,clubMatches,memories,toggleMemory,setMascot,fanLetters,replyLetter,REPLIES,sealCapsule,capsuleOpen} from "./club-heart";
+const f=(n:number,hg:number,ag:number):Fixture=>({id:"f"+n,round:n,date:"2026-01-"+String(n+5).padStart(2,"0"),home:"own",away:"rival",hg,ag,competition:"league",goals:hg>0?[{clubId:"own",playerId:"p",player:"Pipoca",minute:89}]:[]});
+const make=()=>({clubId:"own",season:"2026",date:"2026-01-10",squad:[],fixtures:[f(1,0,1),f(2,1,0)]} as unknown as CareerV2);
+describe("club heart",()=>{
+ it("supports legacy saves and immutable mascot settings",()=>{const c=make();expect(heart(c).mascot.kind).toBe("dog");const n=setMascot(c,"cat","  Pipoca  ");expect(heart(n).mascot).toEqual({kind:"cat",name:"Pipoca"});expect(c.heart).toBeUndefined();});
+ it("only creates real career memories, excludes byes and unfinished fixtures",()=>{const c=make();c.fixtures.push({...f(3,3,0),away:"BYE"},{...f(4,3,0),hg:undefined},{...f(5,3,0),home:"other"});expect(clubMatches(c)).toHaveLength(2);const m=memories(c);expect(m.filter(x=>x.title==="A primeira vitória")).toHaveLength(1);expect(m.some(x=>x.title==="Até o último minuto")).toBe(true);expect(m.some(x=>x.title==="O primeiro gol")).toBe(true);});
+ it("deduplicates fixtures and retains archive memories",()=>{const c=make();c.fixtures.push(c.fixtures[0]!);expect(clubMatches(c)).toHaveLength(2);const old=c.fixtures;c.fixtures=[];c.season="2027";c.seasonState={history:[{year:"2026",fixtures:old,cup:[]}]} as unknown as CareerV2["seasonState"];expect(clubMatches(c)).toHaveLength(2);expect(memories(c).every(m=>m.year==="2026")).toBe(true);});
+ it("pins and unpins existing cards, rejects invented IDs",()=>{const c=make(),id=memories(c)[0]!.id;const n=toggleMemory(c,id);expect(heart(n).pins).toEqual([id]);expect(heart(toggleMemory(n,id)).pins).toEqual([]);expect(toggleMemory(c,"missing")).toBe(c);});
+ it("allows one valid reply to a generated letter",()=>{const c=make(),id=fanLetters(c)[0]!.id;const n=replyLetter(c,id,REPLIES[0]);expect(heart(n).replies[id]).toBe(REPLIES[0]);expect(replyLetter(n,id,REPLIES[1])).toBe(n);expect(replyLetter(c,"unknown",REPLIES[0])).toBe(c);});
+ it("seals one capsule a season and opens only later",()=>{const c=make(),n=sealCapsule(c,"  Ser campeão  "),cap=heart(n).capsules[0]!;expect(cap.text).toBe("Ser campeão");expect(capsuleOpen("2026",cap)).toBe(false);expect(capsuleOpen("2027",cap)).toBe(true);expect(sealCapsule(n,"new")).toBe(n);expect(sealCapsule(c," ")).toBe(c);});
+});

@@ -29,6 +29,7 @@ export type Offer = { id: string; playerId: string; fromClub: string; fee: numbe
 export type CareerV2 = {
   version: 2;
   clubLife?:ClubLife;
+  heart?:import('./club-heart').ClubHeart;
   dressingRoom?:DressingRoom;
   clubPlan?:import("./club-planning").ClubPlan;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
