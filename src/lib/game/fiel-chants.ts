@@ -1,9 +1,9 @@
 // User-authorized stadium recordings are bundled with the game; no player imports.
-export type ChantUse="off"|"normal"|"opening"|"pressure"|"support"|"victory"|"goal"|"palmeiras"|"sao-paulo"|"santos";
+export type ChantUse="off"|"normal"|"opening"|"pressure"|"support"|"victory"|"goal"|"palmeiras"|"sao-paulo"|"santos"|"sp-rivals"|"celebration";
 export type ChantTrack={id:string;audio:string;use:ChantUse};
 export type ChantPack={format:"nexus-fiel-v1";tracks:ChantTrack[]};
-const defaults:Record<string,ChantUse>={"fiel-01":"pressure","fiel-02":"opening","fiel-06":"victory","fiel-08":"sao-paulo","fiel-09":"support","fiel-10":"sao-paulo"};
-const allowed=new Set<ChantUse>(["off","normal","opening","pressure","support","victory","goal","palmeiras","sao-paulo","santos"]);
+const defaults:Record<string,ChantUse>={"fiel-01":"pressure","fiel-02":"opening","fiel-03":"normal","fiel-04":"celebration","fiel-05":"opening","fiel-06":"victory","fiel-07":"support","fiel-08":"support","fiel-09":"off","fiel-10":"sao-paulo","fiel-11":"sp-rivals"};
+const allowed=new Set<ChantUse>(["off","normal","opening","pressure","support","victory","goal","palmeiras","sao-paulo","santos","sp-rivals","celebration"]);
 export function parseChantPack(raw:string):ChantPack{
  if(raw.length>16_000_000)throw Error("Pacote excede 16 MB.");
  const data=JSON.parse(raw);
@@ -18,21 +18,30 @@ export function parseChantPack(raw:string):ChantPack{
 }
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 export const isFiel=(name:string)=>/\bcorinthians\b/.test(normalize(name));
+// Match club identities, not cities or similarly named international clubs.
 export function rivalUse(name:string):ChantUse|null{
- const s=normalize(name);
- if(/\bpalmeiras\b/.test(s))return "palmeiras";
- if(/\bsao[ -]paulo\b/.test(s))return "sao-paulo";
- if(/\bsantos\b/.test(s))return "santos";
+ const s=normalize(name).replace(/[^a-z0-9]+/g," ").trim();
+ if(["palmeiras","se palmeiras","s e palmeiras","sociedade esportiva palmeiras","palmeiras sp"].includes(s))return "palmeiras";
+ if(["sao paulo","sao paulo fc","sao paulo futebol clube","spfc","sao paulo sp"].includes(s))return "sao-paulo";
+ if(["santos","santos fc","santos futebol clube","santos sp"].includes(s))return "santos";
  return null;
 }
-export function chooseChant(tracks:ChantTrack[],opponent:string,minute:number,goals:number,against:number,momentum:number,previous?:string,goal=false,finished=false):ChantTrack|undefined{
+export function chooseChant(tracks:ChantTrack[],opponent:string,minute:number,goals:number,against:number,momentum:number,previous?:string,goal=false,finished=false,recent:readonly string[]=[]):ChantTrack|undefined{
  const rival=rivalUse(opponent);
- const priorities:ChantUse[]=finished?(goals>against?["victory"]:[]):goal?["goal",...(rival&&goals>=against?[rival]:[]),"normal","support","opening"]:minute<4?["opening","normal","support"]:goals<against?["support","pressure","normal","opening"]:rival&&goals>=against? [rival,"pressure","normal","support","opening"]:momentum>20?["pressure","normal","support","opening"]:["normal","support","opening","pressure"];
+ const rivalry:ChantUse[]=rival?[rival,"sp-rivals"]:[];
+ // Goal roar is handled by StadiumAudio. Do not mislabel a normal chant as a goal recording.
+ const priorities:ChantUse[]=finished?(goals>against?["victory"]:[]):goal?["goal"]:minute<4?["opening",...rivalry,"normal","support"]:goals<against?["support","pressure","normal","opening"]:momentum>20?["pressure",...rivalry,"celebration","normal","support","opening"]:goals>against?["celebration",...rivalry,"normal","support","pressure","opening"]:[...rivalry,"normal","support","opening","pressure","celebration"];
+ const eligible=tracks.filter(t=>priorities.includes(t.use));
+ if(!eligible.length)return undefined;
+ const fresh=eligible.filter(t=>t.id!==previous&&!recent.includes(t.id));
+ // Exhaust every eligible recording before allowing another cycle.
+ const pool=fresh.length?fresh:eligible.filter(t=>t.id!==previous);
+ if(!pool.length)return eligible[0];
  for(const use of priorities){
-  const candidates=tracks.filter(t=>t.use===use&&t.id!==previous);
+  const candidates=pool.filter(t=>t.use===use);
   if(candidates.length)return candidates[Math.floor(Math.random()*candidates.length)];
  }
- return tracks.find(t=>priorities.includes(t.use));
+ return undefined;
 }
 let bundle:Promise<ChantPack>|null=null;
 export function loadBundledChantPack():Promise<ChantPack>{

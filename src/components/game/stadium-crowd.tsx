@@ -11,15 +11,16 @@ export function StadiumCrowd({homeName,home,awayName,away,running,minute,homeGoa
  const audio=useRef<StadiumAudio|null>(null),alive=useRef(true),previous=useRef({homeGoals,awayGoals,chances});
  const fiel=isFiel(homeName)||isFiel(awayName),fielHome=isFiel(homeName),opponent=fielHome?awayName:homeName;
  const [pack,setPack]=useState<ChantPack|null>(null);
- const recording=useRef<HTMLAudioElement|null>(null),url=useRef<string|null>(null),lastTrack=useRef<string|undefined>(undefined),lastGoals=useRef(fielHome?homeGoals:awayGoals);
+ const recording=useRef<HTMLAudioElement|null>(null),url=useRef<string|null>(null),lastTrack=useRef<string|undefined>(undefined),recentTracks=useRef<string[]>([]),lastGoals=useRef(fielHome?homeGoals:awayGoals);
  const situation=useRef({running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome,finished,fiel});situation.current={running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome,finished,fiel};
  useEffect(()=>{let active=true;if(fiel)void loadBundledChantPack().then(p=>{if(active)setPack(p);}).catch(()=>{if(active)setPack(null);});else setPack(null);return()=>{active=false;};},[fiel]);
  const stopRecording=()=>{recording.current?.pause();if(recording.current){recording.current.onended=null;recording.current.onerror=null;recording.current.src="";}recording.current=null;if(url.current)URL.revokeObjectURL(url.current);url.current=null;};
  useEffect(()=>{return stopRecording;},[]);
  const playChant=(goal=false)=>{
   const v=situation.current;if(!pack||!v.fiel||!v.enabled||(!v.running&&!v.finished)||document.hidden||!readGameSettings().crowd)return;
-  const track=chooseChant(pack.tracks,v.opponent,v.minute,v.fielHome?v.homeGoals:v.awayGoals,v.fielHome?v.awayGoals:v.homeGoals,v.fielHome?v.momentum:-v.momentum,lastTrack.current,goal,v.finished);
+  const track=chooseChant(pack.tracks,v.opponent,v.minute,v.fielHome?v.homeGoals:v.awayGoals,v.fielHome?v.awayGoals:v.homeGoals,v.fielHome?v.momentum:-v.momentum,lastTrack.current,goal,v.finished,recentTracks.current);
   if(!track)return;stopRecording();lastTrack.current=track.id;
+  recentTracks.current=[...recentTracks.current.filter(id=>id!==track.id),track.id].slice(-Math.max(1,pack.tracks.filter(t=>t.use!=="off").length-1));
   url.current=chantUrl(track);const a=new Audio(url.current);recording.current=a;a.volume=v.volume/100*(v.fielHome?.76:.42);a.onended=()=>{stopRecording();if(!situation.current.finished)playChant();};a.onerror=()=>{if(recording.current===a)stopRecording();};void a.play().catch(()=>{if(recording.current===a)stopRecording();});
  };
  useEffect(()=>{if(!fiel||!pack||(!running&&!finished)||!enabled||document.hidden){stopRecording();return;}if(!recording.current)playChant();return stopRecording;},[pack,fiel,running,enabled,opponent,finished]);
