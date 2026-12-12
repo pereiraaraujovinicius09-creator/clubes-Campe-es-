@@ -30,6 +30,7 @@ export type CareerV2 = {
   version: 2;
   clubLife?:ClubLife;
   heart?:import('./club-heart').ClubHeart;
+  worldLife?:import('./world-life').WorldLife;
   dressingRoom?:DressingRoom;
   clubPlan?:import("./club-planning").ClubPlan;
   moments?: {initialized:boolean;pending:import("./career-moments").CareerMoment[];seen:string[]};
@@ -352,6 +353,9 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
     if(!negotiationActive(deal,date))continue;
     const p=negotiationPlayer(career,deal);if(p)pool.push(p);
   }
+  // Retain actual released players across weekly scouting refreshes.
+  const released=new Set((career.transferHistory??[]).filter(t=>t.kind==='release').map(t=>t.playerId));
+  pool.push(...career.market.filter(p=>p.clubId==='livre'&&released.has(p.id)));
   // free agents
   for (let i = 0; i < 6; i++) {
     const pos = (["GOL", "DEF", "MEI", "ATA"] as Pos[])[Math.floor(r() * 4)]!;
@@ -422,7 +426,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   // AI offer for one of your players
   if (r() < 0.22 && next.squad.length > 18) {
     const targets=next.squad.filter(p=>!next.loans?.some(l=>l.playerId===p.id)&&!next.offers.some(o=>o.playerId===p.id));
-    const candidates=CLUBS.filter(x=>x.id!==c.clubId);
+    const candidates=dataPackClubCatalog().filter(x=>x.id!==c.clubId);
     const buyer=candidates[Math.floor(r()*candidates.length)];
     if(buyer){const cash=next.aiBalances?.[buyer.id]??buyer.budget;const roster=aiSquad(next,buyer.id);
       const ranked=targets.map(p=>{const asking=next.marketSaleList?.find(x=>x.playerId===p.id)?.asking;const fee=Math.max(1,Math.round(Math.min(asking??p.value,p.value*1.15)*(.92+r()*.18)));return {p,fee,score:buyerUtility(roster,p,cash,fee)+(asking!=null?12:0)};}).filter(x=>x.score>=48).sort((a,b)=>b.score-a.score);

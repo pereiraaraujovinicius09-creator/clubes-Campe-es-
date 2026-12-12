@@ -1,5 +1,6 @@
 import type {CareerV2,NewsItem,Fixture} from "./career";
 import {allFixtures,careerClub,seasonTable} from "./seasons";
+import {marketClubName} from "./transfers";
 export function clubNews(c:CareerV2):NewsItem[]{
  const all=allFixtures(c).filter(f=>f.home===c.clubId||f.away===c.clubId).filter(f=>f.home!=="BYE"&&f.away!=="BYE");
  const games=all.filter(f=>f.hg!=null&&f.ag!=null).sort((a,b)=>b.date.localeCompare(a.date));
@@ -26,4 +27,13 @@ export function clubNews(c:CareerV2):NewsItem[]{
  }
  const events=(c.news??[]).filter(n=>n.kind!=="result"||!n.id.startsWith("res-"));
  return [...new Map([...derived,...events].map(n=>[n.id,n])).values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,45);
+}
+
+/** Worldwide simulated developments, separate from the user's club inbox. */
+export function worldNews(c:CareerV2):NewsItem[]{
+ const rows:NewsItem[]=(c.transferHistory??[]).filter(t=>t.ai).slice(0,120).map(t=>{
+ const from=marketClubName(c,t.from),to=marketClubName(c,t.to);
+ const action=t.kind==='renew'?from+' renova com '+t.player:t.kind==='release'?from+' libera '+t.player:t.kind==='return'?t.player+' retorna a '+to:to+(t.kind==='loan'?' empresta ':' contrata ')+t.player;
+ return {id:'world-transfer-'+t.id,date:t.date,kind:'transfer',title:action,body:(t.kind==='renew'?from:from+' → '+to)+' · '+(t.fee?'R$ '+t.fee.toLocaleString('pt-BR'):'Sem taxa de transferência')+(t.until?' · Contrato até '+t.until:'')+'. Evento simulado da carreira.'};});
+ return [...rows,...c.worldLife?.events??[]].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100);
 }

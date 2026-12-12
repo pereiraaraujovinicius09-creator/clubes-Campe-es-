@@ -1,9 +1,10 @@
 import type {CareerV2,Fixture} from "./career";
-export const MASCOTS=[{id:"dog",name:"Cachorrinho",emoji:"🐶"},{id:"cat",name:"Gatinho",emoji:"🐱"},{id:"bird",name:"Passarinho",emoji:"🐦"},{id:"fox",name:"Raposinha",emoji:"🦊"}] as const;
+import {careerClub} from "./seasons";
+export const MASCOTS=[{id:"hawk",name:"Gavião",emoji:"🦅"},{id:"dog",name:"Cachorrinho",emoji:"🐶"},{id:"cat",name:"Gatinho",emoji:"🐱"},{id:"bird",name:"Passarinho",emoji:"🐦"},{id:"fox",name:"Raposinha",emoji:"🦊"}] as const;
 export type MascotKind=typeof MASCOTS[number]["id"];
 export type Capsule={season:string;date:string;text:string};
 export type ClubHeart={mascot:{kind:MascotKind;name:string};pins:string[];replies:Record<string,string>;capsules:Capsule[]};
-export const heart=(c:Pick<CareerV2,"heart">):ClubHeart=>c.heart??{mascot:{kind:"dog",name:""},pins:[],replies:{},capsules:[]};
+export const heart=(c:CareerV2):ClubHeart=>c.heart??{mascot:/\bcorinthians\b/i.test(careerClub(c,c.clubId).name)?{kind:"hawk",name:"Gavião da Fiel"}:{kind:"dog",name:""},pins:[],replies:{},capsules:[]};
 export function setMascot(c:CareerV2,kind:MascotKind,name:string):CareerV2{
  if(!MASCOTS.some(m=>m.id===kind))return c;
  return {...c,heart:{...heart(c),mascot:{kind,name:name.trim().slice(0,24)}}};

@@ -3,6 +3,8 @@ import { CLUBS } from './clubs';
 import { dataPackClubCatalog } from './datapack';
 import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Player } from './career';
 import { book, budgetError, trackTransferCash } from './finance';
+import {careerClub} from './seasons';
+import {worldState,settleAiClub,worldTickClubs,worldTransferWindow,worldEvent} from './world-life';
 import {repairPlayerValue} from "./player-economy";
 
 export type WorldClub = { id: string; apiId: number; name: string; country: string | null; fetchedAt: string | null };
@@ -14,7 +16,7 @@ export type TransferRecord = { id: string; date: string; player: string; playerI
 export const marketClubName = (c: CareerV2, id: string) => id === 'livre' ? 'Sem clube' : [dataPackClubCatalog().find(x=>x.id===id),c.seasonState?.clubs.find(x=>x.id===id),c.worldClubs?.find(x=>x.id===id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))?.name??(/^[0-9]+$/.test(id)?"Clube não identificado":id);
 export const playerIdentity = (p: Player) => p.apiId ? `api:${p.apiId}` : p.id.includes('-api-') ? `api:${p.id.split('-api-')[1]}` : p.id;
 const same = (a: Player, b: Player) => playerIdentity(a) === playerIdentity(b);
-export const clubSquad = (c: CareerV2, id: string): Player[] => id === c.clubId ? c.squad : c.otherSquads?.[id] ?? (dataPackClubCatalog().some(x => x.id === id) ? aiSquad(c, id) : []);
+export const clubSquad = (c: CareerV2, id: string): Player[] => id === c.clubId ? c.squad : c.otherSquads?.[id] ?? (id!=='livre'&&(dataPackClubCatalog().some(x => x.id === id)||c.seasonState?.clubs.some(x=>x.id===id)) ? aiSquad(c, id) : []);
 function putSquad(c: CareerV2, id: string, squad: Player[]) {
   if (id === c.clubId) c.squad = squad; else { c.otherSquads ??= {}; c.otherSquads[id] = squad; }
 }
@@ -92,7 +94,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
   return { career: next };
 }
 
-export function transferPlayer(c: CareerV2, playerId: string, from: string, to: string, terms: DealTerms): { career: CareerV2; error?: string } {
+export function transferPlayer(c: CareerV2, playerId: string, from: string, to: string, terms: DealTerms, internalAiInPlace=false): { career: CareerV2; error?: string } {
   const p = clubSquad(c, from).find(x => x.id === playerId) ?? (from === 'livre' ? c.market.find(x => x.id === playerId && x.clubId === 'livre') : undefined);
   if (!p || from === to) return { career: c, error: 'Jogador indisponível no clube de origem.' };
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
@@ -102,14 +104,14 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const reserved = c.loans?.filter(x => x.owner === to).length ?? 0;
   if (clubSquad(c, to).length + reserved >= 32) return { career: c, error: 'Elenco cheio (máximo 32, incluindo vagas de empréstimos).' };
   if (clubSquad(c, to).some(x => same(x, p))) return { career: c, error: 'Jogador já está no clube.' };
-  const next = structuredClone(c);
+  const next = internalAiInPlace&&from!==c.clubId&&to!==c.clubId?c:structuredClone(c);
   if (terms.fee + (terms.signingBonus ?? 0) > budget(next, to)) return { career: c, error: 'Clube comprador sem saldo suficiente para taxa e luvas.' };
   if (terms.wage < p.wage) return { career: c, error: 'Jogador recusou o salário oferecido.' };
   if (to === c.clubId) { const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage); if (overBudget) return { career: c, error: overBudget }; }
   if (to !== c.clubId && terms.fee > Math.round(p.value * (terms.kind === 'loan' ? 0.16 : 1.2))) return { career: c, error: 'O clube recusou o valor pedido.' };
   const until = addDays(c.date, terms.months * 30);
   const signed = { ...p, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
-  putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
+  if(from!=='livre')putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
   cash(next, to, -terms.fee); cash(next, from, terms.fee);
   if (terms.signingBonus) { if(to===c.clubId){book(next, 'luvas', `Luvas · ${p.name}`, -terms.signingBonus);trackTransferCash(next,-terms.signingBonus);}else cash(next,to,-terms.signingBonus); }
@@ -118,6 +120,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
     next.loans.push({ playerId: p.id, owner: from, borrower: to, until, originalWage: p.wage, originalContract: p.contractUntil });
   }
   next.market = next.market.filter(x => !same(x, p));
+  if(to!==c.clubId&&from!==c.clubId&&terms.kind==='buy')next.market.push(signed);
   if(next.marketWatchlist)next.marketWatchlist=next.marketWatchlist.filter(x=>x.playerId!==p.id);
   if(next.marketSaleList)next.marketSaleList=next.marketSaleList.filter(x=>x.playerId!==p.id);
   next.offers = next.offers.filter(x => x.playerId !== p.id);
@@ -179,28 +182,84 @@ export function processMarketDay(c: CareerV2) {
     c.transferredIn = c.transferredIn.filter(x => x !== p.id); c.transferredOut = c.transferredOut.filter(x => x !== p.id);
     record(c, p, loan.borrower, loan.owner, 'return', 0, loan.originalWage);
   }
-  for (const id of [c.clubId, ...Object.keys(c.otherSquads ?? {})]) {
-    for (const p of [...clubSquad(c, id)]) {
-      if (!p.contractUntil || p.contractUntil >= c.date || c.loans?.some(x => x.playerId === p.id)) continue;
-      if (id !== c.clubId || clubSquad(c, id).length <= 16) {
-        putSquad(c, id, clubSquad(c, id).map(x => x.id === p.id ? { ...x, contractUntil: addDays(c.date, 365) } : x));
-        record(c, p, id, id, 'renew', 0, p.wage, addDays(c.date, 365));
-      } else {
-        putSquad(c, id, clubSquad(c, id).filter(x => x.id !== p.id));
-        c.market.push({ ...p, clubId: 'livre', value: 0 }); record(c, p, id, 'livre', 'release', 0, p.wage);
-      }
-    }
+  // User contracts retain the existing rules. AI contracts are reviewed in a bounded rotation.
+  for (const p of [...c.squad]) {
+    if(!p.contractUntil||p.contractUntil>=c.date||c.loans?.some(x=>x.playerId===p.id))continue;
+    if(c.squad.length<=16){const until=addDays(c.date,365);putSquad(c,c.clubId,c.squad.map(x=>x.id===p.id?{...x,contractUntil:until}:x));record(c,p,c.clubId,c.clubId,'renew',0,p.wage,until);}
+    else {putSquad(c,c.clubId,c.squad.filter(x=>x.id!==p.id));c.market.push({...p,clubId:'livre',value:0,contractUntil:undefined});record(c,p,c.clubId,'livre','release',0,p.wage);}
   }
-  const r = seeded(`ai-market:${c.date}`);
-  if (r() > 0.35) return;
-  const ids = [...new Set([...dataPackClubCatalog().map(x => x.id), ...Object.keys(c.otherSquads ?? {})])].filter(x => x !== c.clubId);
-  const from = ids[Math.floor(r() * ids.length)], to = ids[Math.floor(r() * ids.length)];
-  if (!from || !to || from === to) return;
-  const seller=clubSquad(c,from),buyer=clubSquad(c,to),cashAvailable=budget(c,to);
-  const available=seller.filter(p=>!c.loans?.some(x=>x.playerId===p.id)&&!c.negotiations?.some(x=>x.playerId===p.id&&negotiationActive(x,c.date)));
-  const kind=r()<.25?"loan":"buy";
-  const ranked=available.map(p=>{const fee=Math.round(p.value*(kind==="loan"?.12:1)*sellerPremium(seller,p));return {p,fee,score:buyerUtility(buyer,p,cashAvailable,fee)};}).filter(x=>x.score>=42).sort((a,b)=>b.score-a.score);
-  const pick=ranked[0];if(!pick)return;
-  const result=transferPlayer(c,pick.p.id,from,to,{kind,fee:pick.fee,wage:pick.p.wage,months:kind==="loan"?6:24});
-  if (!result.error) Object.assign(c, result.career);
+  processAutonomousWorld(c);
+}
+const blockedPlayer=(c:CareerV2,p:Player)=>c.loans?.some(x=>x.playerId===p.id)||c.negotiations?.some(x=>x.playerId===p.id&&negotiationActive(x,c.date));
+const depthMin:Record<Player["pos"],number>={GOL:2,DEF:5,MEI:4,ATA:3};
+const canLose=(squad:Player[],p:Player)=>squad.length>18&&squad.filter(x=>x.pos===p.pos).length>depthMin[p.pos];
+function releaseAI(c:CareerV2,id:string,p:Player,compensation=0){
+ const roster=clubSquad(c,id);if(!canLose(roster,p)||blockedPlayer(c,p))return false;
+ if(compensation>budget(c,id))return false;
+ putSquad(c,id,roster.filter(x=>!same(x,p)));if(compensation)cash(c,id,-compensation);
+ c.market=c.market.filter(x=>!same(x,p));c.market.push({...p,clubId:'livre',contractUntil:undefined,value:0});
+ record(c,p,id,'livre','release',0,p.wage);
+ if(compensation)worldEvent(c,{id:'world-exit-'+c.date+'-'+p.id,date:c.date,kind:'info',title:marketClubName(c,id)+' rescinde com '+p.name,body:'Rescisão antecipada por decisão de elenco. Indenização simulada: '+money(compensation)+'.'});
+ return true;
+}
+export function reviewAIContracts(c:CareerV2,id:string){
+ if(id===c.clubId||id==='livre')return;
+ let roster=clubSquad(c,id);if(!roster.length)return;
+ const known=!!c.otherSquads?.[id];
+ const firstYear=c.seasonState?.history[0]?.year??c.season;
+ const initial=(p:Player)=>p.contractUntil??(String(Number(firstYear)+Math.floor(seeded('contract:'+p.id)()*3))+'-12-31');
+ const average=roster.reduce((n,p)=>n+p.rating,0)/roster.length;
+ // Set stable initial contracts only for saved rosters or when an actual renewal/release is needed.
+ if(known&&roster.some(p=>!p.contractUntil)){roster=roster.map(p=>({...p,contractUntil:initial(p)}));putSquad(c,id,roster);}
+ const due=roster.filter(p=>initial(p)<c.date&&!blockedPlayer(c,p));
+ if(due.length&&!known){roster=roster.map(p=>({...p,contractUntil:initial(p)}));putSquad(c,id,roster);}
+ for(const p of due){
+  const current=clubSquad(c,id);if(!current.some(x=>x.id===p.id))continue;
+  const keep=!canLose(current,p)||((p.rating>=average-2||p.age<=22)&&budget(c,id)>=Math.max(0,p.wage*2));
+  if(!keep&&releaseAI(c,id,p))continue;
+  const until=addDays(c.date,p.age>=32?365:730),wage=p.wage;
+  putSquad(c,id,current.map(x=>x.id===p.id?{...x,contractUntil:until,wage}:x));record(c,p,id,id,'renew',0,wage,until);
+ }
+ // Rare mutual termination: weak, surplus veteran and only when the club can pay.
+ if(worldTransferWindow(c.date)&&seeded('exit:'+id+':'+c.date)()<.055){
+  const current=clubSquad(c,id),p=[...current].filter(x=>x.age>=30&&x.rating<=average-5&&canLose(current,x)&&!blockedPlayer(c,x)).sort((a,b)=>a.rating-b.rating)[0];
+  if(p)releaseAI(c,id,p,Math.round(p.wage*2));
+ }
+}
+export function processAutonomousWorld(c:CareerV2){
+ const state=worldState(c);if(state.lastDate===c.date)return;state.lastDate=c.date;
+ const catalog=dataPackClubCatalog(),ids=[...new Set([...catalog.map(x=>x.id),...c.seasonState?.clubs.map(x=>x.id)??[],...Object.keys(c.otherSquads??{})])].filter(id=>id!==c.clubId&&id!=='livre'&&id!=='BYE');
+ if(!ids.length)return;
+ const local=Object.values(c.seasonState?.divisions??{}).find(xs=>xs.includes(c.clubId))?.filter(id=>id!==c.clubId&&ids.includes(id))??[];
+ const selected=worldTickClubs(state,ids,local);
+ // Separate commercial rotation from roster work. Each date does bounded work, even with thousands of clubs.
+ for(const id of selected.commercial){const club=catalog.find(x=>x.id===id)??c.seasonState?.clubs.find(x=>x.id===id);if(club)settleAiClub(c,club);}
+ const activeIds=selected.sporting;
+ for(const id of activeIds)reviewAIContracts(c,id);
+ // Previously owned players with explicit expiring contracts are still handled outside the rotation.
+ for(const [id,squad] of Object.entries(c.otherSquads??{}))if(id!==c.clubId&&id!=='livre'&&!activeIds.includes(id)&&squad.some(p=>p.contractUntil&&p.contractUntil<c.date))reviewAIContracts(c,id);
+ const window=worldTransferWindow(c.date);
+ const random=seeded('world-market:'+c.clubId+':'+c.date);
+ for(const to of activeIds){
+  const buyer=clubSquad(c,to),cashAvailable=budget(c,to);
+  if(!buyer.length||buyer.length>=32||cashAvailable<=0)continue;
+  // Outside registration windows only out-of-contract players are considered.
+  const sellers=window?[...new Set([...activeIds.filter(id=>id!==to),...Array.from({length:2},()=>ids[Math.floor(random()*ids.length)]!).filter(id=>id!==to)])].slice(0,4):[];
+  const free=c.market.filter(p=>p.clubId==='livre'&&!blockedPlayer(c,p)).slice(0,30);
+  const kind=window&&random()<.22?'loan':'buy';
+  const candidates:{p:Player;from:string;fee:number;score:number;kind:'buy'|'loan'}[]=[];
+  for(const from of sellers){
+   const roster=clubSquad(c,from);if(roster.length<=18)continue;
+   for(const p of roster){
+    if(!canLose(roster,p)||blockedPlayer(c,p)||buyer.some(x=>same(x,p)))continue;
+    const fee=Math.max(1,Math.round(p.value*(kind==='loan'?.12:Math.min(1.2,sellerPremium(roster,p)))));
+    const score=buyerUtility(buyer,p,cashAvailable,fee);
+    if(score>=52&&cashAvailable-fee>=p.wage*3)candidates.push({p,from,fee,score,kind});
+   }
+  }
+  for(const p of free){if(buyer.some(x=>same(x,p)))continue;const score=buyerUtility(buyer,p,cashAvailable,0);if(score>=60&&cashAvailable>=p.wage*4)candidates.push({p,from:'livre',fee:0,score:score-3,kind:'buy'});}
+  candidates.sort((a,b)=>b.score-a.score||a.p.id.localeCompare(b.p.id));const pick=candidates[0];
+  if(!pick||random()>(window?.77:.22))continue;
+  transferPlayer(c,pick.p.id,pick.from,to,{kind:pick.kind,fee:pick.fee,wage:pick.p.wage,months:pick.kind==='loan'?6:24},true);
+ }
 }

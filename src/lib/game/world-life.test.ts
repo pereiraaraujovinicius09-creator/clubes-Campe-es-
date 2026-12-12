@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {createCareer,addDays,refreshMarket,type Player} from './career';
+import {CLUBS} from './clubs';
+import {worldState,worldTickClubs,settleAiClub,worldTransferWindow} from './world-life';
+import {processAutonomousWorld,reviewAIContracts} from './transfers';
+import {worldNews} from './club-news';
+describe('autonomous football world',()=>{
+ it('rotates across large catalogs without loading every squad',()=>{const c=createCareer('Teste','corinthians'),s=worldState(c),ids=Array.from({length:99},(_,i)=>'club'+i),seen=new Set<string>();for(let i=0;i<9;i++){const batch=worldTickClubs(s,ids,[]);expect(batch.sporting.length).toBeLessThanOrEqual(3);batch.commercial.forEach(x=>seen.add(x));}expect(seen.size).toBe(99);});
+ it('signs a real simulated contract, pays recurring revenue once and leaves user cash intact',()=>{const c=createCareer('Teste','corinthians'),club=CLUBS.find(x=>x.id==='flamengo')!,own=c.balance;settleAiClub(c,club);const first=c.worldLife!.clubs[club.id]!;expect(first.sponsor.weekly).toBeGreaterThan(0);c.date=addDays(c.date,7);settleAiClub(c,club);expect(c.aiBalances![club.id]).toBe(club.budget+first.sponsor.weekly-first.operatingWeekly);const cash=c.aiBalances![club.id];settleAiClub(c,club);expect(c.aiBalances![club.id]).toBe(cash);expect(c.balance).toBe(own);expect(worldNews(c).some(n=>n.title.includes('patrocinador'))).toBe(true);});
+ it('releases a surplus expired player, preserves him in the market and protects roster depth',()=>{const c=createCareer('Teste','corinthians'),id='flamengo';const pos=['GOL','DEF','MEI','ATA'] as const;const players:Player[]=Array.from({length:24},(_,i)=>({id:'p'+i,name:'Jogador '+i,clubId:id,age:30,pos:pos[i%4]!,rating:i===0?40:75,value:100000,wage:1000,contractUntil:i===0?addDays(c.date,-1):addDays(c.date,365)}));c.otherSquads={[id]:players};reviewAIContracts(c,id);expect(c.otherSquads[id]!.some(p=>p.id==='p0')).toBe(false);expect(refreshMarket(c,c.date).some(p=>p.id==='p0'&&p.clubId==='livre')).toBe(true);expect(c.transferHistory?.some(t=>t.kind==='release'&&t.ai)).toBe(true);});
+ it('processes one date only, protects the managed squad and produces independent news',()=>{const c=createCareer('Teste','corinthians'),ids=c.squad.map(p=>p.id);processAutonomousWorld(c);const snapshot=JSON.stringify(c);processAutonomousWorld(c);expect(JSON.stringify(c)).toBe(snapshot);expect(c.squad.map(p=>p.id)).toEqual(ids);expect(worldNews(c).length).toBeGreaterThan(0);});
+ it('uses simulated registration windows',()=>{expect(worldTransferWindow('2026-01-10')).toBe(true);expect(worldTransferWindow('2026-07-10')).toBe(true);expect(worldTransferWindow('2026-05-10')).toBe(false);});
+});
