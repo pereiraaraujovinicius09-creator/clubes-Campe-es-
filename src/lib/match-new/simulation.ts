@@ -88,6 +88,14 @@ function targetFor(w:MatchWorld,s:MatchSide,p:MatchAthlete,i:number,plan:TeamPla
  else if(p.role==="DEF"){x=bx+(attackX-48)*(has?.2:.13)+(has?5:-6);y=by+(w.ball.y-by)*.2;}
  else if(p.role==="MEI"){x=bx+(attackX-48)*.3+(has?10:-6);y=by+(w.ball.y-by)*.3;}
  else{x=bx+(attackX-48)*.24+(has?15:-10);y=by+(w.ball.y-by)*.24;}
+ if(w.restart){
+  if(w.restart.side===s&&w.restart.takerId===p.id)return {x:w.restart.x,y:w.restart.y};
+  if(w.restart.side!==s&&w.restart.kind==="freekick"&&p.role==="DEF"&&attackX<39){
+   const defenders=club.starters.filter(a=>a.role==="DEF"&&!a.red&&!a.injured);
+   const k=defenders.findIndex(a=>a.id===p.id);
+   if(k>=0&&k<3)return {x:world(clamp(attackX-9,6,94),s),y:clamp(w.restart.y+(k-1)*3.2,7,93)};
+  }
+ }
  if(w.ball.mode==="loose"&&presserId===p.id)return {x:clamp(w.ball.x,1,99),y:clamp(w.ball.y,1,99)};
  if(has&&w.ball.mode==="pass"&&w.ball.targetId===p.id&&w.ball.passDestination)return w.ball.passDestination;
  if(!has&&p.role!=="GOL"){
@@ -237,7 +245,15 @@ function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete,penalty=false){
  const roll=rng(w);const result=roll<quality?"goal":roll<quality+.34?"save":"miss";
  if(result!=="miss")w.stats[s].target++;
  w.ball.mode="shot";w.ball.ownerId=null;w.ball.targetId=null;
- w.ball.vx=(s==="home"?1:-1)*3.2;w.ball.vy=(50-w.ball.y)*.035;w.ball.vz=1.2;w.ball.spin=(rng(w)-.5)*.16;
+ // The projected shot now actually reaches the goal line or keeper before resolution.
+ const endX=s==="home"?100:0;
+ const post=result==="miss"&&roll<Math.min(.99,quality+.38);
+ const endY=post?(w.ball.y<50?43:57):result==="miss"?(w.ball.y<50?35:65):result==="save"?50:46+(roll/Math.max(.001,quality))*8;
+ const flight=Array.from({length:7},(_,i)=>Math.pow(.98,i+1)).reduce((a,b)=>a+b,0);
+ const targetX=result==="save"?(s==="home"?96:4):endX;
+ w.ball.vx=(targetX-w.ball.x)/flight;w.ball.vy=(endY-w.ball.y)/flight;w.ball.vz=.7;w.ball.spin=0;
+ rng(w); // preserve deterministic random sequence of existing saves
+ w.ball.postShot=post;
  w.pendingShot={side:s,shooterId:p.id,keeperId:keeper?.id??"",result,ticks:0};
  (w.shotHistory??=[]).push({side:s,minute:w.minute,xg:quality,outcome:result==="save"?"saved":result,distance:Math.hypot(d,(w.ball.y-50)*.68),angle:angle*180/Math.PI});
  log(w,"shot",`${p.name} bate para o gol!`,s);
@@ -258,10 +274,13 @@ function resolveShot(w:MatchWorld){
   w.stats[def].saves=(w.stats[def].saves??0)+1;keeper.ratingMatch+=.4;log(w,"save",`${keeper.name} espalma a finalização!`,def);
   if(rng(w)<.28){restartPlay(w,s,"corner",s==="home"?99:1,w.ball.y<50?1:99);}
   else{w.ball.x=s==="home"?91:9;changeOwner(w,def,keeper);}
+ }else if(w.ball.postShot){
+  log(w,"miss",`${shooter?.name??"O atacante"} acerta a trave! A bola volta para o campo.`,s);
+  changeOwner(w,s,null);w.ball.x=s==="home"?98:2;w.ball.y=clamp(w.ball.y,43,57);w.ball.vx=s==="home"?-2.8:2.8;w.ball.vy=w.ball.y<50?1:-1;
  }else{
   log(w,"miss",`${shooter?.name??"O atacante"} manda para fora.`,s);restartPlay(w,def,"goalkick",s==="home"?94:6,50);
  }
- delete w.pendingShot;
+ delete w.pendingShot;delete w.ball.postShot;
 }
 function decideWithBall(w:MatchWorld,s:MatchSide,p:MatchAthlete){
  if(p.role==="GOL"){passBall(w,s,p);return;}
@@ -347,6 +366,7 @@ function tickBall(w:MatchWorld){
   }
   decideWithBall(w,s,carrier);return;
  }
+ if(b.mode==="loose"&&(Math.abs(b.vx)+Math.abs(b.vy)>.08)){b.x=clamp(b.x+b.vx,1,99);b.y=clamp(b.y+b.vy,1,99);b.vx*=.76;b.vy*=.76;}
  const h=closest(w,"home",b.x,b.y),a=closest(w,"away",b.x,b.y);const side=(h?.d??999)<(a?.d??999)?"home":"away";const loose=side==="home"?h:a;if(loose&&loose.d<2.5)changeOwner(w,side,loose.p);
 }
 function manageCpu(w:MatchWorld,s:MatchSide){
