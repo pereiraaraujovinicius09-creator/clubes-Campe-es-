@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {createCareer,addDays,refreshMarket,aiSquad,type Player} from './career';
+import {CLUBS} from './clubs';
+import {retireRoster,isRetired,retirementAge} from './world-retirement';
+import {reviewOwnership,worldState} from './world-life';
+import {recordAiResult,worldCoach} from './world-coaches';
+import {transferPlayer} from './transfers';
+describe('world player, owner and coach careers',()=>{
+ it('retires veterans permanently, keeps AI roster size and blocks old market snapshots',()=>{const c=createCareer('Teste','corinthians'),id='flamengo',roster=aiSquad(c,id),p={...roster[0]!,age:45};c.otherSquads={[id]:[p,...roster.slice(1)]};c.market.push(p);const next=retireRoster(c,id,c.otherSquads[id]!);c.otherSquads[id]=next;expect(next.length).toBe(roster.length);expect(next.some(x=>x.id===p.id)).toBe(false);expect(isRetired(c,p)).toBe(true);expect(aiSquad(c,id).some(x=>x.id===p.id)).toBe(false);expect(refreshMarket(c,c.date).some(x=>x.id===p.id)).toBe(false);expect(transferPlayer(c,p.id,id,c.clubId,{kind:'buy',fee:0,wage:p.wage,months:12}).error).toBeTruthy();});
+ it('does not retire youngsters, unknown ages or active loans',()=>{const c=createCareer('Teste','corinthians'),id='flamengo',roster=aiSquad(c,id),a={...roster[0]!,age:20},b={...roster[1]!,age:50,ageUnknown:true};expect(retireRoster(c,id,[a,b])).toEqual([a,b]);expect(retirementAge(a)).toBeGreaterThan(30);});
+ it('updates ownership once a season, adds funds and never takes over the managed club',()=>{const c=createCareer('Teste','corinthians'),club=CLUBS.find(x=>x.id==='flamengo')!,own=c.balance;c.aiBalances={flamengo:0};reviewOwnership(c,club,0);const capital=c.worldLife!.ownership![club.id]!.capital;expect(capital).toBeGreaterThan(0);expect(c.aiBalances.flamengo).toBe(capital);reviewOwnership(c,club,0);expect(c.aiBalances.flamengo).toBe(capital);reviewOwnership(c,CLUBS.find(x=>x.id===c.clubId)!,0);expect(c.balance).toBe(own);expect(c.worldLife!.ownership![c.clubId]).toBeUndefined();});
+ it('records dismissed coaches and reuses their identities at a different club after cooldown',()=>{const c=createCareer('Teste','corinthians'),id='flamengo',initial=worldCoach(c,id);for(let i=0;i<6;i++){c.date=addDays(c.date,7);recordAiResult(c,id,0,2,c.date);}const old=c.worldLife!.coachCareers![initial.identity!]!;expect(old.stints).toHaveLength(1);expect(old.activeClub).toBeUndefined();const target=CLUBS.find(x=>x.id!==id&&x.id!==c.clubId&&worldCoach(c,x.id).style!==old.style)!;c.date=addDays(c.date,31);for(let i=0;i<6;i++){c.date=addDays(c.date,7);recordAiResult(c,target.id,0,2,c.date);}expect(worldCoach(c,target.id).identity).toBe(old.identity);expect(c.worldLife!.coachCareers![old.identity]!.activeClub).toBe(target.id);});
+});

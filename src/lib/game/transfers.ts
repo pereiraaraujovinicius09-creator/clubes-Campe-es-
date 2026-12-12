@@ -5,7 +5,8 @@ import { addDays, aiSquad, money, seeded, squadFromApi, type CareerV2, type Play
 import { book, budgetError, trackTransferCash } from './finance';
 import {careerClub} from './seasons';
 import {clubStrategy,transferPreference} from './world-coaches';
-import {worldState,settleAiClub,worldTickClubs,worldTransferWindow,worldEvent} from './world-life';
+import {worldState,settleAiClub,worldTickClubs,worldTransferWindow,worldEvent,reviewOwnership} from './world-life';
+import {isRetired,retireRoster} from './world-retirement';
 import {repairPlayerValue} from "./player-economy";
 
 export type WorldClub = { id: string; apiId: number; name: string; country: string | null; fetchedAt: string | null };
@@ -49,7 +50,7 @@ export function importWorldSquad(c: CareerV2, club: Omit<WorldClub, 'id'>, api: 
   // Once imported, the career's ownership is authoritative. A later API refresh must not undo deals.
   if (next.otherSquads?.[id]) return next;
   const occupied = [...next.squad, ...Object.values(next.otherSquads ?? {}).flat()];
-  const players = squadFromApi(id, CLUBS.find(x => x.id === id)?.rating ?? 76, api).filter(p => !occupied.some(x => same(x, p))).map(p => ({ ...p, contractUntil: addDays(next.date, 730) }));
+  const players = squadFromApi(id, CLUBS.find(x => x.id === id)?.rating ?? 76, api).filter(p => !isRetired(next,p)&&!occupied.some(x => same(x, p))).map(p => ({ ...p, contractUntil: addDays(next.date, 730) }));
   putSquad(next, id, players);
   next.market = [...next.market.filter(p=>!players.some(x=>same(x,p))), ...players];
   return next;
@@ -67,7 +68,7 @@ function validTerms(t: DealTerms) {
 export const negotiationActive=(d:Negotiation,date:string)=>["pending","counter","accepted"].includes(d.status)&&d.expires>=date;
 export function negotiationPlayer(c:CareerV2,d:Negotiation):Player|undefined {
   const current=d.fromClub==="livre"?c.market.find(p=>p.id===d.playerId&&p.clubId==="livre"):clubSquad(c,d.fromClub).find(p=>p.id===d.playerId);
-  return current??(d.fromClub==="livre"&&negotiationActive(d,c.date)?d.playerSnapshot:undefined);
+  const candidate=current??(d.fromClub==="livre"&&negotiationActive(d,c.date)?d.playerSnapshot:undefined);return candidate&&!isRetired(c,candidate)?candidate:undefined;
 }
 export function counterIncomingOffer(c:CareerV2,id:string,fee:number):{career:CareerV2;error?:string}{
   const offer=c.offers.find(o=>o.id===id),player=c.squad.find(p=>p.id===offer?.playerId);
@@ -82,7 +83,7 @@ export function counterIncomingOffer(c:CareerV2,id:string,fee:number):{career:Ca
 export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { career: CareerV2; error?: string } {
   const listed = c.market.find(x => x.id === playerId);
   const p = listed && (listed.clubId === 'livre' ? listed : clubSquad(c, listed.clubId).find(x=>x.id===playerId));
-  if (!p || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
+  if (!p || isRetired(c,p) || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Jogador já está emprestado.' };
   if (c.negotiations?.some(x => x.playerId === p.id && ['pending', 'counter', 'accepted'].includes(x.status))) return { career: c, error: 'Já existe uma negociação aberta.' };
@@ -97,7 +98,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
 
 export function transferPlayer(c: CareerV2, playerId: string, from: string, to: string, terms: DealTerms, internalAiInPlace=false): { career: CareerV2; error?: string } {
   const p = clubSquad(c, from).find(x => x.id === playerId) ?? (from === 'livre' ? c.market.find(x => x.id === playerId && x.clubId === 'livre') : undefined);
-  if (!p || from === to) return { career: c, error: 'Jogador indisponível no clube de origem.' };
+  if (!p || isRetired(c,p) || from === to) return { career: c, error: 'Jogador indisponível no clube de origem.' };
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Não é possível negociar um jogador emprestado.' };
   if (to === 'livre') return { career: c, error: 'Selecione um clube comprador.' };
@@ -206,6 +207,7 @@ function releaseAI(c:CareerV2,id:string,p:Player,compensation=0){
 export function reviewAIContracts(c:CareerV2,id:string){
  if(id===c.clubId||id==='livre')return;
  let roster=clubSquad(c,id);if(!roster.length)return;
+ const retired=retireRoster(c,id,roster);if(retired!==roster){putSquad(c,id,retired);roster=retired;}
  const known=!!c.otherSquads?.[id];
  const firstYear=c.seasonState?.history[0]?.year??c.season;
  const initial=(p:Player)=>p.contractUntil??(String(Number(firstYear)+Math.floor(seeded('contract:'+p.id)()*3))+'-12-31');
@@ -234,7 +236,7 @@ export function processAutonomousWorld(c:CareerV2){
  const local=Object.values(c.seasonState?.divisions??{}).find(xs=>xs.includes(c.clubId))?.filter(id=>id!==c.clubId&&ids.includes(id))??[];
  const selected=worldTickClubs(state,ids,local);
  // Separate commercial rotation from roster work. Each date does bounded work, even with thousands of clubs.
- for(const id of selected.commercial){const club=catalog.find(x=>x.id===id)??c.seasonState?.clubs.find(x=>x.id===id);if(club)settleAiClub(c,club);}
+ for(const id of selected.commercial){const club=catalog.find(x=>x.id===id)??c.seasonState?.clubs.find(x=>x.id===id);if(club){settleAiClub(c,club);reviewOwnership(c,club);}}
  const activeIds=selected.sporting;
  for(const id of activeIds)reviewAIContracts(c,id);
  // Previously owned players with explicit expiring contracts are still handled outside the rotation.
@@ -246,7 +248,7 @@ export function processAutonomousWorld(c:CareerV2){
   if(!buyer.length||buyer.length>=32||cashAvailable<=0)continue;
   // Outside registration windows only out-of-contract players are considered.
   const sellers=window?[...new Set([...activeIds.filter(id=>id!==to),...Array.from({length:2},()=>ids[Math.floor(random()*ids.length)]!).filter(id=>id!==to)])].slice(0,4):[];
-  const free=c.market.filter(p=>p.clubId==='livre'&&!blockedPlayer(c,p)).slice(0,30);
+  const free=c.market.filter(p=>p.clubId==='livre'&&!isRetired(c,p)&&!blockedPlayer(c,p)).slice(0,30);
   const kind=window&&random()<(strategy==='economical'?.48:strategy==='developer'?.28:.15)?'loan':'buy';
   const candidates:{p:Player;from:string;fee:number;score:number;kind:'buy'|'loan'}[]=[];
   for(const from of sellers){

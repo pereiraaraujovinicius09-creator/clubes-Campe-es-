@@ -2,8 +2,9 @@ import type {Club} from './clubs';
 import type {CareerV2,NewsItem} from './career';
 import {addDays,seeded,money} from './career';
 export type AiSponsor={name:string;weekly:number;start:string;until:string};
+export type AiOwnership={model:'association'|'investment';name:string;since:string;lastReviewYear:string;capital:number};
 export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number};
-export type WorldLife={coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
+export type WorldLife={retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
 export function worldState(c:CareerV2):WorldLife{return c.worldLife??=( {commercialCursor:0,sportCursor:0,localCursor:0,clubs:{},events:[]} );}
 export function worldEvent(c:CareerV2,event:NewsItem){const s=worldState(c);if(!s.events.some(x=>x.id===event.id))s.events=[event,...s.events].slice(0,100);}
 const sample=(ids:string[],start:number,n:number)=>Array.from({length:Math.min(ids.length,n)},(_,i)=>ids[(start+i)%ids.length]!);
@@ -36,4 +37,21 @@ export function settleAiClub(c:CareerV2,club:Club){
  if(old&&old.sponsor.until>c.date){s.clubs[club.id]={...old,lastDate:c.date,operatingWeekly};return;}
  const sponsor=contract(c,club);s.clubs[club.id]={lastDate:c.date,sponsor,operatingWeekly};
  worldEvent(c,{id:'world-sponsor-'+club.id+'-'+c.date,date:c.date,kind:'info',title:club.name+(old?' fecha novo patrocínio':' anuncia patrocinador máster'),body:sponsor.name+' (marca fictícia) · '+money(sponsor.weekly)+' por semana · até '+sponsor.until+'. Receita e despesas são simuladas no caixa do clube.'});
+}
+
+const investors=['Grupo Horizonte','Atlântico Capital','Aurora Esportes','Vértice Participações','Estelar Futebol'];
+export function reviewOwnership(c:CareerV2,club:Club,roll=seeded('ownership:'+club.id+':'+c.season)()){
+ if(club.id===c.clubId)return;
+ const state=worldState(c),owners=state.ownership??={},old=owners[club.id];
+ if(old?.lastReviewYear===c.season)return;
+ const current:AiOwnership=old??{model:'association',name:'Conselho do clube',since:(c.seasonState?.history[0]?.year??c.season)+'-01-01',lastReviewYear:'',capital:0};
+ owners[club.id]={...current,lastReviewYear:c.season};
+ const cash=c.aiBalances?.[club.id]??club.budget,distress=cash<Math.max(1_000_000,club.budget*.2);
+ // Rare fictional scenario, independent of real-world legal ownership.
+ if(roll>=(distress?.12:.025)||current.since===c.date)return;
+ const r=seeded('investor:'+club.id+':'+c.season),name=investors[Math.floor(r()*investors.length)]!;
+ const amount=Math.max(500_000,Math.min(80_000_000,Math.round(Math.max(0,club.budget)*(.25+r()*.35)/1000)*1000));
+ const balance=c.aiBalances??={};balance[club.id]=(balance[club.id]??club.budget)+amount;
+ owners[club.id]={model:'investment',name,since:c.date,lastReviewYear:c.season,capital:current.capital+amount};
+ worldEvent(c,{id:'world-owner-'+club.id+'-'+c.season,date:c.date,kind:'info',title:club.name+' anuncia nova gestão investidora',body:name+' assume a gestão simulada do futebol e injeta '+money(amount)+' no caixa. Cenário fictício da carreira, não notícia real.'});
 }

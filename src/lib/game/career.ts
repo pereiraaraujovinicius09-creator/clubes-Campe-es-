@@ -15,6 +15,7 @@ import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt,
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
 import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
+import {isRetired,ageUnstoredPlayer} from './world-retirement';
 import {dressingRoom,trackDressingRoom,type DressingRoom} from "./dressing-room";
 import {tickClubPlan} from "./club-planning";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
@@ -282,13 +283,10 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
 export function aiSquad(career: CareerV2, clubId: string) {
   const stored = career.otherSquads?.[clubId];
   const clubName=careerClub(career,clubId).name;
-  if (stored) return stored.filter(p => p.clubId === clubId).map(p=>ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))));
-  const imported = dataPackSquad(clubId);
-  if (imported.length) return imported.filter(p=>!career.transferredIn.includes(p.id)).map(p=>ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season))));
-  const packed = brasil2026Squad(clubId);
-  if (packed.length) return packed.map(p=>ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))).filter(p => !career.transferredIn.includes(p.id));
-  const c = clubById(clubId);
-  return generateSquad(clubId, c.rating).filter((p) => !career.transferredIn.includes(p.id));
+  if (stored) return stored.filter(p => p.clubId === clubId&&!isRetired(career,p)).map(p=>ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))));
+  const imported = dataPackSquad(clubId),packed=imported.length?imported:brasil2026Squad(clubId);
+  const source=packed.length?packed:generateSquad(clubId,clubById(clubId).rating);
+  return source.filter(p=>!career.transferredIn.includes(p.id)&&!isRetired(career,p)).map(p=>ageUnstoredPlayer(career,ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))));
 }
 export function aiRating(career: CareerV2, clubId: string) {
   return teamRating(aiSquad(career, clubId));
@@ -363,7 +361,7 @@ export function refreshMarket(career: CareerV2, date: string): Player[] {
     const player: Player = { id: `fa-${date}-${i}`, clubId: "livre", pos, age, rating: rt, value: 0, wage: playerWage(rt), name: `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}` };
     pool.push(applyTraits(player, `traits-fa:${date}:${i}`));
   }
-  return [...new Map(pool.filter(p => p && !career.squad.some(x => x.id === p.id) && !career.loans?.some(l => l.playerId === p.id)).map((p) => [p.id, p])).values()].sort((a, b) => b.rating - a.rating);
+  return [...new Map(pool.filter(p => p && !isRetired(career,p) && !career.squad.some(x => x.id === p.id) && !career.loans?.some(l => l.playerId === p.id)).map((p) => [p.id, p])).values()].sort((a, b) => b.rating - a.rating);
 }
 
 export const money = (v: number) => {

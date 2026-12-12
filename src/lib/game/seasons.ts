@@ -10,6 +10,7 @@ import { agePlayer, addDays, advanceDay, advanceDaySteps, aiSquad, bestEleven, m
 import { ensureTraits } from './player-traits';
 import { simulateMatch } from '@/lib/career/simulation';
 import {coachFormation,coachTactics,recordAiResult} from './world-coaches';
+import {retireRoster} from './world-retirement';
 import {tacticalStrength} from './tactics';
 import { brDay, trackSeason } from './bux';
 import {clubLife} from "./club-life";
@@ -797,10 +798,10 @@ function* startNextSeasonSteps(c: CareerV2, today: string = brDay(),stage:(text:
     const traits = p.traits ? { ...p.traits, experience: Math.min(95, (p.traits.experience ?? 50) + 5) } : undefined;
     return { ...aged, ...(traits ? { traits } : {}), ...(id !== c.clubId ? { wage: playerWage(aged.rating) } : {}) };
   });
-  next.squad = evolve(next.squad, c.clubId);
+  next.squad = retireRoster(next,c.clubId,evolve(next.squad,c.clubId));
   for (const [id, players] of Object.entries(next.otherSquads ?? {})) {
     yield;
-    const developed = evolve(players, id);
+    const developed = retireRoster(next,id,evolve(players,id));
     next.otherSquads ??= {}; next.otherSquads[id] = developed;
     // Simulated academy recruitment replenishes depleted AI squads, never replaces owned players.
     if (developed.length < 22) next.otherSquads[id].push(...generateSquad(id, teamRating(developed), `academy-${next.season}`).slice(0, 22 - developed.length).map(p => ({ ...p, age: 18, contractUntil: addDays(next.date, 730) })));
