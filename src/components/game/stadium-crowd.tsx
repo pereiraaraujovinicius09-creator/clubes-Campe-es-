@@ -5,27 +5,27 @@ import {chooseChant,chantUrl,isFiel,loadBundledChantPack,type ChantPack} from "@
 import {StadiumAudio} from "@/lib/game/stadium-audio";
 import {crowdIntensity,type SupportersProfile} from "@/lib/game/supporters";
 const fallback=(name:string):SupportersProfile=>({name:"Torcida do "+name,kind:"generic",intensity:.65,special:false});
-export function StadiumCrowd({homeName,home,awayName,away,running,minute,homeGoals,awayGoals,chances=0,momentum=0,compact=false}:{homeName:string;home?:SupportersProfile;awayName:string;away?:SupportersProfile;running:boolean;minute:number;homeGoals:number;awayGoals:number;chances?:number;momentum?:number;compact?:boolean}){
+export function StadiumCrowd({homeName,home,awayName,away,running,minute,homeGoals,awayGoals,chances=0,momentum=0,compact=false,finished=false}:{homeName:string;home?:SupportersProfile;awayName:string;away?:SupportersProfile;running:boolean;minute:number;homeGoals:number;awayGoals:number;chances?:number;momentum?:number;compact?:boolean;finished?:boolean}){
  const profile=home??fallback(homeName),visitors=away??fallback(awayName);
  const [enabled,setEnabled]=useState(false),[volume,setVolume]=useState(()=>Math.min(70,readGameSettings().crowdVolume)),[error,setError]=useState("");
  const audio=useRef<StadiumAudio|null>(null),alive=useRef(true),previous=useRef({homeGoals,awayGoals,chances});
  const fiel=isFiel(homeName)||isFiel(awayName),fielHome=isFiel(homeName),opponent=fielHome?awayName:homeName;
  const [pack,setPack]=useState<ChantPack|null>(null);
  const recording=useRef<HTMLAudioElement|null>(null),url=useRef<string|null>(null),lastTrack=useRef<string|undefined>(undefined),lastGoals=useRef(fielHome?homeGoals:awayGoals);
- const situation=useRef({running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome});situation.current={running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome};
+ const situation=useRef({running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome,finished,fiel});situation.current={running,minute,homeGoals,awayGoals,momentum,enabled,volume,opponent,fielHome,finished,fiel};
  useEffect(()=>{let active=true;if(fiel)void loadBundledChantPack().then(p=>{if(active)setPack(p);}).catch(()=>{if(active)setPack(null);});else setPack(null);return()=>{active=false;};},[fiel]);
  const stopRecording=()=>{recording.current?.pause();if(recording.current){recording.current.onended=null;recording.current.onerror=null;recording.current.src="";}recording.current=null;if(url.current)URL.revokeObjectURL(url.current);url.current=null;};
  useEffect(()=>{return stopRecording;},[]);
  const playChant=(goal=false)=>{
-  const v=situation.current;if(!pack||!v.enabled||!v.running||document.hidden||!readGameSettings().crowd)return;
-  const track=chooseChant(pack.tracks,v.opponent,v.minute,v.fielHome?v.homeGoals:v.awayGoals,v.fielHome?v.awayGoals:v.homeGoals,v.fielHome?v.momentum:-v.momentum,lastTrack.current,goal);
+  const v=situation.current;if(!pack||!v.fiel||!v.enabled||(!v.running&&!v.finished)||document.hidden||!readGameSettings().crowd)return;
+  const track=chooseChant(pack.tracks,v.opponent,v.minute,v.fielHome?v.homeGoals:v.awayGoals,v.fielHome?v.awayGoals:v.homeGoals,v.fielHome?v.momentum:-v.momentum,lastTrack.current,goal,v.finished);
   if(!track)return;stopRecording();lastTrack.current=track.id;
-  url.current=chantUrl(track);const a=new Audio(url.current);recording.current=a;a.volume=v.volume/100*(v.fielHome?.76:.42);a.onended=()=>{stopRecording();playChant();};a.onerror=()=>{if(recording.current===a)stopRecording();};void a.play().catch(()=>{if(recording.current===a)stopRecording();});
+  url.current=chantUrl(track);const a=new Audio(url.current);recording.current=a;a.volume=v.volume/100*(v.fielHome?.76:.42);a.onended=()=>{stopRecording();if(!situation.current.finished)playChant();};a.onerror=()=>{if(recording.current===a)stopRecording();};void a.play().catch(()=>{if(recording.current===a)stopRecording();});
  };
- useEffect(()=>{if(!fiel||!pack||!running||!enabled||document.hidden){stopRecording();return;}if(!recording.current)playChant();return stopRecording;},[pack,fiel,running,enabled,opponent]);
+ useEffect(()=>{if(!fiel||!pack||(!running&&!finished)||!enabled||document.hidden){stopRecording();return;}if(!recording.current)playChant();return stopRecording;},[pack,fiel,running,enabled,opponent,finished]);
  useEffect(()=>{const total=fielHome?homeGoals:awayGoals;if(total>lastGoals.current&&fiel&&pack&&running&&enabled)playChant(true);lastGoals.current=total;},[homeGoals,awayGoals,fielHome,fiel,pack,running,enabled]);
  useEffect(()=>{if(recording.current)recording.current.volume=volume/100*(fielHome?.76:.42);},[volume,fielHome]);
- useEffect(()=>{const refresh=()=>{if(document.hidden)stopRecording();else if(!recording.current)playChant();};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[pack,fiel,enabled,running]);
+ useEffect(()=>{const refresh=()=>{if(document.hidden)stopRecording();else if(!recording.current)playChant();};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[pack,fiel,enabled,running,finished]);
  const strength=crowdIntensity(profile,homeGoals,awayGoals,minute,momentum);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;audio.current?.dispose();audio.current=null;};},[]);
  const toggle=async()=>{if(enabled){audio.current?.setActive(false);setEnabled(false);return;}
