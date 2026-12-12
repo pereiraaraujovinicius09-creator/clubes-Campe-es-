@@ -29,7 +29,7 @@ export function rivalUse(name:string):ChantUse|null{
 export function chooseChant(tracks:ChantTrack[],opponent:string,minute:number,goals:number,against:number,momentum:number,previous?:string,goal=false,finished=false,recent:readonly string[]=[]):ChantTrack|undefined{
  const rival=rivalUse(opponent);
  const rivalry:ChantUse[]=rival?[rival,"sp-rivals"]:[];
- // Goal roar is handled by StadiumAudio. Do not mislabel a normal chant as a goal recording.
+ // Only a validated goal recording can replace a chant on a Fiel goal. No synthetic crowd fallback.
  const priorities:ChantUse[]=finished?(goals>against?["victory"]:[]):goal?["goal"]:minute<4?["opening",...rivalry,"normal","support"]:goals<against?["support","pressure","normal","opening"]:momentum>20?["pressure",...rivalry,"celebration","normal","support","opening"]:goals>against?["celebration",...rivalry,"normal","support","pressure","opening"]:[...rivalry,"normal","support","opening","pressure","celebration"];
  const eligible=tracks.filter(t=>priorities.includes(t.use));
  if(!eligible.length)return undefined;

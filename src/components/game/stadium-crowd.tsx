@@ -28,15 +28,22 @@ export function StadiumCrowd({homeName,home,awayName,running,minute,homeGoals,aw
  useEffect(()=>{const refresh=()=>{if(document.hidden)stopRecording();else if(!recording.current)playChant();};document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[pack,fiel,enabled,running,finished]);
  const strength=crowdIntensity(profile,homeGoals,awayGoals,minute,momentum);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;audio.current?.dispose();audio.current=null;};},[]);
- const activateAudio=async()=>{if(audio.current||!readGameSettings().crowd)return;
-  try{audio.current=new StadiumAudio(profile.special);await audio.current.enable();if(!alive.current)return;audio.current.setVolume(volume/100);audio.current.setIntensity(strength);audio.current.setActive(running&&!document.hidden);setEnabled(true);}
-  catch{audio.current?.dispose();audio.current=null;setEnabled(false);}
+ // Corinthians matches are recordings-only, including away games. Never synthesize
+ // crowd noise, drums or goal reactions over the Fiel recordings, even if loading fails.
+ useEffect(()=>{if(fiel){audio.current?.dispose();audio.current=null;}},[fiel]);
+ const activateAudio=async()=>{if(situation.current.fiel||audio.current||!readGameSettings().crowd)return;
+  let instance:StadiumAudio|null=null;
+  try{instance=new StadiumAudio(profile.special);audio.current=instance;await instance.enable();if(!alive.current||situation.current.fiel||audio.current!==instance)return;instance.setVolume(volume/100);instance.setIntensity(strength);instance.setActive(situation.current.running&&!document.hidden);setEnabled(true);}
+  catch{instance?.dispose();if(audio.current===instance){audio.current=null;setEnabled(false);}}
  };
- useEffect(()=>{if(!readGameSettings().crowd)return;const activate=()=>{if(!readGameSettings().crowd)return;if(!audio.current)void activateAudio();else if(!recording.current)playChant();};document.addEventListener("pointerup",activate);return()=>document.removeEventListener("pointerup",activate);},[pack,enabled]);
- useEffect(()=>{const refresh=()=>audio.current?.setActive(enabled&&running&&!document.hidden);refresh();document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[enabled,running]);
+ useEffect(()=>{const activate=()=>{if(!readGameSettings().crowd)return;
+  if(fiel){situation.current.enabled=true;setEnabled(true);if(!recording.current)playChant();return;}
+  if(!audio.current)void activateAudio();
+ };document.addEventListener("pointerup",activate);return()=>document.removeEventListener("pointerup",activate);},[pack,enabled,fiel]);
+ useEffect(()=>{const refresh=()=>audio.current?.setActive(!fiel&&enabled&&running&&!document.hidden);refresh();document.addEventListener("visibilitychange",refresh);return()=>document.removeEventListener("visibilitychange",refresh);},[enabled,running,fiel]);
  useEffect(()=>{audio.current?.setVolume(volume/100);},[volume]);
  useEffect(()=>{audio.current?.setIntensity(strength);},[strength]);
- useEffect(()=>{const old=previous.current;previous.current={homeGoals,awayGoals,chances};if(homeGoals>old.homeGoals)audio.current?.react("home-goal");else if(awayGoals>old.awayGoals)audio.current?.react("away-goal");else if(chances>old.chances)audio.current?.react("chance");},[homeGoals,awayGoals,chances]);
+ useEffect(()=>{const old=previous.current;previous.current={homeGoals,awayGoals,chances};if(fiel)return;if(homeGoals>old.homeGoals)audio.current?.react("home-goal");else if(awayGoals>old.awayGoals)audio.current?.react("away-goal");else if(chances>old.chances)audio.current?.react("chance");},[homeGoals,awayGoals,chances,fiel]);
  // Audio-only controller: no matchday overlay or layout space.
  return null;
 }
