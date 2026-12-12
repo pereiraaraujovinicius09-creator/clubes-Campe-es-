@@ -1,0 +1,33 @@
+name: Publicar APK 132
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-apk-132.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClubeCampeaoWorld-Original-APK
+          run-id: '48905065125'
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Publicar arquivo original
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(find apk -type f -iname '*.apk')
+          if [ "${#files[@]}" -ne 1 ]; then echo 'Expected exactly one APK'; exit 1; fi
+          cp "${files[0]}" Club-Champions-132.apk
+          if ! gh release view apk-132 >/dev/null 2>&1; then
+            gh release create apk-132 --target b1c1a76b8add569d78135ce4e81e1660b6552bb0 --title 'Club Champions - APK 132' --notes 'APK Android original, build 132.'
+          fi
+          gh release upload apk-132 Club-Champions-132.apk --clobber
+          gh release view apk-132 --json url,assets
