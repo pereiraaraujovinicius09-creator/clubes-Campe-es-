@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import {describe,expect,it} from "vitest";
 import {chooseChant,isFiel,parseChantPack,rivalUse,type ChantTrack} from "./fiel-chants";
 const track=(id:string,use:ChantTrack["use"]):ChantTrack=>({id,audio:"AAAA",use});
@@ -27,3 +28,4 @@ describe("Fiel crowd pack",()=>{
   expect(rivalUse("São Paulo FC")).toBe("sao-paulo");
  });
 });
+it("ships all eleven Fiel recordings in the public game assets",()=>{const p=parseChantPack(readFileSync(new URL("../../../public/audio/fiel.crowdpack.json",import.meta.url),"utf8"));expect(p.tracks).toHaveLength(11);expect(p.tracks.every(t=>t.audio.length>10000)).toBe(true);expect(p.tracks.some(t=>t.use==="opening")).toBe(true);expect(p.tracks.some(t=>t.use==="sao-paulo")).toBe(true);});
