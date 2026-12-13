@@ -158,6 +158,33 @@ await page.getByRole("button",{name:"Restaurar padrão",exact:true}).click();
 await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
 console.log("Real bundled career navigation passed "+width+"x"+height);await page.close();
 }
+// Exercise every national subview with a populated fixture, at compact landscape sizes.
+const nationalFixture=readFileSync("/tmp/ccw-browser-career-national.json","utf8");
+for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
+ await page.addInitScript(snapshot=>{if(!localStorage.getItem("ccw-active-slot:guest")){localStorage.setItem("ccw-active-slot:guest","layout-national");localStorage.setItem("ccw-slot:guest:layout-national",snapshot);}},nationalFixture);
+ await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});
+ await page.locator(".ccw-dashboard-departments").waitFor({timeout:45000});
+ const inside=async(child,parent,label)=>{const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.width<=0||a.height<=0||a.x<b.x-2||a.y<b.y-2||a.x+a.width>b.x+b.width+2||a.y+a.height>b.y+b.height+2)throw Error(label+" clipped "+JSON.stringify({a,b,width,height}));};
+ for(const child of [".cc26-match",".cc26-match footer",".ccw-dashboard-departments",".cc26-state",".cc26-inbox",".cc26-shortcuts"])await inside(child,".ccw-career-dashboard","Dashboard "+child);
+ await page.screenshot({path:"/tmp/ccw-layout-screens/dashboard-"+width+"x"+height+".png"});
+ await page.getByRole("textbox",{name:"Buscar função na central"}).fill("seleções nacionais");
+ await page.locator(".ccw-dashboard-directory-grid").getByRole("button",{name:/Seleções nacionais/}).click();
+ const nat=page.locator(".ccw-national-fit");await nat.waitFor();
+ for(const [label,view] of [["Visão geral","summary"],["Convocação","squad"],["Calendário","calendar"],["Competições","cup"]]){
+  await nat.getByRole("button",{name:label,exact:true}).click();
+  await page.locator('.ccw-national-fit[data-national-view="'+view+'"]').waitFor();
+  for(const child of [".md26-national-head",".ccw-national-fit>nav",".md26-national-body",".ccw-national-fit>footer"])await inside(child,".ccw-national-fit","National "+view+" "+child);
+  const body=await nat.locator(".md26-national-body").evaluate(el=>({w:el.clientWidth,sw:el.scrollWidth,h:el.clientHeight,sh:el.scrollHeight,overflow:getComputedStyle(el).overflowY}));
+  if(body.sw>body.w+2||body.h<50||body.overflow!=="auto")throw Error("National scrollport "+JSON.stringify({body,view,width,height}));
+  if(view==="squad"){await nat.getByRole("textbox",{name:"Buscar convocável"}).fill("");await nat.getByRole("button",{name:"Convocação automática"}).waitFor();await nat.locator(".md26-national-table tbody tr").first().waitFor();}
+  await page.screenshot({path:"/tmp/ccw-layout-screens/national-"+view+"-"+width+"x"+height+".png"});
+ }
+ if(errors.length)throw Error("National JS errors "+errors.join("; "));
+ console.log("REAL NATIONAL AND DASHBOARD "+width+"x"+height+" all four views passed");await page.close();
+}
 // Test the real bundled live-match route using the original persisted match format.
 const liveFixture=JSON.parse(readFileSync("/tmp/ccw-browser-career-live.json","utf8"));
 for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
