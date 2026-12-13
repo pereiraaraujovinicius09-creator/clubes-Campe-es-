@@ -1,4 +1,5 @@
 import "@/components/ui/future-console.css";
+import "@/components/aether/matchday-departments.css";
 import {GameSettingsPanel} from "./game-settings-panel";
 import {AetherMark} from "@/components/ui/aether-brand";
 import {StudioLauncher} from "@/components/aether/studio-launcher";
@@ -135,7 +136,7 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch as-launch-shell" data-aether="home">
+    <div className="md26-shell cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch as-launch-shell" data-aether="home">
       <header className="reboot-launch-header aether-launch-header as-launch-header">
       <button className="aether-brand-button" onClick={()=>setTab("inicio")} aria-label="Club Champions — Início"><AetherMark/><span><b>CLUB CHAMPIONS</b><small>AETHER / WORLD</small></span></button>
       <div className="aether-edition"><i/> CENTRAL DO JOGO</div>

@@ -13,6 +13,7 @@ import {useLiveSession} from "./use-live-session";
 import {MatchSheet,LiveStats,EventFeed,PlayerCondition,LiveCrest,type SheetView} from "./live-panels";
 import "./match.css";
 import "./aether-live.css";
+import "./matchday-broadcast.css";
 
 type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
@@ -40,7 +41,7 @@ export function LiveMatch(props:Props){
  const replay=async()=>{dispatch({type:"SPEED",speed:0});setReplayError("");try{await openGodotReplay(world,frames.current);}catch{setReplayError("Replay indisponível. A partida continua salva.");}};
  const athlete=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):undefined;
  if(!ready)return <ProgressLoading title="PREPARANDO A PARTIDA" stage="Motor de jogo"/>;
- return <div className="aether-live" data-aether="live" aria-label="Partida ao vivo">
+ return <div className="aether-live md26-broadcast" data-aether="live" aria-label="Partida ao vivo">
  <header className="al-header">
   <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span>AETHER <i/> MATCHDAY</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
   <div className="al-scoreboard"><div className="al-team"><LiveCrest club={home}/><b title={home.name}>{home.short}</b></div><div className="al-score"><strong>{state.homeGoals}<i>:</i>{state.awayGoals}</strong><span>{String(state.minute).padStart(2,"0")}′ {world.half===2&&world.added>0?" · +"+world.added:""}</span></div><div className="al-team"><LiveCrest club={away}/><b title={away.name}>{away.short}</b></div></div>

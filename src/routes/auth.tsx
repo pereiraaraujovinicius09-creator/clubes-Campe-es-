@@ -1,4 +1,5 @@
 import "@/components/ui/aether-departments.css";
+import "@/components/aether/matchday-departments.css";
 import {AetherMark} from "@/components/ui/aether-brand";
 import "@/components/ui/future-console.css";
 import "@/components/ui/console-layout.css";
