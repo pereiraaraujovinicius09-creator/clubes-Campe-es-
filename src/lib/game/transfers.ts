@@ -1,3 +1,4 @@
+import {registrationError} from "./financial-compliance";
 import {buyerUtility,sellerPremium} from "./manager-systems";
 import { CLUBS } from './clubs';
 import { dataPackClubCatalog } from './datapack';
@@ -81,6 +82,7 @@ export function counterIncomingOffer(c:CareerV2,id:string,fee:number):{career:Ca
   return {career:next};
 }
 export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { career: CareerV2; error?: string } {
+  const ban=registrationError(c);if(ban)return {career:c,error:ban};
   const listed = c.market.find(x => x.id === playerId);
   const p = listed && (listed.clubId === 'livre' ? listed : clubSquad(c, listed.clubId).find(x=>x.id===playerId));
   if (!p || isRetired(c,p) || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
@@ -97,6 +99,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
 }
 
 export function transferPlayer(c: CareerV2, playerId: string, from: string, to: string, terms: DealTerms, internalAiInPlace=false): { career: CareerV2; error?: string } {
+  const ban=registrationError(c,to);if(ban)return {career:c,error:ban};
   const p = clubSquad(c, from).find(x => x.id === playerId) ?? (from === 'livre' ? c.market.find(x => x.id === playerId && x.clubId === 'livre') : undefined);
   if (!p || isRetired(c,p) || from === to) return { career: c, error: 'Jogador indisponível no clube de origem.' };
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };

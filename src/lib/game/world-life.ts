@@ -1,9 +1,10 @@
+import {registerOverdue,settleAiClaims} from "./financial-compliance";
 import type {Club} from './clubs';
 import type {CareerV2,NewsItem} from './career';
 import {addDays,seeded,money} from './career';
 export type AiSponsor={name:string;weekly:number;start:string;until:string};
 export type AiOwnership={model:'association'|'investment';name:string;since:string;lastReviewYear:string;capital:number};
-export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number};
+export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number;payrollWeekly?:number};
 export type WorldLife={retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
 export function worldState(c:CareerV2):WorldLife{return c.worldLife??=( {commercialCursor:0,sportCursor:0,localCursor:0,clubs:{},events:[]} );}
 export function worldEvent(c:CareerV2,event:NewsItem){const s=worldState(c);if(!s.events.some(x=>x.id===event.id))s.events=[event,...s.events].slice(0,100);}
@@ -30,12 +31,17 @@ export function settleAiClub(c:CareerV2,club:Club){
   const elapsed=days(old.lastDate,c.date);if(!elapsed)return;
   const paidDays=Math.min(elapsed,days(old.lastDate,old.sponsor.until));
   const income=Math.round(old.sponsor.weekly*paidDays/7),expense=Math.round(old.operatingWeekly*elapsed/7);
-  cash[club.id]=(cash[club.id]??club.budget)+income-expense;
+  const payrollDue=Math.min(expense,Math.round((old.payrollWeekly??0)*elapsed/7));
+  const available=(cash[club.id]??club.budget)+income;
+  const wagePaid=Math.min(payrollDue,Math.max(0,available));
+  cash[club.id]=available-wagePaid-(expense-payrollDue);
+  if(wagePaid<payrollDue)registerOverdue(c,club.id,"Elenco profissional",payrollDue-wagePaid,"wages",old.lastDate);
+  settleAiClaims(c,club.id);
  }
  const payroll=c.otherSquads?.[club.id]?.reduce((n,p)=>n+Math.max(0,p.wage),0);
- const operatingWeekly=Math.round((payroll==null?Math.max(0,club.budget)*.003:payroll*12/52)+Math.max(0,club.capacity)*.8);
- if(old&&old.sponsor.until>c.date){s.clubs[club.id]={...old,lastDate:c.date,operatingWeekly};return;}
- const sponsor=contract(c,club);s.clubs[club.id]={lastDate:c.date,sponsor,operatingWeekly};
+ const payrollWeekly=Math.round(payroll==null?Math.max(0,club.budget)*.003:payroll*12/52),operatingWeekly=Math.round(payrollWeekly+Math.max(0,club.capacity)*.8);
+ if(old&&old.sponsor.until>c.date){s.clubs[club.id]={...old,lastDate:c.date,operatingWeekly,payrollWeekly};return;}
+ const sponsor=contract(c,club);s.clubs[club.id]={lastDate:c.date,sponsor,operatingWeekly,payrollWeekly};
  worldEvent(c,{id:'world-sponsor-'+club.id+'-'+c.date,date:c.date,kind:'info',title:club.name+(old?' fecha novo patrocínio':' anuncia patrocinador máster'),body:sponsor.name+' (marca fictícia) · '+money(sponsor.weekly)+' por semana · até '+sponsor.until+'. Receita e despesas são simuladas no caixa do clube.'});
 }
 

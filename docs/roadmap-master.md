@@ -36,3 +36,6 @@ Approved December 2026. Incremental implementation; preserve existing saves and 
 
 ## Engineering constraints
 One world state, deterministic simulation, bounded work per day, separate role permissions, save schema migration, testable financial ledger. No invented real-world player data where evidence is missing. Research applicable regulations before implementing sanctions, ownership and licensing. Support up to 120 FPS where hardware permits; simulation must be independent of rendering. New functions requiring space use dedicated screens. No mandatory purchases or gambling mechanics.
+
+## Phase 2 — financial compliance
+Initial salary arrears, creditor notices, simulated tribunal decision and 45-day settlement grace period, registration restriction shared by AI and human acquisition paths, payment and release, new Tribunal view. FIFA Football Tribunal FAQ (https://inside.fifa.com/en/legal/football-tribunal/faq) used as reference; 30/60-day predecision timing and generic windows are game abstractions. Existing loans and debt amortization unchanged; transfer installments, actual league windows, appeals and advanced legal simulation remain pending. Player rating/import/development system explicitly last per user direction.

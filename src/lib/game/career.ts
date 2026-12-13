@@ -79,6 +79,7 @@ export type CareerV2 = {
   aiBalances?: Record<string, number>;
   seasonState?: SeasonState;
   finance?: FinanceState;
+  financialClaims?: Record<string,import("./financial-compliance").FinancialClaim[]>;
   academy?: AcademyState;
   staff?: import('./staff').StaffMember[];
   teamTactics?: import('./tactics').TeamTactics;

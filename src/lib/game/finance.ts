@@ -1,3 +1,4 @@
+import {advanceClaims,registerOverdue} from "./financial-compliance";
 import type { CareerV2 } from "./career";
 import { clubById } from "./clubs";
 import { STAFF_SALARY_IBGE_2024, startingDebt, type DataStatus } from "./finance-data";
@@ -191,6 +192,7 @@ function payInstallments(c: CareerV2) {
 export function processFinanceDay(c: CareerV2) {
   const f = finance(c);
   resolveDebtProposal(c);
+  advanceClaims(c);
   if (f.budget.season !== c.season) {
     f.budget = boardBudget(c, c.season);
     c.news.unshift({ id: `budget-${c.season}`, date: c.date, kind: "info", title: `Orçamento ${c.season} aprovado`, body: `Transferências: R$ ${f.budget.transfer.toLocaleString("pt-BR")} · Folha mensal: R$ ${f.budget.wagesMonthly.toLocaleString("pt-BR")}. Valores definidos pela regra do jogo.` });
@@ -209,7 +211,10 @@ function weekly(c: CareerV2) {
   });
   const f = finance(c);
   book(c, "patrocinio", "Patrocínios", c.sponsors.reduce((s, x) => s + x.weekly, 0));
-  book(c, "salarios_jogadores", "Salários do elenco", -Math.round((payroll(c) * 12) / 52));
+  const wages=Math.round((payroll(c)*12)/52);
+  const paid=Math.min(wages,Math.max(0,Math.floor(c.balance)));
+  book(c,"salarios_jogadores","Salários do elenco",-paid);
+  if(paid<wages)registerOverdue(c,c.clubId,"Elenco profissional",wages-paid,"wages");
   book(c, "salarios_funcionarios", `Salários de ${f.staff.count} funcionários`, -Math.round((f.staff.count * f.staff.monthlySalary * 12) / 52));
   book(c, "manutencao", "Manutenção do estádio", -Math.round(c.stadium.capacity * 9));
 }
