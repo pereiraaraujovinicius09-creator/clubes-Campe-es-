@@ -54,3 +54,6 @@ Sparse per-athlete condition persisted after AI matches, lazy recovery, injury e
 
 ### V169 — autonomous commercial and membership economy
 AI clubs now maintain independent supporter approval, paid membership, recurring commercial slots and actual home attendance revenue instead of a fixed per-match payment. User membership presets include priority and differentiated prices/discounts. This does not certify full commercial parity, and the priority benefit is currently modeled through demand rather than a ticket-queue interface.
+
+### V170 — locker room and medical plans
+Added captaincy, reinforcement and starting-position commitments, team meetings, collective victory rewards, leadership departure consequences, individual prevention settings and medical staff quality. Starting-position promises use the recorded starting formation, not every live position change. Rehabilitative stages are fictional game labels, not medical treatment instructions. No overhaul of player OVR/XP.

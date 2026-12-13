@@ -50,6 +50,7 @@ export type CareerV2 = {
   /** Progresso das metas diárias de Bux (dia real do Brasil). */
   buxDaily?: import("./bux").DailyProgress;
   trainingFocus?: string[];
+  medicalPlans?:Record<string,"standard"|"prevention">;
   trainingIntensity?: 'recovery'|'normal'|'high';
   manager: string;
   managerProfile?: import("./manager-profile").ManagerProfile;
@@ -403,7 +404,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
     : { ...p, energy: dailyEnergy(p,next.trainingIntensity) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
   if(weekday===1)next.squad=next.squad.map(p=>{if(!p.traits||p.traits.adaptation>=90)return p;const peers=p.nationality?next.squad.filter(x=>x.id!==p.id&&x.nationality===p.nationality).length:0;return {...p,traits:{...p.traits,adaptation:Math.min(90,p.traits.adaptation+(peers?4:2)),chemistry:Math.min(90,p.traits.chemistry+1)}};});
-  next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,next.trainingIntensity,weekday>=1&&weekday<=5)}));
+  next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,protectedTraining(p,next)?"recovery":next.trainingIntensity,weekday>=1&&weekday<=5)}));
   if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
     if(p.injured || (p.energy??100)<50)return ensurePotential(p);
     const focus=next.trainingFocus?.includes(p.id)??false;
@@ -548,7 +549,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
   const oppClub = careerClub(c,isHome ? nf.away : nf.home);
-  if(nf.home!=="BYE"&&nf.away!=="BYE"){const minutes=playedMinutes??Object.fromEntries([...starters].map(id=>[id,90]));recordClubLife(next,my,opp,minutes,club.rating,oppClub.rating);trackDressingRoom(next,target,minutes);}
+  if(nf.home!=="BYE"&&nf.away!=="BYE"){const minutes=playedMinutes??Object.fromEntries([...starters].map(id=>[id,90]));recordClubLife(next,my,opp,minutes,club.rating,oppClub.rating);trackDressingRoom(next,target,minutes,Object.fromEntries(matchEleven(c).map((p,i)=>[p.id,formationSlots(c.formation)[i]?.group??p.pos])));}
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   if(!advanceAfter)return next;

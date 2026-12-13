@@ -1,4 +1,5 @@
 import {ensureTraits} from "./player-traits";
+import {leaderDeparture} from "./dressing-room";
 import {conditionAt,moveWorldCondition} from "./world-condition";
 import {registrationError,scheduleTransferPayments,tickTransferPayments} from "./financial-compliance";
 import {buyerUtility,sellerPremium} from "./manager-systems";
@@ -121,7 +122,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const adapted=ensureTraits(from===c.clubId?p:conditionAt(c,p));const signed = { ...adapted,traits:{...adapted.traits!,adaptation:45,chemistry:45}, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
   if(from!=='livre')putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
-  moveWorldCondition(next,signed,to);
+  moveWorldCondition(next,signed,to);if(from===c.clubId)leaderDeparture(next,p);
   const upfront=from==="livre"?terms.fee:scheduleTransferPayments(next,to,from,p.id,terms.fee,terms.installments??1);
   cash(next,to,-upfront);cash(next,from,upfront);
   if(to===c.clubId&&terms.fee>upfront)trackTransferCash(next,-(terms.fee-upfront));

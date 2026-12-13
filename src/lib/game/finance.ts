@@ -6,17 +6,17 @@ import { STAFF_SALARY_IBGE_2024, startingDebt, type DataStatus } from "./finance
 
 export type FinanceCategory =
   | "eventos_arena" | "socios" | "aporte" | "bilheteria" | "patrocinio" | "bonus_patrocinio" | "premiacao" | "venda_jogadores" | "emprestimo_recebido"
-  | "luvas" | "salarios_jogadores" | "salarios_funcionarios" | "categorias_base" | "manutencao" | "juros" | "amortizacao" | "compra_jogadores" | "obras" | "multas";
+  | "premio_elenco" | "luvas" | "salarios_jogadores" | "salarios_funcionarios" | "categorias_base" | "manutencao" | "juros" | "amortizacao" | "compra_jogadores" | "obras" | "multas";
 
 export const CATEGORY_LABEL: Record<FinanceCategory, string> = {
   eventos_arena:"Locação da arena",socios:"Sócio-torcedor",
   aporte: "Aporte fictício de capital", bilheteria: "Bilheteria", patrocinio: "Patrocínios", bonus_patrocinio: "Bônus de patrocínio", premiacao: "Premiação",
   venda_jogadores: "Venda de jogadores", emprestimo_recebido: "Empréstimos recebidos",
-  luvas:"Luvas contratuais", salarios_jogadores: "Salários do elenco", salarios_funcionarios: "Salários de funcionários", categorias_base: "Categorias de base", manutencao: "Manutenção do estádio",
+  premio_elenco:"Prêmios ao elenco",luvas:"Luvas contratuais", salarios_jogadores: "Salários do elenco", salarios_funcionarios: "Salários de funcionários", categorias_base: "Categorias de base", manutencao: "Manutenção do estádio",
   juros: "Juros", amortizacao: "Amortização de dívidas", compra_jogadores: "Compra de jogadores", obras: "Obras", multas: "Multas contratuais",
 };
 export const INCOME: FinanceCategory[] = ["eventos_arena","socios","aporte","bilheteria", "patrocinio", "bonus_patrocinio", "premiacao", "venda_jogadores", "emprestimo_recebido"];
-export const EXPENSE: FinanceCategory[] = ["luvas","salarios_jogadores", "salarios_funcionarios", "categorias_base", "manutencao", "juros", "amortizacao", "compra_jogadores", "obras", "multas"];
+export const EXPENSE: FinanceCategory[] = ["premio_elenco","luvas","salarios_jogadores", "salarios_funcionarios", "categorias_base", "manutencao", "juros", "amortizacao", "compra_jogadores", "obras", "multas"];
 
 export type DebtContract = {
   id: string;

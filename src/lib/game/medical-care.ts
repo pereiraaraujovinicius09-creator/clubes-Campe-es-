@@ -12,10 +12,14 @@ export function classifyInjury(p:Player,date:string,seed:string):Player{
  const days=Math.round(min+r()*(max-min)+(recurrence?Math.min(14,(p.medical?.days??0)*.15):0));
  return {...p,injuryDays:days,medical:{kind,date,days,count:(p.medical?.count??0)+1,recurrences:(p.medical?.recurrences??0)+(recurrence?1:0),history:[...(p.medical?.history??(p.medical?[{kind:p.medical.kind,date:p.medical.date,days:p.medical.days}]:[])),{kind,date,days}].slice(-8),recoveryUntil:plus(date,days+14)}};
 }
-export function medicalRisk(p:Player,c:CareerV2,id=c.clubId){const quality=facilities(c,id).quality.medical;return Math.max(.8,1+(70-quality)*.004)*((p.medical?.recoveryUntil??"")>c.date&&!p.injured?1.3:1);}
+export function medicalRisk(p:Player,c:CareerV2,id=c.clubId){const quality=facilities(c,id).quality.medical,staff=id===c.clubId?medicalStaff(c):65;return Math.max(.75,1+(70-quality)*.004+(65-staff)*.002)*(id===c.clubId&&c.medicalPlans?.[p.id]==="prevention"?.85:1)*((p.medical?.recoveryUntil??"")>c.date&&!p.injured?1.3:1);}
 export function medicalDay(p:Player,c:CareerV2):Player{
  if(!p.injured)return p;
  const remaining=Math.max(0,(p.injuryDays??1)-1);
  return {...p,injured:remaining>0,injuryDays:remaining};
 }
-export function protectedTraining(p:Player,c:CareerV2){return !!p.medical?.recoveryUntil&&p.medical.recoveryUntil>c.date;}
+export function protectedTraining(p:Player,c:CareerV2){return c.medicalPlans?.[p.id]==="prevention"||!!p.medical?.recoveryUntil&&p.medical.recoveryUntil>c.date;}
+
+export function medicalStaff(c:CareerV2){return Math.max(50,...(c.staff??[]).filter(s=>s.role==="Fisioterapeuta"||s.role==="Departamento Médico").map(s=>s.attributes.medical));}
+export function medicalPlan(c:CareerV2,id:string,plan:"standard"|"prevention"){if(!c.squad.some(p=>p.id===id))return{career:c,error:"Atleta indisponível."};return{career:{...c,medicalPlans:{...c.medicalPlans,[id]:plan}}};}
+export function rehabilitationStage(p:Player,c:CareerV2){if(p.injured)return (p.injuryDays??0)>Math.max(3,(p.medical?.days??10)*.45)?"Recuperação acompanhada":"Reabilitação funcional";return protectedTraining(p,c)?"Readaptação / prevenção":"Liberado";}
