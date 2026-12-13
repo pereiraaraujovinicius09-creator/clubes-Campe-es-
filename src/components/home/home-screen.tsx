@@ -1,6 +1,7 @@
 import "@/components/ui/future-console.css";
 import {GameSettingsPanel} from "./game-settings-panel";
 import {AetherMark} from "@/components/ui/aether-brand";
+import {StudioLauncher} from "@/components/aether/studio-launcher";
 import "@/components/ui/aether.css";
 import {applyGameSettings,readGameSettings} from "@/lib/presentation/game-settings";
 
@@ -134,24 +135,14 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch" data-aether="home">
-      <header className="reboot-launch-header aether-launch-header">
+    <div className="cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch as-launch-shell" data-aether="home">
+      <header className="reboot-launch-header aether-launch-header as-launch-header">
       <button className="aether-brand-button" onClick={()=>setTab("inicio")} aria-label="Club Champions — Início"><AetherMark/><span><b>CLUB CHAMPIONS</b><small>AETHER / WORLD</small></span></button>
       <div className="aether-edition"><i/> CENTRAL DO JOGO</div>
       <div className="aether-account-actions"><button onClick={()=>setTab("bux")}><Coins size={16}/><span>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</span></button><button onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={16}/><span>{user?"Sair da conta":"Entrar"}</span></button></div>
       </header>
-      <div className="cc86-launch-workspace aether-launch-workspace"><nav className="cc86-launch-rail aether-launch-rail" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content aether-launch-content" data-hub-page={tab}>
-        {tab==="inicio"&&<div className="aether-launch-dashboard">
-          <section className="aether-welcome">
-            <div className="aether-field-art" aria-hidden="true"><div/><div/><div/><div/></div>
-            <div className="aether-welcome-kicker"><span>WORLD EDITION</span><span>01 / AETHER</span></div>
-            <div className="aether-welcome-copy"><small>A PRÓXIMA ERA DO FUTEBOL</small><h1>O FUTEBOL<br/><em>É SEU.</em></h1><p>Construa um clube. Escreva a sua história.</p></div>
-            <div className="aether-launch-actions"><button className="aether-primary" onClick={()=>openCareer()}><Play size={19}/><span>{slots.length?"Continuar carreira":"Iniciar carreira"}</span><ArrowRight size={18}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={17}/> Nova carreira</button></div>
-          </section>
-          <aside className="aether-save-dock"><header><div><small>SEU UNIVERSO</small><h2>Carreiras</h2></div><button aria-label="Gerenciar carreiras" onClick={()=>navigate({to:"/career-select"})}><ArrowRight size={18}/></button></header>
-          <div className="aether-save-scroll">{slots.length?slots.map((s,i)=><button className="aether-save-card" key={s.id} data-active={s.id===currentSlot?.id} onClick={()=>openCareer(s.id)}><span className="aether-save-number">{String(i+1).padStart(2,"0")}</span><Shield size={23}/><span><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></span><ArrowRight size={16}/></button>):<div className="aether-empty"><Trophy size={33}/><b>Comece sua história</b><p>Escolha o clube que vai levar ao topo.</p></div>}</div>
-          <div className="aether-dock-footer"><button onClick={()=>setTab("desafios")}><Target size={18}/><span>Desafios</span></button><button onClick={()=>setTab("configuracoes")}><Settings size={18}/><span>Ajustes</span></button></div></aside>
-        </div>}
+      <div className="cc86-launch-workspace aether-launch-workspace as-launch-workspace"><nav className="cc86-launch-rail aether-launch-rail as-launch-nav" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content aether-launch-content as-launch-stage" data-hub-page={tab}>
+        {tab==="inicio"&&<StudioLauncher slots={slots} activeId={currentSlot?.id} onOpen={openCareer} onCreate={()=>navigate({to:"/career-select"})} onSettings={()=>setTab("configuracoes")} onChallenges={()=>setTab("desafios")}/>}
         {tab==="configuracoes"&&<GameSettingsPanel/>}
         {tab === "carreira" && <section className="ae-home-panel hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 

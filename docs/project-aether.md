@@ -16,3 +16,6 @@ The native manifest generator already locks MainActivity to sensorLandscape. Liv
 
 ## Phase 3 / Departments
 Shared Aether department navigation, panel chrome, inputs, data rows and active states; settings status dashboard; updated career library and creation wizard presentation; updated market, academy, treasury, squad and tactics presentation; Aether styling across competitions/bracket, calendar, news, manager, training, performance, staff, planning, memories, Bux, authentication and quick result. Existing nested workflows and business logic retained. Old CSS selectors retained for geometry and behavioral compatibility; not every subview is a ground-up markup rewrite. Browser navigation and control regression checks remain mandatory; physical Android validation still required.
+
+## Studio reset / first structural replacements
+New independent Aether Studio launcher and career dashboard components, with original photographic hero, alternate grid composition, persistent top navigation and functional game callbacks. New shell replaces previous nested chrome while keeping compatibility hooks required by unmigrated department subviews. No claims of complete rewrite: advanced sections still need independent replacements. Existing local data, stadium simulation and match controls unchanged.
