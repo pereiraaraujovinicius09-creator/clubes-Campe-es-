@@ -1,3 +1,4 @@
+import {initializeProfession} from "@/lib/game/professional-career";
 import {StudioCreator} from "@/components/aether/studio-creator";
 import {StudioLibrary} from "@/components/aether/studio-library";
 import "@/components/ui/future-console.css";
@@ -188,7 +189,7 @@ export function CareerSelect() {
       base.manager = manager;
       const welcome = base.news.find(item => item.id === "welcome");
       if (welcome) welcome.title = manager + " é o novo técnico do " + (clubCatalog.find(club => club.id === clubId)?.name ?? "clube") + "!";
-      base.managerProfile={...profile};base.financeMode=financeMode;
+      base.managerProfile={...profile};base.financeMode=financeMode;initializeProfession(base);
       if(profile.style!=="equilibrado")base.teamTactics={...DEFAULT_TACTICS,mentality:profile.style==="ofensivo"?"ofensiva":"defensiva"};
       setCreationProgress(50);setCreationStage("Organizando calendário");
       await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));

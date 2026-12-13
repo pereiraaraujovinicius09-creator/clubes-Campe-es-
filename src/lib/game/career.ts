@@ -1,3 +1,4 @@
+import {tickProfession,recordProfessionalMatch} from "./professional-career";
 import {tickProperty} from "./property-office";
 import {conditionAt,trimWorldCondition} from "./world-condition";
 import {facilities,tickFacilities,tickMembership,ticketIncome,pitchEffects,inspectManagedVenues} from "./facility-management";
@@ -54,6 +55,7 @@ export type CareerV2 = {
   medicalPlans?:Record<string,"standard"|"prevention">;
   trainingIntensity?: 'recovery'|'normal'|'high';
   manager: string;
+  profession?:import("./professional-career").ProfessionalCareer;
   managerProfile?: import("./manager-profile").ManagerProfile;
   financeMode?: "realistic" | "sandbox";
   clubId: string;
@@ -423,7 +425,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
-  tickMembership(next);tickProperty(next);if(next.date.endsWith("-01"))trimWorldCondition(next);
+  tickMembership(next);tickProperty(next);tickProfession(next);if(next.date.endsWith("-01"))trimWorldCondition(next);
   tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
@@ -551,7 +553,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
   if (my > opp) for (const s of next.sponsors) if (s.bonusWin) book(next, "bonus_patrocinio", `Bônus por vitória · ${s.company}`, s.bonusWin);
   const prize = award + (gate?.income ?? 0);
   const oppClub = careerClub(c,isHome ? nf.away : nf.home);
-  if(nf.home!=="BYE"&&nf.away!=="BYE"){const minutes=playedMinutes??Object.fromEntries([...starters].map(id=>[id,90]));recordClubLife(next,my,opp,minutes,club.rating,oppClub.rating);trackDressingRoom(next,target,minutes,Object.fromEntries(matchEleven(c).map((p,i)=>[p.id,formationSlots(c.formation)[i]?.group??p.pos])));}
+  if(nf.home!=="BYE"&&nf.away!=="BYE"){const minutes=playedMinutes??Object.fromEntries([...starters].map(id=>[id,90]));recordClubLife(next,my,opp,minutes,club.rating,oppClub.rating);recordProfessionalMatch(next,my>opp,my===opp);trackDressingRoom(next,target,minutes,Object.fromEntries(matchEleven(c).map((p,i)=>[p.id,formationSlots(c.formation)[i]?.group??p.pos])));}
   next.news.unshift({ id: `res-${nf.id ?? `${nf.competitionId ?? nf.competition}-${nf.round}-${nf.home}-${nf.away}`}`, date: next.date, kind: "result", title: `${my > opp ? "Vitória" : my === opp ? "Empate" : "Derrota"}: ${club.short} ${my} x ${opp} ${oppClub.short}`, body: `Rodada ${nf.round} · ${nf.competitionName ?? (nf.competition === "cup" ? "Copa" : "Liga")}.${gate ? ` Público: ${gate.attendance.toLocaleString("pt-BR")}.` : ""} Receita: ${money(prize)}.` });
   // Use the regular daily path so contracts, loans and salary charges cannot be skipped.
   if(!advanceAfter)return next;
