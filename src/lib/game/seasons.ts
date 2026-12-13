@@ -36,7 +36,8 @@ function indexedClub(rows:Club[]|undefined,id:string){
 }
 export const careerClub = (c: CareerV2, id: string) => {
  const imported=indexedClub(dataPackClubCatalog(),id),saved=indexedClub(c.seasonState?.clubs,id);
- return [imported,saved,indexedClub(c.worldClubs,id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
+ const club=[imported,saved,indexedClub(c.worldClubs,id)].find(x=>x&&x.name&&!/^\d+$/.test(x.name))??clubById(id);
+ const stadium=id===c.clubId?c.stadium:c.profession?.archives[id]?.stadium;return stadium?.name?{...club,stadium:stadium.name,capacity:stadium.capacity}:club;
 };
 export const divisionOf = (c: CareerV2, id = c.clubId) => Object.entries(c.seasonState?.divisions ?? { A: CLUBS.map(x => x.id) }).find(([, ids]) => ids.includes(id))?.[0] ?? 'A';
 export const leagueFixtures = (c: CareerV2, division = divisionOf(c)) => [...c.fixtures, ...Object.values(c.seasonState?.competitionFixtures ?? {}).flat()].filter(f => f.competition !== 'cup' && (f.division ?? f.competitionId ?? 'A') === division);

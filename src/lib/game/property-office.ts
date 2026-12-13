@@ -6,9 +6,9 @@ import {facilityReference} from "./facility-catalog";
 import {facilities} from "./facility-management";
 export type PropertyKind="academy"|"gym"|"housing"|"analysis"|"medical"|"training"|"stadium";
 export const PROPERTY_LABEL:Record<PropertyKind,string>={academy:"CT da base",gym:"Academia e recuperação",housing:"Alojamento",analysis:"Centro de análise",medical:"Instalação médica",training:"CT profissional",stadium:"Estádio principal"};
-export type PropertyAsset={id:string;kind:PropertyKind;name:string;tenure:"unknown"|"owned"|"leased";status:"operating"|"available";verifiedName:boolean;value:number;rent:number;commercial?:{name:string;until:string;monthly:number;lastMonth?:string};};
+export type PropertyAsset={capacity?:number;id:string;kind:PropertyKind;name:string;tenure:"unknown"|"owned"|"leased";status:"operating"|"available";verifiedName:boolean;value:number;rent:number;commercial?:{name:string;until:string;monthly:number;lastMonth?:string};};
 export type BuildStage="engineering"|"board"|"permit"|"revision"|"execution"|"inspection"|"suspended"|"completed"|"rejected";
-export type BuildProject={id:string;kind:PropertyKind;name:string;stage:BuildStage;created:string;nextDate:string;duration:number;cost:number;paid:number;progress:number;contractor:string;permitRequired:boolean;permit?:string;delay:number;lastDate:string;reason?:string;};
+export type BuildProject={capacity?:number;id:string;kind:PropertyKind;name:string;stage:BuildStage;created:string;nextDate:string;duration:number;cost:number;paid:number;progress:number;contractor:string;permitRequired:boolean;permit?:string;delay:number;lastDate:string;reason?:string;};
 export type PropertyOffice={assets:PropertyAsset[];projects:BuildProject[];lastDate?:string};
 const add=(s:string,n:number)=>new Date(Date.parse(s)+n*86400000).toISOString().slice(0,10);
 const days=(a:string,b:string)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
@@ -30,8 +30,8 @@ export function requestBuild(c:CareerV2,kind:PropertyKind){
  if(propertyOffice(c).projects.some(p=>!["completed","rejected"].includes(p.stage)))return {career:c,error:"Conclua o projeto em andamento primeiro."};
  const cost=buildQuote(c,kind),entry=Math.ceil(cost*.05);if(c.balance<entry)return {career:c,error:"Caixa insuficiente para estudo e projeto."};
  const n=structuredClone(c),s=store(n),r=seeded("work:"+kind+":"+c.date),id="build-"+kind+"-"+c.date;
- book(n,"obras","Estudo e projeto · "+PROPERTY_LABEL[kind],-entry);
- s.projects.unshift({id,kind,name:PROPERTY_LABEL[kind]+" novo",stage:"engineering",created:c.date,nextDate:add(c.date,15),duration:kind==="stadium"?540:kind==="training"||kind==="academy"?180:90,cost,paid:entry,progress:0,contractor:"Construtora fictícia "+["Horizonte","Vértice","Atlas"][Math.floor(r()*3)],permitRequired:true,delay:0,lastDate:c.date});return{career:n};
+ book(n,"obras","Estudo e projeto · "+PROPERTY_LABEL[kind],-entry);consumeFacilityAllocation(n,entry);
+ s.projects.unshift({capacity:kind==="stadium"?c.stadium.capacity:undefined,id,kind,name:PROPERTY_LABEL[kind]+" novo",stage:"engineering",created:c.date,nextDate:add(c.date,15),duration:kind==="stadium"?540:kind==="training"||kind==="academy"?180:90,cost,paid:entry,progress:0,contractor:"Construtora fictícia "+["Horizonte","Vértice","Atlas"][Math.floor(r()*3)],permitRequired:true,delay:0,lastDate:c.date});return{career:n};
 }
 export function decideBuild(c:CareerV2,id:string,approve:boolean){
  const n=structuredClone(c),p=store(n).projects.find(x=>x.id===id);
@@ -57,10 +57,10 @@ export function tickProperty(c:CareerV2){
  if(p.stage==="execution"){
  const elapsed=Math.min(30,Math.max(1,days(p.lastDate,c.date))),next=Math.min(100,p.progress+elapsed/p.duration*100),total=Math.round(p.cost*(.05+.95*next/100)),due=Math.max(0,total-p.paid);
  if(due>c.balance){p.stage="suspended";p.reason="Medição não paga; execução paralisada";p.delay+=elapsed;news(c,p.id+"-stop-"+c.date,"Obra paralisada",p.reason);continue;}
- if(due)book(c,"obras","Medição · "+p.name,-due);p.paid+=due;p.progress=next;p.lastDate=c.date;p.nextDate=add(c.date,1);
+ if(due){book(c,"obras","Medição · "+p.name,-due);consumeFacilityAllocation(c,due);}p.paid+=due;p.progress=next;p.lastDate=c.date;p.nextDate=add(c.date,1);
  if(next>=100){p.stage="inspection";p.nextDate=add(c.date,10);}
  continue;}
- if(p.stage==="inspection"){p.stage="completed";s.assets.push({id:p.id,kind:p.kind,name:p.name,tenure:"owned",status:"operating",verifiedName:false,value:p.cost,rent:0});
+ if(p.stage==="inspection"){p.stage="completed";s.assets.push({capacity:p.kind==="stadium"?(p.capacity??c.stadium.capacity):undefined,id:p.id,kind:p.kind,name:p.name,tenure:"owned",status:"operating",verifiedName:false,value:p.cost,rent:0});
  const q=facilities(c);const key=p.kind==="medical"?"medical":p.kind==="stadium"?"pitch":"training";(c.facilities??={})[c.clubId]={...q,quality:{...q.quality,[key]:Math.max(q.quality[key],90)}};news(c,p.id+"-done","Nova instalação inaugurada",p.name);}
  }
 }
@@ -76,6 +76,10 @@ export function disposeProperty(c:CareerV2,id:string){
  if(a.tenure==="owned")book(n,"venda_patrimonio","Venda de instalação simulada",Math.round(a.value*.8));a.status="available";return{career:n};
 }
 export function propertyNaming(c:CareerV2,id:string){
- const n=structuredClone(c),a=store(n).assets.find(x=>x.id===id);if(!a||a.tenure!=="owned"||a.kind==="stadium"||a.status!=="operating"||a.commercial&&a.commercial.until>=c.date)return{career:c,error:"Ativo não elegível para esta parceria."};
+ const n=structuredClone(c),a=store(n).assets.find(x=>x.id===id);if(!a||a.tenure!=="owned"||a.status!=="operating"||a.commercial&&a.commercial.until>=c.date)return{career:c,error:"Ativo não elegível para esta parceria."};
  a.commercial={name:"Grupo Fictício Horizonte · "+PROPERTY_LABEL[a.kind],until:add(c.date,365),monthly:Math.max(5000,Math.round(a.value*.004))};return{career:n};
 }
+
+export function activateStadium(c:CareerV2,id:string){const a=propertyOffice(c).assets.find(x=>x.id===id);if(!a||a.kind!=="stadium"||a.status!=="operating"||a.tenure!=="owned"||!a.capacity)return{career:c,error:"Estádio precisa estar concluído e vistoriado."};const n=structuredClone(c);n.stadium={...n.stadium,name:a.name,propertyId:a.id,capacity:a.capacity,building:undefined};return{career:n};}
+
+function consumeFacilityAllocation(c:CareerV2,amount:number){const s=c.institutions?.[c.clubId];if(s?.facilityAllocation)s.facilityAllocation=Math.max(0,s.facilityAllocation-amount);}

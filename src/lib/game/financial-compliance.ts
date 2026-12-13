@@ -1,3 +1,4 @@
+import {registrationBanEnd,clubCountry} from "./registration-calendar";
 import type {CareerV2} from "./career";
 import {book,trackTransferCash} from "./finance";
 export type ClaimStage="notice"|"tribunal"|"decision"|"ban"|"settled";
@@ -29,7 +30,7 @@ export function advanceClaims(c:CareerV2,id=c.clubId){
   if(x.stage==="tribunal"&&c.date>=x.decisionOn){x.stage="decision";notice(c,x,"Decisão financeira: prazo de 45 dias para regularização");}
   if(x.appealOn&&c.date>=x.appealOn&&!x.appealResult){x.appealResult="Decisão mantida: saldo contratual comprovado no registro da carreira.";notice(c,{...x,stage:"decision"},"Recurso financeiro julgado");}
   if(x.paymentPlan&&x.paymentPlan.next<=c.date){const plan=x.paymentPlan,paid=settleClaimInPlace(c,id,x.id,Math.min(plan.amount,x.remaining));if(paid<Math.min(plan.amount,x.remaining+paid)){delete x.paymentPlan;x.payUntil=datePlus(c.date,15);notice(c,{...x,stage:"decision"},"Acordo descumprido");}else if(x.remaining>0){plan.next=datePlus(plan.next,30);plan.remaining--;if(!plan.remaining)delete x.paymentPlan;}}
-  if(x.stage==="decision"&&!x.paymentPlan&&(!x.appealOn||!!x.appealResult)&&c.date>=x.payUntil){x.stage="ban";x.banUntil=thirdWindowEnd(x.payUntil);notice(c,x,"Transfer ban aplicado · "+id);}
+  if(x.stage==="decision"&&!x.paymentPlan&&(!x.appealOn||!!x.appealResult)&&c.date>=x.payUntil){x.stage="ban";x.banUntil=registrationBanEnd(x.payUntil,clubCountry(id));notice(c,x,"Transfer ban aplicado · "+id);}
   // Expiration ends only the registration ban, not the obligation.
  }
 }

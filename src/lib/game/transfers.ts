@@ -1,3 +1,4 @@
+import {internationalWindowError} from "./registration-calendar";
 import {agencyFee} from "./sport-operations";
 import {transferPreferenceError} from "./professional-preferences";
 import {ensureTraits} from "./player-traits";
@@ -92,6 +93,7 @@ export function proposeDeal(c: CareerV2, playerId: string, terms: DealTerms): { 
   const listed = c.market.find(x => x.id === playerId);
   const p = listed && (listed.clubId === 'livre' ? listed : clubSquad(c, listed.clubId).find(x=>x.id===playerId));
   if (!p || isRetired(c,p) || p.clubId === c.clubId) return { career: c, error: 'Jogador indisponível.' };
+  const windowError=internationalWindowError(c.date,p.clubId,c.clubId);if(windowError)return {career:c,error:windowError};
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Jogador já está emprestado.' };
   if (c.negotiations?.some(x => x.playerId === p.id && ['pending', 'counter', 'accepted'].includes(x.status))) return { career: c, error: 'Já existe uma negociação aberta.' };
@@ -109,6 +111,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const ban=registrationError(c,to);if(ban)return {career:c,error:ban};
   const p = clubSquad(c, from).find(x => x.id === playerId) ?? (from === 'livre' ? c.market.find(x => x.id === playerId && x.clubId === 'livre') : undefined);
   if (!p || isRetired(c,p) || from === to) return { career: c, error: 'Jogador indisponível no clube de origem.' };
+  const windowError=internationalWindowError(c.date,from,to);if(windowError)return {career:c,error:windowError};
   if (!validTerms(terms)) return { career: c, error: 'Valores ou duração inválidos.' };
   if (c.loans?.some(x => x.playerId === p.id)) return { career: c, error: 'Não é possível negociar um jogador emprestado.' };
   if (to === 'livre') return { career: c, error: 'Selecione um clube comprador.' };

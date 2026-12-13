@@ -79,7 +79,7 @@ export type CareerV2 = {
   lineupIds?: string[];
   lineupPositions?: Record<string,{x:number;y:number}>;
   debt: number;
-  stadium: { capacity: number; ticketPrice: number; level: number; building?: { until: string; seats: number } };
+  stadium: { name?:string; propertyId?:string; capacity: number; ticketPrice: number; level: number; building?: { until: string; seats: number } };
   sponsors: Sponsor[];
   sponsorOffers: SponsorOffer[];
   otherSquads?: Record<string, Player[]>;
@@ -410,8 +410,8 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);
   next.squad = next.squad.map(p => p.injured
-    ? { ...medicalDay(p,next), energy: dailyEnergy(p,next.trainingIntensity) }
-    : { ...p, energy: dailyEnergy(p,next.trainingIntensity) });
+    ? { ...medicalDay(p,next), energy: dailyEnergy(p,protectedTraining(p,next)?"recovery":next.trainingIntensity) }
+    : { ...p, energy: dailyEnergy(p,protectedTraining(p,next)?"recovery":next.trainingIntensity) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
   if(weekday===1)next.squad=next.squad.map(p=>{if(!p.traits||p.traits.adaptation>=90)return p;const peers=p.nationality?next.squad.filter(x=>x.id!==p.id&&x.nationality===p.nationality).length:0;return {...p,traits:{...p.traits,adaptation:Math.min(90,p.traits.adaptation+(peers?4:2)),chemistry:Math.min(90,p.traits.chemistry+1)}};});
   next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,protectedTraining(p,next)?"recovery":next.trainingIntensity,weekday>=1&&weekday<=5)}));
