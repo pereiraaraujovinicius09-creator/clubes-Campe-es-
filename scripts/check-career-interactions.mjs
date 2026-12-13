@@ -19,6 +19,10 @@ await page.addInitScript(snapshot=>{if(!localStorage.getItem("ccw-active-slot:gu
 await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});await page.locator(".cc-fc-hub").waitFor({timeout:45000});
 // A fresh save intentionally opens the manager introduction. Exercise the
 // actual dismissal control; do not hide the overlay or force clicks through it.
+const arrival=page.getByRole("dialog",{name:"Chegada da equipe"});
+await arrival.waitFor({state:"visible",timeout:15000});
+await arrival.getByRole("button",{name:"CONTINUAR"}).click();
+await arrival.waitFor({state:"hidden"});
 const intro=page.getByRole("dialog",{name:"Apresentação do novo técnico"});
 await intro.waitFor({state:"visible",timeout:15000});
 await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
