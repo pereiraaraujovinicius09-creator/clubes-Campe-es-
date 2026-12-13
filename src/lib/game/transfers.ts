@@ -1,4 +1,5 @@
 import {ensureTraits} from "./player-traits";
+import {conditionAt,moveWorldCondition} from "./world-condition";
 import {registrationError,scheduleTransferPayments,tickTransferPayments} from "./financial-compliance";
 import {buyerUtility,sellerPremium} from "./manager-systems";
 import { CLUBS } from './clubs';
@@ -117,9 +118,10 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   if (to === c.clubId) { const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage); if (overBudget) return { career: c, error: overBudget }; }
   if (to !== c.clubId && terms.fee > Math.round(p.value * (terms.kind === 'loan' ? 0.16 : 1.2))) return { career: c, error: 'O clube recusou o valor pedido.' };
   const until = addDays(c.date, terms.months * 30);
-  const adapted=ensureTraits(p);const signed = { ...adapted,traits:{...adapted.traits!,adaptation:45,chemistry:45}, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
+  const adapted=ensureTraits(from===c.clubId?p:conditionAt(c,p));const signed = { ...adapted,traits:{...adapted.traits!,adaptation:45,chemistry:45}, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
   if(from!=='livre')putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
+  moveWorldCondition(next,signed,to);
   const upfront=from==="livre"?terms.fee:scheduleTransferPayments(next,to,from,p.id,terms.fee,terms.installments??1);
   cash(next,to,-upfront);cash(next,from,upfront);
   if(to===c.clubId&&terms.fee>upfront)trackTransferCash(next,-(terms.fee-upfront));
@@ -187,7 +189,8 @@ export function processMarketDay(c: CareerV2) {
     if (!p) continue;
     // The owner may not fill this reserved roster slot while the loan is active.
     putSquad(c, loan.borrower, clubSquad(c, loan.borrower).filter(x => x.id !== p.id));
-    putSquad(c, loan.owner, [...clubSquad(c, loan.owner), { ...p, clubId: loan.owner, wage: loan.originalWage, contractUntil: loan.originalContract }]);
+    const returned={...(loan.borrower===c.clubId?p:conditionAt(c,p)),clubId:loan.owner,wage:loan.originalWage,contractUntil:loan.originalContract};
+    putSquad(c,loan.owner,[...clubSquad(c,loan.owner),returned]);moveWorldCondition(c,returned,loan.owner);
     c.loans = (c.loans ?? []).filter(x => x !== loan);
     c.transferredIn = c.transferredIn.filter(x => x !== p.id); c.transferredOut = c.transferredOut.filter(x => x !== p.id);
     record(c, p, loan.borrower, loan.owner, 'return', 0, loan.originalWage);

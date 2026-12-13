@@ -1,3 +1,4 @@
+import {conditionAt,trimWorldCondition} from "./world-condition";
 import {facilities,tickFacilities,tickMembership,ticketIncome,pitchEffects,inspectManagedVenues} from "./facility-management";
 import {classifyInjury,medicalDay,medicalRisk,protectedTraining,INJURY_LABEL} from "./medical-care";
 import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility,dailyEnergy,quickMatchEnergy} from "./manager-systems";
@@ -287,13 +288,13 @@ export const teamRating = (squad: Player[], formation?: CareerV2["formation"]) =
   return xi.length ? Math.round(xi.reduce((s, p) => s + p.rating, 0) / xi.length) : 60;
 };
 
-export function aiSquad(career: CareerV2, clubId: string) {
+export function aiSquad(career: CareerV2, clubId: string, date=career.date) {
   const stored = career.otherSquads?.[clubId];
   const clubName=careerClub(career,clubId).name;
-  if (stored) return stored.filter(p => p.clubId === clubId&&!isRetired(career,p)).map(p=>ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))));
+  if (stored) return stored.filter(p => p.clubId === clubId&&!isRetired(career,p)).map(p=>conditionAt(career,ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))),date));
   const imported = dataPackSquad(clubId),packed=imported.length?imported:brasil2026Squad(clubId);
   const source=packed.length?packed:generateSquad(clubId,clubById(clubId).rating);
-  return source.filter(p=>!career.transferredIn.includes(p.id)&&!isRetired(career,p)).map(p=>ageUnstoredPlayer(career,ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))));
+  return source.filter(p=>!career.transferredIn.includes(p.id)&&!isRetired(career,p)).map(p=>conditionAt(career,ageUnstoredPlayer(career,ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))),date));
 }
 export function aiRating(career: CareerV2, clubId: string) {
   return teamRating(aiSquad(career, clubId));
@@ -419,7 +420,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
-  tickMembership(next);
+  tickMembership(next);if(next.date.endsWith("-01"))trimWorldCondition(next);
   tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
@@ -530,7 +531,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(minutes)updated.fatigue=matchLoad(p,minutes);
-    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchEffects(next,nf).risk*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
+    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes,next.teamTactics?.pressing==="alta"?2:next.teamTactics?.pressing==="baixa"?0:1);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchEffects(next,nf).risk*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);

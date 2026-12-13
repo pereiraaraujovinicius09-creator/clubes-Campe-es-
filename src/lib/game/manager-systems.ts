@@ -43,11 +43,11 @@ export function careerAlerts(c:CareerV2):UIAlertCard[]{
 // permit a fit starter to play again without requiring consumables.
 export function dailyEnergy(p:Player,load:CareerV2["trainingIntensity"]){
  const stamina=clamp(p.stamina??75,50,99);
- const base=p.injured?4:load==="recovery"?14:load==="high"?8:11;
- return clamp((p.energy??100)+base+(stamina-75)*.08-(fatigue(p)*.025),0,100);
+ const base=p.injured?4:load==="recovery"?14:load==="high"?8:11;const ageFactor=p.age>=34?.85:p.age>=30?.94:1;
+ return clamp((p.energy??100)+base*ageFactor+(stamina-75)*.08-(fatigue(p)*.025),0,100);
 }
 export function quickMatchEnergy(p:Player,minutes:number,pressing=1){
  const stamina=clamp(p.stamina??75,50,99),pos=p.pos==="GOL"?.35:p.pos==="DEF"?.92:1;
- const drain=(17+(75-stamina)*.12+clamp(pressing,0,2)*2)*pos*clamp(minutes/90);
+ const drain=(17+(75-stamina)*.12+clamp(pressing,0,2)*2+Math.max(0,p.age-30)*.35)*pos*clamp(minutes/90);
  return clamp((p.energy??100)-drain,0,100);
 }

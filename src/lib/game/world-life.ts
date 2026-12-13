@@ -6,7 +6,7 @@ import {addDays,seeded,money} from './career';
 export type AiSponsor={name:string;weekly:number;start:string;until:string};
 export type AiOwnership={model:'association'|'investment';name:string;since:string;lastReviewYear:string;capital:number};
 export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number;payrollWeekly?:number};
-export type WorldLife={retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
+export type WorldLife={conditions?:Record<string,import("./world-condition").WorldCondition>;retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
 export function worldState(c:CareerV2):WorldLife{return c.worldLife??=( {commercialCursor:0,sportCursor:0,localCursor:0,clubs:{},events:[]} );}
 export function worldEvent(c:CareerV2,event:NewsItem){const s=worldState(c);if(!s.events.some(x=>x.id===event.id))s.events=[event,...s.events].slice(0,100);}
 const sample=(ids:string[],start:number,n:number)=>Array.from({length:Math.min(ids.length,n)},(_,i)=>ids[(start+i)%ids.length]!);
