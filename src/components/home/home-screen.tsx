@@ -1,10 +1,12 @@
 import "@/components/ui/future-console.css";
 import {GameSettingsPanel} from "./game-settings-panel";
+import {AetherMark} from "@/components/ui/aether-brand";
+import "@/components/ui/aether.css";
 import {applyGameSettings,readGameSettings} from "@/lib/presentation/game-settings";
 
 import "../game/fc-inspired.css";
 import "@/components/ui/console-layout.css";
-import { motion, useReducedMotion } from "motion/react";
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Database, FileJson, Gamepad2, Play, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, Upload, UserRound } from "lucide-react";
@@ -21,7 +23,7 @@ import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clea
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack" | "configuracoes";
 
 export function HomeScreen() {
-  const reducedMotion=useReducedMotion();
+
   useEffect(()=>applyGameSettings(readGameSettings()),[]);
   const navigate = useNavigate();
   const { user, ready, signOut } = useAuth();
@@ -132,13 +134,24 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch">
-      <header className="reboot-launch-header"><button className="reboot-brand nx-brand" onClick={()=>setTab("inicio")}><Trophy size={23}/><span>CLUBE CAMPEÃO <b>WORLD</b></span></button><div className="reboot-launch-wallet"><Coins size={17}/><button onClick={()=>setTab("bux")}>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</button></div><button className="reboot-account" onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={17}/>{user?"Sair da conta":"Entrar"}</button></header>
-      <div className="cc86-launch-workspace"><nav className="cc86-launch-rail" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content" data-hub-page={tab}>
-        {tab==="inicio"&&<motion.div className="nx-launch-dashboard" initial={reducedMotion?false:{opacity:0}} animate={{opacity:1}} transition={{duration:.16}}>
-          <section className="nx-launch-hero"><div className="nx-launch-art" aria-hidden="true"/><header><span>CLUB CHAMPIONS / WORLD</span><b>MANAGER</b></header><div className="nx-launch-title"><small>O SEU CLUBE. AS SUAS DECISÕES.</small><h1>O JOGO<br/><em>É SEU.</em></h1><p>Da primeira escalação ao título.</p></div><footer><button className="nx-primary" onClick={()=>openCareer()}><Play size={19}/>{slots.length?"CONTINUAR CARREIRA":"INICIAR CARREIRA"}<ArrowRight size={17}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={17}/> NOVA CARREIRA</button></footer></section>
-          <aside className="nx-launch-dock"><header className="nx-section-head"><div><small>SEU UNIVERSO</small><h2>Minhas carreiras</h2></div><button onClick={()=>navigate({to:"/career-select"})} aria-label="Gerenciar carreiras"><ArrowRight size={16}/></button></header><div className="nx-save-list">{slots.length?slots.map((s,i)=><button key={s.id} className="nx-save" data-active={s.id===currentSlot?.id} onClick={()=>openCareer(s.id)}><span className="nx-slot-index">{String(i+1).padStart(2,"0")}</span><Shield size={23}/><span><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></span><Play size={15}/></button>):<div className="nx-launch-empty"><Trophy size={30}/><b>Seu primeiro desafio</b><small>Escolha um clube para começar.</small></div>}</div><div className="nx-launch-tools"><button onClick={()=>setTab("configuracoes")}><Settings size={16}/> Configurações</button><button onClick={()=>setTab("datapack")}><Database size={16}/> DataPack</button></div></aside>
-        </motion.div>}
+    <div className="cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch" data-aether="home">
+      <header className="reboot-launch-header aether-launch-header">
+      <button className="aether-brand-button" onClick={()=>setTab("inicio")} aria-label="Club Champions — Início"><AetherMark/><span><b>CLUB CHAMPIONS</b><small>AETHER / WORLD</small></span></button>
+      <div className="aether-edition"><i/> CENTRAL DO JOGO</div>
+      <div className="aether-account-actions"><button onClick={()=>setTab("bux")}><Coins size={16}/><span>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</span></button><button onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={16}/><span>{user?"Sair da conta":"Entrar"}</span></button></div>
+      </header>
+      <div className="cc86-launch-workspace aether-launch-workspace"><nav className="cc86-launch-rail aether-launch-rail" aria-label="Menu principal">{navItems.map(({id,label,icon:Icon})=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}><Icon size={19}/><span>{label}</span></button>)}</nav><main className="reboot-launch-content aether-launch-content" data-hub-page={tab}>
+        {tab==="inicio"&&<div className="aether-launch-dashboard">
+          <section className="aether-welcome">
+            <div className="aether-field-art" aria-hidden="true"><div/><div/><div/><div/></div>
+            <div className="aether-welcome-kicker"><span>WORLD EDITION</span><span>01 / AETHER</span></div>
+            <div className="aether-welcome-copy"><small>A PRÓXIMA ERA DO FUTEBOL</small><h1>O FUTEBOL<br/><em>É SEU.</em></h1><p>Construa um clube. Escreva a sua história.</p></div>
+            <div className="aether-launch-actions"><button className="aether-primary" onClick={()=>openCareer()}><Play size={19}/><span>{slots.length?"Continuar carreira":"Iniciar carreira"}</span><ArrowRight size={18}/></button><button onClick={()=>navigate({to:"/career-select"})}><Plus size={17}/> Nova carreira</button></div>
+          </section>
+          <aside className="aether-save-dock"><header><div><small>SEU UNIVERSO</small><h2>Carreiras</h2></div><button aria-label="Gerenciar carreiras" onClick={()=>navigate({to:"/career-select"})}><ArrowRight size={18}/></button></header>
+          <div className="aether-save-scroll">{slots.length?slots.map((s,i)=><button className="aether-save-card" key={s.id} data-active={s.id===currentSlot?.id} onClick={()=>openCareer(s.id)}><span className="aether-save-number">{String(i+1).padStart(2,"0")}</span><Shield size={23}/><span><b>{s.clubName}</b><small>{s.manager} · {s.season}</small></span><ArrowRight size={16}/></button>):<div className="aether-empty"><Trophy size={33}/><b>Comece sua história</b><p>Escolha o clube que vai levar ao topo.</p></div>}</div>
+          <div className="aether-dock-footer"><button onClick={()=>setTab("desafios")}><Target size={18}/><span>Desafios</span></button><button onClick={()=>setTab("configuracoes")}><Settings size={18}/><span>Ajustes</span></button></div></aside>
+        </div>}
         {tab==="configuracoes"&&<GameSettingsPanel/>}
         {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 

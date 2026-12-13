@@ -1,10 +1,18 @@
-import {useEffect,useId,useState} from "react";
-import {CircleDot,Flag,Lightbulb,Shield,Goal,ArrowRight} from "lucide-react";
-import "./next-loading.css";
+import {useEffect,useState} from "react";
+import {Lightbulb,ArrowUpRight} from "lucide-react";
+import {AetherMark} from "./aether-brand";
+import "./aether.css";
 export type ProgressLoadingProps={title?:string;description?:string;progress?:number;stage?:string;embedded?:boolean};
-const tips=["Jogadores descansados recuperam mais energia entre partidas.","O treino e os minutos em campo ajudam jovens a desenvolver seu potencial.","Confira os contratos antes de negociar reforços.","Uma formação equilibrada facilita o encaixe dos jogadores.","Acompanhe os objetivos da diretoria ao longo da temporada."];
+const tips=["Jogadores descansados recuperam energia entre partidas.","O treino e os minutos em campo ajudam jovens a desenvolver seu potencial.","Confira os contratos antes de negociar reforços.","Uma formação equilibrada facilita o encaixe dos jogadores.","Acompanhe os objetivos da diretoria ao longo da temporada."];
 export function ProgressLoading({title="PREPARANDO O JOGO",description="Organizando as informações necessárias.",progress,stage="Inicialização",embedded=false}:ProgressLoadingProps){
- const id=useId(),[tip,setTip]=useState(0),[touches,setTouches]=useState(0);const known=typeof progress==="number"&&Number.isFinite(progress),pct=known?Math.round(Math.max(0,Math.min(100,progress!))):undefined;
- useEffect(()=>{const t=setInterval(()=>setTip(i=>(i+1)%tips.length),5500);return()=>clearInterval(t)},[]);
- return <section className={"next-load"+(embedded?" is-embedded":"")} role="status" aria-live="polite"><div className="next-load-stadium"><div className="next-load-brand"><span>CC</span><div><b>CLUB CHAMPIONS</b><small>WORLD / MATCH CENTRE</small></div></div><svg viewBox="0 0 320 180" aria-hidden="true" className="next-load-field"><defs><linearGradient id={id+"pitch"} x2="0" y2="1"><stop stopColor="#1a3a50"/><stop offset="1" stopColor="#071724"/></linearGradient></defs><rect x="14" y="14" width="292" height="152" rx="7" fill={"url(#"+id+"pitch)"} stroke="#83d5ff"/><path d="M160 14V166M14 48H63V132H14M306 48H257V132H306M14 67H36V113H14M306 67H284V113H306" stroke="#83d5ff" fill="none" opacity=".6"/><circle cx="160" cy="90" r="30" stroke="#83d5ff" fill="none" opacity=".6"/><path className="next-load-route" d="M40 120L102 52L176 120L278 90" stroke="#c0ecff" strokeWidth="2" strokeDasharray="5 6" fill="none"/><g fill="#83d5ff"><circle cx="40" cy="120" r="7"/><circle cx="102" cy="52" r="7"/><circle cx="176" cy="120" r="7"/><circle cx="278" cy="90" r="7"/></g><circle className="next-load-ball" cx="160" cy="90" r="8" fill="#fff"/></svg><div className="next-load-challenge"><button type="button" onClick={()=>setTouches(n=>n+1)} aria-label="Dar um toque na bola"><CircleDot size={24}/><span>Toque na bola</span></button><div><b>{touches} toques</b><small>Mini desafio enquanto carrega</small></div></div></div><div className="next-load-info"><span className="next-load-kicker"><Flag size={16}/> NOS BASTIDORES DO FUTEBOL</span><h1>{title}</h1><p>{description}</p><div className="next-load-meta"><span>{stage}</span><b>{pct===undefined?"EM CURSO":pct+"%"}</b></div><div className="next-load-track" role="progressbar" aria-label={stage} aria-valuemin={0} aria-valuemax={100} {...(known?{"aria-valuenow":pct}:{})}><i className={known?"":"is-indeterminate"} style={known?{width:pct+"%"}:undefined}/></div><div className="next-load-tip"><Lightbulb size={21}/><div><small>DICA DO AUXILIAR</small><p>{tips[tip]}</p></div></div></div></section>;
+ const [tip,setTip]=useState(0);
+ const known=typeof progress==="number"&&Number.isFinite(progress),pct=known?Math.round(Math.max(0,Math.min(100,progress!))):undefined;
+ useEffect(()=>{const t=setInterval(()=>setTip(i=>(i+1)%tips.length),6500);return()=>clearInterval(t);},[]);
+ return <section className={"aether-loading"+(embedded?" aether-loading-embedded":"")} data-aether="loading" role="status" aria-live="polite">
+  <div className="aether-loading-art" aria-hidden="true"><div className="aether-load-track"/><div className="aether-load-track"/><div className="aether-load-track"/><AetherMark size={104}/><span>THE WORLD IS YOURS</span></div>
+  <div className="aether-load-content"><div className="aether-load-label"><AetherMark size={28}/><b>CLUB CHAMPIONS</b><span>AETHER</span></div><h1>{title}</h1><p>{description}</p>
+  <div className="aether-load-readout"><div><small>ETAPA ATUAL</small><b>{stage}</b></div><strong>{known?pct+"%":"—"}<small>{known?"CONCLUÍDO":"EM CURSO"}</small></strong></div>
+  <div className="aether-load-progress" role="progressbar" aria-label={stage} aria-valuemin={0} aria-valuemax={100} {...(known?{"aria-valuenow":pct}:{})}><i data-indeterminate={!known} style={known?{width:pct+"%"}:undefined}/></div>
+  <aside className="aether-load-tip"><Lightbulb size={21}/><div><small>DA MESA DO AUXILIAR</small><p>{tips[tip]}</p></div><ArrowUpRight size={15}/></aside>
+  </div></section>;
 }
