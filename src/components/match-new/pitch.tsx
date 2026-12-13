@@ -1,3 +1,4 @@
+import {ButtonPitch} from "./button-pitch";
 import {readGameSettings,renderScale,FrameCounter} from "@/lib/presentation/game-settings";
 import { useEffect, useRef, useState } from "react";
 import type { MatchSide, MatchWorld } from "@/lib/match-new/model";
@@ -84,9 +85,13 @@ function CanvasPitch({world,onPlayer}:Props){
  return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● AETHER · CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
 }
 
-export function NewPitch(props:Props){
+// Retained character renderer for future use outside the current live match.
+export function CharacterPitch(props:Props){
  const [Renderer,setRenderer]=useState<null|typeof import("./pixi-pitch").PixiPitch>(null);
  const [failed,setFailed]=useState(false);
  useEffect(()=>{let active=true;void import("./pixi-pitch").then(m=>{if(active)setRenderer(()=>m.PixiPitch);}).catch(()=>{if(active)setFailed(true);});return()=>{active=false;};},[]);
  return Renderer&&!failed?<Renderer {...props} onFailure={()=>setFailed(true)}/>:<CanvasPitch {...props}/>;
 }
+
+// Live matches use the lightweight moving-token presentation. No simulation changes.
+export function NewPitch(props:Props){return <ButtonPitch world={props.world} onPlayer={props.onPlayer}/>;}

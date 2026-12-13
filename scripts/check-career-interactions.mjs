@@ -176,6 +176,7 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  const match=page.locator(".aether-live");await match.waitFor({timeout:45000});
  const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),liveFixture.key);
  const snapshot=await saved();
+ const discs=match.locator('canvas[data-renderer="button-football"]');await discs.waitFor();await page.waitForFunction(()=>Number(document.querySelector('canvas[data-renderer="button-football"]')?.getAttribute("data-player-count"))>=20);if(await match.locator(".ccw-pixi-host").count())throw Error("Character renderer mounted in button football");
  const check=async(selector,label)=>{
   const box=await page.locator(selector).first().boundingBox();
   if(!box||box.x<-.5||box.y<-.5||box.x+box.width>width+1||box.y+box.height>height+1||box.width<=0||box.height<=0)throw Error(label+" outside viewport "+JSON.stringify({box,width,height}));
