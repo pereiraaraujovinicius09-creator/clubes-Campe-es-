@@ -1,19 +1,37 @@
-import {ArrowRight,CalendarDays,ChevronRight,FastForward,Play,Shirt,Swords,Trophy,Newspaper,Briefcase,Menu,Activity} from "lucide-react";
+import {ArrowRight,CalendarDays,ChevronRight,FastForward,Play,Shirt,Swords,Trophy,Newspaper,Briefcase,Activity,Menu} from "lucide-react";
 import {Crest} from "@/components/game/onboarding";
 import {careerClub} from "@/lib/game/seasons";
 import type {CareerV2,Fixture} from "@/lib/game/career";
-import stadium from "@/assets/career-stadium.jpg";
-import "./studio.css";
+import "./console-matchday.css";
 type Target="escalacao"|"tatica"|"treino"|"desempenho"|"calendario"|"tabela"|"noticias"|"projeto"|"planejamento"|"menu";
-type Props={career:CareerV2;fixture:Fixture|undefined|null;matchDay:boolean;days:number;energy:number;morale:number;position:number;points:number;recent:string[];tasks:{title:string;detail:string;urgent:boolean;action:()=>void}[];news:string;seasonDone:boolean;onPrimary:()=>void;onSecondary:()=>void;onNavigate:(t:Target)=>void};
-export function StudioHub({career:c,fixture:f,matchDay,days,energy,morale,position,points,recent,tasks,news,seasonDone,onPrimary,onSecondary,onNavigate}:Props){
+type Standing={clubId:string;position:number;points:number};
+type Props={career:CareerV2;fixture:Fixture|undefined|null;matchDay:boolean;days:number;energy:number;morale:number;position:number;points:number;recent:string[];tasks:{title:string;detail:string;urgent:boolean;action:()=>void}[];news:string;seasonDone:boolean;onPrimary:()=>void;onSecondary:()=>void;onNavigate:(t:Target)=>void;upcoming?:Fixture[];standings?:Standing[]};
+const dateLabel=(date:string)=>new Date(date+"T12:00:00Z").toLocaleDateString("pt-BR",{day:"2-digit",month:"short",timeZone:"UTC"});
+export function StudioHub({career:c,fixture:f,matchDay,days,energy,morale,position,points,recent,tasks,news,seasonDone,onPrimary,onSecondary,onNavigate,upcoming=[],standings=[]}:Props){
  const own=careerClub(c,c.clubId),h=f?careerClub(c,f.home):null,a=f?careerClub(c,f.away):null;
- return <div className="cc-fc-hub nx-hub as-hub" data-studio="career">
- <section className="nx-match-command as-matchday"><div className="as-match-backdrop" style={{backgroundImage:"linear-gradient(90deg,#081525e8,#08152585),url("+stadium+")"}}/><header><div><small>{f?.competitionName??"TEMPORADA "+c.season}</small><h1>{matchDay?"DIA DE JOGO":f?"PRÓXIMO JOGO":seasonDone?"TEMPORADA ENCERRADA":"RETA FINAL"}</h1></div><span>{f?(matchDay?"HOJE":days===1?"AMANHÃ":Math.max(0,days)+" DIAS"):c.season}</span></header>
- {h&&a?<div className="as-fixture"><div><Crest club={h} size={56}/><b>{h.name}</b></div><span><strong>VS</strong><small>{f?.date.split("-").reverse().join("/")}</small></span><div><Crest club={a} size={56}/><b>{a.name}</b></div></div>:<div className="as-fixture"><Crest club={own} size={56}/><strong>{position||"—"}º · {points} pts</strong></div>}
- <footer className="nx-main-actions as-match-actions"><button className="nx-primary as-primary" onClick={onPrimary}>{matchDay&&f?<Play size={17}/>:<FastForward size={17}/>}<span>{f?(matchDay?"Jogar partida":"Avançar ao jogo"):seasonDone?"Iniciar próxima temporada":"Concluir jogos restantes"}</span><ArrowRight size={17}/></button><button className="as-secondary" onClick={onSecondary}>{f&&matchDay?"Simular":"+1 dia"}</button></footer></section>
- <section className="nx-club-pulse as-health"><header><small>SEU CLUBE</small><b>{own.short}</b></header><div className="as-health-grid"><button onClick={()=>onNavigate("tabela")}><small>CLASSIFICAÇÃO</small><strong>{position?position+"º":"—"}</strong><span>{points} pontos</span></button><button onClick={()=>onNavigate("escalacao")}><small>ENERGIA</small><strong>{energy}%</strong><i><b style={{width:energy+"%"}}/></i></button><button onClick={()=>onNavigate("desempenho")}><small>MORAL</small><strong>{morale}%</strong><i><b style={{width:morale+"%"}}/></i></button><div><small>ÚLTIMOS JOGOS</small><span className="as-form">{recent.length?recent.map((r,i)=><b data-result={r} key={i}>{r}</b>):"—"}</span></div></div></section>
- <section className="nx-command-inbox as-inbox"><header><small>CAIXA DE ENTRADA</small><b>{tasks.length}</b></header><div className="as-inbox-scroll">{tasks.map((t,i)=><button key={i} onClick={t.action}><i data-urgent={t.urgent}/><span><b>{t.title}</b><small>{t.detail}</small></span><ChevronRight size={14}/></button>)}<button onClick={()=>onNavigate("noticias")}><Newspaper size={17}/><span><b>{news}</b><small>Mundo do futebol</small></span><ChevronRight size={14}/></button><button onClick={()=>onNavigate("projeto")}><Briefcase size={17}/><span><b>Objetivos do técnico</b><small>Diretoria e torcida</small></span><ChevronRight size={14}/></button><button onClick={()=>onNavigate("planejamento")}><CalendarDays size={17}/><span><b>Planejamento</b><small>Contratos e olheiros</small></span><ChevronRight size={14}/></button></div></section>
- <nav className="nx-quickbar as-hub-dock" aria-label="Atalhos de preparação">{([["escalacao",Shirt,"Escalação"],["tatica",Swords,"Tática"],["treino",Activity,"Treino"],["calendario",CalendarDays,"Calendário"],["menu",Menu,"Todas as funções"]] as const).map(([id,Icon,label])=><button key={id} onClick={()=>onNavigate(id)}><Icon size={18}/><span>{label}</span><ChevronRight size={13}/></button>)}</nav>
+ const action=f?(matchDay?"Jogar partida":"Avançar ao jogo"):seasonDone?"Iniciar próxima temporada":"Concluir jogos restantes";
+ return <div className="cc-fc-hub cc26-hub" data-studio="career" aria-label="Central da carreira">
+  <section className="cc26-main">
+   <div className="cc26-heading"><div><small>CARREIRA / VISÃO GERAL</small><h1>Central de comando<span>.</span></h1></div><span className="cc26-season">{c.season}</span></div>
+   <section className="cc26-match" aria-label="Próxima partida">
+    <div className="cc26-pitch" aria-hidden="true"><div/><i/><b/></div>
+    <header><span className="cc26-kicker">{f?.competitionName??"TEMPORADA"}</span><span className="cc26-status"><i/>{f?(matchDay?"DIA DE JOGO":days===1?"AMANHÃ":Math.max(days,0)+" DIAS"):seasonDone?"ENCERRADA":"RETA FINAL"}</span></header>
+    {h&&a?<div className="cc26-fixture"><div><Crest club={h} size={68}/><b>{h.name}</b><small>MANDANTE</small></div><div className="cc26-versus"><strong>VS</strong><span>{dateLabel(f!.date)}</span></div><div><Crest club={a} size={68}/><b>{a.name}</b><small>VISITANTE</small></div></div>:<div className="cc26-fixture cc26-no-fixture"><Crest club={own} size={68}/><div><b>{own.name}</b><span>{position?position+"º":"—"} · {points} pts</span></div></div>}
+    <footer><button className="cc26-primary" onClick={onPrimary}>{matchDay&&f?<Play size={19}/>:<FastForward size={19}/>}<span>{action}</span><ArrowRight size={19}/></button><button className="cc26-secondary" onClick={onSecondary}>{f&&matchDay?"Simular":"+1 dia"}</button></footer>
+   </section>
+   <div className="cc26-shortcuts" aria-label="Preparação do time">{([["escalacao",Shirt,"Escalação"],["tatica",Swords,"Tática"],["treino",Activity,"Treino"],["menu",Menu,"Mais"]] as const).map(([id,Icon,label])=><button key={id} onClick={()=>onNavigate(id)}><Icon size={18}/><span>{label}</span></button>)}</div>
+  </section>
+  <aside className="cc26-sidebar">
+   <section className="cc26-agenda"><header><div><CalendarDays size={16}/><h2>Agenda</h2></div><button aria-label="Abrir calendário" onClick={()=>onNavigate("calendario")}><ChevronRight size={19}/></button></header>
+    <div className="cc26-schedule">{upcoming.length?upcoming.slice(0,3).map((match,i)=>{const opponent=careerClub(c,match.home===c.clubId?match.away:match.home);return <button key={match.id??match.date+i} onClick={()=>onNavigate("calendario")}><span>{dateLabel(match.date)}</span><Crest club={opponent} size={22}/><b>{opponent.name}</b><small>{match.home===c.clubId?"C":"F"}</small></button>}):<p>Sem partidas agendadas.</p>}</div>
+   </section>
+   <section className="cc26-table"><header><div><Trophy size={16}/><h2>Classificação</h2></div><button aria-label="Abrir classificação" onClick={()=>onNavigate("tabela")}><ChevronRight size={19}/></button></header>
+    <div className="cc26-ranks">{standings.length?standings.slice(0,5).map(r=>{const club=careerClub(c,r.clubId);return <div key={r.clubId} data-own={r.clubId===c.clubId}><span>{r.position}</span><Crest club={club} size={18}/><b>{club.short||club.name}</b><strong>{r.points}</strong></div>}):<div><span>{position||"—"}</span><Crest club={own} size={18}/><b>{own.short||own.name}</b><strong>{points}</strong></div>}</div>
+   </section>
+  </aside>
+  <section className="cc26-bottom">
+    <div className="cc26-state"><button onClick={()=>onNavigate("escalacao")}><small>ENERGIA</small><strong>{energy}<em>%</em></strong><i><b style={{width:Math.max(0,Math.min(100,energy))+"%"}}/></i></button><button onClick={()=>onNavigate("desempenho")}><small>MORAL</small><strong>{morale}<em>%</em></strong><i><b style={{width:Math.max(0,Math.min(100,morale))+"%"}}/></i></button><div><small>FORMA</small><span className="cc26-form">{recent.length?recent.map((r,i)=><b key={i} data-result={r}>{r}</b>):"—"}</span></div></div>
+    <div className="cc26-inbox"><div className="cc26-inbox-title"><Briefcase size={16}/><b>Prioridades</b><span>{tasks.length}</span></div><div className="cc26-inbox-items">{tasks.map((t,i)=><button key={i} onClick={t.action}><i data-urgent={t.urgent}/><span><b>{t.title}</b><small>{t.detail}</small></span><ChevronRight size={15}/></button>)}{!tasks.length&&<button onClick={()=>onNavigate("projeto")}><span><b>Objetivos do técnico</b><small>Acompanhar diretoria e torcida</small></span><ChevronRight size={15}/></button>}<button onClick={()=>onNavigate("noticias")}><Newspaper size={16}/><span><b>{news}</b><small>Notícias do futebol</small></span><ChevronRight size={15}/></button></div></div>
+  </section>
  </div>;
 }

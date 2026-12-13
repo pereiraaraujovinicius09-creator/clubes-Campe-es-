@@ -2,7 +2,7 @@ name: Verificar build do Clube Campeão
 
 on:
   push:
-    branches: [main]
+    branches: [main, "redesign/console-matchday"]
   workflow_dispatch:
 
 permissions:
