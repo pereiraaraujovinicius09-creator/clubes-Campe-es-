@@ -145,14 +145,14 @@ function train(c: CareerV2, a: AcademyState) {
 
 function playYouthRound(c: CareerV2, a: AcademyState) {
   for (const comp of a.competitions) {
-    if (comp.rounds >= 22) continue;
+    const size=comp.rows.length+(comp.rows.length%2);if(size<2||comp.rounds>=2*(size-1))continue;
     const r = seeded(`youth:${comp.id}:${comp.rounds}`);
     const mine = a.players.filter((y) => y.category === comp.category && !(y.injuredUntil && y.injuredUntil > c.date));
     const myStr = mine.length ? mine.map(overall).sort((x, z) => z - x).slice(0, 11).reduce((s, v) => s + v, 0) / Math.min(11, mine.length) : 40;
-    const order = [...comp.rows].sort(() => r() - 0.5);
+    const order = youthPairOrder(comp.rows,comp.rounds);
     let played=false;
     for (let i = 0; i + 1 < order.length; i += 2) {
-      const h = order[i]!, w = order[i + 1]!;
+      const h = order[i], w = order[i + 1];if(!h||!w)continue;
       if(h.clubId===c.clubId||w.clubId===c.clubId)played=true;
       const str = (row: YouthRow) => (row.clubId === c.clubId ? myStr : 52 + r() * 14 - (comp.category === "Sub-15" ? 8 : comp.category === "Sub-17" ? 4 : 0));
       const sh = str(h), sw = str(w);
@@ -309,3 +309,6 @@ export function promoteYouth(c: CareerV2, id: string): Result {
   next.news.unshift({ id: `promo-${y.id}`, date: c.date, kind: "transfer", title: `${y.name} sobe ao profissional`, body: `Cria da base (${y.category}), ${y.pos}, ${y.age} anos, força ${ovr}. Contrato de 3 anos por ${wage.toLocaleString("pt-BR")} R$/mês. Jogador simulado.` });
   return { career: next };
 }
+
+/** Deterministic double round robin: each opponent once home and away. */
+export function youthPairOrder<T>(rows:T[],round:number):(T|undefined)[]{const ring:(T|undefined)[]=[...rows];if(ring.length%2)ring.push(undefined);if(ring.length<2)return ring;const n=ring.length,cycle=n-1;for(let i=0;i<round%cycle;i++)ring.splice(1,0,ring.pop());const out:(T|undefined)[]=[];for(let i=0;i<n/2;i++){let h=ring[i],a=ring[n-1-i];if((round>=cycle)!==(i===0&&round%cycle%2===1))[h,a]=[a,h];out.push(h,a);}return out;}

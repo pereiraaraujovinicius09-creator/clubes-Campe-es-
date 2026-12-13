@@ -1,10 +1,12 @@
+import {transferPlayer,askingFee} from "./transfers";
+import {registrationBlocked} from "./financial-compliance";
 import type {CareerV2} from "./career";
 import {addDays,aiSquad,refreshMarket,createCareer,seeded} from "./career";
 import {allFixtures,careerClub} from "./seasons";
 import {worldCoach,coachTactics,type AiCoach,type CoachStyle} from "./world-coaches";
 import {worldState} from "./world-life";
 import {storeWorldCondition,moveWorldCondition} from "./world-condition";
-import {book,payroll,finance,payInstallments} from "./finance";
+import {book,payroll,finance,payInstallments,transferRemaining} from "./finance";
 import {worldCommerce} from "./world-commercial";
 import {tickProperty} from "./property-office";
 import {tickInstitution} from "./institution";
@@ -13,7 +15,7 @@ export const ROLE_LABEL:Record<CareerRole,string>={president:"Presidente",coach:
 export type JobOffer={id:string;clubId:string;role:CareerRole;date:string;expires:string;reason:string};
 const keys=["debt","finance","stadium","sponsors","sponsorAccounts","sponsorOffers","propertyOffice","membership","academy","staff","ledger","clubLife","dressingRoom","clubPlan","medicalPlans","trainingFocus","trainingIntensity","formation","teamTactics","lineupIds","lineupPositions"] as const;
 type ClubArchive=Pick<CareerV2,typeof keys[number]>&{left:string;lastEconomicDate?:string};
-export type ProfessionalCareer={unemployedSince?:string;role:CareerRole;since:string;coachRep:number;presidentRep:number;offers:JobOffer[];history:{clubId:string;role:CareerRole;from:string;until:string;reason:string}[];archives:Record<string,ClubArchive>;lastReview?:string;delegatedCoach?:AiCoach;requests?:{date:string;text:string;status:"pending"|"accepted"|"rejected"}[]};
+export type ProfessionalCareer={unemployedSince?:string;role:CareerRole;since:string;coachRep:number;presidentRep:number;offers:JobOffer[];history:{clubId:string;role:CareerRole;from:string;until:string;reason:string}[];archives:Record<string,ClubArchive>;lastReview?:string;delegatedCoach?:AiCoach;requests?:{date:string;text:string;status:"pending"|"accepted"|"rejected";result?:string}[]};
 export function profession(c:CareerV2):ProfessionalCareer{return c.profession??{role:c.managerProfile?.role??"both",since:c.date,coachRep:40,presidentRep:40,offers:[],history:[],archives:{}};}
 export const roleOf=(c:CareerV2)=>profession(c).role;
 export const isUnemployed=(c:CareerV2)=>!!c.profession?.unemployedSince;
@@ -28,8 +30,8 @@ export function hireDelegatedCoach(c:CareerV2,style:CoachStyle){if(roleOf(c)!=="
 export function changeOwnRole(c:CareerV2,role:CareerRole){if(isUnemployed(c)||roleOf(c)!=="both"||role==="both")return{career:c,error:"Só é possível renunciar a um dos dois cargos."};const n=structuredClone(c),p=store(n);p.history.push({clubId:n.clubId,role:p.role,from:p.since,until:n.date,reason:"Renúncia parcial"});p.role=role;p.since=n.date;applyDelegatedCoach(n);return{career:n};}
 export function submitBoardRequest(c:CareerV2,text:string){if(isUnemployed(c)||roleOf(c)!=="coach")return{career:c,error:"Apenas treinador contratado pode solicitar à diretoria."};if(profession(c).requests?.some(x=>x.status==="pending"))return{career:c,error:"Já há pedido em análise."};const n=structuredClone(c);(store(n).requests??=[]).unshift({date:n.date,text:text.slice(0,120),status:"pending"});return{career:n};}
 export function recordProfessionalMatch(c:CareerV2,win:boolean,draw:boolean){const p=store(c);if(canCoach(c))p.coachRep=clamp(p.coachRep+(win?.4:draw?.05:-.2));if(roleOf(c)==="president"&&p.delegatedCoach){const coach=p.delegatedCoach;coach.matches++;coach.recent=[...coach.recent,win?3:draw?1:0].slice(-6);coach.pressure=clamp(coach.pressure+(win?-8:draw?1:10));}}
-export function tickProfession(c:CareerV2){const p=store(c);applyDelegatedCoach(c);p.offers=p.offers.filter(o=>o.expires>=c.date);
- if(!canPreside(c)){const req=p.requests?.find(x=>x.status==="pending");if(req&&c.date>=addDays(req.date,7)){req.status=c.balance>1000000?"accepted":"rejected";announce(c,"board-request-"+req.date,"Diretoria responde ao treinador",req.text+" · "+(req.status==="accepted"?"Aprovado para planejamento":"Recusado por orçamento"));}const offer=c.sponsorOffers.find(o=>o.expires>=c.date&&!c.sponsors.some(s=>s.slot===o.slot&&s.until>=c.date));if(offer){c.sponsors.push({id:offer.id,company:offer.company,slot:offer.slot,weekly:offer.weekly,until:addDays(c.date,offer.weeks*7),bonusWin:offer.bonusWin,startedAt:c.date,brandStatus:"simulado"});c.sponsorOffers=c.sponsorOffers.filter(x=>x.id!==offer.id);}}
+export function tickProfession(c:CareerV2){let p=store(c);applyDelegatedCoach(c);p.offers=p.offers.filter(o=>o.expires>=c.date);
+ if(!canPreside(c)){const req=p.requests?.find(x=>x.status==="pending");if(req&&c.date>=addDays(req.date,7)){const response=resolveBoardRecruitment(c);p=store(c);const saved=p.requests?.find(x=>x.date===req.date);if(saved){saved.status=response.signed?"accepted":"rejected";saved.result=response.message;}announce(c,"board-request-"+req.date,"Diretoria responde ao treinador",response.message);}const offer=c.sponsorOffers.find(o=>o.expires>=c.date&&!c.sponsors.some(s=>s.slot===o.slot&&s.until>=c.date));if(offer){c.sponsors.push({id:offer.id,company:offer.company,slot:offer.slot,weekly:offer.weekly,until:addDays(c.date,offer.weeks*7),bonusWin:offer.bonusWin,startedAt:c.date,brandStatus:"simulado"});c.sponsorOffers=c.sponsorOffers.filter(x=>x.id!==offer.id);}}
  if(!c.date.endsWith("-01")||p.lastReview===c.date)return;p.lastReview=c.date;
  if(canPreside(c))p.presidentRep=clamp(p.presidentRep+(c.balance>0?.45:-.5)-(c.financialClaims?.[c.clubId]?.some(x=>x.remaining>0)?.3:0));
  if(p.offers.length>=3||(!isUnemployed(c)&&Math.max(p.coachRep,p.presidentRep)<43))return;
@@ -75,3 +77,14 @@ export function tickArchivedClubs(c:CareerV2){
  * decisions belong to its AI until the manager accepts a new job. */
 export function leaveProfessionalJobInPlace(c:CareerV2,reason:string){const p=store(c);if(p.unemployedSince)return;p.history.push({clubId:c.clubId,role:p.role,from:p.since,until:c.date,reason});p.unemployedSince=c.date;p.requests=[];p.delegatedCoach=undefined;applyDelegatedCoach(c);announce(c,"leave-job-"+c.date,"Profissional disponível",reason+"; o calendário continua sob comando da IA.");}
 export function resignProfessionalJob(c:CareerV2){if(isUnemployed(c))return{career:c,error:"Nenhum cargo ativo."};const n=structuredClone(c);leaveProfessionalJobInPlace(n,"Renúncia ao cargo");return{career:n};}
+
+/** A coach can request reinforcements, not choose how the board spends. */
+export function resolveBoardRecruitment(c:CareerV2):{signed:boolean;message:string}{
+ if(registrationBlocked(c)||c.squad.length>=32)return{signed:false,message:"Diretoria recusou: inscrição bloqueada ou elenco completo."};
+ const b=finance(c).budget,wageRoom=b.wagesMonthly-payroll(c),feeRoom=Math.min(transferRemaining(c),Math.max(0,c.balance-Math.max(1000000,payroll(c))));
+ if(wageRoom<=0||feeRoom<0)return{signed:false,message:"Diretoria recusou: orçamento indisponível."};
+ const counts={GOL:2,DEF:7,MEI:6,ATA:4},need=(pos: keyof typeof counts)=>counts[pos]-c.squad.filter(p=>p.pos===pos&&!p.injured).length;
+ const pool=c.market.filter(p=>p.clubId!==c.clubId&&p.wage<=wageRoom&&!c.squad.some(x=>x.id===p.id)).map(p=>({p,fee:p.clubId==="livre"?0:askingFee(c,p),score:need(p.pos)*8+p.rating+(p.age<=24?3:0)})).filter(x=>x.fee<=feeRoom).sort((a,b)=>b.score-a.score).slice(0,8);
+ for(const {p,fee} of pool){const result=transferPlayer(c,p.id,p.clubId,c.clubId,{kind:"buy",fee,wage:p.wage,months:24});if(!result.error){Object.assign(c,result.career);return{signed:true,message:"Diretoria contratou "+p.name+" por decisão administrativa simulada."};}}
+ return{signed:false,message:"Diretoria recusou: nenhum acordo elegível dentro do orçamento."};
+}
