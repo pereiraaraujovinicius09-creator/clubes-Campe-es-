@@ -1,0 +1,54 @@
+/* V197 progressive upgrade. Geometry and the existing controllers are deliberately retained.
+ * A shared visual contract overlays all existing functional departments. */
+:root{--ccp-surface:#19181c;--ccp-raised:#252329;--ccp-border:#453b4d;--ccp-accent:#a100ff;--ccp-active:#7400c9;--ccp-light:#d3a0ff;--ccp-muted:#c7c3cc;--ccp-radius:6px}
+:is([data-aether],[data-studio],.aether-live,.cc86-library,.as-create-world,.gs-office,.reboot-auth,.ccw-loading){font-variant-numeric:tabular-nums}
+:is([data-aether],[data-studio],.aether-live,.cc86-library,.gs-office,.reboot-auth) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--ccp-light)!important;outline-offset:-2px}
+:is([data-aether],[data-studio],.aether-live,.cc86-library,.gs-office) button:not(:disabled){touch-action:manipulation}
+html[data-ccw-effects=on] :is([data-aether],[data-studio],.aether-live,.cc86-library,.gs-office) button:not(:disabled):active{filter:brightness(1.18)}
+.cc26-frame.as-shell.cc95-frame.cc86-frame[data-aether=career]>.as-header{background:linear-gradient(100deg,#2a1838,#17151a 60%,#111)!important;border-bottom:1px solid #7c389e!important}
+.cc26-frame.as-shell.cc95-frame.cc86-frame[data-aether=career] .as-nav>button{border-radius:5px!important;background:#211e26!important;border:1px solid #39323e!important}
+.cc26-frame.as-shell.cc95-frame.cc86-frame[data-aether=career] .as-nav>button[aria-current=page]{background:linear-gradient(110deg,#8500df,#6400ad)!important;border:1px solid #b260ff!important;box-shadow:inset 0 1px #ffffff30!important}
+.cc26-frame.as-shell.cc95-frame[data-aether=career] .as-content{background:#101014!important}
+.cc26-frame .cc86-save{border-radius:4px;padding:3px!important;display:inline-flex;align-items:center;justify-content:center}
+.cc26-frame .cc86-save[data-save-state=pending]{color:#d3a0ff!important;border:1px dashed #b86fff!important}
+.cc26-frame .cc86-save[data-save-state=error]{color:#fff!important;background:#4d215c!important;border:1px solid #d3a0ff!important}
+.cc26-frame .cc86-save[data-save-state=saving]{color:#d3a0ff!important}.cc26-frame .cc86-save[data-save-state=idle]{opacity:.65}
+.cc26-frame .as-content>.shock-hub[data-studio=career] .cc26-match{background:radial-gradient(ellipse at 50% 35%,#3d2053,#1c1525 60%,#161419)!important;border-radius:var(--ccp-radius)!important}
+.cc26-frame .shock-hub .cc26-versus strong{font-style:italic;letter-spacing:-.07em;color:#d3a0ff!important}
+.cc26-frame .shock-hub .cc26-heading{gap:8px}
+.cc26-frame .shock-hub .cc26-heading>div{flex:1;min-width:0}
+.cc26-frame .shock-hub .ccw-hub-cash{display:grid;gap:1px;text-align:right;padding:2px 6px!important;min-height:0!important;background:#2d2038!important;border:1px solid #5b3d70!important;border-radius:4px;color:#fff;line-height:1.1;font-size:11px;white-space:nowrap}
+.cc26-frame .shock-hub .ccw-hub-cash small{font-size:8px;letter-spacing:.04em}.cc26-frame .shock-hub .ccw-venue{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:8px!important;text-align:center}
+.cc26-frame .shock-hub :is(.cc26-agenda,.cc26-table,.cc26-state,.cc26-inbox){background:linear-gradient(145deg,#211d27,#161519 75%)!important;border-color:#4c3a58!important;border-top-color:#a100ff!important;border-radius:6px!important}
+.cc26-frame .shock-hub .cc26-primary{background:linear-gradient(110deg,#8900e5,#6900b8)!important;border:1px solid #b25afa!important;border-radius:5px!important}
+.cc26-frame .shock-hub .cc26-shortcuts button{border:1px solid #423448!important;border-radius:5px!important;background:#26222c!important}
+.cc26-frame .shock-hub .cc26-schedule button:nth-child(even),.cc26-frame .shock-hub .cc26-ranks>div:nth-child(even):not([data-own=true]){background:#ffffff06}
+.cc26-frame .shock-hub .cc26-ranks>div[data-own=true]{background:#4e265f!important;border-left:3px solid #b75cff!important}
+.cc26-frame .shock-hub .cc26-state i>b{background:linear-gradient(90deg,#8500e2,#d3a0ff)!important}
+.cc26-frame .as-content :is(.fo-panel,.fo-list-panel,.fo-profile,.ft-panel,.ft-control-panel,.ft-pitch-panel,.ft-player-panel,.cm-panel,.ao-panel,.mx-panel,.lo-panel,.cc-perf-panel,.cpn-pane,.sc-day-panel,.cc86-pane,.nx-pane,.ccw-panel,.cc-comp-card,.next-player-card,.next-board-hero,.next-academy-hero,.md26-national-summary>section){border-radius:var(--ccp-radius)!important;border-color:var(--ccp-border)!important;background-color:var(--ccp-surface)!important}
+.cc26-frame .as-content :is(.fo-header,.mx-header,.ao-header,.cm-header,.ft-header,.cpn-heading,.cc86-pane-head,.nx-station-head,.cc-comp-directory-head,.cc-comp-screen-head,.next-news-masthead,.md26-national-head,.fs-heading,.ac-heading,.mc-heading){background-color:#231b2c!important;border-color:#634077!important}
+.cc26-frame .as-content :is(.fo-metric,.cm-metric,.ao-metric,.mx-metric,.cc-comp-overview-metrics>*,.cpn-metrics>*,.lo-stat,.cm-dept-tile){background-color:#2b2332!important;border-color:#4d395c!important;border-radius:5px!important;box-shadow:inset 2px 0 #9a3be2!important}
+.cc26-frame .as-content :is(.fo-player-row,.ao-athlete-row,.ao-scout-row,.mx-row,.cpn-row,.cpn-contract-row,.ft-training-row,.fo-condition-row,.as-roster-row){border-radius:4px!important;border-color:#403747!important}
+.cc26-frame .as-content :is(.fo-player-row,.ao-athlete-row,.mx-row,.cpn-row,.ft-training-row):is([aria-selected=true],[aria-pressed=true],[data-selected=true]){background:#442553!important;border-color:#a956eb!important}
+.cc26-frame .as-content :is(.fo-nav,.fo-tabs,.fo-department-nav,.ao-nav,.mx-nav,.cm-nav,.lo-nav,.cpn-tabs,.cc-simple-tabs,.cc-life-tabs,.md26-office-tabs) button{border-radius:4px!important}
+.cc26-frame .as-content :is(.fo-nav,.fo-tabs,.fo-department-nav,.ao-nav,.mx-nav,.cm-nav,.lo-nav,.cpn-tabs,.cc-simple-tabs,.cc-life-tabs,.md26-office-tabs) button:is([aria-current=page],[aria-pressed=true],[aria-selected=true]){background:#7400c9!important;color:white!important;border-color:#b267fa!important}
+.cc26-frame .as-content :is(.fo-action,.ao-action,.mx-action,.cm-action,.cpn-action,.bx-action,.next-primary,.as-primary,.nx-primary){border-radius:5px!important;font-weight:750!important}
+.cc26-frame .as-content :is(.fo-profile-head,.mx-player-hero,.next-player-hero,.cpn-cash-hero){background:linear-gradient(120deg,#412657,#24202a)!important;border-radius:6px!important}
+.cc26-frame .as-content :is(.fo-bar,.ao-bar,.cm-bar) i{background:linear-gradient(90deg,#7900cf,#c58aff)!important}
+.cc26-frame .as-content :is(.lo-table,.ao-table,.md26-national-table) th{background-color:#2b2233!important;font-variant-numeric:tabular-nums}
+.cc26-frame .as-content :is(.lo-table,.ao-table,.md26-national-table) tbody tr:nth-child(even):not([data-own=true]){background-color:#ffffff05}
+.cc26-frame .as-content .cc86-directory-results section>div>button{border-radius:6px!important;border-color:#4d395b!important;background:linear-gradient(110deg,#292132,#1c1a20)!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-launch-head{border-bottom-color:#9b45de!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-slot-grid .shock-slot{border-radius:7px!important;background:linear-gradient(125deg,#29212f,#18171b)!important;border-color:#4e3c5a!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-slot-grid .shock-slot[data-active=true]{border-left:4px solid #a100ff!important;border-color:#ad5af2!important;background:linear-gradient(125deg,#382147,#201a28)!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-new-slot{border-radius:7px!important;background:#1e1726!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-launch-footer button{border-radius:5px!important;border:1px solid #533a64!important}
+.md26-shell.as-launch-shell[data-aether=home] .shock-launch-footer button:first-child{background:linear-gradient(110deg,#8900e5,#6500b3)!important}
+.md26-shell.as-launch-shell[data-aether=home] .as-launch-nav>button{border-radius:5px!important;border:1px solid #39313f!important}
+.cc86-library :is(.as-library-list,.as-save,.as-library-body),.as-create-world :is(.as-club-preview,.as-division),.gs-office .gs-pane,.reboot-auth .reboot-auth-form{border-radius:6px!important;border-color:#4e3d58!important}
+.gs-office .gs-options button[aria-pressed=true]{background:#7400c9!important;border-color:#b263ff!important;color:#fff!important}
+.aether-live.md26-broadcast .al-header{background:linear-gradient(95deg,#251a30,#121216)!important;border-bottom-color:#8942b4!important}
+.aether-live.md26-broadcast :is(.al-field-card,.al-feed-card,.al-sheet){border-color:#563c67!important;border-radius:6px!important}
+.aether-live.md26-broadcast .al-actions button{border-radius:5px!important;border-color:#523963!important}
+.aether-live.md26-broadcast .al-pitch{background:#11241a!important}
+@media(prefers-reduced-motion:reduce){:is([data-aether],[data-studio],.aether-live,.gs-office) button{transition:none!important}}

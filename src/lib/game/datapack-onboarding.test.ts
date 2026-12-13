@@ -9,3 +9,6 @@ describe("first visit without imported data",()=>{
     expect(clubs.every(c=>c.id&&c.club.name)).toBe(true);
   });
 });
+
+import {parseDataPackFile} from "./datapack";
+it("rejects truncated ZIPs without reading the whole file",async()=>{const f=new File([new Uint8Array(32)],"bad.zip");const original=f.arrayBuffer.bind(f);let called=false;Object.defineProperty(f,"arrayBuffer",{value:()=>{called=true;return original();}});await expect(parseDataPackFile(f)).rejects.toThrow(/ZIP/);expect(called).toBe(false);});

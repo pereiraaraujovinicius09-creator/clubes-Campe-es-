@@ -98,7 +98,8 @@ export function HomeScreen() {
   }, [ready, user?.id]);
 
   useEffect(() => {
-    if (!user?.id) { setAccount(null); return; }
+    setAccount(null);
+    if (!user?.id) { setLoadingBux(false); setLoadError(false); return; }
     let cancelled = false;
     setLoadingBux(true); setLoadError(false);
     loadBuxAccount(supabase, user.id, day)
@@ -117,11 +118,12 @@ export function HomeScreen() {
   const claim = async (goalId: string) => {
     if (!user?.id) { toast.error("Entre na sua conta para resgatar Bux."); return; }
     setBusy(goalId);
-    const result = await buxClaimGoal(supabase, goalId, day);
-    setBusy(null);
-    if (!result.ok) { toast.error(BUX_ERROR_TEXT[result.error]); setAttempt((n) => n + 1); return; }
-    toast.success(result.duplicate ? "Esse desafio já foi resgatado hoje." : "Bux adicionados à sua carteira!");
-    setAttempt((n) => n + 1);
+    try {
+      const result = await buxClaimGoal(supabase, goalId, day);
+      if (!result.ok) { toast.error(BUX_ERROR_TEXT[result.error]); return; }
+      toast.success(result.duplicate ? "Esse desafio já foi resgatado hoje." : "Bux adicionados à sua carteira!");
+    } catch { toast.error("Não foi possível resgatar o desafio. Verifique a conexão."); }
+    finally { setBusy(null); setAttempt(n => n + 1); }
   };
 
   if (!ready) return <ProgressLoading title="INICIANDO CLUBE CAMPEÃO" description="Conectando sua sessão e preparando o painel..." />;

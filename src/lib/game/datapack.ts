@@ -465,50 +465,54 @@ function findClubForLogo(path: string): string | null {
   return club?.id ?? null;
 }
 async function readZip(file: File): Promise<Array<{ name: string; blob: Blob }>> {
-  const buffer = await file.arrayBuffer();
-  const view = new DataView(buffer);
-  const u16 = (offset: number) => view.getUint16(offset, true);
-  const u32 = (offset: number) => view.getUint32(offset, true);
-  let eocd = -1;
-  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
-    if (u32(i) === 0x06054b50) { eocd = i; break; }
+  // Read only the end record, central directory and local headers. Large stored
+  // assets remain Blob slices instead of copies of the entire archive.
+  const invalid=()=>new Error("Estrutura interna do ZIP inválida ou truncada.");
+  const tailStart=Math.max(0,file.size-65557);
+  const tail=new DataView(await file.slice(tailStart).arrayBuffer());
+  let eocd=-1;
+  for(let i=tail.byteLength-22;i>=0;i--){
+    if(tail.getUint32(i,true)===0x06054b50&&i+22+tail.getUint16(i+20,true)===tail.byteLength){eocd=i;break;}
   }
-  if (eocd < 0) throw new Error("Esse ZIP está inválido ou usa um formato não reconhecido.");
-  const entries = u16(eocd + 10);
-  const directoryOffset = u32(eocd + 16);
-  if (entries === 0xffff || directoryOffset === 0xffffffff) throw new Error("ZIP64 ainda não é suportado. Divida o pacote em arquivos ZIP menores.");
-  const output: Array<{ name: string; blob: Blob }> = [];
-  let cursor = directoryOffset;
-  for (let index = 0; index < entries; index++) {
-    if (u32(cursor) !== 0x02014b50) throw new Error("Estrutura interna do ZIP inválida.");
-    const method = u16(cursor + 10);
-    const compressedSize = u32(cursor + 20);
-    const nameLength = u16(cursor + 28);
-    const extraLength = u16(cursor + 30);
-    const commentLength = u16(cursor + 32);
-    const localOffset = u32(cursor + 42);
-    const name = new TextDecoder().decode(new Uint8Array(buffer, cursor + 46, nameLength));
-    cursor += 46 + nameLength + extraLength + commentLength;
-    if (name.endsWith("/") || name.includes("../") || name.startsWith("/")) continue;
-    if (!/\.(json|csv|png|jpe?g|webp|svg)$/i.test(name)) continue;
-    if (u32(localOffset) !== 0x04034b50) continue;
-    const localNameLength = u16(localOffset + 26);
-    const localExtraLength = u16(localOffset + 28);
-    const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
-    const compressed = new Blob([buffer.slice(dataOffset, dataOffset + compressedSize)]);
-    let blob: Blob;
-    if (method === 0) blob = compressed;
-    else if (method === 8) {
-      if (typeof DecompressionStream === "undefined") throw new Error("Não foi possível descompactar o ZIP neste aparelho. Tente importar um ZIP sem compressão ou um arquivo JSON.");
-      const stream = compressed.stream().pipeThrough(new DecompressionStream("deflate-raw"));
-      blob = await new Response(stream).blob();
-    } else throw new Error("O ZIP usa compressão não suportada. Gere o arquivo com ZIP padrão.");
-    output.push({ name, blob });
+  if(eocd<0)throw new Error("Esse ZIP está inválido ou usa um formato não reconhecido.");
+  const entries=tail.getUint16(eocd+10,true),directorySize=tail.getUint32(eocd+12,true),directoryOffset=tail.getUint32(eocd+16,true);
+  if(entries===0xffff||directorySize===0xffffffff||directoryOffset===0xffffffff)throw new Error("ZIP64 ainda não é suportado. Divida o pacote em arquivos ZIP menores.");
+  if(tail.getUint16(eocd+4,true)!==0||tail.getUint16(eocd+6,true)!==0||tail.getUint16(eocd+8,true)!==entries||directoryOffset+directorySize>tailStart+eocd)throw invalid();
+  const directory=await file.slice(directoryOffset,directoryOffset+directorySize).arrayBuffer();
+  const view=new DataView(directory),u16=(n:number)=>view.getUint16(n,true),u32=(n:number)=>view.getUint32(n,true);
+  const output:Array<{name:string;blob:Blob}>=[],decoder=new TextDecoder();
+  let cursor=0;
+  for(let index=0;index<entries;index++){
+    if(cursor+46>directory.byteLength||u32(cursor)!==0x02014b50)throw invalid();
+    const flags=u16(cursor+8),method=u16(cursor+10),compressedSize=u32(cursor+20),uncompressedSize=u32(cursor+24);
+    const nameLength=u16(cursor+28),extraLength=u16(cursor+30),commentLength=u16(cursor+32),localOffset=u32(cursor+42);
+    const end=cursor+46+nameLength+extraLength+commentLength;
+    if(end>directory.byteLength)throw invalid();
+    const name=decoder.decode(new Uint8Array(directory,cursor+46,nameLength));cursor=end;
+    if(name.endsWith("/")||name.includes("../")||name.startsWith("/"))continue;
+    if(!/\.(json|csv|png|jpe?g|webp|svg)$/i.test(name))continue;
+    if(flags&1)throw new Error("O ZIP contém arquivos protegidos por senha.");
+    if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error("ZIP64 ainda não é suportado.");
+    if(localOffset+30>directoryOffset)throw invalid();
+    const header=new DataView(await file.slice(localOffset,localOffset+30).arrayBuffer());
+    if(header.getUint32(0,true)!==0x04034b50)throw invalid();
+    const dataOffset=localOffset+30+header.getUint16(26,true)+header.getUint16(28,true);
+    if(dataOffset+compressedSize>directoryOffset)throw invalid();
+    const compressed=file.slice(dataOffset,dataOffset+compressedSize);
+    let blob:Blob;
+    if(method===0)blob=compressed;
+    else if(method===8){
+      if(typeof DecompressionStream==="undefined")throw new Error("Não foi possível descompactar o ZIP neste aparelho. Tente importar um ZIP sem compressão ou um arquivo JSON.");
+      blob=await new Response(compressed.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+    }else throw new Error("O ZIP usa compressão não suportada. Gere o arquivo com ZIP padrão.");
+    if(blob.size!==uncompressedSize)throw invalid();
+    output.push({name,blob});
   }
   return output;
 }
 
 export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile> {
+  if(file.size>DATAPACK_MAX_BYTES)throw new Error("O arquivo deve ter no máximo 1 GB.");
   const ext = file.name.toLowerCase().split(".").pop();
   if (ext !== "zip") return { pack: packFromText(await file.text(), file.name), logos: {} };
   const entries = await readZip(file);

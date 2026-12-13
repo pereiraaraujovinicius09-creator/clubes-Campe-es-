@@ -17,6 +17,7 @@ import { Route as auth } from '../src/routes/auth';
 import { Route as callback } from '../src/routes/auth.callback';
 import { Route as reset } from '../src/routes/reset-password';
 import '../src/styles.css';
+import '../src/components/aether/shock-polish.css';
 
 // Keep the original route components and game logic. Only the HTTP server routes
 // are excluded from the device bundle. Requests to those routes use production.

@@ -27,6 +27,6 @@ export function consoleHubSection(tab:string){
  if(["elenco","plantel","escalacao","condicao","tatica","treino","equipe","desempenho"].includes(tab))return "plantel";
  if(tab==="mercado")return "mercado";
  if(["temporada","tabela","calendario","selecoes"].includes(tab))return "temporada";
- if(["clube","gestao","financas","estadio","bux","projeto","planejamento","manager"].includes(tab))return "clube";
+ if(["clube","gestao","financas","estadio","bux","projeto","planejamento","operacoes","manager"].includes(tab))return "clube";
  return tab==="menu"?"menu":"inicio";
 }

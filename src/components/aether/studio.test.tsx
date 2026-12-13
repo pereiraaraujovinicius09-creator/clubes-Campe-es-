@@ -19,3 +19,6 @@ it("connects new matchday central controls to the existing career callbacks",()=
 
 import {NationalOffice} from "@/components/game/national-office";
 it("shows available national job without pretending a tournament is active",()=>{const career=createCareer("Teste","corinthians"),update=vi.fn();render(<NationalOffice career={career} update={update}/>);expect(screen.getByRole("heading",{name:"Seleções nacionais"})).toBeTruthy();expect(screen.getByRole("button",{name:"Convocação"})).toHaveProperty("disabled",true);expect(update).not.toHaveBeenCalled();});
+
+import {consoleHubSection} from "@/lib/game/career-navigation";
+it("keeps sports operations under club management",()=>{expect(consoleHubSection("operacoes")).toBe("clube");});
