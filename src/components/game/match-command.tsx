@@ -38,7 +38,8 @@ export function IndividualControls({players,value,change,selected,onSelect}:{pla
  <Select label="Pressão individual" value={ins.pressing} choices={levels} change={v=>set("pressing",v)}/>
  <p>{ins.attackSupport==="alta"?"Avanço alto oferece opções de ataque, mas deixa espaços na recomposição.":ins.attackSupport==="baixa"?"Avanço baixo ajuda a proteger a posição.":"Avanço equilibrado mantém a função natural do atleta."}</p></article></div>;
 }
-export const halfTimePending=(w:MatchWorld)=>w.half===2&&w.elapsed===810&&!w.halftimeReviewed&&!w.finished;
+export {halfTimePending} from "@/lib/match-new/live-session";
+import {halfTimePending} from "@/lib/match-new/live-session";
 const opponent=(side:MatchSide):MatchSide=>side==="home"?"away":"home";
 export function halfAnalysis(w:MatchWorld,side:MatchSide){
  const rival=opponent(side),my=w.stats[side],their=w.stats[rival],total=my.possession+their.possession,poss=total?Math.round(my.possession/total*100):50;

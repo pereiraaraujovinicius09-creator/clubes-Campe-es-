@@ -138,5 +138,5 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
   void init().catch(e=>{console.warn("Pixi renderer fallback",e);try{app.destroy(true,{children:true});}catch{}if(!disposed)callbacks.current.onFailure();});
   return()=>{disposed=true;cleanup();};
  },[]);
- return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">NEXUS · AO VIVO</span>{readGameSettings().showFps&&<output className="ccw-render-fps" ref={fpsLabel}>— FPS</output>}</div>;
+ return <div className="ccn-pitch-frame arena-field ccw-pixi-field"><div ref={host} className="ccw-pixi-host"/><span className="ccw-pixi-mark">AETHER · AO VIVO</span>{readGameSettings().showFps&&<output className="ccw-render-fps" ref={fpsLabel}>— FPS</output>}</div>;
 }

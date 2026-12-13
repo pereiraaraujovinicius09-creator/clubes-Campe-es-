@@ -28,7 +28,7 @@ function CanvasPitch({world,onPlayer}:Props){
    bc.fillStyle="#142029";bc.fillRect(0,0,W,H);
    // Cached stands, alternating pitch stripes and projected field lines.
    for(let row=0;row<5;row++){bc.fillStyle=row%2?"#263747":"#1b2a39";bc.fillRect(0,row*H*.024,W,H*.024);for(let k=0;k<Math.ceil(W/7);k++){bc.fillStyle=["#708390","#a8b3b4","#435467","#a26c55"][(k*13+row*7)%4]!;bc.fillRect(k*7+(row%2)*3,row*H*.024+2,3,3);}}
-   bc.fillStyle="#a6b6c0";bc.fillRect(W*.03,H*.125,W*.94,H*.018);bc.fillStyle="#102438";bc.fillRect(W*.08,H*.17,W*.84,H*.034);bc.fillStyle="#8ddeff";bc.font=`bold ${Math.max(7,H*.025)}px Arial`;bc.textAlign="center";bc.fillText("CLUB CHAMPIONS  •  NEXUS LIVE  •  CLUB CHAMPIONS",W*.5,H*.194);
+   bc.fillStyle="#a6b6c0";bc.fillRect(W*.03,H*.125,W*.94,H*.018);bc.fillStyle="#102438";bc.fillRect(W*.08,H*.17,W*.84,H*.034);bc.fillStyle="#8ddeff";bc.font=`bold ${Math.max(7,H*.025)}px Arial`;bc.textAlign="center";bc.fillText("CLUB CHAMPIONS  •  AETHER LIVE  •  CLUB CHAMPIONS",W*.5,H*.194);
    bc.fillStyle="#123b2d";bc.fillRect(0,H*.21,W,H*.79);
    for(let i=0;i<10;i++)rect(bc,i*10,0,10,100,i%2?"#367f4e":"#2d7045");
    const line="#e4f0df";rect(bc,0,0,100,100,undefined,line);path(bc,[[50,0],[50,100]],undefined,line);
@@ -81,7 +81,7 @@ function CanvasPitch({world,onPlayer}:Props){
   };
   raf=requestAnimationFrame(frame);return()=>{cancelAnimationFrame(raf);observer.disconnect();};
  },[]);
- return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● NEXUS · CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
+ return <div className="ccn-pitch-frame arena-field"><canvas ref={canvas} className="arena-canvas" aria-label="Partida de futebol em perspectiva de transmissão" onPointerUp={e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const p=hit.current.map(v=>({...v,d:Math.hypot(v.x-x,v.y-y)})).filter(v=>v.d<v.r).sort((a,b)=>a.d-b.d)[0];if(p)onPlayer?.(p.side,p.id);}}/><span className="arena-camera-label">● AETHER · CÂMERA TV</span>{readGameSettings().showFps&&<output ref={fpsLabel} className="ccw-render-fps">— FPS</output>}</div>;
 }
 
 export function NewPitch(props:Props){

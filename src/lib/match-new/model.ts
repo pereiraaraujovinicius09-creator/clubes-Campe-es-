@@ -11,7 +11,7 @@ export type MatchAthlete = {
   traits?: unknown;
 };
 export type MatchClub = {
-  name: string; short: string; color: string; color2: string; rating: number;
+  id?:string; name: string; short: string; color: string; color2: string; rating: number;
   formation: MatchFormation; mentality: MatchMood; pressing: number;
   tactics?: import('../game/tactics').TeamTactics;
   replacedIds?: string[];
@@ -27,12 +27,14 @@ export type MatchBall = {
   passDestination?: {x:number;y:number}; passTicks?:number; postShot?:boolean;
 };
 export type MatchEventKind = "kickoff" | "pass" | "dribble" | "tackle" | "shot" | "goal" | "save" | "miss" | "foul" | "yellow" | "red" | "corner" | "offside" | "throwin" | "goalkick" | "penalty" | "injury" | "sub" | "tactic" | "halftime" | "fulltime";
-export type MatchLog = { id: number; minute: number; side?: MatchSide; kind: MatchEventKind; text: string };
+export type MatchLog = { id: number; minute: number; side?: MatchSide; kind: MatchEventKind; text: string; playerId?:string; assistPlayerId?:string; outgoingPlayerId?:string; highlight?:boolean };
 export type MatchNumbers = { shots: number; target: number; possession: number; passes: number; completedPasses: number; tackles: number; fouls: number; corners: number; xg: number; saves?:number; offsides?:number; yellows?:number; reds?:number };
 export type MatchGoal = { side: MatchSide; playerId: string; player: string; assistId?: string; assist?: string; minute: number };
 export type MatchWorld = {
   seed: number; elapsed: number; minute: number; half: 1 | 2; added: number;
   halftimeReviewed?:boolean;
+  playbackSpeed?:1|2|4;
+  highlights?:MatchLog[];
   running: boolean; finished: boolean; score: Record<MatchSide, number>;
   ball: MatchBall; clubs: Record<MatchSide, MatchClub>;
   positions: Record<MatchSide, Record<string, {x:number;y:number;tx:number;ty:number;facing:number;vx?:number;vy?:number}>>;
@@ -43,5 +45,5 @@ export type MatchWorld = {
   shotHistory?: {side:MatchSide;minute:number;xg:number;outcome:"goal"|"saved"|"miss";distance:number;angle:number}[];
   pendingShot?: { side: MatchSide; shooterId: string; keeperId: string; result: "goal" | "save" | "miss"; ticks: number };
 };
-export type ClubInput = { name:string; short:string; color:string; color2?:string; rating:number; supporters?:import("../game/supporters").SupportersProfile };
+export type ClubInput = { id?:string; name:string; short:string; color:string; color2?:string; rating:number; supporters?:import("../game/supporters").SupportersProfile };
 export type SquadInput = { id:string; name:string; pos:PlayerRole; role?:import("../game/player-positions").Role; secondaryRoles?:import("../game/player-positions").Role[]; positionUnknown?:boolean; rating:number; stamina?:number; energy?:number; fatigue?:number; injured?:boolean; injuryDays?:number; traits?:unknown };
