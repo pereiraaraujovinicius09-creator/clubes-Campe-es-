@@ -63,3 +63,6 @@ Added source-backed facility identities for Corinthians, Flamengo and Palmeiras;
 
 ## Batch 2 — ten systems selected
 6 SAF/investors; 7 governance; 21 personality; 22 post-playing careers; 23 elections; 24 roles/coaching market; 26 national teams; 28 legal; 29 league reputation; 30 persistent universe. Batch 1 remains open. V172 initial role selection, coach delegation, manual UI permission guard, independent reputation, job offers and club change preserving fixtures and transfer history. Archived local club assets do not fully evolve offscreen yet. No unemployment or simultaneous national-team job yet. Other second-lot systems pending. Player OVR/XP deferred.
+
+### V173 — institutional foundation
+Simulated investor offers with ownership participation, council support gate, phased capital and defaults, debt/football allocation, election terms/candidacy/vote, documented arrears inquiry and defense, legal office contracts/review. Infrastructure allocation currently earmarked only by choice, not a dedicated restricted ledger. Generic rules, not real club statutes/SAF law or jurisdiction-specific legal process. AI governance parity, automatic interim management, full judicial process and election campaigns remain pending.
