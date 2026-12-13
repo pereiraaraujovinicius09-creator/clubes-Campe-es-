@@ -57,3 +57,6 @@ AI clubs now maintain independent supporter approval, paid membership, recurring
 
 ### V170 — locker room and medical plans
 Added captaincy, reinforcement and starting-position commitments, team meetings, collective victory rewards, leadership departure consequences, individual prevention settings and medical staff quality. Starting-position promises use the recorded starting formation, not every live position change. Rehabilitative stages are fictional game labels, not medical treatment instructions. No overhaul of player OVR/XP.
+
+### V171 — property and project management
+Added source-backed facility identities for Corinthians, Flamengo and Palmeiras; remaining clubs retain explicit unverified entries. Added separate asset tenure, construction proposals with technical study, board approval, simulated permits and revision, execution payments, suspension, inspection and inauguration; asset purchase, rental, disposal and naming contracts. Generic licensing flow draws on https://prefeitura.sp.gov.br/web/licenciamento/w/servicos/3573 and https://prefeitura.sp.gov.br/web/licenciamento/w/servicos/265080 ; specific requirements, costs and durations are fictional. This is not exhaustive real-world property research or municipal-law implementation for all countries. New stadium construction creates an asset but selecting it as the primary venue is still pending.

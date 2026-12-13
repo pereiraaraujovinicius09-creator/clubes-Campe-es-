@@ -1,5 +1,6 @@
 import type {CareerV2,Fixture} from "./career";
 import {seeded} from "./player-traits";
+import {facilityReference} from "./facility-catalog";
 import {book} from "./finance";
 import {allFixtures} from "./seasons";
 export type FacilityKey="pitch"|"cleanliness"|"training"|"medical";
@@ -12,7 +13,7 @@ export type Membership={price:number;discount:number;members:number;lastDate?:st
 const clamp=(v:number,min=0,max=100)=>Math.max(min,Math.min(max,v));
 const add=(d:string,n:number)=>new Date(Date.parse(d+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 const days=(a:string,b:string)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
-export function facilities(c:CareerV2,id=c.clubId):FacilityState{return c.facilities?.[id]??{quality:{pitch:78,cleanliness:78,training:70,medical:70},source:"simulated",surface:"unknown",events:[],weather:"normal"};}
+export function facilities(c:CareerV2,id=c.clubId):FacilityState{return c.facilities?.[id]??{quality:{pitch:78,cleanliness:78,training:70,medical:70},source:"simulated",surface:facilityReference(id)?.surface??"unknown",events:[],weather:"normal"};}
 function store(c:CareerV2,id:string){return (c.facilities??={})[id]??=facilities(c,id);}
 export function facilityWorkCost(c:CareerV2,key:FacilityKey){return Math.round(Math.max(100000,c.stadium.capacity*(key==="pitch"?55:key==="cleanliness"?9:key==="training"?65:50))/1000)*1000;}
 function news(c:CareerV2,id:string,title:string,body:string){if(!c.news.some(x=>x.id===id))c.news.unshift({id,date:c.date,kind:"info",title,body:body+" · Evento simulado."});}

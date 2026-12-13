@@ -1,3 +1,4 @@
+import {tickProperty} from "./property-office";
 import {conditionAt,trimWorldCondition} from "./world-condition";
 import {facilities,tickFacilities,tickMembership,ticketIncome,pitchEffects,inspectManagedVenues} from "./facility-management";
 import {classifyInjury,medicalDay,medicalRisk,protectedTraining,INJURY_LABEL} from "./medical-care";
@@ -83,6 +84,7 @@ export type CareerV2 = {
   aiBalances?: Record<string, number>;
   seasonState?: SeasonState;
   finance?: FinanceState;
+  propertyOffice?:import("./property-office").PropertyOffice;
   facilities?:Record<string,import("./facility-management").FacilityState>;
   membership?:import("./facility-management").Membership;
   sponsorAccounts?:Record<string,import("./commercial-contracts").SponsorAccount>;
@@ -421,7 +423,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
-  tickMembership(next);if(next.date.endsWith("-01"))trimWorldCondition(next);
+  tickMembership(next);tickProperty(next);if(next.date.endsWith("-01"))trimWorldCondition(next);
   tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
