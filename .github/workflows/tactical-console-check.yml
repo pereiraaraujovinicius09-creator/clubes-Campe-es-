@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: '22'
       - run: bun install --frozen-lockfile
+      - name: Install Android shell dependencies
+        run: npm --prefix native install --no-audit --no-fund
       - run: python3 scripts/prepare-transfermarkt-positions.py
       - name: Engine and new console regression
         run: bun run test -- src/components/tactical-console/console.test.tsx src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/slot-sync.test.ts src/lib/game/standings-regression.test.ts src/lib/game/national-career.test.ts src/lib/game/transfers.test.ts src/lib/game/professional-career.test.ts src/lib/match-new/live-session.test.ts src/test/match-engine.test.ts src/lib/native-google-auth.test.ts
