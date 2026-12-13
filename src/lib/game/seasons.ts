@@ -1,3 +1,4 @@
+import {recordSeasonReputation} from "./league-reputation";
 import {recordWorldCommerce} from "./world-commercial";
 import {recordWorldCondition} from "./world-condition";
 import {recordFacilityMatch,inspectVenue,pitchEffects} from "./facility-management";
@@ -653,6 +654,7 @@ function* startNextSeasonSteps(c: CareerV2, today: string = brDay(),stage:(text:
   stage("Arquivando resultados e definindo acessos");yield;
   const next = structuredClone(offseason), state = next.seasonState;
   if (!state) return { career: c, error: 'Temporada indisponível.' };
+  recordSeasonReputation(next);
   const continentalWinner=(pattern:RegExp)=>Object.values(c.seasonState?.competitionFixtures??{}).flatMap(rows=>{if(!rows.length||/recopa/i.test(rows[0]?.competitionName??"")||!pattern.test(rows[0]?.competitionName??""))return [];const last=Math.max(...rows.map(f=>f.round));const finals=rows.filter(f=>f.round===last);return finals.length===1&&finals[0]?.winner?[finals[0].winner]:[];})[0];
   const libWinner=continentalWinner(/libertadores/i),sulWinner=continentalWinner(/sul.americana|sudamericana/i);
   const importedLeagues = (state.competitionMeta ?? []).filter(comp => comp.type === 'league' && comp.teamIds.length >= 2);

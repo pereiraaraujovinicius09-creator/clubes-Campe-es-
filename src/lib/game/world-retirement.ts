@@ -2,7 +2,7 @@ import type {CareerV2,Player,Pos} from './career';
 import {agePlayer,seeded,generateSquad,addDays,playerValue,playerWage} from './career';
 import {careerClub} from './seasons';
 import {worldState,worldEvent} from './world-life';
-export type Retirement={id:string;name:string;clubId:string;date:string;age:number};
+export type Retirement={secondCareer?:"coach"|"assistant"|"scout"|"director"|"agent"|"none";id:string;name:string;clubId:string;date:string;age:number};
 const identity=(p:Pick<Player,'id'|'apiId'>)=>p.apiId?'api:'+p.apiId:p.id.includes('-api-')?'api:'+p.id.split('-api-')[1]:p.id;
 export const isRetired=(c:CareerV2,p:Pick<Player,'id'|'apiId'>)=>!!c.worldLife?.retired?.[identity(p)];
 export function ageUnstoredPlayer(c:CareerV2,p:Player):Player{
@@ -22,7 +22,9 @@ export function retireRoster(c:CareerV2,id:string,roster:Player[]):Player[]{
   if(own&&(next.length<=16||next.filter(x=>x.pos===p.pos).length<=minimum[p.pos]))continue;
   const state=worldState(c),retired=state.retired??={};const key=identity(p);
   if(retired[key]){next=next.filter(x=>identity(x)!==key);continue;}
-  retired[key]={id:p.id,name:p.name,clubId:id,date:c.date,age:p.age};
+  const jobs=["coach","assistant","scout","director","agent","none"] as const,job=jobs[Math.floor(seeded("second-career:"+key)()*jobs.length)]!;
+  retired[key]={id:p.id,name:p.name,clubId:id,date:c.date,age:p.age,secondCareer:job};
+  if(job==="coach"){const careers=state.coachCareers??={},identity="retired-coach:"+key;careers[identity]={identity,name:p.name,style:"balanced",formation:"4-4-2",availableSince:addDays(c.date,365),stints:[],matches:0,points:0};}
   next=next.filter(x=>identity(x)!==key);
   c.market=c.market.filter(x=>identity(x)!==key);
   c.offers=c.offers.filter(x=>x.playerId!==p.id);

@@ -1,3 +1,4 @@
+import {transferPreferenceError} from "./professional-preferences";
 import {ensureTraits} from "./player-traits";
 import {leaderDeparture} from "./dressing-room";
 import {conditionAt,moveWorldCondition} from "./world-condition";
@@ -116,6 +117,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   const next = internalAiInPlace&&from!==c.clubId&&to!==c.clubId?c:structuredClone(c);
   if (initialTransferFee(terms) + (terms.signingBonus ?? 0) > budget(next, to)) return { career: c, error: 'Clube comprador sem saldo suficiente para taxa e luvas.' };
   if (terms.wage < p.wage) return { career: c, error: 'Jogador recusou o salário oferecido.' };
+  const preference=transferPreferenceError(c,p,to,terms.wage);if(preference)return {career:c,error:preference};
   if (to === c.clubId) { const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage); if (overBudget) return { career: c, error: overBudget }; }
   if (to !== c.clubId && terms.fee > Math.round(p.value * (terms.kind === 'loan' ? 0.16 : 1.2))) return { career: c, error: 'O clube recusou o valor pedido.' };
   const until = addDays(c.date, terms.months * 30);

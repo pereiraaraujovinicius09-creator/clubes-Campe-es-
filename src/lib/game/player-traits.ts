@@ -162,3 +162,6 @@ export function playerAttributes(player:Pick<Player,'id'|'pos'|'rating'|'traits'
  const role=player.pos;
  return {pace:n(role==='ATA'?5:0),passing:n(role==='MEI'?7:0),finishing:n(role==='ATA'?9:role==='DEF'?-12:-4),tackling:n(role==='DEF'?9:role==='ATA'?-12:0),vision:n(role==='MEI'?8:0),control:n(role==='GOL'?-10:4),strength:n(role==='DEF'?7:0),reflexes:n(role==='GOL'?8:-24),handling:n(role==='GOL'?7:-27),positioning:n(role==='DEF'||role==='GOL'?7:0),composure:n(0)};
 }
+
+/** Fictional game preferences, not claims about any real athlete. */
+export function professionalTraits(p:Pick<Player,"id">){const r=seeded("professional:"+p.id);return {loyalty:40+Math.floor(r()*60),ambition:40+Math.floor(r()*60),professionalism:45+Math.floor(r()*55),pressure:40+Math.floor(r()*60)};}

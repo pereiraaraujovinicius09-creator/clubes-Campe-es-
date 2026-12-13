@@ -66,3 +66,6 @@ Added source-backed facility identities for Corinthians, Flamengo and Palmeiras;
 
 ### V173 — institutional foundation
 Simulated investor offers with ownership participation, council support gate, phased capital and defaults, debt/football allocation, election terms/candidacy/vote, documented arrears inquiry and defense, legal office contracts/review. Infrastructure allocation currently earmarked only by choice, not a dedicated restricted ledger. Generic rules, not real club statutes/SAF law or jurisdiction-specific legal process. AI governance parity, automatic interim management, full judicial process and election campaigns remain pending.
+
+### V174 — professional personality, retirement transitions, reputation
+Added deterministic fictional professional preferences used in transfer acceptance, retired coach careers and hireable ex-athlete staff, yearly league/country reputation based on competitive results, squad quality, facilities and economic strength. Reputation influences transfer willingness. Agent careers are classified but not yet integrated with negotiations. Historical player data/OVR/XP untouched.
