@@ -81,3 +81,6 @@ Managed-side set-piece takers and preparation in the live engine; fictional refe
 
 ### V178 — integration verification checkpoint
 Optional intermediary fee is included in initial cash, total transfer budget, accepted contract and finance ledger; removed-president guard respects actual active mandate. Third batch and prior batches are still open for full real-world rule coverage, robust AI parity and long-horizon testing. This is a release checkpoint, not a 100% completion claim. Player overhaul remains deferred.
+
+### V179 — mandatory expanded regression suite
+The existing world-life accounting assertion now explicitly includes the independently tracked academy expense. All twelve new roadmap test files are included in both required build and Android workflows (previous green runs only covered selected older regressions). No certification until results are known.
