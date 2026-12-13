@@ -2,7 +2,7 @@ import {readGameSettings,renderScale,FrameCounter} from "@/lib/presentation/game
 import { useEffect, useRef, useState } from "react";
 import type { MatchSide, MatchWorld } from "@/lib/match-new/model";
 
-type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onPlay?:()=>void;onSpeed?:()=>void;onTactics?:()=>void;speed?:number};
+type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onPlay?:()=>void;onSpeed?:()=>void;onTactics?:()=>void;speed?:number;showControls?:boolean};
 type Actor={id:string;side:MatchSide;x:number;y:number;phase:number};
 type Hit={id:string;side:MatchSide;x:number;y:number;r:number};
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));

@@ -1,4 +1,23 @@
 import {it,expect} from "vitest";
 import {writeFileSync} from "node:fs";
-import {createCareer} from "./career";
-it("generates a guest career for the real bundled-app browser smoke test",()=>{const c=createCareer("Teste de interface","corinthians");expect(c.squad.length).toBeGreaterThan(10);if(process.env.CCW_BROWSER_FIXTURE)writeFileSync(process.env.CCW_BROWSER_FIXTURE,JSON.stringify(c));});
+import {createCareer,nextFixture,matchEleven,eligiblePlayers,aiSquad,teamRating} from "./career";
+import {careerClub} from "./seasons";
+import {liveSeed,liveStorageKey} from "../match/live-lock";
+import {makeLiveWorld,reduceLive} from "../match-new/live-session";
+it("generates a guest career and a real in-progress fixture for bundled-app browser smoke tests",()=>{
+ const c=createCareer("Teste de interface","corinthians");
+ expect(c.squad.length).toBeGreaterThan(10);
+ if(!process.env.CCW_BROWSER_FIXTURE)return;
+ writeFileSync(process.env.CCW_BROWSER_FIXTURE,JSON.stringify(c));
+ const nf=nextFixture(c);expect(nf).toBeTruthy();if(!nf)return;
+ const home=careerClub(c,nf.home),away=careerClub(c,nf.away),managedSide=nf.home===c.clubId?"home":"away";
+ const own=[...matchEleven(c),...eligiblePlayers(c).filter(p=>!matchEleven(c).some(x=>x.id===p.id)).slice(0,7)];
+ const opponent=aiSquad(c,managedSide==="home"?nf.away:nf.home);
+ const seed=liveSeed(c.season,nf.competition,nf.round,nf.home,nf.away),key="cc-match-v3:"+liveStorageKey(seed,JSON.stringify(["layout-live",c.manager,c.clubId]));
+ let w=makeLiveWorld({home:{...home,rating:teamRating(managedSide==="home"?own:opponent)},away:{...away,rating:teamRating(managedSide==="away"?own:opponent)},seed,managedSide,homeSquad:managedSide==="home"?own:opponent,awaySquad:managedSide==="away"?own:opponent,homeFormation:managedSide==="home"?c.formation:"4-4-2",awayFormation:managedSide==="away"?c.formation:"4-4-2"});
+ w=reduceLive(w,{type:"SPEED",speed:1});
+ for(let i=0;i<180;i++)w=reduceLive(w,{type:"TICK"});
+ w=reduceLive(w,{type:"SPEED",speed:0});
+ expect(w.elapsed).toBeGreaterThan(0);
+ writeFileSync(process.env.CCW_BROWSER_FIXTURE.replace(/\.json$/,"-live.json"),JSON.stringify({key,world:w,career:{...c,moments:{initialized:true,pending:[],seen:[]}}}));
+});

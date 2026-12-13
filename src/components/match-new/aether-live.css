@@ -16,3 +16,6 @@
 @media(max-width:380px){.al-team>b{font-size:12px}.al-crest{width:30px;height:30px}.al-athlete{grid-template-columns:20px minmax(0,1fr) auto}.al-player-alert{grid-column:1}.al-athlete>div>b{font-size:10px}.al-sub-grid{gap:4px}.al-sub-grid button{padding:4px}.al-energy>i{width:15px}}
 @media(orientation:portrait) and (max-height:650px){.al-header{gap:2px;padding:3px 7px}.al-score strong{font-size:30px}.al-main{padding:5px;gap:5px}.al-field-card,.al-feed-card{padding:5px}.al-actions{padding:4px 6px}.al-actions button{min-height:44px}.al-mini-stats>div{padding:3px}}
 @media(prefers-reduced-motion:no-preference){html:not([data-ccw-effects=off]) .al-sheet{animation:al-sheet-in .16s ease-out both}@keyframes al-sheet-in{from{transform:translateY(12px);opacity:.7}to{transform:translateY(0);opacity:1}}}
+
+/* A live sheet is the only control surface; the old pitch action buttons are hidden by the renderer. */
+.al-sheet-body>.al-events{max-height:65dvh}.al-sheet-body>.tactical-editor{max-width:100%;min-width:0}.al-sheet-body .te-bench-list{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}.al-sheet-body .cc-plan-advanced select{max-width:100%;}.al-sheet-body .cc-command-select select{min-width:0;max-width:100%;}.al-header .al-scoreboard{min-width:0}.al-sheet-body .cc-individual>article{min-width:0}

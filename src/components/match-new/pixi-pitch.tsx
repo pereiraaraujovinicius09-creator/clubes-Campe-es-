@@ -3,11 +3,11 @@ import { useEffect,useRef } from "react";
 import { Application,Container,Graphics,Text,Rectangle } from "pixi.js";
 import { Button as PixiButton } from "@pixi/ui";
 import type { MatchWorld,MatchSide } from "@/lib/match-new/model";
-type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onFailure:()=>void;onPlay?:()=>void;onSpeed?:()=>void;onTactics?:()=>void;speed?:number};
+type Props={world:MatchWorld;onPlayer?:(side:MatchSide,id:string)=>void;onFailure:()=>void;onPlay?:()=>void;onSpeed?:()=>void;onTactics?:()=>void;speed?:number;showControls?:boolean};
 type Actor={node:Container;legs:Container;left:Graphics;right:Graphics;ring:Graphics;number:Text;x:number;y:number;phase:number};
 const clamp=(n:number,a:number,b:number)=>Math.min(b,Math.max(a,n));
 const shirt=(c:string,fb:number)=>/^#[0-9a-f]{6}$/i.test(c)?parseInt(c.slice(1),16):fb;
-export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed=1}:Props){
+export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed=1,showControls=true}:Props){
  const fpsLabel=useRef<HTMLOutputElement>(null);
  const host=useRef<HTMLDivElement>(null),latest=useRef(world),callbacks=useRef({onPlayer,onFailure,onPlay,onSpeed,onTactics,speed});
  useEffect(()=>{latest.current=world;callbacks.current={onPlayer,onFailure,onPlay,onSpeed,onTactics,speed};},[world,onPlayer,onFailure,onPlay,onSpeed,onTactics,speed]);
@@ -43,9 +43,9 @@ export function PixiPitch({world,onPlayer,onFailure,onPlay,onSpeed,onTactics,spe
    function hudButton(label:string,action:()=>void,width:number){
     const view=new Container();const bg=new Graphics().roundRect(0,0,width,36,7).fill(0x102438).stroke({color:0x59c8ff,width:1});const text=new Text({text:label,style:{fontFamily:"Arial",fontSize:11,fontWeight:"bold",fill:0x8ddeff}});text.anchor.set(.5);text.position.set(width/2,18);view.addChild(bg,text);const control=new PixiButton(view);control.onPress.connect(action);hud.addChild(view);return{view,text,bg,control};
    }
-   const playControl=hudButton("INICIAR",()=>{if(!latest.current.finished)callbacks.current.onPlay?.();},82);
+   const playControl=hudButton("INICIAR",()=>{if(!latest.current.finished)callbacks.current.onPlay?.();},82);playControl.view.visible=showControls;
    
-   const tacticsControl=hudButton("TÁTICA",()=>callbacks.current.onTactics?.(),68);
+   const tacticsControl=hudButton("TÁTICA",()=>callbacks.current.onTactics?.(),68);tacticsControl.view.visible=showControls;
    // Accessible mirror of the graphical control is supplied by the canvas label and keyboard button.
    const key=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==="c"&&!/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement|null)?.tagName??"")){wide=!wide;buttonText.text=wide?"CAMPO INTEIRO":"CÂMERA TV";}};
    window.addEventListener("keydown",key);

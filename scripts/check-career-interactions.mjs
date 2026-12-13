@@ -146,4 +146,58 @@ await page.getByRole("button",{name:"Restaurar padrão",exact:true}).click();
 await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
 console.log("Real bundled career navigation passed "+width+"x"+height);await page.close();
 }
+// Test the real bundled live-match route using the original persisted match format.
+const liveFixture=JSON.parse(readFileSync("/tmp/ccw-browser-career-live.json","utf8"));
+for(const [width,height] of [[360,640],[390,844],[430,932],[867,400]]){
+ const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
+ await page.addInitScript(snapshot=>{
+  if(!localStorage.getItem("ccw-active-slot:guest")){
+   localStorage.setItem("ccw-active-slot:guest","layout-live");
+   localStorage.setItem("ccw-slot:guest:layout-live",JSON.stringify(snapshot.career));
+   localStorage.setItem(snapshot.key,JSON.stringify(snapshot.world));
+   localStorage.setItem("ccw-game-settings-v1",JSON.stringify({fps:60,quality:"low",effects:false,crowd:false}));
+  }
+ },liveFixture);
+ await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});
+ const match=page.locator(".aether-live");await match.waitFor({timeout:45000});
+ const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),liveFixture.key);
+ const snapshot=await saved();
+ const check=async(selector,label)=>{
+  const box=await page.locator(selector).first().boundingBox();
+  if(!box||box.x<-.5||box.y<-.5||box.x+box.width>width+1||box.y+box.height>height+1||box.width<=0||box.height<=0)throw Error(label+" outside viewport "+JSON.stringify({box,width,height}));
+  return box;
+ };
+ await check(".al-header","Match header");await check(".al-pitch","Match pitch");await check(".al-feed-card","Event feed");
+ const actions=await check(".al-actions","Thumb controls");if(actions.height<40)throw Error("Live action touch target too small");
+ const overflow=await match.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
+ if(overflow.scroll>overflow.width+1||overflow.scrollHeight>overflow.height+1)throw Error("Match root overflow "+JSON.stringify(overflow));
+ await page.screenshot({path:"/tmp/ccw-layout-screens/aether-live-"+width+".png"});
+ await match.getByRole("button",{name:"Tática",exact:true}).click();
+ await page.getByRole("dialog",{name:"Plano de jogo"}).waitFor();
+ await check(".al-sheet","Tactical bottom sheet");await check(".al-sheet>footer","Tactical action");
+ await page.getByRole("button",{name:"Ofensiva",exact:true}).click();
+ await page.getByRole("button",{name:"Aplicar plano",exact:true}).click();
+ await page.getByRole("dialog",{name:"Plano de jogo"}).waitFor({state:"hidden"});
+ let now=await saved();if(now.elapsed!==snapshot.elapsed||JSON.stringify(now.score)!==JSON.stringify(snapshot.score)||now.clubs[now.managed].mentality!=="ofensiva")throw Error("Tactical change lost the match state");
+ await match.getByRole("button",{name:/Substituir/}).click();
+ const sheet=page.getByRole("dialog",{name:"Substituições"});await sheet.waitFor();
+ await check(".al-sheet>footer","Substitution action");
+ await sheet.locator(".al-sub-grid>section").nth(0).locator("button:not(:disabled)").nth(1).click();
+ await sheet.locator(".al-sub-grid>section").nth(1).locator("button:not(:disabled)").first().click();
+ await sheet.getByRole("button",{name:"Confirmar substituição"}).click();
+ now=await saved();if(now.clubs[now.managed].substitutions!==snapshot.clubs[snapshot.managed].substitutions-1||now.elapsed!==snapshot.elapsed||JSON.stringify(now.stats)!==JSON.stringify(snapshot.stats))throw Error("Substitution reset live state");
+ await sheet.getByRole("button",{name:"Fechar painel"}).click();
+ await match.getByRole("button",{name:"Estatísticas",exact:true}).click();
+ const stat=page.getByRole("dialog",{name:"Estatísticas"});await stat.waitFor();await check(".al-sheet","Statistics bottom sheet");
+ await stat.getByRole("button",{name:"Voltar à partida"}).click();
+ await match.getByRole("button",{name:"4x",exact:true}).click();
+ await page.waitForFunction(({key,elapsed})=>JSON.parse(localStorage.getItem(key)).elapsed>elapsed,{key:liveFixture.key,elapsed:snapshot.elapsed},{timeout:12000});
+ await match.getByRole("button",{name:"Pausar partida"}).click();
+ await match.getByRole("button",{name:"Pausar partida"}).waitFor();
+ if(errors.length)throw Error("Aether Matchday JS error "+errors.join("; "));
+ console.log("REAL AETHER MATCHDAY "+width+"x"+height+" viewport, tactics, substitution, stats and speed passed");
+ await page.close();
+}
 }finally{await browser.close();await new Promise(r=>server.close(r));}
