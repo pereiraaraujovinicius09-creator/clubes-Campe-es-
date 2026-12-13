@@ -16,7 +16,7 @@ export function HeartOffice({career,update,onBack}:{career:CareerV2;update:(c:Ca
  const latest=rows.at(-1),mood=!latest?"Pronto para a estreia!":latest.mine>latest.other||latest.f.winner===career.clubId?"Dançando de alegria!":latest.mine===latest.other?"Preparando o próximo jogo.":"Guardando o cachecol para o próximo jogo.";
  const pet=MASCOTS.find(m=>m.id===kind)??MASCOTS[0],saved=MASCOTS.find(m=>m.id===state.mascot.kind)??MASCOTS[0];
  const sealed=state.capsules.some(c=>c.season===career.season);
- return <section className="cc-heart-office">
+ return <section className="cc-heart-office ae-heart" data-aether-department="heart">
  <header className="cc-heart-header"><button className="cc-heart-back" onClick={onBack} aria-label="Voltar à central"><ArrowLeft size={19}/></button><div><small>ALÉM DOS 90 MINUTOS</small><h2>O coração do clube</h2><p>{club.name} · Uma história que é só sua.</p></div><Crest club={club} size={48}/></header>
  <nav className="cc-heart-tabs" aria-label="Memórias do clube">{([{id:"album",label:"Álbum",Icon:BookOpen},{id:"mascot",label:"Mascote",Icon:Heart},{id:"letters",label:"Cartas",Icon:Mail},{id:"capsule",label:"Cápsula",Icon:Lock}] as const).map(({id,label,Icon})=><button key={id} aria-pressed={view===id} onClick={()=>setView(id)}><Icon size={17}/>{label}</button>)}</nav>
  <div className="cc-heart-scroll">

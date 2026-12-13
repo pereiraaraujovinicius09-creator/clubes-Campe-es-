@@ -1,3 +1,4 @@
+import "@/components/ui/aether-departments.css";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Link } from '@tanstack/react-router';
@@ -37,7 +38,7 @@ export function ResetPassword() {
     finally { setBusy(false); }
   };
   return (
-    <main className="reboot-auth reboot-auth-single">
+    <main className="reboot-auth reboot-auth-single ae-access" data-aether="access">
       <form className="reboot-auth-form" onSubmit={submit}>
         <h1 className="auth-title">Definir nova senha</h1>
         {ready && (!user || !recovery) ? <><p className="auth-msg" role="alert">Abra o link de recuperação enviado ao seu e-mail. Se ele expirou, solicite outro.</p><Link to="/auth" className="auth-link">Solicitar novo link</Link></> : <><input className="auth-input" type="password" required minLength={6} placeholder="Nova senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />

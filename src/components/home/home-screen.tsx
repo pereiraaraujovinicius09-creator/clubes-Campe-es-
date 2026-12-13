@@ -153,9 +153,9 @@ export function HomeScreen() {
           <div className="aether-dock-footer"><button onClick={()=>setTab("desafios")}><Target size={18}/><span>Desafios</span></button><button onClick={()=>setTab("configuracoes")}><Settings size={18}/><span>Ajustes</span></button></div></aside>
         </div>}
         {tab==="configuracoes"&&<GameSettingsPanel/>}
-        {tab === "carreira" && <section className="hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
+        {tab === "carreira" && <section className="ae-home-panel hub-panel hub-subpage"><div className="hub-panel-head"><div><span>SUA JORNADA</span><h2>Suas carreiras</h2></div><button onClick={() => navigate({ to: "/career-select" })}>NOVA CARREIRA <Plus size={15} /></button></div>{slots.length ? slots.map((slot) => <div className="hub-save-row" key={slot.id}><div className="hub-save-crest"><Shield /></div><div className="hub-save-info"><b>{slot.clubName}</b><small>{slot.name} · Temporada {slot.season} · Série {slot.division}</small></div><button onClick={() => openCareer(slot.id)}>ABRIR <ArrowRight size={14} /></button></div>) : <div className="hub-empty"><Trophy /><b>Nenhuma carreira por aqui ainda</b><button onClick={() => navigate({ to: "/career-select" })}>CRIAR CARREIRA</button></div>}</section>}
 
-          {tab === "bux" && <section className="hub-panel hub-subpage hub-bux-page">
+          {tab === "bux" && <section className="ae-home-panel hub-panel hub-subpage hub-bux-page">
             <div className="hub-panel-head"><div><span>ECONOMIA DO JOGO</span><h2><Coins size={23} /> Central Bux</h2></div><div className="hub-balance"><small>SEU SALDO</small><b>{loadingBux ? "..." : account ? account.balance.toLocaleString("pt-BR") : "—"} BUX</b></div></div>
             <p className="hub-note">{BUX_NOTICE}</p>
             {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para acessar sua carteira</b><span>Seu saldo e suas recompensas ficam salvos na sua conta.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : loadError ? <div className="hub-empty"><b>Não foi possível carregar sua carteira.</b><button onClick={() => setAttempt((n) => n + 1)}><RefreshCw size={15} /> TENTAR NOVAMENTE</button></div> : <>
@@ -164,7 +164,7 @@ export function HomeScreen() {
             </>}
           </section>}
 
-          {tab === "datapack" && <section className="hub-panel hub-subpage">
+          {tab === "datapack" && <section className="ae-home-panel hub-panel hub-subpage">
             <div className="hub-panel-head"><div><span>ELENCOS E DADOS PERSONALIZADOS</span><h2><Database size={23} /> DataPack</h2></div><div className="hub-balance"><small>FORMATO</small><b>ZIP / JSON / CSV</b></div></div>
             <p className="hub-note">Importe um arquivo com os elencos do seu jogo. Os dados serão usados nas próximas carreiras criadas; suas carreiras atuais não serão alteradas.</p>
             <label className="relative flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-white/20 bg-white/[0.03] p-6 text-center transition hover:border-primary/70 hover:bg-white/[0.06]">
@@ -183,7 +183,7 @@ export function HomeScreen() {
             </div> : <div className="hub-empty mt-5"><Database /><b>Nenhum DataPack importado</b><span>Depois de importar, o arquivo ficará salvo neste aparelho.</span></div>}
           </section>}
 
-          {tab === "desafios" && <section className="hub-panel hub-subpage hub-challenges-page">
+          {tab === "desafios" && <section className="ae-home-panel hub-panel hub-subpage hub-challenges-page">
             <div className="hub-panel-head"><div><span>RENOVA TODO DIA À MEIA-NOITE</span><h2><Target size={23} /> Desafios diários</h2></div><div className="hub-balance"><small>GANHOS DE HOJE</small><b>{account?.earnedToday ?? 0}/{BUX_DAILY_CAP} BUX</b></div></div>
             <p className="hub-note">Complete objetivos no modo carreira e volte aqui para resgatar suas recompensas.</p>
             {!user ? <div className="hub-empty"><LockKeyhole /><b>Entre para salvar seus Bux</b><span>Faça login para resgatar e guardar suas recompensas.</span><button onClick={() => navigate({ to: "/auth" })}>ENTRAR NA CONTA</button></div> : <>

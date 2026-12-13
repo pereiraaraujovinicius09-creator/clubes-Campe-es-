@@ -1,3 +1,5 @@
+import "@/components/ui/aether-departments.css";
+import {AetherMark} from "@/components/ui/aether-brand";
 import "@/components/ui/future-console.css";
 import "@/components/ui/console-layout.css";
 import { createFileRoute, useNavigate, Outlet, useLocation } from "@tanstack/react-router";
@@ -76,7 +78,7 @@ export function AuthPage() {
   };
 
   return (
-    <main className="cc95-auth reboot-auth cc-mobile-auth cc-fc-auth cc86-auth"><aside className="reboot-auth-art nx-access-art"><header><TrophyBrand/><small>NEXUS / WORLD</small></header><div><small>CLUB CHAMPIONS</small><h2>O FUTEBOL<br/><em>É SEU.</em></h2><p>Seu progresso. Sua história.</p></div><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
+    <main className="cc95-auth reboot-auth cc-mobile-auth cc-fc-auth cc86-auth ae-access" data-aether="access"><aside className="reboot-auth-art nx-access-art"><header><TrophyBrand/><small>AETHER / WORLD</small></header><div><small>CLUB CHAMPIONS</small><h2>O FUTEBOL<br/><em>É SEU.</em></h2><p>Seu progresso. Sua história.</p></div><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo ›</button></aside>
       <form className="reboot-auth-form nx-access-form" onSubmit={submit}>
         <nav className="nx-access-tabs" aria-label="Acesso à conta"><button type="button" aria-pressed={mode==="signin"} onClick={()=>{setMode("signin");setMsg(null);}}>Entrar</button><button type="button" aria-pressed={mode==="signup"} onClick={()=>{setMode("signup");setMsg(null);}}>Cadastrar</button><button type="button" aria-pressed={mode==="forgot"} onClick={()=>{setMode("forgot");setMsg(null);}}>Recuperar</button></nav><span className="reboot-auth-tag">CONTA CLUBE CAMPEÃO</span>
         <h1 className="auth-title">{mode === "signup" ? "Crie sua conta" : mode === "forgot" ? "Recuperar senha" : "Bem-vindo de volta"}</h1>
@@ -108,4 +110,4 @@ export function AuthPage() {
   );
 }
 
-function TrophyBrand(){return <div className="reboot-auth-logo"><b>CC</b><span>WORLD</span></div>;}
+function TrophyBrand(){return <div className="ae-access-mark"><AetherMark size={48}/><b>CLUB CHAMPIONS</b></div>;}

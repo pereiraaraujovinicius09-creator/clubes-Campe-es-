@@ -108,3 +108,22 @@
 .aether-frame[data-aether=career] :is(.ae-news,.ae-project,.ae-planning,.ae-performance) :is(h2,h3){letter-spacing:-.025em}
 .aether-frame.cc95-frame[data-aether=career] :is(.ae-project .cc-life-summary,.ae-planning .cpn-mission,.ae-performance .cc-perf-panel,.ae-season .nx-season-monitor,.ae-season .nx-season-link,.ae-season .nx-season-recent){background:#142e43!important;border:1px solid #35546c!important;border-radius:10px!important;box-shadow:none!important;color:#edf8ff!important}
 .aether-frame.cc95-frame[data-aether=career] :is(.ae-calendar .nx-calendar-top,.ae-season>header){border:1px solid #35546c!important;border-radius:9px!important;background:linear-gradient(110deg,#21435b,#132a40)!important}
+
+/* Additional screens, access, quick match and library overlays. */
+.aether-frame[data-aether=career] :is(.ae-news,.ae-heart,.ae-bux,.ae-directory,.ae-department-hub) :is(h2,h3){letter-spacing:-.025em}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-heart .cc-heart-letter,.ae-heart .cc-heart-paper,.ae-heart .cc-heart-intro,.ae-bux .bx-item,.ae-bux .bx-list>li,.ae-directory .cc86-directory-nav,.ae-directory .cc86-directory-body,.ae-department-hub .ccw-manager-banner){background:linear-gradient(135deg,#19394e,#102638)!important;border:1px solid #35546c!important;border-radius:10px!important;color:#eef8ff!important;box-shadow:none!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-quick-match,.ae-moment-overlay .cc-moment){background:#10283d!important;border:1px solid #49768e!important;border-radius:14px!important;color:#effaff!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-quick-match,.ae-moment-overlay .cc-moment) :is(button,.cc-result-analysis>div){border-radius:8px!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-quick-match .cc-paced-track i{background:#a9e5ff!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-quick-match .cc-quick-result-score strong{color:#a9e5ff!important}
+.aether-launch[data-aether=home] .ae-home-panel{background:#0d2134!important;border:1px solid #35546c!important;border-radius:12px!important}
+.aether-launch[data-aether=home] .ae-home-panel :is(.hub-save-row,.hub-goal,.hub-empty,.hub-balance){background:#17354b!important;border:1px solid #35546c!important;border-radius:9px!important}
+.ae-access[data-aether=access]{background:#081321!important;color:#f0f8ff;font-variant-numeric:tabular-nums}
+.ae-access[data-aether=access] .nx-access-art{background:repeating-linear-gradient(130deg,#19394f 0 1px,transparent 1px 45px),linear-gradient(145deg,#214861,#0c2034)!important;border:1px solid #35546c!important;border-radius:14px!important}
+.ae-access-mark{display:flex;align-items:center;gap:8px;color:#a9e5ff;font-size:13px;letter-spacing:.04em}
+.ae-access[data-aether=access] .reboot-auth-form{background:#10283b!important;border:1px solid #35546c!important;border-radius:14px!important;color:#f0f8ff!important}
+.ae-access[data-aether=access] .auth-input{background:#091c2d!important;border:1px solid #42647b!important;color:#f0f8ff!important;border-radius:8px!important}
+.ae-access[data-aether=access] .auth-btn{background:#a9e5ff!important;color:#09253a!important;border-radius:8px!important}
+.ae-access[data-aether=access] :is(.auth-btn-ghost,.nx-access-tabs button){background:#18384e!important;border-color:#42647b!important;color:#eaf5ff!important;border-radius:8px!important}
+.ae-access[data-aether=access] .nx-access-tabs button[aria-pressed=true]{background:#a9e5ff!important;color:#09253a!important}
+@media(prefers-reduced-motion:reduce){.ae-department *,.ae-settings-deck *{transition:none!important}}

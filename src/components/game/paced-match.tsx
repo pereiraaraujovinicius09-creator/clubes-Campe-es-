@@ -23,7 +23,7 @@ export function PacedMatch({home,away,homeSupporters,awaySupporters,report,goals
  },[paused,elapsed>=QUICK_MATCH_MS]);
  useEffect(()=>{if(elapsed>=QUICK_MATCH_MS&&!done.current){done.current=true;complete.current();}},[elapsed]);
  const events=stats.visible.map((shot,i)=>({...shot,key:i})).slice(-7).reverse();
- return <div className="cc-quick-result-overlay"><section className="cc-quick-result cc-paced-match" role="dialog" aria-label="Simulação da partida" aria-modal="true">
+ return <div className="cc-quick-result-overlay"><section className="cc-quick-result cc-paced-match ae-quick-match" role="dialog" aria-label="Simulação da partida" aria-modal="true">
   <span className="cc-quick-result-kicker">{paused?"PARTIDA PAUSADA":"SIMULAÇÃO · AO VIVO"}</span>
   <h2>{minute}′ <small>{minute<45?"1º TEMPO":"2º TEMPO"}</small></h2>
   <div className="cc-quick-result-score"><b>{home}</b><strong>{stats.home.goals} <i>×</i> {stats.away.goals}</strong><b>{away}</b></div>
