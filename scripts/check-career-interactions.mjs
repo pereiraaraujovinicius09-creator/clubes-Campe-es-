@@ -137,9 +137,9 @@ await page.getByRole("combobox",{name:"Horizonte"}).selectOption("90");await che
 await page.locator(".cpn-tabs").getByRole("button",{name:"Agenda",exact:true}).click();await checkPlanning("schedule");
 await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();await verify("planning-calendar",".cc-console-calendar");
 await go("Central",".cc-fc-hub","home");
-for(const selector of [".as-matchday",".as-inbox",".as-health",".as-hub-dock"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator("[data-studio=career]").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
-const action=await page.locator(".nx-main-actions .nx-primary").boundingBox(),command=await page.locator(".nx-match-command").boundingBox();if(action&&command&&action.y+action.height>command.y+command.height+1)throw Error("Primary action clipped");
-await page.locator(".as-hub-dock").getByRole("button",{name:"Todas as funções",exact:true}).click();await verify("all-functions",".cc-console-menu");
+for(const selector of [".cc26-match",".cc26-inbox",".cc26-state",".cc26-shortcuts",".cc26-agenda",".cc26-table"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator("[data-studio=career]").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
+const action=await page.locator(".cc26-match .cc26-primary").boundingBox(),command=await page.locator(".cc26-match").boundingBox();if(!action||!command||action.height<28||action.y<command.y||action.y+action.height>command.y+command.height+1)throw Error("Primary action clipped");
+await page.locator(".cc26-shortcuts").getByRole("button",{name:"Mais",exact:true}).click();await verify("all-functions",".cc-console-menu");
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
 await page.locator(".gs-office").waitFor();
