@@ -204,7 +204,7 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  await match.getByRole("button",{name:"Estatísticas",exact:true}).click();
  const stat=page.getByRole("dialog",{name:"Estatísticas"});await stat.waitFor();await check(".al-sheet","Statistics bottom sheet");
  await stat.getByRole("button",{name:"Voltar à partida"}).click();
- if(await match.getByRole("button",{name:/^[124]x$/}).count())throw Error("Speed selectors must not exist in a normal watched match");
+ if(await match.getByRole("button",{name:/^[124]x$/}).count()!==3)throw Error("Missing accelerated playback controls");await match.getByRole("button",{name:"Radar",exact:true}).click();await match.locator(".elite-radar").waitFor();await match.getByRole("button",{name:"Câmera",exact:true}).click();
  const stadium=await check(".al-pitch","Preserved stadium"),feed=await check(".al-feed-card","Side event feed");
  if(stadium.width<=feed.width||stadium.width<width*.55)throw Error("Stadium must dominate landscape match");
  await match.getByRole("button",{name:"Retomar partida",exact:true}).click();
@@ -213,7 +213,7 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  await match.getByRole("button",{name:"Retomar partida"}).waitFor();
  now=await saved();if(now.playbackSpeed!==1||now.running)throw Error("Normal playback or pause not persisted");
  if(errors.length)throw Error("Aether Matchday JS error "+errors.join("; "));
- console.log("REAL AETHER MATCHDAY "+width+"x"+height+" landscape stadium, tactics, substitution, stats and normal pace passed");
+ await match.getByRole("button",{name:"4x",exact:true}).click();await page.waitForFunction(({key,elapsed})=>JSON.parse(localStorage.getItem(key)).elapsed>elapsed,{key:liveFixture.key,elapsed:now.elapsed},{timeout:12000});await match.getByRole("button",{name:"Pausar partida"}).click();now=await saved();if(now.playbackSpeed!==4||now.running)throw Error("Accelerated playback not saved");console.log("REAL MATCHDAY "+width+"x"+height+" landscape, tactics, substitutions, radar and playback passed");
  await page.close();
 }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

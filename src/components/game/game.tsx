@@ -317,7 +317,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const hs = isHome ? eligiblePlayers(career) : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : eligiblePlayers(career);
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
-  return <LiveMatch
+  return <LiveMatch accelerated
     home={{ id:home.id, name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
     away={{ id:away.id, name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}
     homeSquad={order(hs,isHome ? career.formation : rivalFormation,isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? rivalFormation : career.formation,!isHome?career.lineupIds:undefined)}
