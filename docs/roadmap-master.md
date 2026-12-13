@@ -75,3 +75,6 @@ Independent national-team invites, four-year simulated contracts, nationality-ba
 
 ## Batch 3 — remaining eight systems
 13 Scouting/agents; 14 tactical engine; 15 media; 16 logistics; 17 federations; 18 conflict of interest; 20 integrity; 27 youth. V176 adds a dedicated operations screen, progressive scout confidence, fictional agent profiles, tactical familiarity affecting quick matches, set-piece preparation and taker registration, paid travel and fatigue, tour, TV rights, press responses, optional registration lists, fictional referee profiles, cumulative club records and independent integrity review, youth division fix and registration ban checks. No betting gameplay, no harmful misconduct instructions, no accusations against real people. Agent commissions and set-piece execution still require integration, real federation rules and world parity pending. This is not full completion.
+
+### V177 — cross-system integration
+Managed-side set-piece takers and preparation in the live engine; fictional referee strictness affects cards; sampled AI clubs maintain youth cohorts, invest and promote eligible prospects under registration sanctions. All 29 selected systems have foundations, but original exhaustive requirements are not complete. Player overhaul remains deferred.

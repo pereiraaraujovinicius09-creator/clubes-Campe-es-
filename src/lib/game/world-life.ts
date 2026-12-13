@@ -1,3 +1,4 @@
+import {reviewWorldAcademy} from "./world-academy";
 import {settleWorldCommerce,worldCommerce} from "./world-commercial";
 import {maintainAiFacility} from "./facility-management";
 import {registerOverdue,settleAiClaims} from "./financial-compliance";
@@ -7,7 +8,7 @@ import {addDays,seeded,money} from './career';
 export type AiSponsor={name:string;weekly:number;start:string;until:string};
 export type AiOwnership={model:'association'|'investment';name:string;since:string;lastReviewYear:string;capital:number};
 export type AiCommercial={lastDate:string;sponsor:AiSponsor;operatingWeekly:number;payrollWeekly?:number};
-export type WorldLife={retiredStaff?:Record<string,string>;reputation?:import("./league-reputation").ReputationState;commerce?:Record<string,import("./world-commercial").WorldCommerce>;conditions?:Record<string,import("./world-condition").WorldCondition>;retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
+export type WorldLife={academies?:Record<string,import("./world-academy").WorldAcademy>;retiredStaff?:Record<string,string>;reputation?:import("./league-reputation").ReputationState;commerce?:Record<string,import("./world-commercial").WorldCommerce>;conditions?:Record<string,import("./world-condition").WorldCondition>;retired?:Record<string,import('./world-retirement').Retirement>;ownership?:Record<string,AiOwnership>;coachCareers?:Record<string,import('./world-coaches').CoachCareer>;coaches?:Record<string,import('./world-coaches').AiCoach>;lastDate?:string;commercialCursor:number;sportCursor:number;localCursor:number;clubs:Record<string,AiCommercial>;events:NewsItem[]};
 export function worldState(c:CareerV2):WorldLife{return c.worldLife??=( {commercialCursor:0,sportCursor:0,localCursor:0,clubs:{},events:[]} );}
 export function worldEvent(c:CareerV2,event:NewsItem){const s=worldState(c);if(!s.events.some(x=>x.id===event.id))s.events=[event,...s.events].slice(0,100);}
 const sample=(ids:string[],start:number,n:number)=>Array.from({length:Math.min(ids.length,n)},(_,i)=>ids[(start+i)%ids.length]!);
@@ -28,6 +29,7 @@ function contract(c:CareerV2,club:Club):AiSponsor{
 export function settleAiClub(c:CareerV2,club:Club){
  if(club.id===c.clubId)return;
  const s=worldState(c),old=s.clubs[club.id],cash=c.aiBalances??=( {});worldCommerce(c,club.id);
+ reviewWorldAcademy(c,club);
  // AI sponsors are fictional, with actual recurring income in the career.
  if(old){
   const elapsed=days(old.lastDate,c.date);if(!elapsed)return;

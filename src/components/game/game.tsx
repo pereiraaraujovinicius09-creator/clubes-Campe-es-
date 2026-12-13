@@ -1,3 +1,4 @@
+import {liveVenue} from "@/lib/game/sport-operations";
 import {OperationsOffice} from "./operations-office";
 import {ProfessionalOffice} from "./professional-office";
 import {canCoach,allowedManualUpdate} from "@/lib/game/professional-career";
@@ -317,7 +318,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
     homeSquad={order(hs,isHome ? career.formation : rivalFormation,isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? rivalFormation : career.formation,!isHome?career.lineupIds:undefined)}
     homeFormation={isHome ? career.formation : rivalFormation} awayFormation={isHome ? rivalFormation : career.formation} {...(isHome?{homePositions:lineupCoordinates(career)}:{awayPositions:lineupCoordinates(career)})} managedSide={isHome ? 'home' : 'away'}
     tactics={{...DEFAULT_TACTICS,...career.teamTactics,formation:career.formation}}
-    venue={pitchEffects(career,nf)}
+    venue={liveVenue(career,nf)}
     {...(boost ? { boost } : {})}
     seed={liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away)}
     storageKey={liveStorageKey(liveSeed(career.season, nf.competition, nf.round, nf.home, nf.away), scope)}

@@ -187,7 +187,8 @@ function keeperFor(w:MatchWorld,s:MatchSide){
 }
 function restartPlay(w:MatchWorld,s:MatchSide,kind:RestartKind,x:number,y:number,preferredId?:string){
  const available=w.clubs[s].starters.filter(p=>!p.red&&!p.injured);
- const taker=available.find(p=>p.id===preferredId)??(kind==="goalkick"?keeperFor(w,s):undefined)??(kind==="penalty"?[...available].sort((a,b)=>b.shooting-a.shooting)[0]:closest(w,s,x,y)?.p)??available[0];
+ const chosen=s===w.managed&&(kind==="penalty"||kind==="freekick"||kind==="corner")?w.venue?.takers?.[kind]:undefined;
+ const taker=available.find(p=>p.id===chosen)??available.find(p=>p.id===preferredId)??(kind==="goalkick"?keeperFor(w,s):undefined)??(kind==="penalty"?[...available].sort((a,b)=>b.shooting-a.shooting)[0]:closest(w,s,x,y)?.p)??available[0];
  if(!taker){changeOwner(w,s,null);return;}
  x=clamp(x,1,99);y=clamp(y,1,99);
  const pos=w.positions[s][taker.id];
@@ -249,7 +250,8 @@ function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete,penalty=false){
  const angle=Math.atan2(7.32*Math.max(d,1),d*d+(w.ball.y-50)**2-3.66**2);
  const pressure=closest(w,def,w.ball.x,w.ball.y);
  const quality=penalty?clamp(.76+(p.shooting-(keeper?.reflexes??keeper?.rating??35))*.002,.58,.9):clamp((.055+(p.shooting-(keeper?.reflexes??keeper?.rating??35))/440+(24-d)*.004+angle*.055-(pressure&&pressure.d<4?.025:0)+(p.morale-70)*.0004-(100-p.energy)*.0003),.018,.42);
- const adjusted=penalty?quality:quality*(w.venue?.passing??1);
+ const preparation=s===w.managed&&(penalty||w.restart?.kind==="freekick")?1+((w.venue?.preparation??40)-40)*.0015:1;
+ const adjusted=Math.min(.95,(penalty?quality:quality*(w.venue?.passing??1))*preparation);
  w.stats[s].shots++;w.stats[s].xg+=adjusted;
  const roll=rng(w);const result=roll<adjusted?"goal":roll<adjusted+.34?"save":"miss";
  if(result!=="miss")w.stats[s].target++;
@@ -362,7 +364,7 @@ function tickBall(w:MatchWorld){
    if(pressure>0&&rng(w)<foulChance){
     w.stats[def].fouls++;
     log(w,"foul",`${p.name} comete falta em ${carrier.name}.`,def);
-    if(rng(w)<.20){
+    if(rng(w)<.20*((w.venue?.strictness??60)/60)){
       w.stats[def].yellows=(w.stats[def].yellows??0)+1;
       if(p.yellow){p.red=true;w.stats[def].reds=(w.stats[def].reds??0)+1;log(w,"red",`Segundo amarelo! ${p.name} é expulso.`,def,{playerId:p.id});}
       else{p.yellow=true;log(w,"yellow",`Cartão amarelo para ${p.name}.`,def,{playerId:p.id});}
