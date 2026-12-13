@@ -1,5 +1,1 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BlankSurface } from "@/components/blank-surface";
-export type CareerStart = { manager: string; clubId: string };
-export function CareerSelect() { return <BlankSurface />; }
-export const Route = createFileRoute("/career-select")({ component: CareerSelect });
+import {createFileRoute} from "@tanstack/react-router";import {Entry} from "@/components/tactical-console/entry";export type CareerStart={manager:string;clubId:string};export function CareerSelect(){return <Entry startCreate/>;}export const Route=createFileRoute("/career-select")({component:CareerSelect});

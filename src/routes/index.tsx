@@ -1,4 +1,1 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BlankSurface } from "@/components/blank-surface";
-export function HomeRouteComponent() { return <BlankSurface />; }
-export const Route = createFileRoute("/")({ component: HomeRouteComponent });
+import {createFileRoute} from "@tanstack/react-router";import {Entry} from "@/components/tactical-console/entry";export function HomeRouteComponent(){return <Entry/>;}export const Route=createFileRoute("/")({component:HomeRouteComponent});

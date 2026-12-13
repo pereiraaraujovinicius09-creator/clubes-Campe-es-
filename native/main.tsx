@@ -16,7 +16,7 @@ import { Route as select } from '../src/routes/career-select';
 import { Route as auth } from '../src/routes/auth';
 import { Route as callback } from '../src/routes/auth.callback';
 import { Route as reset } from '../src/routes/reset-password';
-import '../src/blank-ui.css';
+import '../src/components/tactical-console/console.css';
 
 // Blank UI development routes; platform services and server endpoints remain intact.
 const a = auth.update({id:'/auth',path:'/auth',getParentRoute:()=>root} as any);

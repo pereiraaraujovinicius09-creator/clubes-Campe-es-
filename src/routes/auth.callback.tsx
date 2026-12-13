@@ -1,6 +1,5 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { BlankSurface } from '@/components/blank-surface';
 import { useAuth } from '@/hooks/useAuth';
 
 export const Route = createFileRoute('/auth/callback')({
@@ -18,5 +17,5 @@ export function AuthCallback() {
   const { ready, user, error, recovery } = useAuth();
   const navigate = useNavigate();
   useEffect(() => { if (ready && user && !error) void navigate({ to: recovery ? '/reset-password' : '/', replace: true }); }, [ready, user, error, recovery, navigate]);
-  return <BlankSurface />;
+  return <main className="tc-entry"><h1>{!ready?"Confirmando acesso…":error||!user?"Acesso não concluído":"Acesso confirmado"}</h1>{ready&&(!user||error)&&<><p>{error??"Link expirado ou já utilizado."}</p><Link to="/auth">Voltar para entrar</Link></>}</main>;
 }

@@ -9,13 +9,13 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { AuthProvider } from '@/components/auth-provider';
-import appCss from "../blank-ui.css?url";
-import { BlankSurface } from "@/components/blank-surface";
+import appCss from "../components/tactical-console/console.css?url";
+import { Link } from "@tanstack/react-router";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
-function NotFoundComponent() { return <BlankSurface />; }
-function ErrorComponent({ error }: ErrorComponentProps) { console.error(error); return <BlankSurface />; }
+function NotFoundComponent() { return <main className="tc-entry"><h1>Tela não encontrada</h1><Link to="/">Voltar ao menu</Link></main>; }
+function ErrorComponent({ error,reset }: ErrorComponentProps) { console.error(error); return <main className="tc-entry"><h1>Não foi possível abrir a tela</h1><p>{error.message}</p><button onClick={reset}>Tentar novamente</button><Link to="/">Voltar ao menu</Link></main>; }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
