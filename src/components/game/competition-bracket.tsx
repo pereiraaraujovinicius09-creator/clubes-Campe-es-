@@ -27,7 +27,7 @@ export function CompetitionBracket({career,fixtures,title}:{career:CareerV2;fixt
  const count=Math.max(1,...stages.map(s=>s.ties.length)),height=Math.max(220,count*104),col=244,gap=48,step=col+gap;
  const y=(n:number,i:number)=>height*(i+.5)/n;
  const next=(i:number)=>{const n=Math.max(0,Math.min(stages.length-1,i));setIndex(n);scroller.current?.scrollTo({left:n*step,behavior:"smooth"});};
- return <section className="cc-bracket"><header className="cc-command-heading"><Trophy size={24}/><div><small>CAMINHO DA GLÓRIA</small><h3>{title}</h3></div><span>{career.season}</span></header><div className="cc-bracket-scroll" ref={scroller} tabIndex={0} aria-label="Chaveamento da competição">
+ return <section className="cc-bracket ae-bracket"><header className="cc-command-heading"><Trophy size={24}/><div><small>AETHER / CAMINHO DA GLÓRIA</small><h3>{title}</h3></div><span>{career.season}</span></header><div className="cc-bracket-scroll" ref={scroller} tabIndex={0} aria-label="Chaveamento da competição">
  <div className="cc-bracket-board" style={{width:Math.max(1,stages.length)*step-gap}}>
  <div className="cc-bracket-labels">{stages.map(s=><b key={s.name} style={{width:col,marginRight:gap}}>{s.name}</b>)}</div>
  <div className="cc-bracket-tree" style={{height}}>
@@ -36,5 +36,5 @@ export function CompetitionBracket({career,fixtures,title}:{career:CareerV2;fixt
  {[t.home,t.away].map((id,k)=><div key={k} data-winner={t.winner===id}>{id==="BYE"?<span>Folga</span>:<><Crest club={careerClub(career,id)} size={23}/><b>{careerClub(career,id).name}</b></>}<strong>{(k===0?t.hg:t.ag)??"–"}</strong></div>)}
  <small>{t.legs.length===2?"Ida e volta · agregado":t.legs[0]?.date.split("-").reverse().join("/")}{t.legs.at(-1)?.penalties?" · Pênaltis "+t.legs.at(-1)!.penalties!.join("–"):""}</small></article>))}
  </div></div></div>
- <footer className="cc-command-actions"><button disabled={index===0} onClick={()=>next(index-1)}><ChevronLeft size={16}/> Anterior</button><small>Arraste para navegar · novas fases aparecem após a classificação</small><button className="cc-command-primary" disabled={index>=stages.length-1} onClick={()=>next(index+1)}>Próxima fase <ChevronRight size={16}/></button></footer></section>;
+ <footer className="cc-command-actions"><button disabled={index===0} onClick={()=>next(index-1)}><ChevronLeft size={16}/> Anterior</button><small>FASE {Math.min(index+1,stages.length)}/{stages.length} · Arraste para explorar</small><button className="cc-command-primary" disabled={index>=stages.length-1} onClick={()=>next(index+1)}>Próxima fase <ChevronRight size={16}/></button></footer></section>;
 }

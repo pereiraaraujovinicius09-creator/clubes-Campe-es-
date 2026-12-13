@@ -80,3 +80,31 @@
 .aether-library[data-aether=library] :is(.ncs-country,.ncs-division button,.ncs-options button,.ncs-mode button)[aria-pressed=true]{background:#a9e5ff!important;color:#09253a!important;border-color:#a9e5ff!important}
 @media(orientation:landscape) and (max-height:390px){.ae-rail-end{display:none}.ae-rail>small{min-height:14px;padding:1px}.ae-settings-status>div{padding:3px 5px}.ae-settings-status strong{font-size:12px}.ae-settings-status svg{width:15px;height:15px}.ae-chip{font-size:9px!important;padding:2px 3px!important}}
 @media(orientation:portrait){.aether-frame.cc95-frame.cc86-frame.cc-fc-shell.cc-console.g-shell[data-aether=career] .cc86-content .ae-department{grid-template-columns:minmax(0,1fr)}.ae-rail-end{display:none}.ae-library-count span{display:none}}
+
+/* Aether season arena and staff workstations. */
+.aether-frame.cc95-frame[data-aether=career] .ae-league .lo-comp-list>button{min-width:0}
+.aether-frame.cc95-frame[data-aether=career] .ae-league .lo-competition{background:#17354b!important;border-bottom:1px solid #385d76!important;color:#f4faff!important}
+.ae-competition-label{color:#a9e5ff;font-size:8px;font-weight:800;letter-spacing:.08em;line-height:1}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-league,.ae-academy) table{font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-league,.ae-academy) th{background:#18384e!important;color:#c4e5f5!important;font-weight:850!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-league,.ae-academy) tr:nth-child(even) td{background:#10293d!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-league,.ae-academy) tr[data-own=true] td{background:#244a60!important;color:#f3fbff!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-bracket{background:#0d2234!important;border:1px solid #35546c;border-radius:10px}
+.aether-frame.cc95-frame[data-aether=career] .ae-bracket .cc-bracket-tie{background:linear-gradient(130deg,#214961,#102b40)!important;border-radius:9px!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-bracket .cc-bracket-labels>b{background:#a9e5ff!important;color:#0a2538!important;border-color:#d4f2ff!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-calendar :is(.sc-month-head,.nx-calendar-top){background:#18374c!important;border-radius:8px!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-calendar :is(.sc-day,.cc-calendar-day){background:#132c40!important;border:1px solid #34566e!important;border-radius:6px!important;color:#e5f6ff!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-calendar :is(.sc-day,.cc-calendar-day):is(.is-selected,[aria-pressed=true]){background:#a9e5ff!important;color:#09253a!important;border-color:#a9e5ff!important}
+.ae-season-summary{display:grid;gap:3px;padding:6px 8px;border:1px solid #41647c;border-radius:8px;background:linear-gradient(120deg,#21485f,#142d42)}
+.ae-season-summary>small{font-size:8px;color:#a9e5ff;font-weight:800;letter-spacing:.08em}
+.ae-season-summary>b{font-size:11px;color:#eaf8ff;font-weight:800}.ae-season-summary>i{height:4px;background:#304b60;border-radius:3px;overflow:hidden}.ae-season-summary>i>b{height:100%;display:block;background:#a9e5ff}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-training .ft-field,.ae-tactics .ft-field){border-radius:10px!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-training .ft-save-state,.ae-tactics .ft-save-state){background:#0e293d!important;border:1px solid #35546c!important;border-radius:6px!important;color:#c2e6f6!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-tactics .ft-pitch-player>span,.ae-training .ft-training-row>span){border-radius:6px!important}
+.aether-frame.cc95-frame[data-aether=career] .ae-tactics .ft-pitch-player>span{background:#a9e5ff!important;color:#09253a!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-tactics .cc-command-option,.ae-tactics .cc-plan-reading,.ae-tactics .cc-individual article){background:#16344a!important;border-color:#41637c!important;border-radius:9px!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-tactics .cc-command-option button,.ae-tactics .cc-individual nav button){background:#0c2437!important;border-color:#35546c!important;border-radius:7px!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-tactics .cc-command-option button,.ae-tactics .cc-individual nav button)[aria-pressed=true]{background:#a9e5ff!important;color:#09253a!important}
+.aether-frame[data-aether=career] :is(.ae-news,.ae-project,.ae-planning,.ae-performance) :is(h2,h3){letter-spacing:-.025em}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-project .cc-life-summary,.ae-planning .cpn-mission,.ae-performance .cc-perf-panel,.ae-season .nx-season-monitor,.ae-season .nx-season-link,.ae-season .nx-season-recent){background:#142e43!important;border:1px solid #35546c!important;border-radius:10px!important;box-shadow:none!important;color:#edf8ff!important}
+.aether-frame.cc95-frame[data-aether=career] :is(.ae-calendar .nx-calendar-top,.ae-season>header){border:1px solid #35546c!important;border-radius:9px!important;background:linear-gradient(110deg,#21435b,#132a40)!important}

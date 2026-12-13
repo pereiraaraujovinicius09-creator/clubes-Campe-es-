@@ -35,7 +35,7 @@ export function TacticsTab({career,update}:Props){
  function apply(){const next=edited.formation===career.formation?career:resetLineup(career,edited.formation);update({...next,teamTactics:structuredClone(edited)});toast.success("Plano tático salvo");}
  const tabs=[{id:"estrategia",Icon:Swords,label:"Estratégia"},{id:"linhas",Icon:Shield,label:"Defesa e linhas"},{id:"individual",Icon:Users,label:"Individual"}] as const;
  return (
- <section className="fo-office ft-office ft-tactics fs-office cc-command-career">
+ <section className="fo-office ft-office ft-tactics fs-office cc-command-career ae-tactics" data-aether-department="tactics">
   <header className="fs-heading">
    <Crest club={club} size={18}/>
    <h2>Seu plano de jogo</h2>
