@@ -19,3 +19,5 @@ Shared Aether department navigation, panel chrome, inputs, data rows and active 
 
 ## Studio reset / first structural replacements
 New independent Aether Studio launcher and career dashboard components, with original photographic hero, alternate grid composition, persistent top navigation and functional game callbacks. New shell replaces previous nested chrome while keeping compatibility hooks required by unmigrated department subviews. No claims of complete rewrite: advanced sections still need independent replacements. Existing local data, stadium simulation and match controls unchanged.
+
+Replaced four more department landing screens with independent StudioMarket, StudioAcademy, StudioBoard and StudioSeason components. They receive real calculated data and action callbacks; advanced searches, contract editors, tables and youth subviews remain existing workflows. Layout regression hooks remain until full migration.
