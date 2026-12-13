@@ -1,3 +1,4 @@
+import {tickOperations,registrationEligible} from "./sport-operations";
 import {tickNationalCareer} from "./national-career";
 import {tickInstitution} from "./institution";
 import {tickProfession,recordProfessionalMatch} from "./professional-career";
@@ -57,6 +58,7 @@ export type CareerV2 = {
   medicalPlans?:Record<string,"standard"|"prevention">;
   trainingIntensity?: 'recovery'|'normal'|'high';
   manager: string;
+  operations?:Record<string,import("./sport-operations").Operations>;
   nationalCareer?:import("./national-career").NationalCareer;
   institutions?:Record<string,import("./institution").Institution>;
   profession?:import("./professional-career").ProfessionalCareer;
@@ -265,7 +267,7 @@ export function bestEleven(squad:Player[],formation:CareerV2["formation"]="4-3-3
 export function disciplineKey(f:Fixture|undefined){return f?.competitionId??(f?.competition==="cup"?"cup":f?.division??"A");}
 export function eligiblePlayers(c:CareerV2):Player[]{
   const key=disciplineKey(nextFixture(c));
-  return c.squad.filter(p=>!p.injured&&!(p.discipline?.[key]?.ban));
+  return c.squad.filter(p=>!p.injured&&!(p.discipline?.[key]?.ban)&&registrationEligible(c,p,nextFixture(c)));
 }
 export function matchEleven(c: CareerV2): Player[] {
   const eligible=eligiblePlayers(c);
@@ -423,7 +425,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
     return developPlayer({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},(focus?7:3)*(load==='high'?1.2:load==='recovery'?0.5:1));
   });
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
-  tickFacilities(next);inspectManagedVenues(next);
+  tickFacilities(next);inspectManagedVenues(next);tickOperations(next);
   yield* simulateDueSteps(next,next.date);
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);

@@ -5,6 +5,7 @@ import {coachFormation,coachTactics} from "./world-coaches";
 import {simulateDetailedMatch} from "@/lib/career/simulation";
 import type {Goal} from "./seasons";
 import type {MatchReport} from "./match-report";
+import {tacticalAdjustment} from "./sport-operations";
 export function simulateUserFixture(career: CareerV2) {
   const nf=nextFixture(career);
   const ownHome=nf?.home===career.clubId;
@@ -17,6 +18,7 @@ export function simulateUserFixture(career: CareerV2) {
   const hT=ownHome?tactics:rival,aT=ownHome?rival:tactics;
   const energy=(players:Player[])=>players.reduce((n,p)=>n+(p.energy??100),0)/Math.max(1,players.length);
   const h=tacticalStrength(matchLineStrength(home,homeFormation),hT,aT,energy(home)),a=tacticalStrength(matchLineStrength(away,awayFormation),aT,hT,energy(away));
+  const adj=tacticalAdjustment(career),own=ownHome?h:a;own.attack+=adj;own.defense+=adj;
   const seed=`${career.season}:${nf?.competitionId??nf?.competition}:${nf?.round}:${nf?.home}:${nf?.away}`;
   const result=simulateDetailedMatch(h.overall,a.overall,seed,{home:h,away:a,neutral:!!nf?.venueOverride,pitchFactor:pitchEffects(career,nf).passing});
   const goals:Goal[]=[];

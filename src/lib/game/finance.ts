@@ -5,18 +5,18 @@ import { clubById } from "./clubs";
 import { STAFF_SALARY_IBGE_2024, startingDebt, type DataStatus } from "./finance-data";
 
 export type FinanceCategory =
-  | "venda_patrimonio" | "eventos_arena" | "socios" | "aporte" | "bilheteria" | "patrocinio" | "bonus_patrocinio" | "premiacao" | "venda_jogadores" | "emprestimo_recebido"
-  | "juridico" | "aluguel_instalacoes" | "premio_elenco" | "luvas" | "salarios_jogadores" | "salarios_funcionarios" | "categorias_base" | "manutencao" | "juros" | "amortizacao" | "compra_jogadores" | "obras" | "multas";
+  | "televisao" | "venda_patrimonio" | "eventos_arena" | "socios" | "aporte" | "bilheteria" | "patrocinio" | "bonus_patrocinio" | "premiacao" | "venda_jogadores" | "emprestimo_recebido"
+  | "viagens" | "agentes" | "juridico" | "aluguel_instalacoes" | "premio_elenco" | "luvas" | "salarios_jogadores" | "salarios_funcionarios" | "categorias_base" | "manutencao" | "juros" | "amortizacao" | "compra_jogadores" | "obras" | "multas";
 
 export const CATEGORY_LABEL: Record<FinanceCategory, string> = {
-  venda_patrimonio:"Venda de patrimônio",aluguel_instalacoes:"Aluguel de instalações",eventos_arena:"Locação da arena",socios:"Sócio-torcedor",
+  televisao:"Direitos de transmissão",viagens:"Viagens e logística",agentes:"Comissões de agentes",venda_patrimonio:"Venda de patrimônio",aluguel_instalacoes:"Aluguel de instalações",eventos_arena:"Locação da arena",socios:"Sócio-torcedor",
   aporte: "Aporte fictício de capital", bilheteria: "Bilheteria", patrocinio: "Patrocínios", bonus_patrocinio: "Bônus de patrocínio", premiacao: "Premiação",
   venda_jogadores: "Venda de jogadores", emprestimo_recebido: "Empréstimos recebidos",
   juridico:"Departamento jurídico",premio_elenco:"Prêmios ao elenco",luvas:"Luvas contratuais", salarios_jogadores: "Salários do elenco", salarios_funcionarios: "Salários de funcionários", categorias_base: "Categorias de base", manutencao: "Manutenção do estádio",
   juros: "Juros", amortizacao: "Amortização de dívidas", compra_jogadores: "Compra de jogadores", obras: "Obras", multas: "Multas contratuais",
 };
-export const INCOME: FinanceCategory[] = ["venda_patrimonio","eventos_arena","socios","aporte","bilheteria", "patrocinio", "bonus_patrocinio", "premiacao", "venda_jogadores", "emprestimo_recebido"];
-export const EXPENSE: FinanceCategory[] = ["juridico","aluguel_instalacoes","premio_elenco","luvas","salarios_jogadores", "salarios_funcionarios", "categorias_base", "manutencao", "juros", "amortizacao", "compra_jogadores", "obras", "multas"];
+export const INCOME: FinanceCategory[] = ["televisao","venda_patrimonio","eventos_arena","socios","aporte","bilheteria", "patrocinio", "bonus_patrocinio", "premiacao", "venda_jogadores", "emprestimo_recebido"];
+export const EXPENSE: FinanceCategory[] = ["viagens","agentes","juridico","aluguel_instalacoes","premio_elenco","luvas","salarios_jogadores", "salarios_funcionarios", "categorias_base", "manutencao", "juros", "amortizacao", "compra_jogadores", "obras", "multas"];
 
 export type DebtContract = {
   id: string;

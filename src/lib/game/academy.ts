@@ -1,3 +1,4 @@
+import {registrationError} from "./financial-compliance";
 import { buffEffect } from "./bux";
 import { addDays, playerValue, playerWage, seeded, type CareerV2, type Player, type Pos } from "./career";
 import { applyTraits } from "./player-traits";
@@ -95,7 +96,8 @@ function intake(c: CareerV2, a: AcademyState, count: number) {
 }
 
 function competitions(c: CareerV2, season: string): YouthCompetition[] {
-  const ids = c.seasonState?.divisions["A"] ?? [];
+  const division=Object.values(c.seasonState?.divisions??{}).find(ids=>ids.includes(c.clubId));
+  const ids=division??c.seasonState?.divisions["A"]??[];
   const names = Object.fromEntries((c.seasonState?.clubs ?? []).map((x) => [x.id, x.name]));
   const pool = [c.clubId, ...ids.filter((id) => id !== c.clubId)].slice(0, 12);
   return CATEGORIES.map((category) => ({
@@ -288,6 +290,7 @@ export function upgradeAcademy(c: CareerV2): Result {
 export const promotionWage = (ovr: number) => Math.max(8_000, Math.round((playerWage(ovr) * 0.5) / 1000) * 1000);
 
 export function promoteYouth(c: CareerV2, id: string): Result {
+  const blocked=registrationError(c);if(blocked)return {career:c,error:blocked};
   const y = academy(c).players.find((x) => x.id === id);
   if (!y) return { career: c, error: "Jogador não encontrado." };
   if (y.age < 16) return { career: c, error: "Só jogadores com 16 anos ou mais podem subir ao profissional." };
