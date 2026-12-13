@@ -8,7 +8,7 @@ export type FacilityWork={key:FacilityKey;cost:number;requested:string;approvalO
 export type ArenaEvent={id:string;date:string;revenue:number;status:"scheduled"|"held"|"cancelled"};
 export type FacilityComplaint={id:string;date:string;key:FacilityKey;from:"torcida"|"elenco";status:"open"|"answered"|"resolved";reply?:string};
 export type FacilityState={complaints?:FacilityComplaint[];quality:Record<FacilityKey,number>;source:"simulated";surface:"natural"|"synthetic"|"hybrid"|"unknown";lastDate?:string;lastMatch?:string;work?:FacilityWork;events:ArenaEvent[];lastComplaint?:string;weather:"normal"|"rain"|"storm";};
-export type Membership={price:number;discount:number;members:number;lastDate?:string};
+export type Membership={price:number;discount:number;members:number;lastDate?:string;plan?:"popular"|"standard"|"premium";priority?:boolean};
 const clamp=(v:number,min=0,max=100)=>Math.max(min,Math.min(max,v));
 const add=(d:string,n:number)=>new Date(Date.parse(d+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
 const days=(a:string,b:string)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
@@ -64,16 +64,19 @@ export function maintainAiFacility(c:CareerV2,id:string,capacity:number){
  if(s.quality[worst]<60&&cash>=cost*3){(c.aiBalances??={})[id]=cash-cost;s.quality[worst]=Math.min(85,s.quality[worst]+15);}
 }
 export function pitchRisk(c:CareerV2,id=c.clubId){return 1+Math.max(0,65-facilities(c,id).quality.pitch)/65;}
-export function membership(c:CareerV2):Membership{return c.membership??{price:40,discount:20,members:0};}
+export function membership(c:CareerV2):Membership{return c.membership??{price:40,discount:20,members:0,plan:"standard",priority:false};}
 export function setMembership(c:CareerV2,price:number,discount:number){
  if(![20,40,60,80].includes(price)||![10,20,30].includes(discount))return{career:c,error:"Plano inválido."};
  return{career:{...c,membership:{...membership(c),price,discount}}};
+}
+export function chooseMembershipPlan(c:CareerV2,plan:"popular"|"standard"|"premium"){
+ const options={popular:{price:20,discount:10,priority:false},standard:{price:40,discount:20,priority:true},premium:{price:80,discount:30,priority:true}};const p=options[plan];if(!p)return{career:c,error:"Plano inválido."};return{career:{...c,membership:{...membership(c),...p,plan}}};
 }
 export function tickMembership(c:CareerV2){
  if(!c.membership||!c.date.endsWith("-01")||c.membership.lastDate===c.date)return;
  const s=c.membership;s.lastDate=c.date;
  const support=c.clubLife?.fans??65,quality=facilities(c).quality.cleanliness;
- const target=Math.round(c.stadium.capacity*Math.max(.01,Math.min(.35,(support/100)*.28+(quality-70)*.001+(s.discount-20)*.002-(s.price-40)*.0025)));
+ const target=Math.round(c.stadium.capacity*Math.max(.01,Math.min(.35,(support/100)*.28+(quality-70)*.001+(s.discount-20)*.002-(s.price-40)*.0025+(s.priority?.025:0))));
  s.members=Math.max(0,Math.round(s.members*.8+target*.2));book(c,"socios","Mensalidades sócio-torcedor",s.members*s.price);
 }
 export function ticketIncome(c:CareerV2,attendance:number,price:number){const s=membership(c),members=Math.min(attendance,s.members);return Math.round((attendance-members)*price+members*price*(1-s.discount/100));}

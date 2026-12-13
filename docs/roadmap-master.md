@@ -51,3 +51,6 @@ Added simulated weather inspections, postponements before subsequent fixtures, a
 
 ### V167 — individual physical state for AI
 Sparse per-athlete condition persisted after AI matches, lazy recovery, injury exclusion, transfer/loan preservation, age effects on recovery and pressing in quick energy drain. Medical history and simulated recurrence records. Existing player rating/potential/XP work stays deferred. AI commercial and membership parity and extensive performance validation remain incomplete.
+
+### V169 — autonomous commercial and membership economy
+AI clubs now maintain independent supporter approval, paid membership, recurring commercial slots and actual home attendance revenue instead of a fixed per-match payment. User membership presets include priority and differentiated prices/discounts. This does not certify full commercial parity, and the priority benefit is currently modeled through demand rather than a ticket-queue interface.

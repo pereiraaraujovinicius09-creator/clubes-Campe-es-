@@ -1,3 +1,4 @@
+import {recordWorldCommerce} from "./world-commercial";
 import {recordWorldCondition} from "./world-condition";
 import {recordFacilityMatch,inspectVenue,pitchEffects} from "./facility-management";
 import {drawRandom as cupDrawRandom,shuffled as cupShuffled} from "./competition-draw";
@@ -592,6 +593,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
   if(f.home!=="BYE"&&f.away!=="BYE"){
     recordWorldCondition(c,f,f.home,homeParticipants);recordWorldCondition(c,f,f.away,awayParticipants);
     recordFacilityMatch(c,f);
+    recordWorldCommerce(c,f,careerClub(c,f.home),careerClub(c,f.away));
     trackAnnualMatch(c,f,homeParticipants,awayParticipants);
     recordAiResult(c,f.home,hg,ag,f.date);recordAiResult(c,f.away,ag,hg,f.date);
   }
@@ -622,8 +624,7 @@ export function* simulateDueSteps(c: CareerV2, through: string):Generator<void,v
     const hs=tacticalStrength(matchLineStrength(h.players.map(p=>p.player),h.formation),ht,at,100),as=tacticalStrength(matchLineStrength(a.players.map(p=>p.player),a.formation),at,ht,100);
     const res = simulateMatch(h.rating,a.rating,`${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`,{home:hs,away:as,neutral:!!f.venueOverride,pitchFactor:pitchEffects(c,f).passing});
     recordFixture(c, f, res.homeGoals, res.awayGoals,undefined,undefined,id=>id===f.home?h.players:a.players);teams.delete(f.home);teams.delete(f.away);
-    c.aiBalances ??= {};
-    for (const id of [f.home, f.away]) c.aiBalances[id] = (c.aiBalances[id] ?? careerClub(c, id).budget) + 300_000;
+
     yield;
   }
   progressCup(c);
