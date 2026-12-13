@@ -83,6 +83,7 @@ export type CareerV2 = {
   finance?: FinanceState;
   facilities?:Record<string,import("./facility-management").FacilityState>;
   membership?:import("./facility-management").Membership;
+  sponsorAccounts?:Record<string,import("./commercial-contracts").SponsorAccount>;
   transferPayments?:import("./financial-compliance").TransferPayment[];
   financialClaims?: Record<string,import("./financial-compliance").FinancialClaim[]>;
   academy?: AcademyState;
@@ -730,7 +731,8 @@ function addSponsorOffer(c: CareerV2, r: () => number) {
   const eligible=SPONSOR_COMPANIES.filter(x=>x.sector!=="Apostas");
   const matching=eligible.filter(x=>x.sector===sector);
   const pool=matching.length?matching:eligible;
-  const company = pool[Math.floor(r() * pool.length)]!.name;
+  const selected=pool[Math.floor(r() * pool.length)]!;
+  const company="Grupo Fictício "+["Horizonte","Atlântico","Estelar","Vértice","Aurora","Nexus","Meridiano","Ponte","Orbe","Pioneiro"][Math.floor(r()*10)]+" "+selected.sector;
   if (c.sponsors.some((s) => s.company === company) || c.sponsorOffers.some((o) => o.company === company)) return;
   const weekly = Math.round((SLOT_BASE[slot] * Math.max(0.25, prestige) * (0.8 + r() * 0.5)) / 1000) * 1000;
   const bonusWin = slot === "Máster" || slot === "Naming rights" ? Math.round(weekly * 0.03 / 1000) * 1000 : 0;

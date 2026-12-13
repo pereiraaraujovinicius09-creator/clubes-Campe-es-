@@ -1,12 +1,12 @@
 export type FpsLimit=30|60|90|120;
 export type GraphicsQuality="low"|"medium"|"high";
-export type GameSettings={fps:FpsLimit;quality:GraphicsQuality;effects:boolean;showFps:boolean;crowd:boolean;crowdVolume:number;uiVolume:number};
-export const DEFAULT_SETTINGS:GameSettings={fps:60,quality:"medium",effects:true,showFps:false,crowd:false,crowdVolume:45,uiVolume:65};
+export type GameSettings={fps:FpsLimit;quality:GraphicsQuality;effects:boolean;cinematics?:boolean;showFps:boolean;crowd:boolean;crowdVolume:number;uiVolume:number};
+export const DEFAULT_SETTINGS:GameSettings={fps:60,quality:"medium",effects:true,cinematics:true,showFps:false,crowd:false,crowdVolume:45,uiVolume:65};
 const KEY="ccw-game-settings-v1";
 const volume=(v:unknown,fallback:number)=>typeof v==="number"&&Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):fallback;
 export function normalizeSettings(raw:unknown):GameSettings{
  const v=(raw&&typeof raw==="object"?raw:{}) as Partial<GameSettings>;
- return {fps:([30,60,90,120] as number[]).includes(v.fps??0)?v.fps!:60,quality:v.quality==="low"||v.quality==="medium"||v.quality==="high"?v.quality:"medium",effects:typeof v.effects==="boolean"?v.effects:true,showFps:v.showFps===true,crowd:v.crowd===true,crowdVolume:volume(v.crowdVolume,45),uiVolume:volume(v.uiVolume,65)};
+ return {fps:([30,60,90,120] as number[]).includes(v.fps??0)?v.fps!:60,quality:v.quality==="low"||v.quality==="medium"||v.quality==="high"?v.quality:"medium",effects:typeof v.effects==="boolean"?v.effects:true,cinematics:v.cinematics!==false,showFps:v.showFps===true,crowd:v.crowd===true,crowdVolume:volume(v.crowdVolume,45),uiVolume:volume(v.uiVolume,65)};
 }
 export function readGameSettings(){try{return normalizeSettings(JSON.parse(localStorage.getItem(KEY)??"null"));}catch{return {...DEFAULT_SETTINGS};}}
 type NativeDisplay={setDisplay(args:{fps:number}):Promise<unknown>};

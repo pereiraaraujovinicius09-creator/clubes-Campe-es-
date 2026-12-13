@@ -41,7 +41,7 @@ export function settleClaimInPlace(c:CareerV2,id:string,claimId:string,amount:nu
  else (c.aiBalances??={})[id]=cash-paid;
  if(x.kind==="transfer"&&x.creditorClub&&x.creditorClub!==id)creditTransfer(c,x.creditorClub,paid);
  x.remaining-=paid;
- if(!x.remaining){x.stage="settled";notice(c,x,"Obrigação regularizada");}
+ if(!x.remaining){x.stage="settled";for(const p of c.transferPayments??[]){if(p.status==="overdue"&&x.id.endsWith("|"+p.id))p.status="paid";}notice(c,x,"Obrigação regularizada");}
  return paid;
 }
 export function payFinancialClaim(c:CareerV2,id:string,amount:number){const n=structuredClone(c);return settleClaimInPlace(n,n.clubId,id,amount)>0?{career:n}:{career:c,error:"Não há saldo disponível ou a cobrança já foi regularizada."};}

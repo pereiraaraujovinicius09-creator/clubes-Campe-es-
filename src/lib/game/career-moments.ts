@@ -30,7 +30,7 @@ function champions(c:CareerV2,groups:Map<string,Fixture[]>){
  }
  return result;
 }
-export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
+export function queueMoments(before:CareerV2|null,next:CareerV2,showScenes=true):CareerV2{
  const state=next.moments??{initialized:false,pending:[],seen:[]};
  const pending=[...state.pending],seen=new Set(state.seen),ids=new Set([...seen,...pending.map(e=>e.id)]);
  const add=(e:CareerMoment)=>{if(!ids.has(e.id)){pending.push(e);ids.add(e.id);}};
@@ -89,7 +89,7 @@ export function queueMoments(before:CareerV2|null,next:CareerV2):CareerV2{
   }
   if(reason)add({id:next.season+"|press|"+id+"|"+(f.id??f.round+"|"+f.home+"|"+f.away),kind:"press",date:next.date,title:reason,detail:name+" · "+careerClub(next,opponent).name,competition:name});
  }
- return {...next,moments:{initialized:true,pending,seen:[...seen]}};
+ return {...next,moments:{initialized:true,pending:showScenes?pending:[],seen:[...new Set([...seen,...(showScenes?[]:pending.map(e=>e.id))])]}};
 }
 export function dismissMoment(c:CareerV2,id:string,answer?:string):CareerV2{
  const state=c.moments;if(!state)return c;

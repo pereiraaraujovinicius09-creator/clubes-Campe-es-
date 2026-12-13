@@ -1,3 +1,4 @@
+import {processSponsorContracts,paySponsorWeek} from "./commercial-contracts";
 import {advanceClaims,registerOverdue} from "./financial-compliance";
 import type { CareerV2 } from "./career";
 import { clubById } from "./clubs";
@@ -194,6 +195,7 @@ export function processFinanceDay(c: CareerV2) {
   const f = finance(c);
   resolveDebtProposal(c);
   advanceClaims(c);
+  processSponsorContracts(c);
   if (f.budget.season !== c.season) {
     f.budget = boardBudget(c, c.season);
     c.news.unshift({ id: `budget-${c.season}`, date: c.date, kind: "info", title: `Orçamento ${c.season} aprovado`, body: `Transferências: R$ ${f.budget.transfer.toLocaleString("pt-BR")} · Folha mensal: R$ ${f.budget.wagesMonthly.toLocaleString("pt-BR")}. Valores definidos pela regra do jogo.` });
@@ -211,7 +213,7 @@ function weekly(c: CareerV2) {
     return true;
   });
   const f = finance(c);
-  book(c, "patrocinio", "Patrocínios", c.sponsors.reduce((s, x) => s + x.weekly, 0));
+  paySponsorWeek(c);
   const wages=Math.round((payroll(c)*12)/52);
   const paid=Math.min(wages,Math.max(0,Math.floor(c.balance)));
   book(c,"salarios_jogadores","Salários do elenco",-paid);

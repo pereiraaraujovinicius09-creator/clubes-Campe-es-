@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Trophy,Mic,Star,ArrowRight,Flag,Camera} from "lucide-react";
+import {Trophy,Mic,Star,ArrowRight,Flag,Camera,Bus,Plane,Building2} from "lucide-react";
 import type {CareerV2} from "@/lib/game/career";
 import type {CareerMoment} from "@/lib/game/career-moments";
 import {careerClub} from "@/lib/game/seasons";
@@ -13,8 +13,9 @@ const questions:Record<string,{question:string;answers:string[]}[]>={
  sale:[{question:"Como o clube vai lidar com a saída do atleta?",answers:["Agradecemos sua contribuição.","Vamos trabalhar para repor a qualidade.","A decisão faz parte do planejamento do clube."]}],
 };
 export function MomentScene({career,event,onDone}:{career:CareerV2;event:CareerMoment;onDone:(answer?:string)=>void}){
- const [answers,setAnswers]=useState<string[]>([]),celebrate=event.kind==="champion"||event.kind==="advance",qs=questions[event.kind]??[],question=qs[answers.length];
+ const [arrival,setArrival]=useState(event.kind==="intro"||event.kind==="signing"||event.kind==="press"),[answers,setAnswers]=useState<string[]>([]),celebrate=event.kind==="champion"||event.kind==="advance",qs=questions[event.kind]??[],question=qs[answers.length];
  const club=careerClub(career,career.clubId);
+ if(arrival)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Chegada da equipe"><section className="cc-moment cc-arrival"><header><small>CLUBE CAMPEÃO WORLD · BASTIDORES</small><h2>{event.kind==="press"?"Chegada para a partida":"Chegada ao clube"}</h2><p>{club.name}</p></header><div className="cc-arrival-stage"><Building2 size={75}/><div className="cc-arrival-vehicle">{event.kind==="press"&&event.id.length%2===0?<Plane size={48}/>:<Bus size={48}/>}</div><Crest club={club} size={48}/></div><footer><button onClick={()=>setArrival(false)}>CONTINUAR <ArrowRight size={17}/></button><button onClick={()=>onDone()}>PULAR CENA</button></footer></section></div>;
  if(event.kind==="awards"&&event.awards)return <AwardGala career={career} awards={event.awards} done={()=>onDone()}/>;
  return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label={event.title}><section className={"cc-moment "+(celebrate?"cc-moment-celebration":"cc-moment-press")}>
  {celebrate&&<div className="cc-confetti" aria-hidden="true">{Array.from({length:32},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:(i%11)*.14+"s",background:["#edc56d","#fff","#a7a7aa"][i%3]}}/>)}</div>}

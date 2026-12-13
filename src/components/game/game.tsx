@@ -49,7 +49,8 @@ import { ClubTab,ClubNews } from "./club-tab";
 import {clubNews} from "@/lib/game/club-news";
 import { WorldMarket } from "./world-market";
 import { SeasonTab } from "./season-tab";
-import {queueMoments,dismissMoment} from "@/lib/game/career-moments";
+import {queueMoments as buildCareerMoments,dismissMoment} from "@/lib/game/career-moments";
+import {readGameSettings} from "@/lib/presentation/game-settings";
 import {MomentScene} from "./career-moments";
 import {LifeSummary,LifeOffice,ScoutBrief} from "./club-life";
 
@@ -292,6 +293,8 @@ export function Game({ slotId, userId }: Props) {
     </ConsoleFrame>
   );
 }
+
+function queueMoments(before:CareerV2|null,next:CareerV2){return buildCareerMoments(before,next,readGameSettings().cinematics!==false);}
 
 function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>,cards?:MatchDiscipline,report?:MatchReport) => void; onClose: () => void }) {
   const nf = nextFixture(career);

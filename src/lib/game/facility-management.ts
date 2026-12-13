@@ -6,7 +6,8 @@ export type FacilityKey="pitch"|"cleanliness"|"training"|"medical";
 export const FACILITY_NAMES:Record<FacilityKey,string>={pitch:"Gramado",cleanliness:"Limpeza e conservação",training:"Centro de treinamento",medical:"Departamento médico"};
 export type FacilityWork={key:FacilityKey;cost:number;requested:string;approvalOn:string;finishOn:string;stage:"analysis"|"construction";target:number};
 export type ArenaEvent={id:string;date:string;revenue:number;status:"scheduled"|"held"|"cancelled"};
-export type FacilityState={quality:Record<FacilityKey,number>;source:"simulated";surface:"natural"|"synthetic"|"hybrid"|"unknown";lastDate?:string;lastMatch?:string;work?:FacilityWork;events:ArenaEvent[];lastComplaint?:string;weather:"normal"|"rain"|"storm";};
+export type FacilityComplaint={id:string;date:string;key:FacilityKey;from:"torcida"|"elenco";status:"open"|"answered"|"resolved";reply?:string};
+export type FacilityState={complaints?:FacilityComplaint[];quality:Record<FacilityKey,number>;source:"simulated";surface:"natural"|"synthetic"|"hybrid"|"unknown";lastDate?:string;lastMatch?:string;work?:FacilityWork;events:ArenaEvent[];lastComplaint?:string;weather:"normal"|"rain"|"storm";};
 export type Membership={price:number;discount:number;members:number;lastDate?:string};
 const clamp=(v:number,min=0,max=100)=>Math.max(min,Math.min(max,v));
 const add=(d:string,n:number)=>new Date(Date.parse(d+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
@@ -36,15 +37,19 @@ export function tickFacilities(c:CareerV2){
  s.quality.cleanliness=clamp(s.quality.cleanliness-elapsed*.18);s.quality.training=clamp(s.quality.training-elapsed*.06);s.quality.medical=clamp(s.quality.medical-elapsed*.035);
  s.quality.pitch=clamp(s.quality.pitch+elapsed*.14-(s.weather==="storm"?1.2:s.weather==="rain"?.45:0));
  if(s.work&&s.work.stage==="analysis"&&c.date>=s.work.approvalOn){s.work.stage="construction";news(c,"work-approved-"+s.work.requested,"Projeto liberado para execução","Análise administrativa simulada concluída. Não representa licença municipal real.");}
- if(s.work&&s.work.stage==="construction"&&c.date>=s.work.finishOn){s.quality[s.work.key]=s.work.target;news(c,"work-finished-"+s.work.requested,"Obra concluída",FACILITY_NAMES[s.work.key]+" entregue e vistoriado.");delete s.work;}
+ if(s.work&&s.work.stage==="construction"&&c.date>=s.work.finishOn){s.quality[s.work.key]=s.work.target;for(const letter of s.complaints??[]){if(letter.key===s.work.key&&letter.status!=="resolved")letter.status="resolved";}if(c.clubLife)c.clubLife.fans=clamp(c.clubLife.fans+3);news(c,"work-finished-"+s.work.requested,"Obra concluída",FACILITY_NAMES[s.work.key]+" entregue e vistoriado.");delete s.work;}
  for(const e of s.events){if(e.status!=="scheduled"||c.date<e.date)continue;if(allFixtures(c).some(f=>f.home===c.clubId&&f.hg==null&&f.date===e.date)){e.status="cancelled";news(c,e.id,"Evento cancelado","Conflito com calendário esportivo.");continue;}e.status="held";s.quality.pitch=clamp(s.quality.pitch-(s.surface==="synthetic"?12:24));s.quality.cleanliness=clamp(s.quality.cleanliness-12);book(c,"eventos_arena","Locação da arena",e.revenue);news(c,e.id,"Arena recebe evento","Receita registrada e desgaste das instalações.");}
  s.events=s.events.slice(-12);
  const worst=(Object.keys(s.quality) as FacilityKey[]).sort((a,b)=>s.quality[a]-s.quality[b])[0]!;
  if(s.quality[worst]<55&&(!s.lastComplaint||days(s.lastComplaint,c.date)>=21)){
-  s.lastComplaint=c.date;news(c,"facility-complaint-"+c.date,worst==="pitch"||worst==="training"||worst==="medical"?"Jogadores e comissão cobram melhorias":"Torcida cobra limpeza e conservação","Correspondência: solicitamos providências para "+FACILITY_NAMES[worst]+".");
+  s.lastComplaint=c.date;(s.complaints??=[]).push({id:"complaint-"+c.date,date:c.date,key:worst,from:worst==="cleanliness"?"torcida":"elenco",status:"open"});s.complaints=s.complaints.slice(-20);news(c,"facility-complaint-"+c.date,worst==="pitch"||worst==="training"||worst==="medical"?"Jogadores e comissão cobram melhorias":"Torcida cobra limpeza e conservação","Correspondência: solicitamos providências para "+FACILITY_NAMES[worst]+".");
   if(c.clubLife){c.clubLife.fans=clamp(c.clubLife.fans-4);c.clubLife.trust=clamp(c.clubLife.trust-2);}
   if(worst!=="cleanliness")c.squad=c.squad.map(p=>p.traits?{...p,traits:{...p.traits,morale:clamp(p.traits.morale-2)}}:p);
  }
+}
+export function replyFacilityComplaint(c:CareerV2,id:string,reply:"meeting"|"plan"){
+ const n=structuredClone(c),s=store(n,n.clubId),letter=s.complaints?.find(x=>x.id===id);if(!letter||letter.status!=="open")return{career:c,error:"Correspondência já respondida."};
+ letter.status="answered";letter.reply=reply==="meeting"?"Reunião com representantes realizada.":"Compromisso de melhoria registrado.";if(n.clubLife)n.clubLife.fans=clamp(n.clubLife.fans+(reply==="meeting"?2:1));news(n,"reply-"+id,"Diretoria responde à cobrança",letter.reply);return{career:n};
 }
 export function recordFacilityMatch(c:CareerV2,f:Fixture){
  if(f.home==="BYE"||f.away==="BYE"||f.venueOverride)return;
