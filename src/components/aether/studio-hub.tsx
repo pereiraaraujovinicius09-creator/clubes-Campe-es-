@@ -3,6 +3,7 @@ import {Crest} from "@/components/game/onboarding";
 import {careerClub} from "@/lib/game/seasons";
 import type {CareerV2,Fixture} from "@/lib/game/career";
 import "./console-matchday.css";
+import "./shock-console.css";
 type Target="escalacao"|"tatica"|"treino"|"desempenho"|"calendario"|"tabela"|"noticias"|"projeto"|"planejamento"|"menu";
 type Standing={clubId:string;position:number;points:number};
 type Props={career:CareerV2;fixture:Fixture|undefined|null;matchDay:boolean;days:number;energy:number;morale:number;position:number;points:number;recent:string[];tasks:{title:string;detail:string;urgent:boolean;action:()=>void}[];news:string;seasonDone:boolean;onPrimary:()=>void;onSecondary:()=>void;onNavigate:(t:Target)=>void;upcoming?:Fixture[];standings?:Standing[]};
@@ -10,11 +11,11 @@ const dateLabel=(date:string)=>new Date(date+"T12:00:00Z").toLocaleDateString("p
 export function StudioHub({career:c,fixture:f,matchDay,days,energy,morale,position,points,recent,tasks,news,seasonDone,onPrimary,onSecondary,onNavigate,upcoming=[],standings=[]}:Props){
  const own=careerClub(c,c.clubId),h=f?careerClub(c,f.home):null,a=f?careerClub(c,f.away):null;
  const action=f?(matchDay?"Jogar partida":"Avançar ao jogo"):seasonDone?"Iniciar próxima temporada":"Concluir jogos restantes";
- return <div className="cc-fc-hub cc26-hub" data-studio="career" aria-label="Central da carreira">
+ return <div className="cc-fc-hub cc26-hub shock-hub" data-studio="career" aria-label="Central da carreira">
   <section className="cc26-main">
-   <div className="cc26-heading"><div><small>CARREIRA / VISÃO GERAL</small><h1>Central de comando<span>.</span></h1></div><span className="cc26-season">{c.season}</span></div>
+   <div className="cc26-heading"><div><small>TEMPORADA / CENTRAL</small><h1>Central da carreira</h1></div><span className="cc26-season">{c.season}</span></div>
    <section className="cc26-match" aria-label="Próxima partida">
-    <div className="cc26-pitch" aria-hidden="true"><div/><i/><b/></div>
+    
     <header><span className="cc26-kicker">{f?.competitionName??"TEMPORADA"}</span><span className="cc26-status"><i/>{f?(matchDay?"DIA DE JOGO":days===1?"AMANHÃ":Math.max(days,0)+" DIAS"):seasonDone?"ENCERRADA":"RETA FINAL"}</span></header>
     {h&&a?<div className="cc26-fixture"><div><Crest club={h} size={68}/><b>{h.name}</b><small>MANDANTE</small></div><div className="cc26-versus"><strong>VS</strong><span>{dateLabel(f!.date)}</span></div><div><Crest club={a} size={68}/><b>{a.name}</b><small>VISITANTE</small></div></div>:<div className="cc26-fixture cc26-no-fixture"><Crest club={own} size={68}/><div><b>{own.name}</b><span>{position?position+"º":"—"} · {points} pts</span></div></div>}
     <footer><button className="cc26-primary" onClick={onPrimary}>{matchDay&&f?<Play size={19}/>:<FastForward size={19}/>}<span>{action}</span><ArrowRight size={19}/></button><button className="cc26-secondary" onClick={onSecondary}>{f&&matchDay?"Simular":"+1 dia"}</button></footer>
@@ -22,7 +23,7 @@ export function StudioHub({career:c,fixture:f,matchDay,days,energy,morale,positi
    <div className="cc26-shortcuts" aria-label="Preparação do time">{([["escalacao",Shirt,"Escalação"],["tatica",Swords,"Tática"],["treino",Activity,"Treino"],["menu",Menu,"Mais"]] as const).map(([id,Icon,label])=><button key={id} onClick={()=>onNavigate(id)}><Icon size={18}/><span>{label}</span></button>)}</div>
   </section>
   <aside className="cc26-sidebar">
-   <section className="cc26-agenda"><header><div><CalendarDays size={16}/><h2>Agenda</h2></div><button aria-label="Abrir calendário" onClick={()=>onNavigate("calendario")}><ChevronRight size={19}/></button></header>
+   <section className="cc26-agenda"><header><div><CalendarDays size={16}/><h2>Próximos jogos</h2></div><button aria-label="Abrir calendário" onClick={()=>onNavigate("calendario")}><ChevronRight size={19}/></button></header>
     <div className="cc26-schedule">{upcoming.length?upcoming.slice(0,3).map((match,i)=>{const opponent=careerClub(c,match.home===c.clubId?match.away:match.home);return <button key={match.id??match.date+i} onClick={()=>onNavigate("calendario")}><span>{dateLabel(match.date)}</span><Crest club={opponent} size={22}/><b>{opponent.name}</b><small>{match.home===c.clubId?"C":"F"}</small></button>}):<p>Sem partidas agendadas.</p>}</div>
    </section>
    <section className="cc26-table"><header><div><Trophy size={16}/><h2>Classificação</h2></div><button aria-label="Abrir classificação" onClick={()=>onNavigate("tabela")}><ChevronRight size={19}/></button></header>

@@ -1,0 +1,3 @@
+# Shock Console
+
+Reference: user-provided mobile football manager gameplay video. Main navigation moves to bottom; career start is a save-grid rather than a cinematic hero; career dashboard uses three independent columns for match, agenda and standings. Palette changes across all 37 original CSS files to neutral black/white shades and violet. Real artwork, club identity and on-field data remain unchanged. No engine, database or save changes. Detailed office components keep their functional structures; this is a global visual pass, not a claim that every individual component was rebuilt from scratch. Browser geometry and Android signing must pass before publication.

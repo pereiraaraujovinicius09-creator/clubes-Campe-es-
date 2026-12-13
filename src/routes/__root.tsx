@@ -15,6 +15,7 @@ import { AuthProvider } from '@/components/auth-provider';
 import appCss from "../styles.css?url";
 import "../components/game/mobile-game.css";
 import "../components/ui/aether.css";
+import "../components/aether/shock-console.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
@@ -99,7 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Assuma o comando, construa seu elenco e leve seu clube ao topo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#081321" },
+      { name: "theme-color", content: "#0b0b0b" },
     ],
     links: [
       {
@@ -188,7 +189,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AuthProvider><Outlet /></AuthProvider>
-      <Toaster position="top-center" theme="dark" richColors />
+      <Toaster position="top-center" theme="dark" />
     </QueryClientProvider>
   );
 }
