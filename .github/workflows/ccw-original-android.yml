@@ -1,7 +1,7 @@
 name: APK original Clube Campeão
 on:
   push:
-    branches: [main]
+    branches: [main, 'redesign/console-matchday']
     paths: ['src/**','native/**','godot-match/**','public/**','vite.android.config.ts','package.json','bun.lock','bun.lockb','scripts/**','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
@@ -124,4 +124,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64. Posições internacionais e correção de escalações em carreiras antigas. Testes de regressão aprovados; validação física no aparelho necessária."
+          gh release create "android-test-$GITHUB_RUN_NUMBER" /tmp/apk/ClubeCampeaoWorld.apk --target "$GITHUB_SHA" --prerelease --title "Clube Campeão World - Android teste $GITHUB_RUN_NUMBER" --notes "APK ARM64 de teste. Branch: $GITHUB_REF_NAME. Testes de regressão e verificações de build aprovados; validação física no aparelho necessária."
