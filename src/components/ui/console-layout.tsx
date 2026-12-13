@@ -4,7 +4,6 @@ import "./aether.css";
 import "./aether-departments.css";
 import "@/components/aether/studio.css";
 import "@/components/aether/console-matchday.css";
-import "@/components/tactical-console/full-console.css";
 import {AetherMark} from "./aether-brand";
 import {PresentationBoundary} from "./game-presentation";
 import type {SceneMood} from "@/lib/presentation/view-model";
@@ -14,7 +13,7 @@ export function ConsolePane({title,tools,footer,children,className="",prefix=""}
 }
 export function ConsoleFrame({identity,utilities,navigation,subnav,page,children,overlays,mood="calm"}:{identity:ReactNode;utilities:ReactNode;navigation:ReactNode;subnav?:ReactNode;page:string;children:ReactNode;overlays?:ReactNode;mood?:SceneMood}){
  return <PresentationBoundary page={page}>
- <div className="elite-full-frame cc26-frame cc95-frame cc86-frame g-app g-shell cc-premium cc-mobile-game cc-console cc-fc-shell cc-next aether-frame as-shell" data-console-frame="elite" data-aether="career" data-mood={mood}>
+ <div className="cc26-frame cc95-frame cc86-frame g-app g-shell cc-premium cc-mobile-game cc-console cc-fc-shell cc-next aether-frame as-shell" data-console-frame="95" data-aether="career" data-mood={mood}>
  <header className="cc86-top as-header"><div className="as-header-logo" aria-hidden="true"><AetherMark size={26}/><span>CLUB<span>CHAMPIONS</span></span></div>{identity}<div className="cc86-utilities as-utilities">{utilities}</div></header>
  <div className="cc86-workspace cc-fc-workspace as-workspace"><nav className="cc86-main-nav cc-fc-nav as-nav" aria-label="Departamentos da carreira">{navigation}</nav><div className="cc86-stage cc-fc-stage as-stage">{subnav}<main key={page} className="cc86-content cc-fc-content as-content" data-page={page}>{children}</main></div></div>
  {overlays}

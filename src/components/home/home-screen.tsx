@@ -1,5 +1,4 @@
 import "@/components/ui/future-console.css";
-import "@/components/tactical-console/full-console.css";
 import "@/components/aether/matchday-departments.css";
 import {GameSettingsPanel} from "./game-settings-panel";
 import {AetherMark} from "@/components/ui/aether-brand";
@@ -137,9 +136,9 @@ export function HomeScreen() {
   ];
 
   return (
-    <div className="elite-full-launch md26-shell cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch as-launch-shell" data-aether="home">
+    <div className="md26-shell cc95-launch cc86-launch reboot-launcher cc-mobile-launch cc-fc-launch aether-launch as-launch-shell" data-aether="home">
       <header className="reboot-launch-header aether-launch-header as-launch-header">
-      <button className="aether-brand-button" onClick={()=>setTab("inicio")} aria-label="Club Champions — Início"><AetherMark/><span><b>CLUB CHAMPIONS</b><small>TACTICAL ELITE / WORLD</small></span></button>
+      <button className="aether-brand-button" onClick={()=>setTab("inicio")} aria-label="Club Champions — Início"><AetherMark/><span><b>CLUB CHAMPIONS</b><small>AETHER / WORLD</small></span></button>
       <div className="aether-edition"><i/> CENTRAL DO JOGO</div>
       <div className="aether-account-actions"><button onClick={()=>setTab("bux")}><Coins size={16}/><span>{account?.balance.toLocaleString("pt-BR")??"—"} BUX</span></button><button onClick={()=>user?signOut().catch(()=>toast.error("Não foi possível sair da conta.")):navigate({to:"/auth"})}><UserRound size={16}/><span>{user?"Sair da conta":"Entrar"}</span></button></div>
       </header>

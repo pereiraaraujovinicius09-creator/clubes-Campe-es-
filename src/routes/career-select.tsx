@@ -2,7 +2,6 @@ import {initializeProfession} from "@/lib/game/professional-career";
 import {StudioCreator} from "@/components/aether/studio-creator";
 import {StudioLibrary} from "@/components/aether/studio-library";
 import "@/components/ui/future-console.css";
-import "@/components/tactical-console/full-console.css";
 import "@/components/ui/console-layout.css";
 import "@/components/ui/aether-departments.css";
 import {AetherMark} from "@/components/ui/aether-brand";
@@ -228,7 +227,7 @@ export function CareerSelect() {
   };
 
   return (
-    <div className="elite-full-library cc95-library cc86-library reboot-library cc-mobile-library cc-fc-library aether-library" data-aether="library">
+    <div className="cc95-library cc86-library reboot-library cc-mobile-library cc-fc-library aether-library" data-aether="library">
       <StudioLibrary connected={!!user} slots={slots.map(s=>({id:s.id,clubName:s.clubName,manager:s.manager,season:s.season,division:s.division,cash:money(s.balance),open:()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});},rename:()=>{setOpenRename(s.id);setRenameName(s.name);},remove:()=>setOpenDelete(s.id)}))} onBack={()=>navigate({to:"/",replace:true})} onCreate={()=>void openCreator()}/>
       {creating&&<StudioCreator step={step} loading={pickerLoading} busy={busy} profile={profile} managerName={managerName} onName={setManagerName} onProfile={patch=>setProfile(p=>({...p,...patch}))} countries={countryCatalog.map(x=>({name:x.name,code:x.code}))} country={selectedCountry} onCountry={name=>{setSelectedCountry(name);setSelectedClubId("");setSelectedDivision("");setPickerSearch("");}} query={pickerSearch} onQuery={setPickerSearch} logosLoading={clubLogosLoading} divisions={divisionGroups.map(([name,entries])=>({name,clubs:entries.map(({club})=>{const unlocked=isOwner||dataPackClubIds.has(club.id)||isClubAvailable(buxAccount?.unlocked??[],club.id);return {id:club.id,name:club.name,short:club.short,color:club.color,color2:club.color2,logo:clubLogoUrls[club.id],rating:club.rating,unlocked,lockLabel:(buxItem(clubUnlockId(club.id))?.amount??"—")+" Bux"};})}))} selectedClub={selectedClubId} onClub={(id,division)=>{setSelectedClubId(id);setSelectedDivision(division);setPreparedCareer(null);}} summary={(()=>{const c=clubCatalog.find(x=>x.id===selectedClubId);return c?{name:c.name,division:selectedDivision,country:selectedCountry,cash:money(c.budget),debt:money(c.debt),stadium:c.stadium}:undefined})()} financeMode={financeMode} onFinanceMode={mode=>{setFinanceMode(mode);if(mode==="realistic")setCapital(0);}} capital={capital} onCapital={setCapital} onStep={setStep} onClose={()=>setCreating(false)} onStart={()=>void startCareer(managerName.trim(),selectedClubId)} disabled={pickerLoading||busy||(step===0&&(!managerName.trim()||!profile.nationality.trim()||!Number.isFinite(profile.age)||profile.age<18||profile.age>80))||(step>0&&!selectedClubId)}/>}
       {busy&&<ProgressLoading title="CRIANDO SUA CARREIRA" description="Configurando o treinador, a temporada e seu save." stage={creationStage} progress={creationProgress}/>}

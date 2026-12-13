@@ -1,24 +1,93 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
+  Link,
   createRootRouteWithContext,
+  useRouter,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { Toaster } from "sonner";
 import { AuthProvider } from '@/components/auth-provider';
 import appCss from "../styles.css?url";
-import eliteCss from "../components/tactical-console/full-console.css?url";
-import "../components/tactical-console/console.css";
-import {Toaster} from "sonner";
-import { Link } from "@tanstack/react-router";
+import "../components/game/mobile-game.css";
+import "../components/ui/aether.css";
+import "../components/aether/shock-console.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
-function NotFoundComponent() { return <main className="tc-entry"><h1>Tela não encontrada</h1><Link to="/">Voltar ao menu</Link></main>; }
-function ErrorComponent({ error,reset }: ErrorComponentProps) { console.error(error); return <main className="tc-entry"><h1>Não foi possível abrir a tela</h1><p>{error.message}</p><button onClick={reset}>Tentar novamente</button><Link to="/">Voltar ao menu</Link></main>; }
+function NotFoundComponent() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Não foi possível localizar esta tela.
+        </p>
+        <div className="mt-6">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Voltar ao início
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  console.error(error);
+  const router = useRouter();
+
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          Não foi possível abrir esta tela
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          O jogo encontrou um erro. Você pode tentar novamente sem apagar seus dados.
+        </p>
+        <div className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left">
+          <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+            Detalhes técnicos
+          </p>
+          <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-foreground">
+            {error instanceof Error
+              ? `${error.name}: ${error.message}${error.stack ? `\n\n${error.stack}` : ""}`
+              : typeof error === "string"
+                ? error
+                : JSON.stringify(error, Object.getOwnPropertyNames(error as object), 2)}
+          </pre>
+        </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Tentar novamente
+          </button>
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            Voltar ao início
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -38,7 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "stylesheet", href: eliteCss },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;0,900;1,800;1,900&family=Barlow:wght@400;600;700&display=swap" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-icon.png" },
     ],
@@ -117,7 +188,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AuthProvider><Outlet /></AuthProvider><Toaster position="top-center" theme="dark" />
+      <AuthProvider><Outlet /></AuthProvider>
+      <Toaster position="top-center" theme="dark" />
     </QueryClientProvider>
   );
 }

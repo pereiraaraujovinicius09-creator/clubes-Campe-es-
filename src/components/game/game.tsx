@@ -18,9 +18,7 @@ import "./fc-inspired.css";
 import "./departments-next.css";
 import "./football-compact.css";
 import {ConsoleFrame} from "@/components/ui/console-layout";
-import {FullHub as StudioHub} from "@/components/tactical-console/full-hub";
-import {Packs} from "@/components/tactical-console/screens";
-import {Settings as TacticalSettings} from "@/components/tactical-console/entry";
+import {StudioHub} from "@/components/aether/studio-hub";
 import {SeasonOverview} from "./season-overview";
 import {CAREER_GROUPS,activeCareerSection,CONSOLE_HUB_TABS,consoleHubSection,type MenuDestination} from "@/lib/game/career-navigation";
 import { useNavigate } from "@tanstack/react-router";
@@ -74,7 +72,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeasonAsync, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "datapacks" | "settings" | "selecoes" | "operacoes" | "condicao" | "base" | "menu" | "planejamento" | "desempenho" | "projeto" | "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias" | "estadio" | "escalacao";
+type Tab = "selecoes" | "operacoes" | "condicao" | "base" | "menu" | "planejamento" | "desempenho" | "projeto" | "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias" | "estadio" | "escalacao";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
@@ -263,7 +261,7 @@ export function Game({ slotId, userId }: Props) {
     <ConsoleFrame page={tab} mood={presentationModel(career,!!nf&&career.date>=nf.date).mood}
     identity={<div className="cc86-identity"><Crest club={club} size={30}/><div><b>{club.name}</b><small>{career.manager} · {career.season}</small></div></div>}
     utilities={<><span className="cc86-date"><CalendarDays size={14}/>{fmtDate(career.date,{day:"2-digit",month:"short",year:"numeric"})}</span><button className="cc86-cash" aria-label="Abrir finanças" onClick={()=>setTab("financas")}><Wallet size={15}/><b>{money(career.balance)}</b></button><span className="cc86-save" role="status" title={saveState==="pending"?"Sincronização pendente":saveState==="error"?"Falha no salvamento":saveState==="saving"?"Salvando":"Salvo"} aria-label={saveState==="pending"?"Salvo no aparelho · sincronização pendente":saveState==="error"?"Falha no salvamento":saveState==="saving"?"Salvando alterações":userId?"Sincronizado na nuvem":"Salvo neste aparelho"}>{saveState==="saving"?<CloudUpload size={16}/>:<CloudCheck size={16}/>}</span>{(saveState==="pending"||saveState==="error")&&<button aria-label="Tentar salvar novamente" onClick={()=>queueSave(career)}><RefreshCw size={15}/></button>}<button onClick={()=>setTab("manager")} aria-label="Perfil do técnico"><UsersIcon size={17}/><span>Técnico</span></button><button onClick={()=>setTab("bux")} aria-label="Bux"><Coins size={16}/><span>Bux</span></button><button onClick={()=>setTab("menu")} aria-label="Todas as funções" aria-current={tab==="menu"?"page":undefined}><Menu size={17}/><span>Menu</span></button><FeedbackControls/><button aria-label="Sair e salvar carreira" disabled={leaving} onClick={exitCareer}><LogOut size={16}/><span>{leaving?"Salvando":"Sair"}</span></button></>}
-    navigation={<>{CONSOLE_HUB_TABS.map(({id,label})=>{const Icon={inicio:Home,noticias:Newspaper,plantel:Shirt,mercado:ArrowLeftRight,base:Trophy,temporada:CalendarDays,clube:Building2}[id];return <button key={id} aria-current={consoleHubSection(tab)===id?"page":undefined} onClick={()=>setTab(id==="plantel"?"elenco":id)}><Icon size={15} aria-hidden="true"/><span>{label}</span></button>;})}<button aria-current={tab==="datapacks"?"page":undefined} onClick={()=>setTab("datapacks")}><Briefcase size={15}/><span>DataPacks</span></button><button aria-current={tab==="settings"?"page":undefined} onClick={()=>setTab("settings")}><Menu size={15}/><span>Ajustes</span></button></>}
+    navigation={CONSOLE_HUB_TABS.map(({id,label})=>{const Icon={inicio:Home,noticias:Newspaper,plantel:Shirt,mercado:ArrowLeftRight,base:Trophy,temporada:CalendarDays,clube:Building2}[id];return <button key={id} aria-current={consoleHubSection(tab)===id?"page":undefined} onClick={()=>setTab(id==="plantel"?"elenco":id)}><Icon size={15} aria-hidden="true"/><span>{label}</span></button>;})}
     overlays={<>
       {quickSimulation&&nf&&<PacedMatch home={careerClub(career,nf.home).name} away={careerClub(career,nf.away).name} homeSupporters={supportersFor(careerClub(career,nf.home))} awaySupporters={supportersFor(careerClub(career,nf.away))} report={quickSimulation.savedReport} goals={quickSimulation.goals} onComplete={finishQuickMatch} onCancel={()=>setQuickSimulation(null)}/>}
       {quickResult && <div className="cc-quick-result-overlay"><section className="cc-quick-result ae-quick-match"><span className="cc-quick-result-kicker">RESULTADO DA PARTIDA</span><h2>APITO FINAL</h2><div className="cc-quick-result-score"><b>{quickResult.home}</b><strong>{quickResult.hg} <i>×</i> {quickResult.ag}</strong><b>{quickResult.away}</b></div><div className="cc-result-analysis"><div><b>{quickResult.homeXg.toFixed(2)} × {quickResult.awayXg.toFixed(2)}</b><span>xG das finalizações</span></div><div><b>{quickResult.homeFormation} × {quickResult.awayFormation}</b><span>Formações utilizadas</span></div></div><div className="cc-result-stats" aria-label="Estatísticas da partida">
@@ -279,7 +277,7 @@ export function Game({ slotId, userId }: Props) {
     {(["elenco","escalacao","condicao","equipe","tatica","treino","desempenho"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" className="fo-department-nav">{([["elenco","Jogadores"],["escalacao","Escalação"],["condicao","Condição"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"],["desempenho","Análise"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
                 {tab === "inicio" && isUnemployed(career)&&<section className="ccw-panel"><h2>Sem clube</h2><p>As partidas e a administração do último clube são conduzidas pela IA. Acompanhe as propostas na carreira profissional.</p><Button onClick={onAdvance}>Avançar dia</Button><Button variant="outline" onClick={()=>setTab("manager")}>Propostas profissionais</Button>{seasonFinished(career)&&<Button onClick={()=>void beginNewSeason()}>Iniciar nova temporada</Button>}</section>}
                 {tab === "inicio" && !isUnemployed(career)&& <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => {if(canCoach(career))setLive(structuredClone(career));else setQuickSimulation(simulateUserFixture(career));}} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={manualUpdate} />}
-            {tab==="menu"&&<CareerMenu goto={setTab}/>}{tab==="datapacks"&&<div className="elite-embedded"><Packs/></div>}{tab==="settings"&&<div className="elite-embedded"><TacticalSettings/></div>}
+            {tab==="menu"&&<CareerMenu goto={setTab}/>}
             {tab==="projeto"&&<LifeOffice career={career} update={manualUpdate}/>}
             
             {tab==="planejamento"&&<PlanningOffice career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
@@ -317,7 +315,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const hs = isHome ? eligiblePlayers(career) : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : eligiblePlayers(career);
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
-  return <LiveMatch accelerated
+  return <LiveMatch
     home={{ id:home.id, name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
     away={{ id:away.id, name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}
     homeSquad={order(hs,isHome ? career.formation : rivalFormation,isHome?career.lineupIds:undefined)} awaySquad={order(as,isHome ? rivalFormation : career.formation,!isHome?career.lineupIds:undefined)}
