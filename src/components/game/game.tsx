@@ -11,7 +11,7 @@ import {AnimatedMeter,DynamicTask,FeedbackControls} from "@/components/ui/game-p
 import type { MatchReport } from "@/lib/game/match-report";
 import { DEFAULT_TACTICS, tacticalStrength } from "@/lib/game/tactics";
 import { playerAttributes } from "@/lib/game/player-traits";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import "./game-redesign.css";
 import "./career-premium.css";
 import "./fc-inspired.css";
@@ -72,6 +72,8 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeasonAsync, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
+import {MechanicHub} from "./mechanic-hub";
+import type {MechanicRoute} from "@/lib/game/mechanic-directory";
 type Tab = "selecoes" | "operacoes" | "condicao" | "base" | "menu" | "planejamento" | "desempenho" | "projeto" | "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias" | "estadio" | "escalacao";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
@@ -95,7 +97,10 @@ export function Game({ slotId, userId }: Props) {
   const [closingProgress,setClosingProgress]=useState({date:"",remaining:0,days:0,percent:0});
   const finishing=useRef(false);
   const [leaving, setLeaving] = useState(false);
-  const [tab, setTab] = useState<Tab>("inicio");
+  const [tab, setRawTab] = useState<Tab>("inicio");
+  const [mechanicDetail,setMechanicDetail]=useState<string|undefined>();
+  const setTab=useCallback((t:Tab)=>{setMechanicDetail(undefined);setRawTab(t);},[]);
+  const openMechanic=(r:MechanicRoute)=>{setMechanicDetail(r.detail);setRawTab(r.tab);};
   const [live, setLive] = useState<CareerV2 | null>(null);
   const [quickResult, setQuickResult] = useState<{home:string;away:string;hg:number;ag:number;star:Player;rating:number;homeXg:number;awayXg:number;homeFormation:string;awayFormation:string;report:ReturnType<typeof simulateUserFixture>;goals:Goal[];gate?: {attendance:number;income:number;ticketPrice:number}}|null>(null);
   const rowId = useRef<string | null>(slotId);
@@ -277,24 +282,24 @@ export function Game({ slotId, userId }: Props) {
     {(["elenco","escalacao","condicao","equipe","tatica","treino","desempenho"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" className="fo-department-nav">{([["elenco","Jogadores"],["escalacao","Escalação"],["condicao","Condição"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"],["desempenho","Análise"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
                 {tab === "inicio" && isUnemployed(career)&&<section className="ccw-panel"><h2>Sem clube</h2><p>As partidas e a administração do último clube são conduzidas pela IA. Acompanhe as propostas na carreira profissional.</p><Button onClick={onAdvance}>Avançar dia</Button><Button variant="outline" onClick={()=>setTab("manager")}>Propostas profissionais</Button>{seasonFinished(career)&&<Button onClick={()=>void beginNewSeason()}>Iniciar nova temporada</Button>}</section>}
                 {tab === "inicio" && !isUnemployed(career)&& <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => {if(canCoach(career))setLive(structuredClone(career));else setQuickSimulation(simulateUserFixture(career));}} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={manualUpdate} />}
-            {tab==="menu"&&<CareerMenu goto={setTab}/>}
+            {tab==="menu"&&<MechanicHub career={career} onOpen={openMechanic}/>}
             {tab==="projeto"&&<LifeOffice career={career} update={manualUpdate}/>}
             
-            {tab==="planejamento"&&<PlanningOffice career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
-            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&<ProfessionalOffice career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice career={career} update={manualUpdate}/> }
+            {tab==="planejamento"&&<PlanningOffice key={mechanicDetail??"default"} initialView={mechanicDetail as "depth"|"scout"|"contracts"|"finance"|"schedule"|undefined} career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
+            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&<ProfessionalOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={manualUpdate}/> }
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
             {tab==="temporada"&&<SeasonOverview career={career} onOpen={setTab}/>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar onSimulateUntil={date=>void simulateToDate(date)}/>}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
 
-            {tab==="desempenho"&&<PerformanceCenter career={career} update={manualUpdate}/>}
+            {tab==="desempenho"&&<PerformanceCenter key={mechanicDetail??"default"} initialView={mechanicDetail==="squad"?"squad":undefined} career={career} update={manualUpdate}/>}
             {tab==="base"&&<AcademyTab career={career} update={manualUpdate}/>}
             {tab === "treino" && <TrainingTab career={career} update={manualUpdate} />}
             {(tab==="elenco"||tab==="escalacao"||tab==="condicao")&&<SquadOffice key={tab} career={career} update={manualUpdate} initialView={tab==="escalacao"?"escalacao":tab==="condicao"?"condicao":"plantel"} onViewChange={view=>setTab(view==="plantel"?"elenco":view==="base"?"base":view)}/>}
-            {tab === "mercado" && <WorldMarket career={career} update={manualUpdate} />}
+            {tab === "mercado" && <WorldMarket key={mechanicDetail??"default"} initialView={mechanicDetail as "buscar"|"observados"|"propostas"|"vender"|"historico"|undefined} career={career} update={manualUpdate} />}
             {tab==="noticias"&&<ClubNews career={career}/>}
-            {(["clube","financas","gestao","bux","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab} career={career} update={manualUpdate} userId={userId} onCareerArea={setTab} initialSub={tab==="estadio"?"estadio":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
+            {(["clube","financas","gestao","bux","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab+":"+(mechanicDetail??"")} initialDetail={mechanicDetail} career={career} update={manualUpdate} userId={userId} onCareerArea={setTab} initialSub={mechanicDetail==="medico"?"medico":mechanicDetail==="patrocinio"?"patrocinio":mechanicDetail==="tribunal"?"divida":tab==="estadio"?"estadio":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
             {tab === "tatica" && <TacticsTab career={career} update={manualUpdate} />}
             {tab === "equipe" && <StaffTab career={career} update={manualUpdate} />}
 

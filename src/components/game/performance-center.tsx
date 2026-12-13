@@ -16,8 +16,8 @@ export function PerformanceEntry({career,onOpen}:{career:CareerV2;onOpen:()=>voi
  const room=dressingRoom(career),count=room.promises.filter(p=>p.status==="active").length;
  return <button className="cc-perf-entry" onClick={onOpen}><Activity size={24}/><span><b>CENTRAL DE DESEMPENHO</b><small>{count?count+" compromisso(s) com jogadores · ":""}Análise, escalação inteligente e vestiário</small></span><ChevronRight size={20}/></button>;
 }
-export function PerformanceCenter({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}){
- const [tab,setTab]=useState<"analysis"|"squad"|"lineup">("analysis"),[range,setRange]=useState<5|10|"all">(10),[mode,setMode]=useState<"strong"|"fresh"|"youth">("strong"),[query,setQuery]=useState(""),[selected,setSelected]=useState<string|null>(null),[sort,setSort]=useState<"rating"|"minutes"|"goals"|"energy">("rating");
+export function PerformanceCenter({career,update,initialView="analysis"}:{career:CareerV2;update:(c:CareerV2)=>void;initialView?:"analysis"|"squad"|"lineup"}){
+ const [tab,setTab]=useState<"analysis"|"squad"|"lineup">(initialView),[range,setRange]=useState<5|10|"all">(10),[mode,setMode]=useState<"strong"|"fresh"|"youth">("strong"),[query,setQuery]=useState(""),[selected,setSelected]=useState<string|null>(null),[sort,setSort]=useState<"rating"|"minutes"|"goals"|"energy">("rating");
  const room=dressingRoom(career),captain=currentCaptain(career);
  const summary=useMemo(()=>tab==="analysis"?matchAnalysis(career,range):null,[career,range,tab]);
  const available=useMemo(()=>eligiblePlayers(career),[career]);

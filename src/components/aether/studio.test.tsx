@@ -22,3 +22,7 @@ it("shows available national job without pretending a tournament is active",()=>
 
 import {consoleHubSection} from "@/lib/game/career-navigation";
 it("keeps sports operations under club management",()=>{expect(consoleHubSection("operacoes")).toBe("clube");});
+
+import {MECHANIC_GROUPS} from "@/lib/game/mechanic-directory";import {MechanicHub} from "@/components/game/mechanic-hub";
+it("exposes each of the 29 retained roadmap systems exactly once",()=>{const ids=MECHANIC_GROUPS.flatMap(g=>g.items).map(m=>m.id).filter(id=>typeof id==="number");expect(ids.sort((a,b)=>Number(a)-Number(b))).toEqual(Array.from({length:29},(_,i)=>i+2));});
+it("searches across all five departments and opens the actual medical subview",()=>{const open=vi.fn();render(<MechanicHub career={createCareer("Teste","corinthians")} onOpen={open}/>);fireEvent.change(screen.getByRole("textbox",{name:"Buscar função do jogo"}),{target:{value:"Departamento médico"}});fireEvent.click(screen.getByRole("button",{name:/Departamento médico/}));expect(open).toHaveBeenCalledWith({tab:"clube",detail:"medico"});});
