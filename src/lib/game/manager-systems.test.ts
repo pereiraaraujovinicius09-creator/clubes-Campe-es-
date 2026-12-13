@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import type {Player} from "./career";
-import {matchLoad,recoveryLoad,injuryProbability,scoutRange,buyerUtility,playerStatus} from "./manager-systems";
+import {matchLoad,recoveryLoad,injuryProbability,scoutRange,buyerUtility,playerStatus,dailyEnergy,quickMatchEnergy} from "./manager-systems";
 import {actionUtilities} from "../match-new/utility-ai";
 const player:Player={id:"test",name:"Teste",pos:"ATA",age:21,rating:75,potential:86,wage:10000,value:1000000,clubId:"a",stamina:75,energy:80};
 describe("Manager systems",()=>{
@@ -9,3 +9,5 @@ describe("Manager systems",()=>{
  it("rejects unaffordable and prefers positional needs",()=>{expect(buyerUtility([],player,100,1000)).toBe(-Infinity);const peers=Array.from({length:8},(_,i)=>({...player,id:String(i),rating:90}));expect(buyerUtility([],player,10000000,1000000)).toBeGreaterThan(buyerUtility(peers,player,10000000,1000000));});
  it("shooting is only considered in attack and urgency raises utility",()=>{const c={progress:.85,centrality:.9,pressure:.1,passing:.7,shooting:.8,control:.7,vision:.7,energy:.8,fatigue:.1,morale:.7,urgency:0,shootBias:0,possession:false};expect(actionUtilities({...c,progress:.3}).shoot).toBe(0);expect(actionUtilities({...c,urgency:1}).shoot).toBeGreaterThan(actionUtilities(c).shoot);});
 });
+
+it("restores match readiness in an ordinary three-day cycle and differentiates workload",()=>{const fresh={...player,energy:100};const played={...fresh,energy:quickMatchEnergy(fresh,90),fatigue:matchLoad(fresh,90)};expect(played.energy).toBeGreaterThan(75);expect(quickMatchEnergy({...fresh,pos:"GOL"},90)).toBeGreaterThan(played.energy);expect(quickMatchEnergy(fresh,30)).toBeGreaterThan(played.energy);expect(quickMatchEnergy(fresh,90,2)).toBeLessThan(quickMatchEnergy(fresh,90,0));let p=played;for(let i=0;i<3;i++)p={...p,energy:dailyEnergy(p,"normal"),fatigue:recoveryLoad(p,"normal",true)};expect(p.energy).toBe(100);expect(p.fatigue).toBe(0);expect(dailyEnergy(played,"recovery")).toBeGreaterThan(dailyEnergy(played,"high"));});

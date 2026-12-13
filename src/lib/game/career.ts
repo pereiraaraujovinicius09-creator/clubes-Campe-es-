@@ -1,4 +1,4 @@
-import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility} from "./manager-systems";
+import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility,dailyEnergy,quickMatchEnergy} from "./manager-systems";
 import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
 import {verifiedPosition} from "./transfermarkt-positions";
@@ -391,8 +391,8 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);
   next.squad = next.squad.map(p => p.injured
-    ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: Math.min(100, (p.energy ?? 100) + 1) }
-    : { ...p, energy: Math.min(100, (p.energy ?? 100) + 3) });
+    ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: dailyEnergy(p,next.trainingIntensity) }
+    : { ...p, energy: dailyEnergy(p,next.trainingIntensity) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
   next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,next.trainingIntensity,weekday>=1&&weekday<=5)}));
   if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
@@ -520,7 +520,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(minutes)updated.fatigue=matchLoad(p,minutes);
-    if(!playedMinutes&&minutes){updated.energy=Math.max(0,(p.energy??100)-Math.round(minutes/90*16));if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)){updated.injured=true;updated.injuryDays=3+Math.floor(seeded("injury-length:"+nf.date+":"+p.id)()*12);next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
+    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)){updated.injured=true;updated.injuryDays=3+Math.floor(seeded("injury-length:"+nf.date+":"+p.id)()*12);next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);

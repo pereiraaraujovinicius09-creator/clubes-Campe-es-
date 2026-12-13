@@ -1,0 +1,38 @@
+# Club Champions — Roadmap Master
+Approved December 2026. Incremental implementation; preserve existing saves and validate Android builds. No blanket claim of completion. Current phase: remove commemorative navigation and rebalance energy recovery. Existing historical data remains readable for compatibility.
+
+| System | Scope | Status |
+| --- | --- | --- |
+| 1. Players and development | Import player-only DataPack, club mapping, researched current ratings and potentials, performance-based evolution without XP, age and position-specific development | Pending DataPack / engine work |
+| 2. Physical condition | Realistic readiness, accumulated fatigue, individual stamina, tactical intensity, workload and recovery | Initial recovery and match energy changes; tests pending |
+| 3. Living Football | Independent AI for every club, transfers, staff, youth, finances, long-term plans, rise and decline; never delete a bankrupt club | Expand existing partial systems |
+| 4. Sponsorship | Slots, local/global partners, negotiation, installments, bonuses, renewals and defaults | Planned |
+| 5. Debt and sanctions | Creditors, due dates, interest, notices, tribunal, appeals, repayment and registration bans for user and AI | Planned |
+| 6. SAF and investors | Investor profiles, governance, equity, staged capital, failed promises, ownership changes | Planned |
+| 7. Governance | Statutes, elections, opposition, ethics, impeachment with defense and judicial intervention; SAF-specific rules | Planned |
+| 8. Infrastructure | Verified facilities for all clubs, upgrades, ownership/rent/sale, construction plans, estimates, actual durations, licenses, municipal approvals, inspections and naming rights | Planned |
+| 9. Supporters | Correspondence, praise, complaints, pitch and facilities feedback from fans and players, consequences for attendance and approval | Planned |
+| 10. Cinematics and cleanup | Arrival, presentation, optional scenes; remove memories, mascots, albums and commemorative cards | Commemorative navigation removed; cinematics pending |
+| 11. Medical | Injury categories, realistic recovery, prevention, rehabilitation, medically assessed return and recurrence | Planned |
+| 12. Dressing room | Hierarchy, promises, languages, integration, meetings, incentives | Expand existing partial systems |
+| 13. Scouting and agents | Regional scouting, progressive knowledge, agent relationships, clauses, financial and registration rules by league | Expand existing partial systems |
+| 14. Match engine | Tactical familiarity, individual instructions, set pieces, dynamic opponent decisions | Expand existing partial systems |
+| 15. Media | Press conferences, fictional backstage events, leaks, TV revenue and audience | Planned |
+| 16. Logistics | Travel, altitude, congested fixtures, preseason tours, international call-ups | Planned |
+| 17. Federations | Officials, competition registration, windows, foreign-player limits and historical records | Planned |
+| 18. Conflicts of interest | External influence as regulated integrity risk, not legitimate contractual control over selection | Planned |
+| 19. Arena events and weather | Shared venue, shows, surface type, deterioration, weather, inspections and relocation | Planned |
+| 20. Integrity | Fictional investigations, due process, athlete support; no accusations against real people | Planned |
+| 21. Personality | Loyalty, professionalism, ambition and adaptation | Expand existing partial systems |
+| 22. Post-playing careers | Retirement into coaching, scouting, staff and management | Expand existing partial systems |
+| 23. Elections | Terms, candidacies, campaigns and transitions under club statutes | Planned |
+| 24. Role and coaching market | President only, coach only, or both; AI fills other roles, independent reputations, job offers and lawful appointments/elections, national teams, resignation and dismissal | Planned |
+| 25. Membership | Season tickets, supporter plans, pricing and attendance | Planned |
+| 26. National teams | Manager offers, squad selection, international calendar and tournaments | Planned |
+| 27. Youth | U15, U17, U20, leagues, recruitment and promotion | Expand existing partial systems |
+| 28. Legal | Lawyers, contractual disputes, appeals and governance | Planned |
+| 29. Dynamic reputation | Leagues and nations rise/fall over decades | Planned |
+| 30. Persistent universe | Move clubs and roles without resetting world, history and economy; unemployed career continues | Planned |
+
+## Engineering constraints
+One world state, deterministic simulation, bounded work per day, separate role permissions, save schema migration, testable financial ledger. No invented real-world player data where evidence is missing. Research applicable regulations before implementing sanctions, ownership and licensing. Support up to 120 FPS where hardware permits; simulation must be independent of rendering. New functions requiring space use dedicated screens. No mandatory purchases or gambling mechanics.

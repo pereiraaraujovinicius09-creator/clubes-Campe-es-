@@ -50,7 +50,7 @@ import { SeasonTab } from "./season-tab";
 import {queueMoments,dismissMoment} from "@/lib/game/career-moments";
 import {MomentScene} from "./career-moments";
 import {LifeSummary,LifeOffice,ScoutBrief} from "./club-life";
-import {HeartOffice} from "./club-heart";
+
 import {PerformanceCenter,PerformanceEntry} from "./performance-center";
 import {PlanningEntry,PlanningOffice} from "./club-planning";
 import {supportersFor} from "@/lib/game/supporters";
@@ -63,7 +63,7 @@ import { buffEffect } from "@/lib/game/bux";
 import { allFixtures, careerClub, divisionOf, initializeSeason, leaders, seasonFinished, seasonTable, startNextSeasonAsync, type Goal } from "@/lib/game/seasons";
 import { MENTALITY_LABEL, PERSONALITY_COLOR, PERSONALITY_LABEL } from "@/lib/game/player-traits";
 
-type Tab = "memorias" | "condicao" | "base" | "menu" | "planejamento" | "desempenho" | "projeto" | "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias" | "estadio" | "escalacao";
+type Tab = "condicao" | "base" | "menu" | "planejamento" | "desempenho" | "projeto" | "plantel" | "gestao" | "temporada" | "manager" | "treino" | "inicio" | "elenco" | "tatica" | "equipe" | "calendario" | "tabela" | "mercado" | "financas" | "clube" | "bux" | "noticias" | "estadio" | "escalacao";
 const DEFAULT_TACTICAL_POINTS = [{x:8,y:50},{x:25,y:16},{x:22,y:38},{x:22,y:62},{x:25,y:84},{x:43,y:28},{x:40,y:50},{x:43,y:72},{x:69,y:18},{x:74,y:50},{x:69,y:82}];
 const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "short" }) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("pt-BR", { ...opts, timeZone: "UTC" });
@@ -268,7 +268,7 @@ export function Game({ slotId, userId }: Props) {
                 {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => setLive(structuredClone(career))} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={update} />}
             {tab==="menu"&&<CareerMenu goto={setTab}/>}
             {tab==="projeto"&&<LifeOffice career={career} update={update}/>}
-            {tab==="memorias"&&<HeartOffice career={career} update={update} onBack={()=>setTab("inicio")}/>}
+            
             {tab==="planejamento"&&<PlanningOffice career={career} update={update} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
             {(["plantel","manager"] as Tab[]).includes(tab)&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
@@ -368,7 +368,7 @@ function HomeTab({ career, matchDay, onAdvance, onSkip, onPlay, onSimulate, onNe
   return <StudioHub career={career} fixture={nf} matchDay={matchDay} days={days} energy={energy} morale={Math.round(visual.morale)} position={row?.p?pos:0} points={row?.pts??0} recent={recent.map(r=>{const h=r.home===career.clubId?r.hg!:r.ag!,a=r.home===career.clubId?r.ag!:r.hg!;return h>a?"V":h===a?"E":"D";})} tasks={readyTasks.map(t=>({title:t.title,detail:t.detail,urgent:t.priority>=90,action:()=>goto(t.tab)}))} news={clubNews(career)[0]?.title??"Começa uma nova história"} seasonDone={seasonFinished(career)} onPrimary={nf?(matchDay?()=>setShowPreMatch(true):onSkip):seasonFinished(career)?onNext:onFinishRemaining} onSecondary={nf&&matchDay?onSimulate:onAdvance} onNavigate={goto}/>;
 }
 
-const MENU_ICONS:Record<MenuDestination,typeof Home>={memorias:Trophy,base:Trophy,elenco:UsersIcon,escalacao:Shirt,tatica:Swords,treino:Briefcase,equipe:Briefcase,desempenho:ListOrdered,calendario:CalendarDays,tabela:Trophy,projeto:Briefcase,planejamento:ListOrdered,mercado:ArrowLeftRight,clube:Building2,financas:Wallet,estadio:Building2,manager:Home,noticias:Newspaper,bux:Coins};
+const MENU_ICONS:Record<MenuDestination,typeof Home>={base:Trophy,elenco:UsersIcon,escalacao:Shirt,tatica:Swords,treino:Briefcase,equipe:Briefcase,desempenho:ListOrdered,calendario:CalendarDays,tabela:Trophy,projeto:Briefcase,planejamento:ListOrdered,mercado:ArrowLeftRight,clube:Building2,financas:Wallet,estadio:Building2,manager:Home,noticias:Newspaper,bux:Coins};
 function CareerMenu({goto}:{goto:(t:Tab)=>void}){
  const [query,setQuery]=useState("");
  const [category,setCategory]=useState<string>(CAREER_GROUPS[0].title);

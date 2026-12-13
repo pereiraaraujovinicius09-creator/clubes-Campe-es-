@@ -3,7 +3,7 @@ import {seeded} from "./player-traits";
 export const clamp=(v:number,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const fatigue=(p:Pick<Player,"fatigue">)=>clamp(p.fatigue??0,0,100);
 export function recoveryLoad(p:Player,load:CareerV2["trainingIntensity"],training:boolean){
- return clamp(fatigue(p)-(p.injured?7:load==="recovery"?12:8)+(training&&!p.injured&&load==="high"?5:0),0,100);
+ return clamp(fatigue(p)-(p.injured?9:load==="recovery"?16:12)+(training&&!p.injured&&load==="high"?4:0),0,100);
 }
 export function matchLoad(p:Player,minutes:number){return clamp(fatigue(p)+clamp(minutes,0,90)/90*(24+(100-(p.stamina??75))*.12),0,100);}
 export function injuryProbability(p:Player,minutes:number){return clamp((.003+.025*(1-clamp((p.energy??100)/100))**2+.018*(fatigue(p)/100)**2)*clamp(minutes/90),0,.06);}
@@ -36,4 +36,18 @@ export function careerAlerts(c:CareerV2):UIAlertCard[]{
  const offers=c.offers.filter(o=>o.expires>=c.date);if(offers.length)result.push({id:"offers",priority:Math.min(99,65+offers.filter(o=>o.expires===c.date).length*20),title:"Negociações pendentes",detail:offers.length+" propostas aguardando decisão",tab:"mercado"});
  const deadlines=(c.negotiations??[]).filter(d=>["accepted","counter","pending"].includes(d.status)&&d.expires>=c.date&&d.expires<=new Date(Date.parse(c.date)+86400000).toISOString().slice(0,10));if(deadlines.length)result.push({id:"deadline",priority:98,title:"Reta final de negociação",detail:deadlines.length+" acordos vencem em até 1 dia",tab:"mercado"});
  return result.sort((a,b)=>b.priority-a.priority);
+}
+
+// Energy is immediate readiness; fatigue is accumulated match load.
+// Recovery is daily and limited to 100; ordinary three-day gaps should
+// permit a fit starter to play again without requiring consumables.
+export function dailyEnergy(p:Player,load:CareerV2["trainingIntensity"]){
+ const stamina=clamp(p.stamina??75,50,99);
+ const base=p.injured?4:load==="recovery"?14:load==="high"?8:11;
+ return clamp((p.energy??100)+base+(stamina-75)*.08-(fatigue(p)*.025),0,100);
+}
+export function quickMatchEnergy(p:Player,minutes:number,pressing=1){
+ const stamina=clamp(p.stamina??75,50,99),pos=p.pos==="GOL"?.35:p.pos==="DEF"?.92:1;
+ const drain=(17+(75-stamina)*.12+clamp(pressing,0,2)*2)*pos*clamp(minutes/90);
+ return clamp((p.energy??100)-drain,0,100);
 }
