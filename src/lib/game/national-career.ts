@@ -8,10 +8,10 @@ import {simulateMatch} from "@/lib/career/simulation";
 import {profession} from "./professional-career";
 import {matchLoad,quickMatchEnergy} from "./manager-systems";
 import {storeWorldCondition,conditionAt} from "./world-condition";
-export const COUNTRIES=["Brasil","Argentina","Uruguai","Colômbia","Portugal","Espanha","França","Inglaterra","Alemanha","Itália"] as const;
+export const COUNTRIES=["Brasil","Argentina","Uruguai","Colômbia","Bolívia","Chile","Equador","Paraguai","Peru","Venezuela","Portugal","Espanha","França","Inglaterra","Alemanha","Itália"] as const;
 export type NationalCountry=typeof COUNTRIES[number];
 const normalize=(x:string)=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-const aliases:Record<NationalCountry,string[]>={Brasil:["brasil","brazil","br","bra"],Argentina:["argentina","ar","arg"],Uruguai:["uruguai","uruguay","uy","uru"],"Colômbia":["colombia","co","col"],Portugal:["portugal","pt","por"],Espanha:["espanha","spain","espana","es","esp"],"França":["franca","france","fr","fra"],Inglaterra:["inglaterra","england","eng"],Alemanha:["alemanha","germany","deutschland","de","ger"],"Itália":["italia","italy","it","ita"]};
+const aliases:Record<NationalCountry,string[]>={Brasil:["brasil","brazil","br","bra"],Argentina:["argentina","ar","arg"],Uruguai:["uruguai","uruguay","uy","uru"],"Colômbia":["colombia","co","col"],"Bolívia":["bolivia","bo","bol"],Chile:["chile","cl","chi"],Equador:["equador","ecuador","ec","ecu"],Paraguai:["paraguai","paraguay","py","par"],Peru:["peru","pe","per"],Venezuela:["venezuela","ve","ven"],Portugal:["portugal","pt","por"],Espanha:["espanha","spain","espana","es","esp"],"França":["franca","france","fr","fra"],Inglaterra:["inglaterra","england","eng"],Alemanha:["alemanha","germany","deutschland","de","ger"],"Itália":["italia","italy","it","ita"]};
 export const nationalityMatches=(v:string|undefined,country:NationalCountry)=>!!v&&aliases[country].includes(normalize(v));
 export type NationalJob={tournament?:NationalTournament;tournamentHistory?:{year:string;name:string;champion?:NationalCountry;stage:NationalTournament["stage"]}[];cupAttemptYear?:string;country:NationalCountry;since:string;until:string;selected:string[];formation:"4-3-3"|"4-4-2"|"4-2-3-1";fixtures:{date:string;opponent:NationalCountry;status:"scheduled"|"played"|"unavailable";score?:[number,number]}[];lastYear?:string;history:{date:string;opponent:NationalCountry;score:[number,number]}[]};
 export type NationalCareer={offer?:{country:NationalCountry;expires:string};job?:NationalJob;lastReview?:string;past:{country:NationalCountry;since:string;until:string;matches:number}[]};
@@ -56,7 +56,7 @@ function tickNationalTournament(c:CareerV2,j:NationalJob){
   j.cupAttemptYear=year;
   if(j.tournament){const old=j.tournament;(j.tournamentHistory??=[]).push({year:old.year,name:old.name,champion:old.champion,stage:old.stage==="completed"?"completed":"incomplete"});delete j.tournament;}
   if(c.date<=year+"-03-01"){
-   const south:NationalCountry[]=["Brasil","Argentina","Uruguai","Colômbia"],regional=south.includes(j.country)?south:COUNTRIES.filter(x=>!south.includes(x));
+   const south:NationalCountry[]=["Brasil","Argentina","Uruguai","Colômbia","Bolívia","Chile","Equador","Paraguai","Peru","Venezuela"],regional=south.includes(j.country)?south:COUNTRIES.filter(x=>!south.includes(x));
    const global=Number(year)%4===2, candidates=global?[...COUNTRIES]:regional;
    const eligible=candidates.filter(country=>bestEleven(nationalPool(c,country)).length===11);
    j.tournament=createNationalTournament(year,j.country,eligible,global?"Copa mundial simulada":"Copa continental simulada");

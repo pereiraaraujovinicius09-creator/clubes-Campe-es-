@@ -10,7 +10,7 @@ export const NATIONAL_FORMATS={
  africa:{name:"Copa Africana de Nações",groups:6,size:4,direct:2,thirds:4,bronze:true},
  asia:{name:"Copa da Ásia",groups:6,size:4,direct:2,thirds:4,bronze:false},
  gold:{name:"Copa Ouro",groups:4,size:4,direct:2,thirds:0,bronze:false},
- oceania:{name:"Copa das Nações da OFC",groups:2,size:4,direct:2,thirds:0,bronze:false},
+ oceania:{name:"Copa das Nações da OFC",groups:2,size:4,direct:2,thirds:0,bronze:true},
  u20:{name:"Mundial Sub-20",groups:6,size:4,direct:2,thirds:4,bronze:true},
  u17:{name:"Mundial Sub-17",groups:12,size:4,direct:2,thirds:8,bronze:true},
  olympic:{name:"Torneio Olímpico",groups:4,size:4,direct:2,thirds:0,bronze:true}
@@ -33,6 +33,10 @@ export function nationalStandings(t:NationalTournament,group:number){
  return rows.sort(compare);
 }
 function compare(a:{points:number;gf:number;ga:number;country:string},b:{points:number;gf:number;ga:number;country:string}){return b.points-a.points||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.country.localeCompare(b.country);}
+export function euroThirdAssignment(groups:string):string|undefined{
+ const matrix:Record<string,string>={ABCD:"ADBC",ABCE:"AEBC",ABCF:"AFBC",ABDE:"DEAB",ABDF:"DFAB",ABEF:"EFBA",ACDE:"EDCA",ACDF:"FDCA",ACEF:"EFCA",ADEF:"EFDA",BCDE:"EDBC",BCDF:"FDCB",BCEF:"FECB",BDEF:"FEDB",CDEF:"FEDC"};
+ return matrix[groups.split("").sort().join("")];
+}
 const stages:Record<number,NationalStage>={32:"round32",16:"round16",8:"quarter",4:"semi",2:"final"};
 const dates:Partial<Record<NationalStage,string>>={round32:"06-27",round16:"07-02",quarter:"07-07",semi:"07-12",third:"07-16",final:"07-17"};
 export function advanceNationalBracket(t:NationalTournament){
@@ -44,6 +48,12 @@ export function advanceNationalBracket(t:NationalTournament){
  if(t.stage==="group"){
   const tables=t.groups.map((_,i)=>nationalStandings(t,i));if(!t.format){if(tables.length===1)add("final",[[tables[0]![0]!.country,tables[0]![1]!.country]]);else add("semi",[[tables[0]![0]!.country,tables[1]![1]!.country],[tables[1]![0]!.country,tables[0]![1]!.country]]);return;}
   const winners=tables.map(g=>g[0]!.country),seconds=tables.map(g=>g[1]!.country),thirds=tables.map(g=>g[2]!).sort(compare).slice(0,t.format.thirds).map(r=>r.country);
+  if(t.format.name===NATIONAL_FORMATS.euro.name&&tables.length===6){
+   const letters=thirds.map(id=>String.fromCharCode(65+tables.findIndex(g=>g[2]!.country===id))).sort().join("");
+   const allocation=euroThirdAssignment(letters);if(!allocation){t.stage="incomplete";return;}
+   const third=(i:number)=>tables[allocation.charCodeAt(i)-65]![2]!.country;
+   add("round16",[[winners[1]!,third(0)],[winners[0]!,seconds[2]!],[winners[5]!,third(3)],[seconds[3]!,seconds[4]!],[winners[4]!,third(2)],[winners[3]!,seconds[5]!],[winners[2]!,third(1)],[seconds[0]!,seconds[1]!]]);return;
+  }
   // Generic seeded bracket; edition-specific third-place assignment remains a separate rule.
   const qualified=[...winners,...seconds,...thirds],stage=stages[qualified.length];if(!stage){t.stage="incomplete";return;}
   const groupOf=(id:NationalCountry)=>t.groups.findIndex(g=>g.includes(id));const upper=qualified.slice(0,qualified.length/2),lower=qualified.slice(qualified.length/2).reverse();const match=new Map<NationalCountry,NationalCountry>();
