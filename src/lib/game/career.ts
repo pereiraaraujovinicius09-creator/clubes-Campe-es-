@@ -83,6 +83,7 @@ export type CareerV2 = {
   finance?: FinanceState;
   facilities?:Record<string,import("./facility-management").FacilityState>;
   membership?:import("./facility-management").Membership;
+  transferPayments?:import("./financial-compliance").TransferPayment[];
   financialClaims?: Record<string,import("./financial-compliance").FinancialClaim[]>;
   academy?: AcademyState;
   staff?: import('./staff').StaffMember[];
