@@ -69,3 +69,6 @@ Simulated investor offers with ownership participation, council support gate, ph
 
 ### V174 — professional personality, retirement transitions, reputation
 Added deterministic fictional professional preferences used in transfer acceptance, retired coach careers and hireable ex-athlete staff, yearly league/country reputation based on competitive results, squad quality, facilities and economic strength. Reputation influences transfer willingness. Agent careers are classified but not yet integrated with negotiations. Historical player data/OVR/XP untouched.
+
+### V175 — national-team foundation
+Independent national-team invites, four-year simulated contracts, nationality-based selection from available rosters, call-up editing, formation, friendly calendar and automatic results with club-date conflict checks and player fatigue. No official international competitions or universal nationality verification yet. Batch 2 has initial implementations of all ten selected systems, not integral completion. Both batches remain open. Eight additional systems remain before the deferred player OVR/data/evolution overhaul.
