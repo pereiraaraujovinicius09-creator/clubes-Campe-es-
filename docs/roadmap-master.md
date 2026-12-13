@@ -96,3 +96,6 @@ Renunciation and sole-president dismissal now enter an explicit unemployed state
 
 ### V183 — delegated recruitment and fair youth competition
 Coach-only reinforcement requests now actually attempt an autonomous transfer using the existing contractual, budget, registration and roster constraints rather than simply displaying approval. Youth competitions use deterministic double round robin with byes when necessary; all opponents meet home and away. CBF 2026/2027 international arrival windows enforced where countries are known. Existing player progression code unchanged. No global completeness certification; real data and official national-team competition coverage still require work.
+
+### V184 — national competition engine
+Added fictional continental and world cups with roster eligibility, deterministic group schedule, standings, qualification into semifinals/final, tiebreak winners, historical champions, and a dedicated tournament view. Missing eligible squads or unavailable dates never produce fabricated results. This is an expandable simulated competition format for 4/8 teams, not official FIFA/CONMEBOL/UEFA rules or a verified 48-team World Cup. Nationality data and official qualifying cycles remain pending; no change to player OVR/evolution.
