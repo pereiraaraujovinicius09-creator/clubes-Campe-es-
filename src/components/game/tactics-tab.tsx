@@ -10,10 +10,11 @@ import {careerClub} from "@/lib/game/seasons";
 import {DEFAULT_TACTICS,ensureTactics,MENTALITY_LABEL,PRESSING_LABEL,MARKING_LABEL,WIDTH_LABEL,DEFENSIVELINE_LABEL,DEPTH_LABEL,type TeamTactics} from "@/lib/game/tactics";
 import {lineupCoordinates,resetLineup} from "@/lib/game/lineup-office";
 import {Crest} from "./onboarding";
+import {SetPiecesPanel} from "./set-pieces-panel";
 import {PlanControls,IndividualControls} from "./match-command";
 
 type Props={career:CareerV2;update:(c:CareerV2)=>void};
-type View="estrategia"|"linhas"|"individual";
+type View="estrategia"|"linhas"|"individual"|"setpieces";
 function Options<K extends string>({label,value,choices,change}:{label:string;value:K;choices:Record<K,string>;change:(v:K)=>void}){
  return <div className="ft-option">
   <span>{label}</span>
@@ -22,10 +23,10 @@ function Options<K extends string>({label,value,choices,change}:{label:string;va
   </div>
  </div>;
 }
-export function TacticsTab({career,update}:Props){
+export function TacticsTab({career,update,initialView="estrategia"}:Props&{initialView?:View}){
  const original=useMemo(()=>ensureTactics(career).teamTactics!,[career]);
  const [edited,setEdited]=useState<TeamTactics>(()=>structuredClone(original));
- const [view,setView]=useState<View>("estrategia");
+ const [view,setView]=useState<View>(initialView);
  const [selected,setSelected]=useState<string|null>(null);
  const preview=useMemo(()=>edited.formation===career.formation?career:resetLineup(career,edited.formation),[career,edited.formation]);
  const xi=matchEleven(preview),coords=lineupCoordinates(preview,xi);
@@ -33,7 +34,7 @@ export function TacticsTab({career,update}:Props){
  const dirty=JSON.stringify(edited)!==JSON.stringify(original);
  function setField<K extends keyof TeamTactics>(key:K,value:TeamTactics[K]){setEdited(old=>({...old,[key]:value}));}
  function apply(){const next=edited.formation===career.formation?career:resetLineup(career,edited.formation);update({...next,teamTactics:structuredClone(edited)});toast.success("Plano tático salvo");}
- const tabs=[{id:"estrategia",Icon:Swords,label:"Estratégia"},{id:"linhas",Icon:Shield,label:"Defesa e linhas"},{id:"individual",Icon:Users,label:"Individual"}] as const;
+ const tabs=[{id:"estrategia",Icon:Swords,label:"Estratégia"},{id:"linhas",Icon:Shield,label:"Defesa e linhas"},{id:"individual",Icon:Users,label:"Individual"},{id:"setpieces",Icon:Swords,label:"Bolas paradas"}] as const;
  return (
  <section className="fo-office ft-office ft-tactics fs-office cc-command-career ae-tactics" data-aether-department="tactics">
   <header className="fs-heading">
@@ -73,6 +74,7 @@ export function TacticsTab({career,update}:Props){
       <Options label="Largura" value={edited.width} choices={WIDTH_LABEL} change={v=>setField("width",v)}/>
       <Options label="Profundidade" value={edited.depth} choices={DEPTH_LABEL} change={v=>setField("depth",v)}/>
      </div> : null}
+     {view==="setpieces"&&<SetPiecesPanel career={career} update={update}/>}
      {view==="individual" ? <IndividualControls players={xi} value={edited} change={setEdited} selected={p?.id} onSelect={setSelected}/> : null}
     </section>
    </div>

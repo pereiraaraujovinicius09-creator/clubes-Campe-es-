@@ -5,14 +5,14 @@ import type {CareerV2} from "@/lib/game/career";
 const groups=MECHANIC_GROUPS;
 const icons=[Activity,Building2,ArrowLeftRight,Trophy,Briefcase];
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const favorites=[["lineup",Shirt],["search",ArrowLeftRight],[26,Globe2],[11,ShieldPlus],[27,Users],["finance",Wallet],["calendar",CalendarDays],[24,Briefcase]] as const;
+const favorites=[["lineup",Shirt],[26,Globe2],["search",ArrowLeftRight],[11,ShieldPlus],[27,Users],["finance",Wallet],["calendar",CalendarDays],[24,Briefcase]] as const;
 export function CareerDashboardDepartments({career:c,onOpen}:{career:CareerV2;onOpen:(r:MechanicRoute)=>void}){
  const [active,setActive]=useState("Atalhos"),[query,setQuery]=useState("");
  const q=normalize(query.trim()),all=groups.flatMap(g=>g.items.map(m=>({...m,group:g.name})));
  const rows=q?all.filter(m=>normalize(m.label+" "+m.description+" "+m.group).includes(q)):active==="Atalhos"?favorites.flatMap(([id])=>all.filter(m=>m.id===id)):all.filter(m=>m.group===active);
  return <section className="ccw-dashboard-departments" aria-label="Departamentos na central">
-  <header><div><small>CONTROLE DO CLUBE</small><h2>Seu próximo movimento</h2></div><label><Search size={15}/><input aria-label="Buscar função na central" placeholder="Buscar função" value={query} onChange={e=>setQuery(e.target.value)}/>{q&&<button aria-label="Limpar busca" onClick={()=>setQuery("")}><X size={14}/></button>}</label></header>
+  <header><div><small>DEPARTAMENTOS</small><h2>Gestão do clube</h2></div><label><Search size={15}/><input aria-label="Buscar função na central" placeholder="Buscar função" value={query} onChange={e=>setQuery(e.target.value)}/>{q&&<button aria-label="Limpar busca" onClick={()=>setQuery("")}><X size={14}/></button>}</label></header>
   <nav aria-label="Áreas na central"><button aria-pressed={!q&&active==="Atalhos"} onClick={()=>{setActive("Atalhos");setQuery("");}}>Atalhos</button>{groups.map((g,i)=>{const Icon=icons[i]!;return <button key={g.name} aria-pressed={!q&&active===g.name} onClick={()=>{setActive(g.name);setQuery("");}}><Icon size={14}/>{g.name}</button>})}</nav>
-  <div className="ccw-dashboard-directory-scroll" tabIndex={0}><div className="ccw-dashboard-directory-grid">{rows.map(m=>{const Icon=favorites.find(([id])=>id===m.id)?.[1]??icons[groups.findIndex(g=>g.name===m.group)]??ArrowUpRight;const alert=mechanicSignal(c,m.id);return <button key={m.id} onClick={()=>onOpen(m.route)}><Icon size={19}/><span><b>{m.label}</b><small>{alert??m.description}</small></span><ChevronRight size={14}/></button>})}</div>{!rows.length&&<p>Nenhuma função encontrada.</p>}</div>
+  <div className="ccw-dashboard-directory-scroll" tabIndex={0}><div className="ccw-dashboard-directory-grid">{rows.map(m=>{const Icon=favorites.find(([id])=>id===m.id)?.[1]??icons[groups.findIndex(g=>g.name===m.group)]??ArrowUpRight;const alert=mechanicSignal(c,m.id);return <button key={m.id} onClick={()=>onOpen(m.route)}><Icon size={19}/><span><b>{m.label}</b><small data-alert={!!alert}>{alert??(m.automatic?"Acompanhamento":m.description)}</small></span><ChevronRight size={14}/></button>})}</div>{!rows.length&&<p>Nenhuma função encontrada.</p>}</div>
  </section>;
 }

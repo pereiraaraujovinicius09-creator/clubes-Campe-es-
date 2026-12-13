@@ -9,7 +9,7 @@ export const MECHANIC_GROUPS:Group[]=[
  m(2,"Condição física","Energia, desgaste e disponibilidade","condicao"),
  m(11,"Departamento médico","Lesões, prevenção e readaptação","clube","medico"),
  m(12,"Vestiário","Capitão, promessas e reuniões","desempenho","squad"),
- m(14,"Preparação tática","Bolas paradas, familiaridade e cobradores","operacoes","Preparação"),
+ m(14,"Bolas paradas","Preparação automática e cobradores","tatica","setpieces"),
  m(21,"Personalidade","Moral, integração e gestão individual","desempenho","squad",true),
  m(27,"Categorias de base","Formação, olheiros, ligas e promoção","base"),
  m("lineup","Escalação","Titulares, reservas e posições","escalacao"),m("tactics","Prancheta tática","Formação e instruções individuais","tatica"),m("train","Treinamento","Carga e foco individual","treino"),m("staff","Comissão técnica","Equipe e relatórios","equipe")]},
@@ -36,8 +36,8 @@ export const MECHANIC_GROUPS:Group[]=[
  m("depth","Planejamento do elenco","Profundidade por posição","planejamento","depth")]},
  {name:"Temporada",subtitle:"Competições e mundo do futebol",items:[
  m(15,"Imprensa e TV","Coletivas, respostas e direitos de transmissão","operacoes","Imprensa e TV"),
- m(16,"Logística","Viagens, custos e excursões","operacoes","Logística"),
- m(17,"Federações","Inscrições, janelas e regulamentos simulados","operacoes","Federações"),
+ m(16,"Logística","Viagens automáticas, custos e excursões","operacoes","Logística"),
+ m(17,"Federações","Inscrição automática, janelas e regras","operacoes","Federações"),
  m(18,"Conflitos de interesse","Apuração e transparência fictícias","operacoes","Integridade"),
  m(20,"Integridade","Revisões independentes e registros simulados","operacoes","Integridade"),
  m(26,"Seleções nacionais","Convocações, propostas e torneios","selecoes"),
@@ -60,6 +60,7 @@ export function mechanicSignal(c:CareerV2,id:Mechanic["id"]):string|undefined{
  case 4:return c.sponsorOffers.length?c.sponsorOffers.length+" propostas":undefined;
  case "offers":return c.offers.length?c.offers.length+" recebidas":undefined;
  case 9:case "objectives":return c.clubLife?.pending?.length?c.clubLife.pending.length+" decisões":undefined;
+ case 26:return c.nationalCareer?.offer?"Convite de seleção":undefined;
  case 24:return c.profession?.offers?.length?c.profession.offers.length+" convites":undefined;
  default:return undefined;
  }
