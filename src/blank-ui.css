@@ -1,0 +1,3 @@
+/* Empty baseline for the next interface. No legacy styles. */
+html,body,#root { margin: 0; min-height: 100%; background: #000; }
+[data-ui-reset] { min-height: 100vh; min-height: 100dvh; width: 100%; }
