@@ -3,6 +3,13 @@ const norm=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLower
 export function phaseCalendar(f:Fixture,year:string,stageRound=0):{date:string;days:number[]}|undefined{
  const n=norm(f.competitionName??""),p=norm(f.formatPhase??""),round=Math.max(0,stageRound);
  const slot=(monthDay:string,days:number[],weeks=0)=>{const d=new Date(year+"-"+monthDay+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+weeks*7);return {date:d.toISOString().slice(0,10),days};};
+ if(/mundial de clubes|club world cup|copa do mundo de clubes/.test(n)){
+  if(/fase regular/.test(p))return slot("06-14",[0,1,2,3,4,5,6],round);
+  if(/oitavas/.test(p))return slot("07-01",[0,1,2,3,4,5,6]);
+  if(/quartas/.test(p))return slot("07-05",[0,1,2,3,4,5,6]);
+  if(/semifinais/.test(p))return slot("07-09",[0,1,2,3,4,5,6]);
+  if(p==="final")return slot("07-13",[0,1,2,3,4,5,6]);
+ }
  if(/recopa/.test(n))return slot("02-10",[3,4],round);
  if(/libertadores|sul.americana|sudamericana/.test(n)){
   const lib=/libertadores/.test(n),days=lib?[2,3,4]:[2,3,4];

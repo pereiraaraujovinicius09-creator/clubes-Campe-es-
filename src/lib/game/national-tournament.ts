@@ -46,8 +46,10 @@ export function advanceNationalBracket(t:NationalTournament){
   const winners=tables.map(g=>g[0]!.country),seconds=tables.map(g=>g[1]!.country),thirds=tables.map(g=>g[2]!).sort(compare).slice(0,t.format.thirds).map(r=>r.country);
   // Generic seeded bracket; edition-specific third-place assignment remains a separate rule.
   const qualified=[...winners,...seconds,...thirds],stage=stages[qualified.length];if(!stage){t.stage="incomplete";return;}
-  const groupOf=(id:NationalCountry)=>t.groups.findIndex(g=>g.includes(id));const upper=qualified.slice(0,qualified.length/2),lower=qualified.slice(qualified.length/2).reverse();const pairs:NationalCountry[][]=[];
-  for(const a of upper){const i=lower.findIndex(b=>groupOf(a)!==groupOf(b));if(i<0){t.stage="incomplete";return;}pairs.push([a,lower.splice(i,1)[0]!]);}add(stage,pairs);return;
+  const groupOf=(id:NationalCountry)=>t.groups.findIndex(g=>g.includes(id));const upper=qualified.slice(0,qualified.length/2),lower=qualified.slice(qualified.length/2).reverse();const match=new Map<NationalCountry,NationalCountry>();
+  const assign=(a:NationalCountry,seen:Set<NationalCountry>):boolean=>{for(const b of lower){if(groupOf(a)===groupOf(b)||seen.has(b))continue;seen.add(b);const prior=match.get(b);if(!prior||assign(prior,seen)){match.set(b,a);return true;}}return false;};
+  if(upper.some(a=>!assign(a,new Set()))){t.stage="incomplete";return;}
+  add(stage,upper.map(a=>[a,[...match].find(([,v])=>v===a)![0]]));return;
  }
  if(rows.some(f=>!f.winner)){t.stage="incomplete";return;}
  if(t.stage==="third"){t.thirdPlace=rows[0]!.winner;const semis=t.fixtures.filter(f=>f.stage==="semi");add("final",[[semis[0]!.winner!,semis[1]!.winner!]]);return;}

@@ -149,11 +149,15 @@ function groupRanks(comp:DataPackCompetition,rows:Fixture[]):string[][]{
 function crossGroups(tables:string[][]):[string,string][]{return tables.map((g,i)=>[tables[(i+1)%tables.length]![1]!,g[0]!]);}
 function losers(rows:Fixture[]):string[]{return rows.filter(f=>!f.id?.endsWith("-ida")).flatMap(f=>f.winner?[f.winner===f.home?f.away:f.home]:[]);}
 export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,start:string,linked=false):Fixture[]|undefined{
+ const name=norm(comp.name),world=comp.type==="international"&&/mundial de clubes|club world cup|copa do mundo de clubes/.test(name),inter=comp.type==="international"&&/intercontinental/.test(name);
+ if(world&&(ids.length!==32||Number(year)%4!==1))return [];
+ if(inter&&ids.length!==6)return [];
  const p=matchdayFormat(comp,ids);if(!p)return;
  if(p.intercontinental){
   const roles=comp.raw.intercontinentalSlots as {afc?:string;caf?:string;ofc?:string;conmebol?:string;concacaf?:string;uefa?:string}|undefined;
   if(!roles||new Set(Object.values(roles)).size!==6||Object.values(roles).some(id=>!ids.includes(id)))return [];
-  return knockout(comp,[[roles.afc!,roles.ofc!]],"Playoff África-Ásia-Pacífico",1,start,1);
+  const first=Number(year)%2===0?roles.afc!:roles.caf!;
+  return knockout(comp,[[first,roles.ofc!]],"Playoff África-Ásia-Pacífico",1,start,1);
  }
  if(p.seasonal)return seasonalRegular(comp,p,ids,year,start,1,"Apertura");
  if(p.plainCup)return cupOpening(comp,ids,start,year);
@@ -264,7 +268,7 @@ export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,n
  if(p.intercontinental){
   const r=comp.raw.intercontinentalSlots as {afc:string;caf:string;ofc:string;conmebol:string;concacaf:string;uefa:string}|undefined;
   const won=winners(stage)[0];if(!r||!won)return [];
-  if(last==="Playoff África-Ásia-Pacífico")return knockout(comp,[[r.caf,won]],"Copa África-Ásia-Pacífico",round,start,1);
+  if(last==="Playoff África-Ásia-Pacífico")return knockout(comp,[[Number(year)%2===0?r.caf:r.afc,won]],"Copa África-Ásia-Pacífico",round,start,1);
   if(last==="Copa África-Ásia-Pacífico")return knockout(comp,[[r.conmebol,r.concacaf]],"Dérbi das Américas",round,start,1);
   if(last==="Dérbi das Américas"){const champion=winners(rows.filter(f=>f.formatPhase==="Copa África-Ásia-Pacífico"))[0];return champion?knockout(comp,[[champion,won]],"Copa Challenger",round,start,1):[];}
   if(last==="Copa Challenger")return knockout(comp,[[won,r.uefa]],"Final",round,start,1);

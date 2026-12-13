@@ -110,7 +110,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
         const rows=state.competitionFixtures[comp.id];if(rows?.some(f=>f.hg!=null&&f.away!=="BYE"))continue;
         const updated=initialFormat(comp,state.divisions[comp.id]??comp.teamIds,c.season,addDays(c.date,1),linked);
         if(updated?.length){state.competitionFixtures[comp.id]=updated;changed=true;}
-        else if(!rows?.length&&comp.type==="international"&&comp.teamIds.length>=2&&!/recopa|super cup|supercopa/i.test(comp.name)){
+        else if(updated===undefined&&!rows?.length&&comp.type==="international"&&comp.teamIds.length>=2&&!/recopa|super cup|supercopa/i.test(comp.name)){
           state.competitionFixtures[comp.id]=cupRound(comp.teamIds,1,addDays(c.date,4),c.season).map(f=>({...f,id:comp.id+"-"+f.id,competitionId:comp.id,competitionName:comp.name}));changed=true;
         }
       }
@@ -172,7 +172,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
         if(ids.length<2)continue;
         let rows:Fixture[];
         const formatted=initialFormat(comp,ids,c.season,addDays(c.date,1),linkedSouthAmerica(memberships));
-        if(formatted?.length){rows=formatted;if(comp.type==="league")state.divisions[comp.id]=ids;}
+        if(formatted!==undefined){rows=formatted;if(comp.type==="league")state.divisions[comp.id]=ids;}
         else if(isPaulista(comp.name))rows=paulistaFixtures(ids,c.season,comp.id,comp.name,addDays(c.date,1));
         else if(comp.type==="league"){
           const format=comp.id==="13200"?{groups:16,teamsPerGroup:6}:comp.rules?.groupFormat;
@@ -272,7 +272,7 @@ export function initializeSeason(c: CareerV2): CareerV2 {
   }
   for (const comp of importedCups) {
     if(/recopa/i.test(comp.name))continue;
-    const formatted=initialFormat(comp,comp.teamIds,c.season,scheduleStart,linkedSouthAmerica(importedCups));if(formatted?.length){competitionFixtures[comp.id]=formatted;continue;}
+    const formatted=initialFormat(comp,comp.teamIds,c.season,scheduleStart,linkedSouthAmerica(importedCups));if(formatted!==undefined){competitionFixtures[comp.id]=formatted;continue;}
     if(isPaulista(comp.name)){competitionFixtures[comp.id]=paulistaFixtures(comp.teamIds,c.season,comp.id,comp.name,scheduleStart);continue;}
     if(/copa do brasil/i.test(comp.name)){competitionFixtures[comp.id]=brazilCupRound(brazilCupEntrants(comp.teamIds,1),1,c.season,comp.id,comp.name);continue;}
     const entrants = comp.teamIds.slice(0, 2 ** Math.ceil(Math.log2(comp.teamIds.length)));
@@ -499,6 +499,25 @@ export function progressCup(c: CareerV2) {
       f.date=date;occupied.push(f);
     }
     state.competitionFixtures[id]=rows;
+  }
+  // Schedule the annual Intercontinental only after all six actual continental
+  // champions in this career have been decided. Missing competitions stay pending.
+  const meta=state.competitionMeta??[];
+  const key=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const championFor=(pattern:RegExp,exclude?:RegExp)=>{
+    const comps=meta.filter(x=>x.type==="international"&&pattern.test(key(x.name))&&(!exclude||!exclude.test(key(x.name))));
+    if(comps.length!==1)return undefined;
+    const comp=comps[0]!,rows=state.competitionFixtures?.[comp.id]??[];
+    return formatFinished(comp,rows)?championOf(rows):undefined;
+  };
+  for(const comp of meta.filter(x=>x.type==="international"&&/intercontinental/.test(key(x.name)))){
+    if(state.competitionFixtures[comp.id]?.length)continue;
+    const afc=championFor(/afc.*champions league elite|afc.*champions league$/,/two/),caf=championFor(/caf.*champions league/),ofc=championFor(/ofc.*champions league/),conmebol=championFor(/libertadores/,/recopa|sub.?20|feminin/),concacaf=championFor(/concacaf.*champions (cup|league)|copa de campeones.*concacaf/),uefa=championFor(/uefa.*champions league|^champions league$/);
+    const ids=[afc,caf,ofc,conmebol,concacaf,uefa];
+    if(ids.some(id=>!id||!state.clubs.some(x=>x.id===id))||new Set(ids).size!==6)continue;
+    comp.teamIds=ids as string[];comp.raw={...comp.raw,intercontinentalSlots:{afc,caf,ofc,conmebol,concacaf,uefa}};
+    const rows=initialFormat(comp,comp.teamIds,c.season,addDays(c.date,3));
+    if(rows?.length){const due=new Set(allFixtures(c).filter(f=>f.hg==null&&f.date<=c.date));state.competitionFixtures[comp.id]=rows;interleaveCalendar(allFixtures(c),addDays(c.date,1),c.season,due);}
   }
   for(const [id,rows] of Object.entries(state.competitionFixtures??{})){
     if(!rows.some(f=>f.formatPhase))continue;
