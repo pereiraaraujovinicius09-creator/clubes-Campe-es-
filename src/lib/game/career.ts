@@ -1,7 +1,8 @@
+import {simulateUserFixture} from "./user-fixture";
 import {tickOperations,registrationEligible} from "./sport-operations";
 import {tickNationalCareer} from "./national-career";
 import {tickInstitution} from "./institution";
-import {tickArchivedClubs,tickProfession,recordProfessionalMatch} from "./professional-career";
+import {tickArchivedClubs,tickProfession,recordProfessionalMatch,isUnemployed} from "./professional-career";
 import {tickProperty} from "./property-office";
 import {conditionAt,trimWorldCondition} from "./world-condition";
 import {facilities,tickFacilities,tickMembership,ticketIncome,pitchEffects,inspectManagedVenues} from "./facility-management";
@@ -405,7 +406,8 @@ export function addDays(date: string, n: number) { const d = new Date(`${date}T0
 
 /** Advance one day. Blocked on match day until the match is played. */
 export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{career:CareerV2;blocked?:string}> {
-  const nf = nextFixture(c);
+  let nf = nextFixture(c);
+  if(isUnemployed(c)){let guard=0;while(nf&&c.date>=nf.date&&guard++<12){const r=simulateUserFixture(c);const played=yield* completeRoundSteps(c,r.homeGoals,r.awayGoals,r.goals,brDay(),undefined,undefined,r.savedReport,false);if(played===c)break;c=played;nf=nextFixture(c);}}
   if (nf && c.date >= nf.date) return { career: c, blocked: "Hoje é dia de jogo! Jogue a partida para continuar." };
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);

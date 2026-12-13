@@ -1,3 +1,4 @@
+import {isUnemployed} from "@/lib/game/professional-career";
 import {liveVenue} from "@/lib/game/sport-operations";
 import {OperationsOffice} from "./operations-office";
 import {ProfessionalOffice} from "./professional-office";
@@ -273,7 +274,8 @@ export function Game({ slotId, userId }: Props) {
       }} onClose={() => setLive(null)} />}
     </>}>
     {(["elenco","escalacao","condicao","equipe","tatica","treino","desempenho"] as Tab[]).includes(tab) && <div role="tablist" aria-label="Meu Plantel" className="fo-department-nav">{([["elenco","Jogadores"],["escalacao","Escalação"],["condicao","Condição"],["tatica","Tática"],["treino","Treino"],["equipe","Comissão"],["desempenho","Análise"]] as const).map(([key,label])=><Button key={key} role="tab" aria-selected={tab===key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key)}>{label}</Button>)}</div>}
-                {tab === "inicio" && <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => {if(canCoach(career))setLive(structuredClone(career));else setQuickSimulation(simulateUserFixture(career));}} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={manualUpdate} />}
+                {tab === "inicio" && isUnemployed(career)&&<section className="ccw-panel"><h2>Sem clube</h2><p>As partidas e a administração do último clube são conduzidas pela IA. Acompanhe as propostas na carreira profissional.</p><Button onClick={onAdvance}>Avançar dia</Button><Button variant="outline" onClick={()=>setTab("manager")}>Propostas profissionais</Button>{seasonFinished(career)&&<Button onClick={()=>void beginNewSeason()}>Iniciar nova temporada</Button>}</section>}
+                {tab === "inicio" && !isUnemployed(career)&& <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => {if(canCoach(career))setLive(structuredClone(career));else setQuickSimulation(simulateUserFixture(career));}} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} updateCareer={manualUpdate} />}
             {tab==="menu"&&<CareerMenu goto={setTab}/>}
             {tab==="projeto"&&<LifeOffice career={career} update={manualUpdate}/>}
             

@@ -32,3 +32,5 @@ describe("Integrated career continuity",()=>{
   }
  },180000);
 });
+import {resignProfessionalJob,isUnemployed,canCoach,canPreside,allowedManualUpdate} from "./professional-career";
+it("continues the calendar and automatically plays the observed club during unemployment",()=>{let c=initializeSeason(createCareer("T","corinthians"));c.fixtures=[{home:c.clubId,away:"flamengo",round:1,date:c.date,competition:"league",division:"A"}];c.seasonState!.cup=[];c.seasonState!.competitionFixtures={};c.seasonState!.competitionMeta=[];c=resignProfessionalJob(c).career;expect(isUnemployed(c)).toBe(true);expect(canCoach(c)).toBe(false);expect(canPreside(c)).toBe(false);expect(allowedManualUpdate(c,{...c,balance:123},"financas")).toBe(false);const rep=profession(c).coachRep,day=c.date;const result=advanceDay(c);expect(result.blocked).toBeUndefined();expect(result.career.date).toBe(addDays(day,1));expect(result.career.fixtures[0]?.hg).toBeDefined();expect(profession(result.career).coachRep).toBe(rep);});
