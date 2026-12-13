@@ -78,3 +78,6 @@ Independent national-team invites, four-year simulated contracts, nationality-ba
 
 ### V177 — cross-system integration
 Managed-side set-piece takers and preparation in the live engine; fictional referee strictness affects cards; sampled AI clubs maintain youth cohorts, invest and promote eligible prospects under registration sanctions. All 29 selected systems have foundations, but original exhaustive requirements are not complete. Player overhaul remains deferred.
+
+### V178 — integration verification checkpoint
+Optional intermediary fee is included in initial cash, total transfer budget, accepted contract and finance ledger; removed-president guard respects actual active mandate. Third batch and prior batches are still open for full real-world rule coverage, robust AI parity and long-horizon testing. This is a release checkpoint, not a 100% completion claim. Player overhaul remains deferred.
