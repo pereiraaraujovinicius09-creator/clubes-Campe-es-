@@ -137,3 +137,23 @@
 .as-league .as-league-list,.as-league .as-league-main{background:#101e30!important;border:1px solid #304961!important;border-radius:4px!important;box-shadow:none!important}.as-league-list>header{padding:5px 6px;background:#1b3a50;border-bottom:1px solid #304961;flex:none}.as-league-list>header small{font-size:8px;color:#b6eaff;font-weight:800}.as-league-list>header h3{font-size:15px;margin:2px 0;font-weight:900}.as-league-list>header span{font-size:9px;color:#b5ccde}.as-league .as-league-title{display:flex;align-items:center;gap:6px;background:linear-gradient(110deg,#244e68,#12293f)!important;border-bottom:1px solid #304961!important;padding:5px!important;flex:none}.as-league-title>svg{color:#b6eaff;flex:none}.as-league-title>div:first-of-type{flex:1;min-width:0}.as-league-title small{font-size:8px;color:#b6eaff;font-weight:800}.as-league-title h3{font-size:15px;font-weight:900;line-height:1.1;margin:2px 0}.as-league-progress{display:grid;justify-items:end;gap:2px;min-width:74px}.as-league-progress strong{font-size:17px;font-weight:950;color:#b6eaff;line-height:1}.as-league-progress i{height:3px;width:100%;background:#36566c;overflow:hidden}.as-league-progress i>b{display:block;height:100%;background:#b6eaff}
 @media(orientation:landscape) and (max-height:390px){.as-creator>header>div b{font-size:10px}.as-create-profile>aside svg,.as-create-contract>aside svg{max-height:35vh}.as-create-profile>aside h2,.as-create-contract>aside h2{font-size:15px}.as-create-fields>label{padding:4px}.as-creator input,.as-creator select{min-height:29px}.as-create-world>aside,.as-create-world>section{padding:4px}.as-mode-grid button{padding:6px}.as-lineup-marker strong{font-size:10px}.as-lineup-marker small{font-size:7px}.as-lineup .te-player>b{font-size:7px!important}.as-league-list>header h3{font-size:12px}}
 @media(orientation:portrait){.as-creator>header>div{display:none}.as-creator>header nav{margin:0}.as-creator>header nav button{font-size:10px}.as-create-world{grid-template-columns:minmax(80px,.6fr) minmax(0,1.4fr);grid-template-rows:minmax(0,1fr) auto}.as-create-world .as-club-preview{grid-column:1/-1;max-height:100px}.as-create-profile,.as-create-contract{grid-template-columns:1fr;grid-template-rows:minmax(0,.65fr) minmax(0,1fr)}.as-create-fields{grid-template-columns:1fr}}
+
+/* Compact tournament scoreboard: reclaim vertical space on small landscape displays.
+   Keep the standings rows and all navigation controls intact. */
+.as-shell.cc95-frame.cc86-frame.cc-fc-shell.cc-console.g-shell .cc-fc-content[data-page=tabela] .as-league .as-league-title{
+ padding:2px 5px!important;gap:5px!important;min-height:26px!important;flex:0 0 auto!important;
+}
+.as-shell .as-league .as-league-title>.as-league-progress{flex:0 0 84px;min-width:0}
+@media(orientation:landscape) and (max-height:420px){
+ .as-shell.cc95-frame.cc86-frame.cc-fc-shell.cc-console.g-shell .cc-fc-content[data-page=tabela] .as-league .as-league-title{height:28px!important;min-height:28px!important;max-height:28px!important;overflow:hidden}
+ .as-league .as-league-title>svg{width:17px;height:17px}
+ .as-league .as-league-title>div:first-of-type>small{display:none}
+ .as-league .as-league-title h3{font-size:12px!important;line-height:1.15!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .as-shell .as-league .as-league-progress{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 4px;flex:0 0 92px}
+ .as-league .as-league-progress strong{font-size:12px;grid-row:1}
+ .as-league .as-league-progress small{font-size:7px;line-height:1;grid-row:1}
+ .as-league .as-league-progress i{grid-column:1/-1;height:2px}
+ .as-shell.cc95-frame.cc86-frame.cc-fc-shell.cc-console.g-shell .cc-fc-content[data-page=tabela] .as-league .lo-main{padding:2px!important;gap:2px!important}
+ .as-shell.cc95-frame.cc86-frame.cc-fc-shell.cc-console.g-shell .cc-fc-content[data-page=tabela] .as-league .lo-panel{padding:1px!important;gap:1px!important}
+ .as-shell .as-league .lo-table-title{min-height:14px;padding:0 2px}
+}
