@@ -149,7 +149,7 @@ function losers(rows:Fixture[]):string[]{return rows.filter(f=>!f.id?.endsWith("
 export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,start:string,linked=false):Fixture[]|undefined{
  const p=matchdayFormat(comp,ids);if(!p)return;
  if(p.seasonal)return seasonalRegular(comp,p,ids,year,start,1,"Apertura");
- if(p.plainCup)return cupOpening(comp,ids,start);
+ if(p.plainCup)return cupOpening(comp,ids,start,year);
  if(p.mls){
   const staged=(comp.stages??[]).map(x=>[...new Set(x.teamIds)].filter(id=>ids.includes(id))).filter(x=>x.length===15);
   const groups=staged.length===2&&new Set(staged.flat()).size===30?staged:[ids.slice(0,15),ids.slice(15)];
@@ -234,11 +234,11 @@ function seasonalFinished(comp:DataPackCompetition,p:Format,rows:Fixture[]):bool
  }
  return p.playoffTop?last==="Clausura · Final":last==="Clausura · Liga";
 }
-function cupOpening(comp:DataPackCompetition,ids:string[],start:string):Fixture[]{
+function cupOpening(comp:DataPackCompetition,ids:string[],start:string,year:string):Fixture[]{
  const target=2**Math.floor(Math.log2(ids.length)),ties=ids.length-target;
- if(!ties)return knockout(comp,pair(ids),ids.length===2?"Final":ids.length===4?"Semifinais":ids.length===8?"Quartas":"Eliminatória "+ids.length,1,start,ids.length===4?matchdayFormat(comp)?.semifinalLegs??1:ids.length===8?matchdayFormat(comp)?.quarterLegs??1:1);
+ if(!ties)return knockout(comp,pair(shuffled(ids,drawRandom(year+"|"+comp.id+"|opening"))),ids.length===2?"Final":ids.length===4?"Semifinais":ids.length===8?"Quartas":"Eliminatória "+ids.length,1,start,ids.length===4?matchdayFormat(comp)?.semifinalLegs??1:ids.length===8?matchdayFormat(comp)?.quarterLegs??1:1);
  const entrants=ids.slice(-2*ties);
- return knockout(comp,pair(entrants),"Preliminar",1,start,1);
+ return knockout(comp,pair(shuffled(entrants,drawRandom(year+"|"+comp.id+"|preliminar"))),"Preliminar",1,start,1);
 }
 export function formatFinished(comp:DataPackCompetition,rows:Fixture[]):boolean{
  const p=matchdayFormat(comp),last=rows.at(-1)?.formatPhase;if(!p||!last)return true;
@@ -257,7 +257,7 @@ export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,n
  if(p.plainCup){
   const ids=last==="Preliminar"?[...comp.teamIds.slice(0,comp.teamIds.length-2*stage.length),...winners(stage)]:winners(stage);
   if(ids.length<2)return [];
-  return knockout(comp,pair(ids),ids.length===2?"Final":ids.length===4?"Semifinais":ids.length===8?"Quartas":"Eliminatória "+ids.length,round,start,ids.length===4?p.semifinalLegs??1:ids.length===8?p.quarterLegs??1:1);
+  return knockout(comp,pair(ids.length>2?shuffled(ids,drawRandom(year+"|"+comp.id+"|"+round+"|"+ids.length)):ids),ids.length===2?"Final":ids.length===4?"Semifinais":ids.length===8?"Quartas":"Eliminatória "+ids.length,round,start,ids.length===4?p.semifinalLegs??1:ids.length===8?p.quarterLegs??1:1);
  }
  if(p.mls&&last==="Fase regular"){
   const conferences=["Leste","Oeste"].map(g=>{const ids=[...new Set(stage.filter(x=>x.formatGroup===g).flatMap(x=>[x.home,x.away]))];return table.filter(id=>ids.includes(id)).slice(0,8);});

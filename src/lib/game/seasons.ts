@@ -1,3 +1,4 @@
+import {drawRandom as cupDrawRandom,shuffled as cupShuffled} from "./competition-draw";
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
 import {phaseCalendar,stageOffset,annualPhaseSlots,brazilA2027} from "./annual-calendar";
@@ -467,7 +468,7 @@ function cupRound(ids: string[], round: number, date: string, year: string): Fix
   return fixtures;
 }
 function brazilCupRound(ids:string[],round:number,year:string,id:string,name:string,full128=false):Fixture[]{
- const first=cupRound(ids,round,brazilCupDate(year,round),year).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:name}));
+ const first=cupRound(ids.length>2?cupShuffled(ids,cupDrawRandom(year+"|"+id+"|"+round)):ids,round,brazilCupDate(year,round),year).map(f=>({...f,id:id+'-'+f.id,competitionId:id,competitionName:name}));
  if(round<5||round>=9||(full128&&ids.length===2))return first;
  return first.flatMap(f=>f.away==='BYE'?[f]:[{...f,id:f.id+'-ida'},{...f,id:f.id+'-volta',home:f.away,away:f.home,date:addDays(f.date,7)}]);
 }

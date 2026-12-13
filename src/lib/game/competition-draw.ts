@@ -60,3 +60,32 @@ export function groupStandings(group:FixtureGroup,rows:Fixture[],rules?:DataPack
  const ids=[...new Set(fs.flatMap(f=>[f.home,f.away]))];
  return computeTable(fs,ids,rules).filter(r=>group.ids.includes(r.clubId));
 }
+
+export type DrawEvent={key:string;phase:string;kind:"groups"|"ties";groups:FixtureGroup[];ties:Fixture[];total:number};
+export const isBrazilDrawCup=(name:string)=>/copa do brasil/.test(norm(name));
+/** Only a live, unplayed draw window is actionable. Fixtures are the committed
+ * result; revealing them must never regenerate a schedule or alter its teams. */
+export function currentDrawEvent(year:string,id:string,name:string,rows:Fixture[],clubId:string,meta?:DataPackCompetition):DrawEvent|undefined{
+ const real=rows.filter(f=>f.home!=="BYE"&&f.away!=="BYE");
+ const started=(fs:Fixture[])=>fs.some(f=>f.hg!=null||f.ag!=null);
+ const groups=fixtureGroups(rows).filter(g=>g.name.startsWith("Grupo "));
+ if(isBrazilDrawCup(name)){
+  const latest=[...real].sort((a,b)=>b.round-a.round)[0];if(!latest||latest.competition!=="cup")return;
+  const phase=latest.formatPhase??"Fase "+latest.round;
+  const stage=real.filter(f=>f.competition==="cup"&&(latest.formatPhase?f.formatPhase===phase:f.round===latest.round));
+  const ties=stage.filter(f=>!f.id?.endsWith("-volta"));
+  if(ties.length<2||started(stage)||!stage.some(f=>f.home===clubId||f.away===clubId)||real.some(f=>f.round<Math.min(...stage.map(x=>x.round))&&(f.hg==null||f.ag==null)))return;
+  return {key:year+"|"+id+"|ties|"+phase,phase,kind:"ties",groups:[],ties,total:ties.length};
+ }
+ // Fixed regional leagues and groups allocated by the previous standings are
+ // not new draws. Only initial group allocation of a drawn competition.
+ if(meta?.type==="league"&&!/brasileir.*serie d|serie d.*brasileir|primera division|liga profesional/.test(norm(name)))return;
+ const phase=groups[0]?.phase;if(!phase||/decisiva|quadrangular|permanencia|titulo/.test(norm(phase)))return;
+ const stage=groups.filter(g=>g.phase===phase),fs=stage.flatMap(g=>g.fixtures);
+ if(stage.length<2||started(fs)||!stage.some(g=>g.ids.includes(clubId))||real.some(f=>f.round<Math.min(...fs.map(x=>x.round))&&(f.hg==null||f.ag==null)))return;
+ return {key:year+"|"+id+"|groups|"+phase,phase,kind:"groups",groups:stage,ties:[],total:stage.reduce((n,g)=>n+g.ids.length,0)};
+}
+export function pendingDrawEvent(year:string,id:string,name:string,rows:Fixture[],clubId:string,reveals:Record<string,number>={},meta?:DataPackCompetition){
+ const event=currentDrawEvent(year,id,name,rows,clubId,meta);
+ return event&&(reveals[event.key]??0)<event.total?event:undefined;
+}
