@@ -60,7 +60,7 @@ function tickNationalTournament(c:CareerV2,j:NationalJob){
    const global=Number(year)%4===2, candidates=global?[...COUNTRIES]:regional;
    const eligible=candidates.filter(country=>bestEleven(nationalPool(c,country)).length===11);
    j.tournament=createNationalTournament(year,j.country,eligible,global?"Copa mundial simulada":"Copa continental simulada");
-   if(j.tournament)j.fixtures=j.fixtures.filter(f=>f.status!=="scheduled"||!f.date.startsWith(year)||!j.tournament!.fixtures.some(x=>x.date===f.date));
+   if(j.tournament)j.fixtures=j.fixtures.filter(f=>f.status!=="scheduled"||!f.date.startsWith(year));
   }
  }
  const t=j.tournament;if(!t||t.stage==="completed"||t.stage==="incomplete")return;

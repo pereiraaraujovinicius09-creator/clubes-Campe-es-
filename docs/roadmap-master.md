@@ -99,3 +99,6 @@ Coach-only reinforcement requests now actually attempt an autonomous transfer us
 
 ### V184 — national competition engine
 Added fictional continental and world cups with roster eligibility, deterministic group schedule, standings, qualification into semifinals/final, tiebreak winners, historical champions, and a dedicated tournament view. Missing eligible squads or unavailable dates never produce fabricated results. This is an expandable simulated competition format for 4/8 teams, not official FIFA/CONMEBOL/UEFA rules or a verified 48-team World Cup. Nationality data and official qualifying cycles remain pending; no change to player OVR/evolution.
+
+### V185 — election campaigns and national calendar consistency
+Fictional club elections now have competing slates, declared platforms, periodic deterministic polls, campaign debates/member meetings, cooldown, candidacy deadline, actual share tally and persistent election history. Rules are simulated (plurality voting), not a claim of individual club statute compliance. National cup years suppress overlapping friendly fixtures. Tests added to existing mandatory CI suites. No change to player data/OVR/development.
