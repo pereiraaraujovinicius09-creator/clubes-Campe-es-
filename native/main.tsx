@@ -16,9 +16,11 @@ import { Route as select } from '../src/routes/career-select';
 import { Route as auth } from '../src/routes/auth';
 import { Route as callback } from '../src/routes/auth.callback';
 import { Route as reset } from '../src/routes/reset-password';
+import '../src/styles.css';
 import '../src/components/tactical-console/console.css';
+import '../src/components/tactical-console/full-console.css';
 
-// Blank UI development routes; platform services and server endpoints remain intact.
+// Complete game controllers with the Tactical Elite presentation.
 const a = auth.update({id:'/auth',path:'/auth',getParentRoute:()=>root} as any);
 const tree = root.addChildren([
   home.update({id:'/',path:'/',getParentRoute:()=>root} as any),

@@ -51,7 +51,7 @@ jobs:
           fi
           CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
           if [ "$GITHUB_REF_NAME" = "redesign/ui-from-zero" ]; then
-            node scripts/check-tactical-console.mjs
+            node scripts/check-full-console.mjs
           else
             node scripts/check-career-layout.mjs
             node scripts/check-career-interactions.mjs

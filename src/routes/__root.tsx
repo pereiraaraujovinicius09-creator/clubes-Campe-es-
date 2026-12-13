@@ -9,7 +9,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { AuthProvider } from '@/components/auth-provider';
-import appCss from "../components/tactical-console/console.css?url";
+import appCss from "../styles.css?url";
+import eliteCss from "../components/tactical-console/full-console.css?url";
+import "../components/tactical-console/console.css";
+import {Toaster} from "sonner";
 import { Link } from "@tanstack/react-router";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
@@ -35,6 +38,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "stylesheet", href: eliteCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-icon.png" },
     ],
@@ -113,7 +117,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AuthProvider><Outlet /></AuthProvider>
+      <AuthProvider><Outlet /></AuthProvider><Toaster position="top-center" theme="dark" />
     </QueryClientProvider>
   );
 }

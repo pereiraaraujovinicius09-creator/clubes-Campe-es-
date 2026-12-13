@@ -33,7 +33,7 @@ jobs:
           if ! node -e 'require("/tmp/ccw-layout-test/node_modules/playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))'; then
             /tmp/ccw-layout-test/node_modules/.bin/playwright install-deps chromium
           fi
-          node scripts/check-tactical-console.mjs
+          node scripts/check-full-console.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
