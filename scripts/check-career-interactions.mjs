@@ -105,7 +105,7 @@ await page.getByRole("tab",{name:"Metas diárias",exact:true}).click();await ver
 await page.getByRole("tab",{name:"Meus itens",exact:true}).click();await page.getByRole("button",{name:"USAR BOOST",exact:true}).waitFor();
 await go("Clube",".cm-office","club-planning-entry");
 await page.locator(".cm-nav").getByRole("button",{name:"Diretoria",exact:true}).click();
-await page.locator(".next-board-tiles").getByRole("button",{name:/Planejamento/}).click();
+await page.locator("[data-studio=board] .as-board-links").getByRole("button",{name:/Planejamento/}).click();
 await verify("planning-depth",".cc-plan-next");
 async function checkPlanning(name){
  const workspace=page.locator(".cpn-workspace");
@@ -125,9 +125,9 @@ await page.getByRole("combobox",{name:"Horizonte"}).selectOption("90");await che
 await page.locator(".cpn-tabs").getByRole("button",{name:"Agenda",exact:true}).click();await checkPlanning("schedule");
 await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();await verify("planning-calendar",".cc-console-calendar");
 await go("Central",".cc-fc-hub","home");
-for(const selector of [".nx-match-command",".nx-command-inbox",".nx-club-pulse",".nx-quickbar"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator(".nx-hub").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
+for(const selector of [".as-matchday",".as-inbox",".as-health",".as-hub-dock"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator("[data-studio=career]").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
 const action=await page.locator(".nx-main-actions .nx-primary").boundingBox(),command=await page.locator(".nx-match-command").boundingBox();if(action&&command&&action.y+action.height>command.y+command.height+1)throw Error("Primary action clipped");
-await page.getByRole("button",{name:"Todas as funções",exact:true}).click();await verify("all-functions",".cc-console-menu");
+await page.locator(".as-hub-dock").getByRole("button",{name:"Todas as funções",exact:true}).click();await verify("all-functions",".cc-console-menu");
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
 await page.locator(".gs-office").waitFor();
