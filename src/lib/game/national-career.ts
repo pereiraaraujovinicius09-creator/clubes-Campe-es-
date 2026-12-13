@@ -1,4 +1,4 @@
-import {createNationalTournament,advanceNationalBracket,finishNationalCupFixture,type NationalTournament,type NationalCupFixture} from "./national-tournament";
+import {createNationalTournament,advanceNationalBracket,finishNationalCupFixture,nationalStageLabel,type NationalTournament,type NationalCupFixture} from "./national-tournament";
 import type {CareerV2,Player,Pos} from "./career";
 import {addDays,aiSquad,bestEleven,teamRating,seeded} from "./career";
 import {dataPackClubDirectory} from "./datapack";
@@ -77,7 +77,7 @@ function tickNationalTournament(c:CareerV2,j:NationalJob){
   const score:[number,number]=[result.homeGoals,result.awayGoals],winner=seeded(f.id+":tiebreak")()<.5?f.home:f.away;
   finishNationalCupFixture(f,score,winner);
   for(const p of [...h,...a]){const updated={...p,energy:quickMatchEnergy(p,90),fatigue:matchLoad(p,90)};if(p.clubId===c.clubId)c.squad=c.squad.map(x=>x.id===p.id?updated:x);else storeWorldCondition(c,updated,c.date);}
-  if(f.home===j.country||f.away===j.country){const own=f.home===j.country?score:[score[1],score[0]] as [number,number],opp=f.home===j.country?f.away:f.home;j.history.push({date:c.date,opponent:opp,score:own});const p=c.profession??=profession(c);p.coachRep=Math.max(0,Math.min(100,p.coachRep+(own[0]>own[1]?.8:own[0]===own[1]?.1:-.3)));c.news.unshift({id:f.id,date:c.date,kind:"result",title:f.home+" "+score.join(" x ")+" "+f.away,body:t.name+" · "+(f.stage==="group"?"Fase de grupos":f.stage==="semi"?"Semifinal":"Final")+(score[0]===score[1]&&f.winner?" · Desempate: "+f.winner:"")});}
+  if(f.home===j.country||f.away===j.country){const own=f.home===j.country?score:[score[1],score[0]] as [number,number],opp=f.home===j.country?f.away:f.home;j.history.push({date:c.date,opponent:opp,score:own});const p=c.profession??=profession(c);p.coachRep=Math.max(0,Math.min(100,p.coachRep+(own[0]>own[1]?.8:own[0]===own[1]?.1:-.3)));c.news.unshift({id:f.id,date:c.date,kind:"result",title:f.home+" "+score.join(" x ")+" "+f.away,body:t.name+" · "+nationalStageLabel[f.stage]+(score[0]===score[1]&&f.winner?" · Desempate: "+f.winner:"")});}
  }
  advanceNationalBracket(t);
  if(t.stage==="completed")c.news.unshift({id:t.id+"-champion",date:c.date,kind:"result",title:"Campeão internacional: "+t.champion,body:t.name+" · Competição fictícia da carreira."});
