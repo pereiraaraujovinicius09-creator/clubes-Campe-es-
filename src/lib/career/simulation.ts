@@ -58,13 +58,13 @@ export function advanceSimulation(clubs: ClubProfile[], targets: MarketTarget[],
  */
 export const CALIBRATION_REFERENCE={matches:380,goals:929,homeWins:180,draws:101,awayWins:99,source:"Brasileirão Série A 2024"};
 type Strength={attack:number;defense:number};
-type MatchTactics={home:Strength;away:Strength};
+type MatchTactics={home:Strength;away:Strength;neutral?:boolean;pitchFactor?:number};
 function expectation(homeRating:number,awayRating:number,tactics?:MatchTactics){
  const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
  const diff=clamp(homeRating-awayRating,-18,18);
  const h=tactics?clamp(tactics.home.attack-tactics.away.defense,-18,18):diff;
  const a=tactics?clamp(tactics.away.attack-tactics.home.defense,-18,18):-diff;
- return {homeXg:clamp(1.44+h*.043,.30,2.65),awayXg:clamp(1.005+a*.043,.25,2.50)};
+ const base=tactics?.neutral?1.2225:1.44,awayBase=tactics?.neutral?1.2225:1.005,quality=clamp(tactics?.pitchFactor??1,.75,1);return {homeXg:clamp((base+h*.043)*quality,.30,2.65),awayXg:clamp((awayBase+a*.043)*quality,.25,2.50)};
 }
 function sampleChances(mean:number,seed:string){
  const random=seededRandom(seed);

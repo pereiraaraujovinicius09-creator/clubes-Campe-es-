@@ -1,3 +1,4 @@
+import {pitchEffects} from "./facility-management";
 import {matchEleven,bestEleven,aiSquad,nextFixture,matchLineStrength,type CareerV2,type Player} from "./career";
 import {DEFAULT_TACTICS,tacticalStrength} from "./tactics";
 import {coachFormation,coachTactics} from "./world-coaches";
@@ -17,7 +18,7 @@ export function simulateUserFixture(career: CareerV2) {
   const energy=(players:Player[])=>players.reduce((n,p)=>n+(p.energy??100),0)/Math.max(1,players.length);
   const h=tacticalStrength(matchLineStrength(home,homeFormation),hT,aT,energy(home)),a=tacticalStrength(matchLineStrength(away,awayFormation),aT,hT,energy(away));
   const seed=`${career.season}:${nf?.competitionId??nf?.competition}:${nf?.round}:${nf?.home}:${nf?.away}`;
-  const result=simulateDetailedMatch(h.overall,a.overall,seed,{home:h,away:a});
+  const result=simulateDetailedMatch(h.overall,a.overall,seed,{home:h,away:a,neutral:!!nf?.venueOverride,pitchFactor:pitchEffects(career,nf).passing});
   const goals:Goal[]=[];
   if(nf)for(const side of ["home","away"] as const){
     const xi=(side==="home"?home:away).filter(p=>p.pos!=="GOL");

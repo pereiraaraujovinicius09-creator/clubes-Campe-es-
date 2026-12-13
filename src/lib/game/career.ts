@@ -1,4 +1,4 @@
-import {facilities,tickFacilities,tickMembership,ticketIncome,pitchRisk} from "./facility-management";
+import {facilities,tickFacilities,tickMembership,ticketIncome,pitchEffects,inspectManagedVenues} from "./facility-management";
 import {classifyInjury,medicalDay,medicalRisk,protectedTraining,INJURY_LABEL} from "./medical-care";
 import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility,dailyEnergy,quickMatchEnergy} from "./manager-systems";
 import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
@@ -25,7 +25,7 @@ import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup,
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
 export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; medical?:import("./medical-care").MedicalRecord; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
-export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
+export type Fixture = { venueOverride?:import("./facility-management").VenueOverride;postponedFrom?:string;formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
 
@@ -412,12 +412,13 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
     return developPlayer({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},(focus?7:3)*(load==='high'?1.2:load==='recovery'?0.5:1));
   });
   if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
+  tickFacilities(next);inspectManagedVenues(next);
   yield* simulateDueSteps(next,next.date);
   processMarketDay(next);
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
-  tickFacilities(next);tickMembership(next);
+  tickMembership(next);
   tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
@@ -528,7 +529,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(minutes)updated.fatigue=matchLoad(p,minutes);
-    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchRisk(next,nf.home)*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
+    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchEffects(next,nf).risk*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);
@@ -790,10 +791,10 @@ export function validCapacity(value:unknown,fallback=15000){
 export function validTicketPrice(value:unknown){const n=Number(value);return Number.isFinite(n)&&n>=10?Math.min(300,Math.round(n)):60;}
 export function gateIncome(c: CareerV2,fixture?:Fixture) {
  const table=computeTable(leagueFixtures(c)),rank=table.findIndex(r=>r.clubId===c.clubId);
- const club=careerClub(c,c.clubId),capacity=validCapacity(c.stadium?.capacity,club.capacity),ticketPrice=validTicketPrice(c.stadium?.ticketPrice);
+ const club=careerClub(c,c.clubId),capacity=fixture?.venueOverride?.capacity??validCapacity(c.stadium?.capacity,club.capacity),ticketPrice=validTicketPrice(c.stadium?.ticketPrice);
  const opponent=fixture?careerClub(c,fixture.home===c.clubId?fixture.away:fixture.home):undefined;
  const stage=fixture?.formatPhase??"";
- const demand=.72+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
+ const demand=(fixture?.venueOverride?.neutral?.55:.72)+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
  const priceFactor=Math.max(.2,Math.min(1.18,1.23-ticketPrice/250));
  const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c)+Math.min(0,(facilities(c).quality.cleanliness-65)*.003))*priceFactor)))));
  return {attendance,fill:attendance/capacity,income:ticketIncome(c,attendance,ticketPrice),ticketPrice};

@@ -235,7 +235,8 @@ function passBall(w:MatchWorld,s:MatchSide,from:MatchAthlete):boolean{
  w.ball.targetId=pick.p.id;
  w.ball.lastPasserId=from.id;
  const travel=clamp(Math.hypot(pick.q.x-w.ball.x,pick.q.y-w.ball.y)/5,1,6);
- const aim={x:clamp(pick.q.x+(pick.q.vx??0)*travel*.55,2,98),y:clamp(pick.q.y+(pick.q.vy??0)*travel*.55,2,98)};
+ const roughness=1-(w.venue?.passing??1),error=roughness>0?(rng(w)-.5)*roughness*12:0;
+ const aim={x:clamp(pick.q.x+(pick.q.vx??0)*travel*.55+error,2,98),y:clamp(pick.q.y+(pick.q.vy??0)*travel*.55-error,2,98)};
  const dx=aim.x-w.ball.x,dy=aim.y-w.ball.y,d=Math.hypot(dx,dy)||1;
  const speed=clamp(3.6+d*.065,4,6.8);
  w.ball.passDestination=aim;w.ball.passTicks=0;w.ball.z=0;w.ball.vz=0;
@@ -248,8 +249,9 @@ function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete,penalty=false){
  const angle=Math.atan2(7.32*Math.max(d,1),d*d+(w.ball.y-50)**2-3.66**2);
  const pressure=closest(w,def,w.ball.x,w.ball.y);
  const quality=penalty?clamp(.76+(p.shooting-(keeper?.reflexes??keeper?.rating??35))*.002,.58,.9):clamp((.055+(p.shooting-(keeper?.reflexes??keeper?.rating??35))/440+(24-d)*.004+angle*.055-(pressure&&pressure.d<4?.025:0)+(p.morale-70)*.0004-(100-p.energy)*.0003),.018,.42);
- w.stats[s].shots++;w.stats[s].xg+=quality;
- const roll=rng(w);const result=roll<quality?"goal":roll<quality+.34?"save":"miss";
+ const adjusted=penalty?quality:quality*(w.venue?.passing??1);
+ w.stats[s].shots++;w.stats[s].xg+=adjusted;
+ const roll=rng(w);const result=roll<adjusted?"goal":roll<adjusted+.34?"save":"miss";
  if(result!=="miss")w.stats[s].target++;
  w.ball.mode="shot";w.ball.ownerId=null;w.ball.targetId=null;
  // The projected shot now actually reaches the goal line or keeper before resolution.
@@ -262,7 +264,7 @@ function shoot(w:MatchWorld,s:MatchSide,p:MatchAthlete,penalty=false){
  rng(w); // preserve deterministic random sequence of existing saves
  w.ball.postShot=post;
  w.pendingShot={side:s,shooterId:p.id,keeperId:keeper?.id??"",result,ticks:0};
- (w.shotHistory??=[]).push({side:s,minute:w.minute,xg:quality,outcome:result==="save"?"saved":result,distance:Math.hypot(d,(w.ball.y-50)*.68),angle:angle*180/Math.PI});
+ (w.shotHistory??=[]).push({side:s,minute:w.minute,xg:adjusted,outcome:result==="save"?"saved":result,distance:Math.hypot(d,(w.ball.y-50)*.68),angle:angle*180/Math.PI});
  log(w,"shot",`${p.name} bate para o gol!`,s,{playerId:p.id,highlight:quality>=.18});
 }
 function resolveShot(w:MatchWorld){
@@ -393,7 +395,7 @@ function advanceOwnedMatch(w:MatchWorld):MatchWorld{
  movePlayers(w);tickBall(w);
  (["home","away"] as MatchSide[]).forEach(s=>{w.stats[s].possession+=w.ball.side===s?1:0;w.clubs[s].starters.forEach(p=>{if(p.red||p.injured)return;p.energy=Math.max(0,p.energy-(.009+w.clubs[s].pressing*.0025)*(1.16-p.stamina/500)*(p.role==="GOL"?.35:p.role==="DEF"?.92:1)*w.clubs[s].energyDrainMult);p.fatigue=clamp((p.fatigue??0)+.003*(1+w.clubs[s].pressing*.2),0,100);});});
  w.momentum=clamp(w.momentum*.992+(w.ball.side==="home"?.35:-.35),-100,100);
- if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+(Math.pow(1-p.energy/100,2)+.65*Math.pow((p.fatigue??0)/100,2))*(1.25-p.stamina/400),0)/pool.length;const chance=0.0025+risk*0.012;if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35+(p.fatigue??0)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side,{playerId:hurt.id});}});}
+ if(w.elapsed%90===0){(["home","away"] as MatchSide[]).forEach(side=>{const club=w.clubs[side];const pool=club.starters.filter(p=>!p.injured&&!p.red&&p.role!=="GOL");if(!pool.length)return;const risk=pool.reduce((sum,p)=>sum+(Math.pow(1-p.energy/100,2)+.65*Math.pow((p.fatigue??0)/100,2))*(1.25-p.stamina/400),0)/pool.length;const chance=(0.0025+risk*0.012)*(w.venue?.risk??1);if(rng(w)<chance){const weighted=pool.map(p=>({p,weight:1+Math.pow(1-p.energy/100,2)*5+(100-p.stamina)/35+(p.fatigue??0)/35}));const total=weighted.reduce((sum,x)=>sum+x.weight,0);let roll=rng(w)*total;const hurt=weighted.find(x=>(roll-=x.weight)<=0)?.p??pool[0]!;hurt.injured=true;hurt.injuryDays=2+Math.floor(rng(w)*11);log(w,"injury",`${hurt.name} sente um problema físico e fica lesionado por ${hurt.injuryDays} dias.`,side,{playerId:hurt.id});}});}
  if(w.elapsed%180===0){manageCpu(w,"home");manageCpu(w,"away");}
  if(w.elapsed>=810&&w.half===1){if(w.pendingShot)resolveShot(w);delete w.restart;w.half=2;w.elapsed=810;w.minute=45;w.running=false;w.added=2+Math.floor(rng(w)*4);for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters)p.energy=Math.min(100,p.energy+3+w.clubs[side].halftimeEnergyBonus);w.positions={home:emptyPositions(w.clubs.home,"home"),away:emptyPositions(w.clubs.away,"away")};const kicker=w.clubs.away.starters.find(p=>!p.red&&!p.injured&&p.role==="ATA")??w.clubs.away.starters.find(p=>!p.red&&!p.injured);w.ball={x:50,y:50,z:0,side:"away",ownerId:kicker?.id??null,targetId:null,lastPasserId:null,mode:"kickoff",vx:0,vy:0,vz:0};log(w,"halftime","Fim do primeiro tempo. Ajuste sua equipe.");}
  if(w.half===2&&w.elapsed>=1620+w.added*18){if(w.pendingShot)resolveShot(w);w.finished=true;w.running=false;w.minute=90+w.added;log(w,"fulltime",`Fim de jogo! ${w.clubs.home.short} ${w.score.home} x ${w.score.away} ${w.clubs.away.short}`);}

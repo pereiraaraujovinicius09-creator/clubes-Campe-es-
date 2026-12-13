@@ -6,7 +6,7 @@ import {advanceMatchBatch,buildClub,buildSquad,createWorld,setMatchTactic,substi
 
 export type MatchSpeed=0|1|2|4;
 export type MatchPeriod="PRE_MATCH"|"FIRST_HALF"|"HALF_TIME"|"SECOND_HALF"|"FULL_TIME";
-export type LiveInput={home:ClubInput;away:ClubInput;seed:string;roster?:{name:string;pos?:string}[];homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;managedSide:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};tactics?:TeamTactics};
+export type LiveInput={home:ClubInput;away:ClubInput;seed:string;roster?:{name:string;pos?:string}[];homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;managedSide:MatchSide;venue?:MatchWorld["venue"];boost?:{energyDrainMult:number;halftimeEnergyBonus:number};tactics?:TeamTactics};
 export const halfTimePending=(w:MatchWorld)=>w.half===2&&w.elapsed===810&&!w.halftimeReviewed&&!w.finished;
 const eventTypes={goal:"GOAL",shot:"CHANCE",save:"CHANCE",miss:"CHANCE",yellow:"YELLOW_CARD",red:"RED_CARD",sub:"SUB",injury:"INJURY",halftime:"HALF_TIME",fulltime:"FULL_TIME",tactic:"TACTIC",corner:"CORNER",penalty:"PENALTY"} as const;
 type EventKind=keyof typeof eventTypes;
@@ -24,7 +24,7 @@ export function makeLiveWorld(input:LiveInput):MatchWorld{
  const roster=(input.roster??[]).map((p,i)=>({id:seed+"-roster-"+i,name:p.name,pos:(p.pos??"ATA") as SquadInput["pos"],rating:home.rating}));
  const h=buildClub(home,buildSquad(seed+"-home",home.rating,input.homeSquad??roster),input.homeFormation??"4-3-3",managedSide==="home"?boost:undefined);
  const a=buildClub(away,buildSquad(seed+"-away",away.rating,input.awaySquad??[]),input.awayFormation??"4-4-2",managedSide==="away"?boost:undefined);
- const w=createWorld(h,a,seed,managedSide);w.playbackSpeed=1;
+ const w=createWorld(h,a,seed,managedSide);w.playbackSpeed=1;w.venue=input.venue;
  if(tactics){const c=w.clubs[managedSide];c.tactics=structuredClone(tactics);c.mentality=tactics.mentality;c.pressing=tactics.pressing==="alta"?2:tactics.pressing==="baixa"?0:1;}
  for(const side of ["home","away"] as const){const c=w.clubs[side];Object.assign(c.anchors,side==="home"?input.homePositions:input.awayPositions);for(const p of c.starters){const point=c.anchors[p.id];if(point){const x=side==="home"?point.x:100-point.x;w.positions[side][p.id]={x,y:point.y,tx:x,ty:point.y,facing:side==="home"?1:-1};}}}
  return w;
@@ -32,7 +32,7 @@ export function makeLiveWorld(input:LiveInput):MatchWorld{
 export function restoreLiveWorld(raw:string|null,fallback:MatchWorld):MatchWorld{
  try{if(!raw)return fallback;const w=JSON.parse(raw) as MatchWorld;if(!w?.clubs?.home||!w.clubs.away||!w.ball||!w.positions||!w.stats||!w.score||!Array.isArray(w.events)||!Number.isFinite(w.elapsed))return fallback;
   for(const side of ["home","away"] as const){const c=w.clubs[side];c.formation=normalizeFormation(c.formation);const slots=formationSlots(c.formation);c.anchors??={};for(const [i,p] of c.starters.entries())if(!c.anchors[p.id])c.anchors[p.id]={...slots[i]!.point};c.id??=fallback.clubs[side].id;}
-  w.playbackSpeed=[1,2,4].includes(w.playbackSpeed??0)?w.playbackSpeed:1;w.running=false;return w;
+  w.venue??=fallback.venue;w.playbackSpeed=[1,2,4].includes(w.playbackSpeed??0)?w.playbackSpeed:1;w.running=false;return w;
  }catch{return fallback;}
 }
 export type LiveAction={type:"SPEED";speed:MatchSpeed}|{type:"TOGGLE"}|{type:"TICK"}|{type:"RESUME_HALF"}|{type:"TACTICS";side:MatchSide;tactics:TeamTactics}|{type:"SUB";side:MatchSide;outId:string;inId:string}|{type:"SWAP";side:MatchSide;a:string;b:string};

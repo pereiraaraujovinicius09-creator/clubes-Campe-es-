@@ -18,7 +18,7 @@ type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
  homeSquad?:SquadInput[];awaySquad?:SquadInput[];homeFormation?:MatchFormation;awayFormation?:MatchFormation;homePositions?:Record<string,{x:number;y:number}>;awayPositions?:Record<string,{x:number;y:number}>;
  tactics?:import("@/lib/game/tactics").TeamTactics;
- managedSide?:MatchSide;boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
+ managedSide?:MatchSide;venue?:import("@/lib/match-new/model").MatchWorld["venue"];boost?:{energyDrainMult:number;halftimeEnergyBonus:number};
  onFinish:(score:{home:number;away:number;goals:MatchGoal[];squad:{id:string;energy:number;injured:boolean;injuryDays:number}[];lineupIds:string[];positions:Record<string,{x:number;y:number}>;playedMinutes?:Record<string,number>;cards?:import('@/lib/game/career').MatchDiscipline;report?:MatchReport})=>void;onClose:()=>void;
 };
 

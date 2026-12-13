@@ -6,7 +6,7 @@ export type FacilityKey="pitch"|"cleanliness"|"training"|"medical";
 export const FACILITY_NAMES:Record<FacilityKey,string>={pitch:"Gramado",cleanliness:"Limpeza e conservação",training:"Centro de treinamento",medical:"Departamento médico"};
 export type FacilityWork={key:FacilityKey;cost:number;requested:string;approvalOn:string;finishOn:string;stage:"analysis"|"construction";target:number};
 export type ArenaEvent={id:string;date:string;revenue:number;status:"scheduled"|"held"|"cancelled"};
-export type FacilityState={quality:Record<FacilityKey,number>;source:"simulated";surface:"natural"|"synthetic"|"hybrid"|"unknown";lastDate?:string;lastMatch?:string;work?:FacilityWork;events:ArenaEvent[];lastComplaint?:string;weather:"normal"|"rain";};
+export type FacilityState={quality:Record<FacilityKey,number>;source:"simulated";surface:"natural"|"synthetic"|"hybrid"|"unknown";lastDate?:string;lastMatch?:string;work?:FacilityWork;events:ArenaEvent[];lastComplaint?:string;weather:"normal"|"rain"|"storm";};
 export type Membership={price:number;discount:number;members:number;lastDate?:string};
 const clamp=(v:number,min=0,max=100)=>Math.max(min,Math.min(max,v));
 const add=(d:string,n:number)=>new Date(Date.parse(d+"T00:00:00Z")+n*86400000).toISOString().slice(0,10);
@@ -32,9 +32,9 @@ export function scheduleArenaEvent(c:CareerV2){
 export function tickFacilities(c:CareerV2){
  const s=store(c,c.clubId);if(s.lastDate===c.date)return;
  const elapsed=s.lastDate?Math.min(30,days(s.lastDate,c.date)):1;s.lastDate=c.date;
- s.weather=seeded("arena-weather:"+c.clubId+":"+c.date)()<.13?"rain":"normal";
+ s.weather=matchWeather(c.clubId,c.date);
  s.quality.cleanliness=clamp(s.quality.cleanliness-elapsed*.18);s.quality.training=clamp(s.quality.training-elapsed*.06);s.quality.medical=clamp(s.quality.medical-elapsed*.035);
- s.quality.pitch=clamp(s.quality.pitch+elapsed*.14-(s.weather==="rain"?.45:0));
+ s.quality.pitch=clamp(s.quality.pitch+elapsed*.14-(s.weather==="storm"?1.2:s.weather==="rain"?.45:0));
  if(s.work&&s.work.stage==="analysis"&&c.date>=s.work.approvalOn){s.work.stage="construction";news(c,"work-approved-"+s.work.requested,"Projeto liberado para execução","Análise administrativa simulada concluída. Não representa licença municipal real.");}
  if(s.work&&s.work.stage==="construction"&&c.date>=s.work.finishOn){s.quality[s.work.key]=s.work.target;news(c,"work-finished-"+s.work.requested,"Obra concluída",FACILITY_NAMES[s.work.key]+" entregue e vistoriado.");delete s.work;}
  for(const e of s.events){if(e.status!=="scheduled"||c.date<e.date)continue;if(allFixtures(c).some(f=>f.home===c.clubId&&f.hg==null&&f.date===e.date)){e.status="cancelled";news(c,e.id,"Evento cancelado","Conflito com calendário esportivo.");continue;}e.status="held";s.quality.pitch=clamp(s.quality.pitch-(s.surface==="synthetic"?12:24));s.quality.cleanliness=clamp(s.quality.cleanliness-12);book(c,"eventos_arena","Locação da arena",e.revenue);news(c,e.id,"Arena recebe evento","Receita registrada e desgaste das instalações.");}
@@ -47,13 +47,13 @@ export function tickFacilities(c:CareerV2){
  }
 }
 export function recordFacilityMatch(c:CareerV2,f:Fixture){
- if(f.home==="BYE"||f.away==="BYE")return;
+ if(f.home==="BYE"||f.away==="BYE"||f.venueOverride)return;
  const s=store(c,f.home),key=f.date+"|"+(f.id??f.round)+"|"+f.away;if(s.lastMatch===key)return;s.lastMatch=key;
  s.quality.pitch=clamp(s.quality.pitch-(s.surface==="synthetic"?1.3:2.5)-(s.weather==="rain"?1.4:0));s.quality.cleanliness=clamp(s.quality.cleanliness-1.1);
 }
 export function maintainAiFacility(c:CareerV2,id:string,capacity:number){
  const s=store(c,id);if(s.lastDate===c.date)return;const elapsed=s.lastDate?Math.min(180,days(s.lastDate,c.date)):1;s.lastDate=c.date;
- s.quality.pitch=clamp(s.quality.pitch+elapsed*.14);s.quality.cleanliness=clamp(s.quality.cleanliness-elapsed*.1);
+ s.quality.pitch=clamp(s.quality.pitch+elapsed*.14);s.quality.cleanliness=clamp(s.quality.cleanliness-elapsed*.1);s.quality.training=clamp(s.quality.training-elapsed*.035);s.quality.medical=clamp(s.quality.medical-elapsed*.02);
  const worst=(Object.keys(s.quality) as FacilityKey[]).sort((a,b)=>s.quality[a]-s.quality[b])[0]!;
  const cost=Math.round(Math.max(30000,capacity*15));const cash=c.aiBalances?.[id]??0;
  if(s.quality[worst]<60&&cash>=cost*3){(c.aiBalances??={})[id]=cash-cost;s.quality[worst]=Math.min(85,s.quality[worst]+15);}
@@ -72,3 +72,29 @@ export function tickMembership(c:CareerV2){
  s.members=Math.max(0,Math.round(s.members*.8+target*.2));book(c,"socios","Mensalidades sócio-torcedor",s.members*s.price);
 }
 export function ticketIncome(c:CareerV2,attendance:number,price:number){const s=membership(c),members=Math.min(attendance,s.members);return Math.round((attendance-members)*price+members*price*(1-s.discount/100));}
+
+export type VenueOverride={name:string;capacity:number;reason:string;neutral:true};
+export function matchWeather(id:string,date:string):FacilityState["weather"]{const r=seeded("arena-weather:"+id+":"+date)();return r<.018?"storm":r<.13?"rain":"normal";}
+export function pitchQuality(c:CareerV2,f?:Fixture){return f?.venueOverride?80:f?facilities(c,f.home).quality.pitch:facilities(c).quality.pitch;}
+export function pitchEffects(c:CareerV2,f?:Fixture){
+ const quality=pitchQuality(c,f),weather=f?.venueOverride?"normal":f?matchWeather(f.home,f.date):"normal";
+ return {quality,neutral:!!f?.venueOverride,risk:1+Math.max(0,65-quality)/65+(weather==="rain"?.12:0),passing:Math.max(.75,1-Math.max(0,70-quality)*.003-(weather==="rain"?.03:0)),weather};
+}
+// Preserve competition phase ordering: relocate when there is no free slot before the next fixture.
+export function inspectVenue(c:CareerV2,f:Fixture,weather=matchWeather(f.home,f.date),rows=allFixtures(c)){
+ if(f.hg!=null||f.home==="BYE"||f.away==="BYE"||f.venueOverride)return "unchanged";
+ const quality=facilities(c,f.home).quality.pitch;if(weather!=="storm"&&quality>=35)return "unchanged";
+ const involved=(g:Fixture)=>[g.home,g.away].some(id=>id===f.home||id===f.away);
+ const relevant=rows.filter(g=>g!==f&&g.hg==null&&involved(g));
+ const following=relevant.filter(g=>g.date>f.date).map(g=>g.date).sort()[0];
+ if(weather==="storm"&&!f.postponedFrom){
+  for(let n=2;n<=7;n++){const d=add(f.date,n);if(following&&d>=following)break;if(relevant.some(g=>Math.abs(Date.parse(g.date)-Date.parse(d))<2*86400000))continue;
+   f.postponedFrom=f.date;f.date=d;return "postponed";}
+ }
+ f.venueOverride={name:"Estádio alternativo licenciado (simulado)",capacity:Math.max(1000,Math.floor((f.home===c.clubId?c.stadium.capacity:20000)*.6)),reason:weather==="storm"?"Condições meteorológicas":"Gramado reprovado na vistoria",neutral:true};
+ return "relocated";
+}
+export function inspectManagedVenues(c:CareerV2){
+ const rows=allFixtures(c);for(const f of rows){if(f.hg!=null||f.date!==c.date||f.home!==c.clubId&&f.away!==c.clubId)continue;const result=inspectVenue(c,f,matchWeather(f.home,f.date),rows);
+ if(result!=="unchanged")news(c,"venue-"+(f.id??f.round+"-"+f.home+"-"+f.away)+"-"+c.date,result==="postponed"?"Partida adiada":"Estádio alternativo definido",result==="postponed"?"Nova data: "+f.date:f.venueOverride!.reason);}
+}

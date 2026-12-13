@@ -33,6 +33,7 @@ export type MatchGoal = { side: MatchSide; playerId: string; player: string; ass
 export type MatchWorld = {
   seed: number; elapsed: number; minute: number; half: 1 | 2; added: number;
   halftimeReviewed?:boolean;
+  venue?:{quality:number;risk:number;passing:number;neutral:boolean};
   playbackSpeed?:1|2|4;
   highlights?:MatchLog[];
   running: boolean; finished: boolean; score: Record<MatchSide, number>;

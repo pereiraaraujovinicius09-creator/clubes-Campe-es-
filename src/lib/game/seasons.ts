@@ -1,4 +1,4 @@
-import {recordFacilityMatch} from "./facility-management";
+import {recordFacilityMatch,inspectVenue,pitchEffects} from "./facility-management";
 import {drawRandom as cupDrawRandom,shuffled as cupShuffled} from "./competition-draw";
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
@@ -612,11 +612,13 @@ export function* simulateDueSteps(c: CareerV2, through: string):Generator<void,v
   // Squads and starting XIs do not change during this simulation pass.
   const teams=new Map<string,{rating:number;players:Participant[];formation:CareerV2["formation"]}>();
   const team=(id:string)=>{const formation=coachFormation(c,id);let t=teams.get(id);if(!t||t.formation!==formation){const squad=aiSquad(c,id),xi=bestEleven(squad,formation);t={rating:xi.length?Math.round(xi.reduce((a,p)=>a+p.rating,0)/xi.length):60,formation,players:xi.map(player=>({player,minutes:90}))};teams.set(id,t);}return t;};
-  for (const f of allFixtures(c)) {
+  const scheduled=allFixtures(c);
+  for (const f of scheduled) {
     if (f.hg != null || f.date > through || f.home === c.clubId || f.away === c.clubId) continue;
+    if(inspectVenue(c,f,undefined,scheduled)==="postponed")continue;
     const h=team(f.home),a=team(f.away),ht=coachTactics(c,f.home),at=coachTactics(c,f.away);
     const hs=tacticalStrength(matchLineStrength(h.players.map(p=>p.player),h.formation),ht,at,100),as=tacticalStrength(matchLineStrength(a.players.map(p=>p.player),a.formation),at,ht,100);
-    const res = simulateMatch(h.rating,a.rating,`${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`,{home:hs,away:as});
+    const res = simulateMatch(h.rating,a.rating,`${c.season}:${f.competitionId??f.competition}:${f.round}:${f.home}:${f.away}`,{home:hs,away:as,neutral:!!f.venueOverride,pitchFactor:pitchEffects(c,f).passing});
     recordFixture(c, f, res.homeGoals, res.awayGoals,undefined,undefined,id=>team(id).players);
     c.aiBalances ??= {};
     for (const id of [f.home, f.away]) c.aiBalances[id] = (c.aiBalances[id] ?? careerClub(c, id).budget) + 300_000;

@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {createCareer,addDays} from "./career";
-import {facilities,requestFacilityWork,tickFacilities,scheduleArenaEvent,ticketIncome,setMembership,tickMembership,maintainAiFacility,pitchRisk} from "./facility-management";
+import {facilities,requestFacilityWork,tickFacilities,scheduleArenaEvent,ticketIncome,setMembership,tickMembership,maintainAiFacility,pitchRisk,inspectVenue,pitchEffects} from "./facility-management";
 import {classifyInjury,protectedTraining} from "./medical-care";
 describe("Facility and medical management",()=>{
  it("charges once and completes projects only at their scheduled date",()=>{let c=createCareer("T","corinthians");const old=c.balance;c=requestFacilityWork(c,"pitch").career;const w=facilities(c).work!;expect(c.balance).toBe(old-w.cost);c.date=w.approvalOn;tickFacilities(c);expect(facilities(c).work?.stage).toBe("construction");c.date=w.finishOn;tickFacilities(c);expect(facilities(c).work).toBeUndefined();expect(facilities(c).quality.pitch).toBe(w.target);});
@@ -8,3 +8,6 @@ describe("Facility and medical management",()=>{
  it("accounts for members and their discounted tickets",()=>{let c=createCareer("T","corinthians");c=setMembership(c,40,20).career;c.date="2027-02-01";const cash=c.balance;tickMembership(c);expect(c.membership!.members).toBeGreaterThan(0);expect(c.balance).toBe(cash+c.membership!.members*40);expect(ticketIncome(c,1000,100)).toBeLessThan(100000);tickMembership(c);expect(c.balance).toBe(cash+c.membership!.members*40);});
  it("records simulated diagnoses and protected training",()=>{const c=createCareer("T","corinthians"),p=classifyInjury({...c.squad[0]!,injured:true},c.date,"quick");expect(p.medical?.count).toBe(1);expect(p.injuryDays).toBeGreaterThanOrEqual(3);expect(protectedTraining(p,c)).toBe(true);});
 });
+
+it("relocates a match with an unfit pitch without changing the teams",()=>{const c=createCareer("T","corinthians");c.facilities={[c.clubId]:{...facilities(c),quality:{...facilities(c).quality,pitch:20}}};const f={home:c.clubId,away:"flamengo",round:1,date:"2027-03-01"} as import("./career").Fixture;expect(inspectVenue(c,f,"normal",[f])).toBe("relocated");expect(f.home).toBe(c.clubId);expect(f.venueOverride?.neutral).toBe(true);expect(pitchEffects(c,f).quality).toBe(80);});
+it("postpones a storm-affected match only into a free slot before the next game",()=>{const c=createCareer("T","corinthians");const f={home:c.clubId,away:"flamengo",round:1,date:"2027-03-01"} as import("./career").Fixture;expect(inspectVenue(c,f,"storm",[f])).toBe("postponed");expect(f.postponedFrom).toBe("2027-03-01");expect(f.date).toBe("2027-03-03");});
