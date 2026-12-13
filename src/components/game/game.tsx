@@ -1,3 +1,4 @@
+import {classifyInjury} from "@/lib/game/medical-care";
 import {presentationModel} from "@/lib/presentation/view-model";
 import {AnimatedMeter,DynamicTask,FeedbackControls} from "@/components/ui/game-presentation";
 import type { MatchReport } from "@/lib/game/match-report";
@@ -260,7 +261,7 @@ export function Game({ slotId, userId }: Props) {
       {!live&&!quickResult&&!quickSimulation&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
         const formation=normalizeFormation((nf?.home===career.clubId?report?.home.formation:report?.away.formation)??career.formation);
-        const nextCareer = { ...career, formation, teamTactics:career.teamTactics?{...career.teamTactics,formation}:career.teamTactics, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? { ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays } : p; }) };
+        const nextCareer = { ...career, formation, teamTactics:career.teamTactics?{...career.teamTactics,formation}:career.teamTactics, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? (state.injured&&!p.injured?classifyInjury({...p,energy:state.energy,injured:true,injuryDays:state.injuryDays},career.date,"live"):{ ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays }) : p; }) };
         update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards, report));
       }} onClose={() => setLive(null)} />}
     </>}>

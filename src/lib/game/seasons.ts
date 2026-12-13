@@ -1,3 +1,4 @@
+import {recordFacilityMatch} from "./facility-management";
 import {drawRandom as cupDrawRandom,shuffled as cupShuffled} from "./competition-draw";
 import {initialFormat,nextFormat,formatFinished,promotedByPlayoff,isLibertadores,isSudamericana,linkedSouthAmerica,matchdayFormat} from "./matchday-formats";
 import {fixtureGroups} from "./competition-draw";
@@ -588,6 +589,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
     }
   }
   if(f.home!=="BYE"&&f.away!=="BYE"){
+    recordFacilityMatch(c,f);
     trackAnnualMatch(c,f,homeParticipants,awayParticipants);
     recordAiResult(c,f.home,hg,ag,f.date);recordAiResult(c,f.away,ag,hg,f.date);
   }

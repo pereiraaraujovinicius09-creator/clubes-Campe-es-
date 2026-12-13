@@ -1,0 +1,10 @@
+import {describe,it,expect} from "vitest";
+import {createCareer,addDays} from "./career";
+import {facilities,requestFacilityWork,tickFacilities,scheduleArenaEvent,ticketIncome,setMembership,tickMembership,maintainAiFacility,pitchRisk} from "./facility-management";
+import {classifyInjury,protectedTraining} from "./medical-care";
+describe("Facility and medical management",()=>{
+ it("charges once and completes projects only at their scheduled date",()=>{let c=createCareer("T","corinthians");const old=c.balance;c=requestFacilityWork(c,"pitch").career;const w=facilities(c).work!;expect(c.balance).toBe(old-w.cost);c.date=w.approvalOn;tickFacilities(c);expect(facilities(c).work?.stage).toBe("construction");c.date=w.finishOn;tickFacilities(c);expect(facilities(c).work).toBeUndefined();expect(facilities(c).quality.pitch).toBe(w.target);});
+ it("earns event income once and damages pitch",()=>{let c=createCareer("T","corinthians");c.date="2027-01-01";c=scheduleArenaEvent(c).career;const e=facilities(c).events[0]!;expect(e).toBeDefined();const cash=c.balance;c.date=e.date;tickFacilities(c);expect(c.balance).toBe(cash+e.revenue);expect(facilities(c).quality.pitch).toBeLessThan(65);expect(pitchRisk(c)).toBeGreaterThan(1);tickFacilities(c);expect(c.balance).toBe(cash+e.revenue);});
+ it("accounts for members and their discounted tickets",()=>{let c=createCareer("T","corinthians");c=setMembership(c,40,20).career;c.date="2027-02-01";const cash=c.balance;tickMembership(c);expect(c.membership!.members).toBeGreaterThan(0);expect(c.balance).toBe(cash+c.membership!.members*40);expect(ticketIncome(c,1000,100)).toBeLessThan(100000);tickMembership(c);expect(c.balance).toBe(cash+c.membership!.members*40);});
+ it("records simulated diagnoses and protected training",()=>{const c=createCareer("T","corinthians"),p=classifyInjury({...c.squad[0]!,injured:true},c.date,"quick");expect(p.medical?.count).toBe(1);expect(p.injuryDays).toBeGreaterThanOrEqual(3);expect(protectedTraining(p,c)).toBe(true);});
+});

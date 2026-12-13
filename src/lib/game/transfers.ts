@@ -1,3 +1,4 @@
+import {ensureTraits} from "./player-traits";
 import {registrationError} from "./financial-compliance";
 import {buyerUtility,sellerPremium} from "./manager-systems";
 import { CLUBS } from './clubs';
@@ -115,7 +116,7 @@ export function transferPlayer(c: CareerV2, playerId: string, from: string, to: 
   if (to === c.clubId) { const overBudget = budgetError(c, terms.fee + (terms.signingBonus ?? 0), terms.wage); if (overBudget) return { career: c, error: overBudget }; }
   if (to !== c.clubId && terms.fee > Math.round(p.value * (terms.kind === 'loan' ? 0.16 : 1.2))) return { career: c, error: 'O clube recusou o valor pedido.' };
   const until = addDays(c.date, terms.months * 30);
-  const signed = { ...p, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
+  const adapted=ensureTraits(p);const signed = { ...adapted,traits:{...adapted.traits!,adaptation:45,chemistry:45}, clubId: to, wage: terms.wage, signingBonus: terms.signingBonus ?? 0, performanceBonus: terms.performanceBonus ?? 0, contractUntil: terms.kind === 'buy' ? until : p.contractUntil };
   if(from!=='livre')putSquad(next, from, clubSquad(next, from).filter(x => !same(x, p)));
   putSquad(next, to, [...clubSquad(next, to), signed]);
   cash(next, to, -terms.fee); cash(next, from, terms.fee);

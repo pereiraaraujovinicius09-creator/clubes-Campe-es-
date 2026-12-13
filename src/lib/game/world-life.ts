@@ -1,3 +1,4 @@
+import {maintainAiFacility} from "./facility-management";
 import {registerOverdue,settleAiClaims} from "./financial-compliance";
 import type {Club} from './clubs';
 import type {CareerV2,NewsItem} from './career';
@@ -37,6 +38,7 @@ export function settleAiClub(c:CareerV2,club:Club){
   cash[club.id]=available-wagePaid-(expense-payrollDue);
   if(wagePaid<payrollDue)registerOverdue(c,club.id,"Elenco profissional",payrollDue-wagePaid,"wages",old.lastDate);
   settleAiClaims(c,club.id);
+  maintainAiFacility(c,club.id,club.capacity);
  }
  const payroll=c.otherSquads?.[club.id]?.reduce((n,p)=>n+Math.max(0,p.wage),0);
  const payrollWeekly=Math.round(payroll==null?Math.max(0,club.budget)*.003:payroll*12/52),operatingWeekly=Math.round(payrollWeekly+Math.max(0,club.capacity)*.8);

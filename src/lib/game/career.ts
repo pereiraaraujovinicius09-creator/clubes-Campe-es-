@@ -1,3 +1,5 @@
+import {facilities,tickFacilities,tickMembership,ticketIncome,pitchRisk} from "./facility-management";
+import {classifyInjury,medicalDay,medicalRisk,protectedTraining,INJURY_LABEL} from "./medical-care";
 import {fatigue,matchLoad,recoveryLoad,injuryProbability,buyerUtility,dailyEnergy,quickMatchEnergy} from "./manager-systems";
 import {CALENDAR_DAY_MS,waitForUI,calendarDistance,dateSimulationDuration} from "./season-pace";
 import { CLUBS, KIT_BRANDS, clubById } from "./clubs";
@@ -21,7 +23,7 @@ import {tickClubPlan} from "./club-planning";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; medical?:import("./medical-care").MedicalRecord; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
@@ -79,6 +81,8 @@ export type CareerV2 = {
   aiBalances?: Record<string, number>;
   seasonState?: SeasonState;
   finance?: FinanceState;
+  facilities?:Record<string,import("./facility-management").FacilityState>;
+  membership?:import("./facility-management").Membership;
   financialClaims?: Record<string,import("./financial-compliance").FinancialClaim[]>;
   academy?: AcademyState;
   staff?: import('./staff').StaffMember[];
@@ -86,7 +90,7 @@ export type CareerV2 = {
   ledger: { week: string; income: number; expense: number; items: { label: string; value: number }[] }[];
 };
 
-export type SponsorSlot = "Máster" | "Material esportivo" | "Manga" | "Costas" | "Naming rights";
+export type SponsorSlot = "Máster" | "Material esportivo" | "Manga" | "Costas" | "Naming rights" | "Treinamento" | "Placas" | "CT naming rights";
 /** `real` / `brandStatus` describe only the brand identity. Contract values are always simulated. */
 export type Sponsor = { id: string; company: string; slot: SponsorSlot; weekly: number; until: string; real?: boolean; brandStatus?: DataStatus; brandSource?: string | undefined; sector?: string | undefined; bonusWin?: number | undefined; startedAt?: string | undefined };
 export type SponsorOffer = { id: string; company: string; slot: SponsorSlot; weekly: number; weeks: number; expires: string; sector?: string | undefined; bonusWin?: number | undefined; countered?: boolean };
@@ -392,14 +396,15 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);
   next.squad = next.squad.map(p => p.injured
-    ? { ...p, injuryDays: Math.max(0, (p.injuryDays ?? 1) - 1), injured: (p.injuryDays ?? 1) > 1, energy: dailyEnergy(p,next.trainingIntensity) }
+    ? { ...medicalDay(p,next), energy: dailyEnergy(p,next.trainingIntensity) }
     : { ...p, energy: dailyEnergy(p,next.trainingIntensity) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
+  if(weekday===1)next.squad=next.squad.map(p=>{if(!p.traits||p.traits.adaptation>=90)return p;const peers=p.nationality?next.squad.filter(x=>x.id!==p.id&&x.nationality===p.nationality).length:0;return {...p,traits:{...p.traits,adaptation:Math.min(90,p.traits.adaptation+(peers?4:2)),chemistry:Math.min(90,p.traits.chemistry+1)}};});
   next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,next.trainingIntensity,weekday>=1&&weekday<=5)}));
   if (weekday >= 1 && weekday <= 5) next.squad = next.squad.map(p=>{
     if(p.injured || (p.energy??100)<50)return ensurePotential(p);
     const focus=next.trainingFocus?.includes(p.id)??false;
-    const load=next.trainingIntensity??'normal';
+    const load=protectedTraining(p,next)?'recovery':next.trainingIntensity??'normal';
     if(load==='recovery'&&!focus)return p;
     const minutes=load==='recovery'?30:load==='high'?(focus?90:60):(focus?75:45);
     const energy=Math.max(0,(p.energy??100)-(load==='high'?2:0));
@@ -411,6 +416,7 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   const r = seeded(`day:${next.date}:${c.clubId}`);
   processFinanceDay(next); // wages, staff, sponsors, upkeep, installments and interest
   tickClubLife(next,careerClub(next,next.clubId).rating);
+  tickFacilities(next);tickMembership(next);
   tickClubPlan(next);
   processAcademyDay(next); // youth training, scouting, youth competitions and yearly intake
   if (next.stadium.building && next.date >= next.stadium.building.until) {
@@ -521,7 +527,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     const updated={...applyDiscipline(ensureTraits(p),disciplineKey(nf),cards?.[p.id]),minutesPlayed:(p.minutesPlayed??0)+minutes};
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(minutes)updated.fatigue=matchLoad(p,minutes);
-    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)){updated.injured=true;updated.injuryDays=3+Math.floor(seeded("injury-length:"+nf.date+":"+p.id)()*12);next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
+    if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchRisk(next,nf.home)*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
     return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);
@@ -674,7 +680,7 @@ export function useMedicalKit(c: CareerV2): { career: CareerV2; error?: string }
   if (!injured.length) return { career: c, error: "Nenhum jogador está lesionado." };
   const next = structuredClone(c);
   next.consumables = { ...stock, medicalKit: stock.medicalKit - 1 };
-  next.squad = next.squad.map(p => p.injured ? { ...p, injured: false } : p);
+  next.squad = next.squad.map(p => p.injured ? { ...p, injured: false, injuryDays:0, medical:p.medical?{...p.medical,recoveryUntil:addDays(c.date,14)}:undefined } : p);
   return { career: next };
 }
 
@@ -701,7 +707,7 @@ function initialSponsors(clubId: string): Sponsor[] {
   return list.map(s => labelSponsor(clubId, s));
 }
 
-export const SLOT_BASE: Record<SponsorSlot, number> = { "Máster": 1_500_000, "Material esportivo": 750_000, "Manga": 120_000, "Costas": 220_000, "Naming rights": 500_000 };
+export const SLOT_BASE: Record<SponsorSlot, number> = { "Máster": 1_500_000, "Material esportivo": 750_000, "Manga": 120_000, "Costas": 220_000, "Naming rights": 500_000, "Treinamento":140_000,"Placas":75_000,"CT naming rights":180_000 };
 
 function pickSector(r: () => number) {
   const entries = Object.entries(SECTOR_WEIGHTS_2025);
@@ -712,13 +718,16 @@ function pickSector(r: () => number) {
 
 function addSponsorOffer(c: CareerV2, r: () => number) {
   const taken = new Set(c.sponsors.map((s) => s.slot));
-  const slots = (Object.keys(SLOT_BASE) as SponsorSlot[]).filter((s) => s !== "Material esportivo");
+  const slots = (Object.keys(SLOT_BASE) as SponsorSlot[]).filter(s=>!taken.has(s)&&!c.sponsorOffers.some(o=>o.slot===s));
+  if(!slots.length)return;
   const slot = slots[Math.floor(r() * slots.length)]!;
   const pos = computeTable(leagueFixtures(c)).findIndex((x) => x.clubId === c.clubId) + 1;
-  const prestige = (clubById(c.clubId).rating - 60) / 25 + (pos > 0 && pos <= 6 ? 0.2 : 0);
+  const prestige = (careerClub(c,c.clubId).rating - 60) / 25 + (pos > 0 && pos <= 6 ? 0.2 : 0)+(c.clubLife?.fans??65)/250+.08*Math.log10(Math.max(1,c.stadium.capacity)/10000);
   // Máster space is dominated by betting brands in 2025 (IBOPE Repucom); other spaces follow the sector mix.
-  const sector = slot === "Máster" && r() < 0.65 ? "Apostas" : pickSector(r);
-  const pool = SPONSOR_COMPANIES.filter((x) => x.sector === sector);
+  const sector = pickSector(r);
+  const eligible=SPONSOR_COMPANIES.filter(x=>x.sector!=="Apostas");
+  const matching=eligible.filter(x=>x.sector===sector);
+  const pool=matching.length?matching:eligible;
   const company = pool[Math.floor(r() * pool.length)]!.name;
   if (c.sponsors.some((s) => s.company === company) || c.sponsorOffers.some((o) => o.company === company)) return;
   const weekly = Math.round((SLOT_BASE[slot] * Math.max(0.25, prestige) * (0.8 + r() * 0.5)) / 1000) * 1000;
@@ -730,7 +739,7 @@ function addSponsorOffer(c: CareerV2, r: () => number) {
 
 export function acceptSponsor(c: CareerV2, offerId: string): CareerV2 {
   const o = c.sponsorOffers.find((x) => x.id === offerId);
-  if (!o) return c;
+  if (!o||o.expires<c.date||c.sponsors.some(s=>s.slot===o.slot&&s.until>=c.date)) return c;
   const next = structuredClone(c);
   next.sponsors = next.sponsors.filter((s) => s.slot !== o.slot);
   next.sponsors.push({ id: `sp-${o.id}`, company: o.company, slot: o.slot, weekly: o.weekly, until: addDays(c.date, o.weeks * 7), sector: o.sector, bonusWin: o.bonusWin, startedAt: c.date, brandStatus: "simulado", real: false });
@@ -785,8 +794,8 @@ export function gateIncome(c: CareerV2,fixture?:Fixture) {
  const stage=fixture?.formatPhase??"";
  const demand=.72+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
  const priceFactor=Math.max(.2,Math.min(1.18,1.23-ticketPrice/250));
- const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c))*priceFactor)))));
- return {attendance,fill:attendance/capacity,income:attendance*ticketPrice,ticketPrice};
+ const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c)+Math.min(0,(facilities(c).quality.cleanliness-65)*.003))*priceFactor)))));
+ return {attendance,fill:attendance/capacity,income:ticketIncome(c,attendance,ticketPrice),ticketPrice};
 }
 export function nextHomeFixture(c:CareerV2){return allFixtures(c).find(f=>f.home===c.clubId&&f.away!=="BYE"&&f.hg==null);}
 export const EXPANSION = { seats: 5000, cost: 25_000_000, days: 60 };
