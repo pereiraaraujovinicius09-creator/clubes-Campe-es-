@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from "react";
-import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Users,Activity,Flag} from "lucide-react";
+import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Activity,RotateCw} from "lucide-react";
 import {NewPitch} from "./pitch";
 import {StadiumCrowd} from "@/components/game/stadium-crowd";
 import {MatchCommand} from "@/components/game/match-command";
@@ -8,7 +8,7 @@ import {emitFeedback} from "@/lib/presentation/feedback";
 import {captureReplayFrame,openGodotReplay,godotReplayAvailable,type ReplayFrame} from "@/lib/match-new/godot-replay";
 import type {MatchReport} from "@/lib/game/match-report";
 import type {ClubInput,MatchFormation,MatchGoal,MatchSide,SquadInput} from "@/lib/match-new/model";
-import {halfTimePending,matchState,matchResult,type MatchSpeed} from "@/lib/match-new/live-session";
+import {halfTimePending,matchResult} from "@/lib/match-new/live-session";
 import {useLiveSession} from "./use-live-session";
 import {MatchSheet,LiveStats,EventFeed,PlayerCondition,LiveCrest,type SheetView} from "./live-panels";
 import "./match.css";
@@ -27,16 +27,16 @@ export function LiveMatch(props:Props){
  const {home,away,seed,storageKey=seed,managedSide="home",onFinish,onClose}=props;
  const {world,update,dispatch,ready,state,saveKey}=useLiveSession({...props,storageKey,managedSide});
  const [sheet,setSheet]=useState<SheetView|null>(null),[selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null),[replayError,setReplayError]=useState("");
- const wasRunning=useRef<1|2|4|null>(null),finished=useRef(false),feedbackScore=useRef<number|null>(null),frames=useRef<ReplayFrame[]>([]);
+ const wasRunning=useRef(false),finished=useRef(false),feedbackScore=useRef<number|null>(null),frames=useRef<ReplayFrame[]>([]);
  const interval=halfTimePending(world);
- const play=(speed?:MatchSpeed)=>{if(sheet||interval)return;dispatch({type:"SPEED",speed:speed??(world.running?0:world.playbackSpeed??1)});};
- const open=(view:SheetView)=>{wasRunning.current=world.running?(world.playbackSpeed??1):null;dispatch({type:"SPEED",speed:0});setSheet(view);};
- const closeSheet=()=>{setSheet(null);if(wasRunning.current&&!interval)dispatch({type:"SPEED",speed:wasRunning.current});wasRunning.current=null;};
+ const play=()=>{if(sheet||interval)return;dispatch({type:"TOGGLE"});};
+ const open=(view:SheetView)=>{wasRunning.current=world.running;dispatch({type:"SPEED",speed:0});setSheet(view);};
+ const closeSheet=()=>{setSheet(null);if(wasRunning.current&&!interval)dispatch({type:"SPEED",speed:1});wasRunning.current=false;};
  const close=()=>{if(!world.finished&&(world.elapsed>0||world.running))return;if(world.finished)try{localStorage.removeItem(saveKey);}catch{}onClose();};
  useEffect(()=>{if(!ready)return;const n=world.score.home+world.score.away;if(feedbackScore.current!==null&&n>feedbackScore.current)emitFeedback("goal",storageKey+":"+n);feedbackScore.current=n;},[ready,world.score.home,world.score.away,storageKey]);
  useEffect(()=>{if(!ready||!godotReplayAvailable())return;const frame=captureReplayFrame(world);if(frames.current.at(-1)?.tick===frame.tick)frames.current[frames.current.length-1]=frame;else {frames.current.push(frame);if(frames.current.length>100)frames.current.shift();}},[ready,world]);
  useEffect(()=>{if(ready&&world.finished&&!finished.current){finished.current=true;onFinish(matchResult(world,managedSide));}},[ready,world.finished,onFinish,managedSide]);
- useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(sheet){setSheet(null);wasRunning.current=null;}else if(!world.elapsed&&!world.running&&!interval)onClose();dispatch({type:"SPEED",speed:0});};const key=(e:KeyboardEvent)=>{if(e.code==="Space"&&!sheet&&!interval&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target as HTMLElement)?.tagName??"")){e.preventDefault();dispatch({type:"TOGGLE"});}};window.addEventListener("ccw-android-back",back);window.addEventListener("keydown",key);return()=>{window.removeEventListener("ccw-android-back",back);window.removeEventListener("keydown",key);};},[sheet,interval,world.elapsed,world.running,onClose,dispatch]);
+ useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(sheet){setSheet(null);wasRunning.current=false;}else if(!world.elapsed&&!world.running&&!interval)onClose();dispatch({type:"SPEED",speed:0});};const key=(e:KeyboardEvent)=>{if(e.code==="Space"&&!sheet&&!interval&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target as HTMLElement)?.tagName??"")){e.preventDefault();dispatch({type:"TOGGLE"});}};window.addEventListener("ccw-android-back",back);window.addEventListener("keydown",key);return()=>{window.removeEventListener("ccw-android-back",back);window.removeEventListener("keydown",key);};},[sheet,interval,world.elapsed,world.running,onClose,dispatch]);
  const replay=async()=>{dispatch({type:"SPEED",speed:0});setReplayError("");try{await openGodotReplay(world,frames.current);}catch{setReplayError("Replay indisponível. A partida continua salva.");}};
  const athlete=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):undefined;
  if(!ready)return <ProgressLoading title="PREPARANDO A PARTIDA" stage="Motor de jogo"/>;
@@ -44,11 +44,11 @@ export function LiveMatch(props:Props){
  <header className="al-header">
   <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span>AETHER <i/> MATCHDAY</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
   <div className="al-scoreboard"><div className="al-team"><LiveCrest club={home}/><b title={home.name}>{home.short}</b></div><div className="al-score"><strong>{state.homeGoals}<i>:</i>{state.awayGoals}</strong><span>{String(state.minute).padStart(2,"0")}′ {world.half===2&&world.added>0?" · +"+world.added:""}</span></div><div className="al-team"><LiveCrest club={away}/><b title={away.name}>{away.short}</b></div></div>
-  <div className="al-speed" role="group" aria-label="Velocidade da partida">{([0,1,2,4] as const).map(s=><button key={s} aria-label={s===0?"Pausar partida":s+"x"} aria-pressed={state.speed===s} disabled={world.finished||interval||!!sheet} onClick={()=>play(s)}>{s===0?<Pause size={17}/>:s+"x"}</button>)}</div>
+  <div className="al-play-control"><button type="button" className="al-play" aria-label={world.running?"Pausar partida":world.elapsed?"Retomar partida":"Iniciar partida"} disabled={world.finished||interval||!!sheet} onClick={play}>{world.running?<Pause size={18}/>:<Play size={18}/>}<span>{world.running?"Pausar":world.elapsed?"Retomar":"Iniciar"}</span></button></div>
  </header>
  <main className="al-main">
   <section className="al-field-card"><header><span><i data-running={world.running}/>{world.running?"AO VIVO":interval?"INTERVALO":world.finished?"ENCERRADO":"PAUSADO"}</span><b>{world.clubs[world.ball.side].short} · {state.zone}</b></header>
-   <div className="al-pitch"><NewPitch world={world} showControls={false} speed={world.playbackSpeed??1} onPlayer={(side,id)=>setSelected({side,id})} onPlay={()=>play()} onSpeed={()=>play(world.playbackSpeed===1?2:world.playbackSpeed===2?4:1)} onTactics={()=>open("plan")}/></div>
+   <div className="al-pitch"><NewPitch world={world} showControls={false} speed={1} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onTactics={()=>open("plan")}/></div>
    {athlete&&<div className="al-player-pop"><PlayerCondition player={athlete}/><button aria-label="Fechar jogador" onClick={()=>setSelected(null)}><X size={18}/></button></div>}
    <div className="al-mini-stats"><div><small>POSSE</small><b>{state.homePossession}% · {state.awayPossession}%</b></div><div><small>xG</small><b>{world.stats.home.xg.toFixed(2)} · {world.stats.away.xg.toFixed(2)}</b></div><div><small>CHUTES</small><b>{world.stats.home.shots} · {world.stats.away.shots}</b></div></div><div className="al-pressure" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(50+world.momentum/2)}><i style={{width:(50+world.momentum/2)+"%"}}/></div>
   </section>
@@ -59,6 +59,7 @@ export function LiveMatch(props:Props){
  {replayError&&<p className="al-replay-error" role="alert">{replayError}</p>}
  {sheet&&!interval&&<MatchSheet key={sheet} initial={sheet} world={world} side={managedSide} dispatch={dispatch} onClose={closeSheet}/>}
  {interval&&<MatchCommand world={world} side={managedSide} initialView="advice" update={update} onClose={()=>{}} onContinue={()=>dispatch({type:"RESUME_HALF"})}/>}
+ <div className="al-landscape-notice" role="status"><RotateCw size={34}/><h2>Gire o celular</h2><p>O estádio foi feito para jogar na horizontal.</p><small>A partida fica pausada até você retomar.</small></div>
  {world.finished&&!sheet&&<div className="al-finish"><section><Trophy size={36}/><small>AETHER / APITO FINAL</small><h2>{home.short} {state.homeGoals} : {state.awayGoals} {away.short}</h2><LiveStats world={world}/><button onClick={close}>Voltar à carreira</button></section></div>}
  </div>;
 }

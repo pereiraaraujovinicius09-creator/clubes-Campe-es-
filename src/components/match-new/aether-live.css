@@ -3,7 +3,7 @@
 .aether-live *, .aether-live *:before,.aether-live *:after{box-sizing:border-box}.aether-live button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-width:0}.aether-live button:disabled{opacity:.4;cursor:default}.aether-live button:focus-visible{outline:2px solid #10B981;outline-offset:1px}
 .al-header{display:grid;gap:4px;padding:6px 10px 8px;background:#131c2a;border-bottom:1px solid var(--al-line);min-width:0}.al-header-top{display:flex;gap:6px;align-items:center;justify-content:space-between;min-width:0}.al-header-top button,.al-sheet header button{display:grid;place-items:center;border:1px solid var(--al-line);background:#192436;border-radius:9px;width:40px;height:40px;flex:none}.al-header-top>span{flex:1;text-align:center;font-size:10px;font-weight:850;letter-spacing:.16em;color:var(--al-muted)}.al-header-top>span i{display:inline-block;width:5px;height:5px;background:#10b981;border-radius:50%;vertical-align:middle}.al-header-top>b{font-size:11px;padding:5px 8px;background:#192436;border:1px solid var(--al-line);border-radius:7px;color:#a1f5d9}
 .al-scoreboard{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:5px}.al-team{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}.al-team>b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.al-team:last-child{flex-direction:row-reverse}.al-crest{height:36px;width:36px;display:grid;place-items:center;background:#202e40;border:2px solid #8193ab;border-radius:11px;font-size:10px;overflow:hidden;flex:none}.al-crest img{width:100%;height:100%;object-fit:contain}.al-score{display:grid;justify-items:center;gap:1px}.al-score strong{display:flex;gap:8px;align-items:center;font-size:38px;font-weight:950;letter-spacing:-.045em;line-height:1}.al-score strong i{color:#8092a5;font-size:24px;font-style:normal}.al-score>span{font-size:12px;font-weight:800;color:#a1f5d9}
-.al-speed{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#0b111a;border:1px solid var(--al-line);border-radius:10px;padding:3px}.al-speed button{display:grid;place-items:center;min-height:40px;border:0;border-radius:8px;background:transparent;color:#aebcd0;font-size:14px;font-weight:800}.al-speed button[aria-pressed=true]{background:#10b981;color:#061c16}
+
 .al-main{display:grid;grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:7px;padding:7px;min-height:0;min-width:0;overflow:hidden}.al-field-card,.al-feed-card{display:flex;flex-direction:column;gap:5px;min-width:0;min-height:0;overflow:hidden;background:#131c2a;border:1px solid var(--al-line);border-radius:13px;padding:8px}.al-field-card>header,.al-feed-card>header{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;font-size:11px}.al-field-card>header span{display:flex;align-items:center;gap:5px;color:#aab9cc;font-size:10px;font-weight:850}.al-field-card>header span i{width:6px;height:6px;border-radius:50%;background:#8a99aa}.al-field-card>header span i[data-running=true]{background:#22c55e}.al-field-card>header b{color:#dce7f2;font-size:10px}.al-pitch{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;border-radius:9px;background:#102b23}.aether-live .al-pitch>.arena-field{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important;border-radius:9px!important;overflow:hidden}.aether-live .al-pitch canvas,.aether-live .al-pitch .ccw-pixi-host{display:block!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important}.al-mini-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none}.al-mini-stats>div{display:grid;justify-items:center;gap:2px;padding:5px 2px;background:#192436;border-radius:7px}.al-mini-stats small{font-size:9px;font-weight:850;color:#aab9cc}.al-mini-stats b{font-size:12px;white-space:nowrap}.al-pressure{height:5px;border-radius:3px;overflow:hidden;background:#40556e;flex:none}.al-pressure i{display:block;height:100%;background:#10b981}
 .al-feed-card>header>div{display:flex;align-items:center;gap:6px}.al-feed-card h2{font-size:14px;margin:0;font-weight:850}.al-feed-card header button{min-height:40px;padding:4px 9px;border-radius:8px;border:1px solid var(--al-line);background:#192436;color:#c0e6d9;font-size:11px}.al-events{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.al-events li{display:flex;gap:8px;align-items:flex-start;padding:7px;background:#192436;border-left:3px solid #62758e;border-radius:7px;flex:none}.al-events li[data-event=GOAL]{border-left-color:#22c55e;background:#13362e}.al-events li[data-event=YELLOW_CARD]{border-left-color:#f59e0b}.al-events li[data-event=RED_CARD],.al-events li[data-event=INJURY]{border-left-color:#ef4444}.al-events li[data-event=SUB]{border-left-color:#10b981}.al-events time{font-weight:850;color:#d5e3f0;font-size:12px;min-width:25px}.al-events li>div{flex:1;min-width:0}.al-events small{display:block;color:#9eb4c7;font-size:9px;letter-spacing:.08em;font-weight:850}.al-events p{margin:2px 0 0;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
 .al-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;padding:7px 9px;background:#131c2a;border-top:1px solid var(--al-line)}.al-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:1px solid var(--al-line);background:#192436;min-height:51px;font-size:11px;font-weight:800}.al-actions button:first-child{background:#10b981;color:#061c16}.al-actions button span{white-space:nowrap}.al-actions button b{background:#25364a;padding:2px 4px;border-radius:4px;color:#a1f5d9;font-size:10px}
@@ -19,3 +19,40 @@
 
 /* A live sheet is the only control surface; the old pitch action buttons are hidden by the renderer. */
 .al-sheet-body>.al-events{max-height:65dvh}.al-sheet-body>.tactical-editor{max-width:100%;min-width:0}.al-sheet-body .te-bench-list{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}.al-sheet-body .cc-plan-advanced select{max-width:100%;}.al-sheet-body .cc-command-select select{min-width:0;max-width:100%;}.al-header .al-scoreboard{min-width:0}.al-sheet-body .cc-individual>article{min-width:0}
+
+/* Aether Matchday: landscape stadium is the primary surface. */
+.al-play-control{display:flex;justify-content:flex-end;min-width:0}
+.aether-live .al-play{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;min-width:100px;padding:7px 13px;border:1px solid #10b981;border-radius:9px;background:#10b981;color:#061c16;font-size:12px;font-weight:850}
+.al-landscape-notice{display:none}
+@media(orientation:landscape){
+ .al-header{grid-template-columns:minmax(0,.8fr) minmax(190px,1.3fr) minmax(105px,.65fr);gap:8px;padding:4px 10px}
+ .al-header-top button{width:40px;min-height:40px}
+ .al-main{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:7px;padding:6px}
+ .al-field-card{padding:6px;gap:4px}
+ .al-feed-card{padding:6px;gap:4px}
+ .al-field-card>header{min-height:16px}
+ .al-mini-stats{gap:3px}
+ .al-mini-stats>div{display:flex;justify-content:center;align-items:center;gap:5px;padding:4px 2px}
+ .al-mini-stats small{font-size:9px}.al-mini-stats b{font-size:11px}
+ .al-actions{padding:5px 9px}
+ .al-actions button{min-height:40px}
+ .al-sheet{max-width:min(92vw,760px)}
+ .al-play-control{justify-self:end}
+}
+@media(orientation:landscape) and (max-height:380px){
+ .al-header{padding:3px 7px;gap:5px}
+ .al-main{padding:4px;gap:5px}
+ .al-field-card,.al-feed-card{padding:5px;gap:3px}
+ .al-actions{padding:4px 6px}
+ .al-mini-stats>div{padding:3px 1px}
+ .al-feed-card h2{font-size:12px}
+ .al-feed-card header button{font-size:10px;padding:3px 5px}
+ .al-events li{padding:5px;gap:5px}
+ .al-events p{font-size:11px}
+}
+@media(orientation:portrait){
+ .al-landscape-notice{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0B111A;color:#f4f7fb}
+ .al-landscape-notice svg{color:#10b981}
+ .al-landscape-notice h2{font-size:23px;font-weight:850;margin:0}
+ .al-landscape-notice p,.al-landscape-notice small{margin:0;color:#aab9cc}
+}

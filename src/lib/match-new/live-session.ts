@@ -53,3 +53,12 @@ export function matchResult(w:MatchWorld,side:MatchSide){
  const report:MatchReport={version:1,mode:"live",shots:w.shotHistory,home:{...w.stats.home,possession:view.homePossession,formation:w.clubs.home.formation},away:{...w.stats.away,possession:view.awayPossession,formation:w.clubs.away.formation}};
  return {home:w.score.home,away:w.score.away,goals:w.goals,report,squad:players.map(p=>({id:p.id,energy:Math.round(p.energy),injured:p.injured,injuryDays:p.injuryDays??0})),lineupIds:c.starters.map(p=>p.id),positions:c.anchors,playedMinutes:Object.fromEntries(Object.entries(w.playingTicks??{}).map(([id,ticks])=>[id,Math.round(ticks/18)])),cards:Object.fromEntries(players.filter(p=>p.yellow||p.red).map(p=>[p.id,{yellow:p.yellow,red:p.red}]))};
 }
+
+/** The watched match uses one fixed tick per original 85 ms interval.
+ * Accelerated simulations may still use reduceLive internally, but never this
+ * entry point. Old snapshots keep every football field and lose only the speed. */
+export const normalLivePace=(w:MatchWorld):MatchWorld=>w.playbackSpeed===1?w:{...w,playbackSpeed:1};
+export function reduceNormalLive(w:MatchWorld,action:LiveAction):MatchWorld{
+ const normal=normalLivePace(w);
+ return reduceLive(normal,action.type==="SPEED"?{type:"SPEED",speed:action.speed===0?0:1}:action);
+}

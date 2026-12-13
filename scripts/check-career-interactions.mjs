@@ -148,7 +148,7 @@ console.log("Real bundled career navigation passed "+width+"x"+height);await pag
 }
 // Test the real bundled live-match route using the original persisted match format.
 const liveFixture=JSON.parse(readFileSync("/tmp/ccw-browser-career-live.json","utf8"));
-for(const [width,height] of [[360,640],[390,844],[430,932],[867,400]]){
+for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
@@ -192,12 +192,16 @@ for(const [width,height] of [[360,640],[390,844],[430,932],[867,400]]){
  await match.getByRole("button",{name:"Estatísticas",exact:true}).click();
  const stat=page.getByRole("dialog",{name:"Estatísticas"});await stat.waitFor();await check(".al-sheet","Statistics bottom sheet");
  await stat.getByRole("button",{name:"Voltar à partida"}).click();
- await match.getByRole("button",{name:"4x",exact:true}).click();
+ if(await match.getByRole("button",{name:/^[124]x$/}).count())throw Error("Speed selectors must not exist in a normal watched match");
+ const stadium=await check(".al-pitch","Preserved stadium"),feed=await check(".al-feed-card","Side event feed");
+ if(stadium.width<=feed.width||stadium.width<width*.55)throw Error("Stadium must dominate landscape match");
+ await match.getByRole("button",{name:"Retomar partida",exact:true}).click();
  await page.waitForFunction(({key,elapsed})=>JSON.parse(localStorage.getItem(key)).elapsed>elapsed,{key:liveFixture.key,elapsed:snapshot.elapsed},{timeout:12000});
  await match.getByRole("button",{name:"Pausar partida"}).click();
- await match.getByRole("button",{name:"Pausar partida"}).waitFor();
+ await match.getByRole("button",{name:"Retomar partida"}).waitFor();
+ now=await saved();if(now.playbackSpeed!==1||now.running)throw Error("Normal playback or pause not persisted");
  if(errors.length)throw Error("Aether Matchday JS error "+errors.join("; "));
- console.log("REAL AETHER MATCHDAY "+width+"x"+height+" viewport, tactics, substitution, stats and speed passed");
+ console.log("REAL AETHER MATCHDAY "+width+"x"+height+" landscape stadium, tactics, substitution, stats and normal pace passed");
  await page.close();
 }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
