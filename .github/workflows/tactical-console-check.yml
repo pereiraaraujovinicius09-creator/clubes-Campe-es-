@@ -1,0 +1,40 @@
+name: Tactical Console - validation
+on:
+  push:
+    branches: ["redesign/ui-from-zero"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bun install --frozen-lockfile
+      - run: python3 scripts/prepare-transfermarkt-positions.py
+      - name: Engine and new console regression
+        run: bun run test -- src/components/tactical-console/console.test.tsx src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/slot-sync.test.ts src/lib/game/standings-regression.test.ts src/lib/game/national-career.test.ts src/lib/game/transfers.test.ts src/lib/game/professional-career.test.ts src/lib/match-new/live-session.test.ts src/test/match-engine.test.ts src/lib/native-google-auth.test.ts
+      - name: Compile Android web bundle
+        run: bunx --no-install vite build --config vite.android.config.ts --mode android
+      - name: Generate real career test fixture
+        run: CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
+      - name: Verify actual new console in Chromium
+        run: |
+          mkdir -p /tmp/ccw-layout-test
+          npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
+          /tmp/ccw-layout-test/node_modules/.bin/playwright install chromium
+          if ! node -e 'require("/tmp/ccw-layout-test/node_modules/playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))'; then
+            /tmp/ccw-layout-test/node_modules/.bin/playwright install-deps chromium
+          fi
+          node scripts/check-tactical-console.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Tactical-console-screens
+          path: /tmp/ccw-layout-screens
+          if-no-files-found: ignore
