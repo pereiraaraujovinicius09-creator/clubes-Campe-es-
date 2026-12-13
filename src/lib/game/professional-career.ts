@@ -4,12 +4,14 @@ import {allFixtures,careerClub} from "./seasons";
 import {worldCoach,coachTactics,type AiCoach,type CoachStyle} from "./world-coaches";
 import {worldState} from "./world-life";
 import {storeWorldCondition,moveWorldCondition} from "./world-condition";
-import {book} from "./finance";
+import {book,payroll,finance,payInstallments} from "./finance";
+import {worldCommerce} from "./world-commercial";
+import {tickProperty} from "./property-office";
 export type CareerRole="president"|"coach"|"both";
 export const ROLE_LABEL:Record<CareerRole,string>={president:"Presidente",coach:"Treinador",both:"Presidente e treinador"};
 export type JobOffer={id:string;clubId:string;role:CareerRole;date:string;expires:string;reason:string};
 const keys=["debt","finance","stadium","sponsors","sponsorAccounts","sponsorOffers","propertyOffice","membership","academy","staff","ledger","clubLife","dressingRoom","clubPlan","medicalPlans","trainingFocus","trainingIntensity","formation","teamTactics","lineupIds","lineupPositions"] as const;
-type ClubArchive=Pick<CareerV2,typeof keys[number]>&{left:string};
+type ClubArchive=Pick<CareerV2,typeof keys[number]>&{left:string;lastEconomicDate?:string};
 export type ProfessionalCareer={role:CareerRole;since:string;coachRep:number;presidentRep:number;offers:JobOffer[];history:{clubId:string;role:CareerRole;from:string;until:string;reason:string}[];archives:Record<string,ClubArchive>;lastReview?:string;delegatedCoach?:AiCoach;requests?:{date:string;text:string;status:"pending"|"accepted"|"rejected"}[]};
 export function profession(c:CareerV2):ProfessionalCareer{return c.profession??{role:c.managerProfile?.role??"both",since:c.date,coachRep:40,presidentRep:40,offers:[],history:[],archives:{}};}
 export const roleOf=(c:CareerV2)=>profession(c).role;
@@ -30,7 +32,38 @@ export function tickProfession(c:CareerV2){const p=store(c);applyDelegatedCoach(
  if(canPreside(c))p.presidentRep=clamp(p.presidentRep+(c.balance>0?.45:-.5)-(c.financialClaims?.[c.clubId]?.some(x=>x.remaining>0)?.3:0));
  if(p.offers.length>=3||Math.max(p.coachRep,p.presidentRep)<43)return;
  const ids=[...new Set(allFixtures(c).filter(f=>f.hg==null&&f.date>=c.date).flatMap(f=>[f.home,f.away]))].filter(id=>id!==c.clubId&&id!=="BYE"&&!p.offers.some(o=>o.clubId===id)&&careerClub(c,id).rating<=Math.max(65,Math.max(p.coachRep,p.presidentRep)+25));if(!ids.length)return;const r=seeded("job:"+c.manager+":"+c.date);if(r()>.4)return;const role:CareerRole=p.coachRep>=p.presidentRep?"coach":"president",clubId=ids[Math.floor(r()*ids.length)]!;p.offers.push({id:"job-"+c.date+"-"+clubId,clubId,role,date:c.date,expires:addDays(c.date,21),reason:role==="coach"?"Convite da direção":"Convite para nomeação administrativa simulada"});announce(c,"job-"+c.date,"Nova oportunidade profissional",careerClub(c,clubId).name+" · "+ROLE_LABEL[role]);}
-export function acceptCareerOffer(c:CareerV2,id:string){const o=profession(c).offers.find(x=>x.id===id);if(!o||o.expires<c.date||o.clubId===c.clubId)return{career:c,error:"Proposta indisponível."};if(!allFixtures(c).some(f=>f.hg==null&&f.date>=c.date&&(f.home===o.clubId||f.away===o.clubId)))return{career:c,error:"Clube sem calendário ativo."};const n=structuredClone(c),state=store(n),from=n.clubId,to=o.clubId,roster=aiSquad(n,to);if(roster.length<11)return{career:c,error:"Elenco indisponível."};const archived={left:n.date} as ClubArchive;for(const k of keys)Object.assign(archived,{[k]:structuredClone(n[k])});state.archives[from]=archived;state.history.push({clubId:from,role:state.role,from:state.since,until:n.date,reason:"Nova oportunidade"});(n.otherSquads??={})[from]=n.squad;for(const player of n.squad)storeWorldCondition(n,player);(n.aiBalances??={})[from]=n.balance;const fresh=createCareer(n.manager,to),saved=state.archives[to];for(const k of keys)Object.assign(n,{[k]:structuredClone(saved?saved[k]:fresh[k])});n.clubId=to;n.squad=roster;n.balance=n.aiBalances[to]??careerClub(n,to).budget;delete n.otherSquads[to];delete n.aiBalances[to];for(const player of roster)moveWorldCondition(n,player,to);const ai=n.worldLife?.clubs[to];if(ai&&!saved)n.sponsors=[{id:"world-master-"+to,company:ai.sponsor.name,slot:"Máster",weekly:ai.sponsor.weekly,until:ai.sponsor.until,startedAt:ai.sponsor.start,brandStatus:"simulado"}];if(n.worldLife?.clubs)delete n.worldLife.clubs[to];n.lineupIds=undefined;n.lineupPositions=undefined;n.negotiations=[];n.offers=[];n.marketSaleList=[];n.marketWatchlist=[];n.transferredIn=roster.map(p=>p.id);n.transferredOut=[];n.moments={initialized:true,pending:[],seen:n.moments?.seen??[]};state.role=o.role;state.since=n.date;if(o.role!=="coach"&&n.institutions?.[to]){n.institutions[to]!.status="active";n.institutions[to]!.termUntil=addDays(n.date,1095);}state.delegatedCoach=undefined;state.offers=[];state.requests=[];n.profession=state;applyDelegatedCoach(n);n.market=refreshMarket(n,n.date);announce(n,"new-job-"+n.date+"-"+to,"Novo capítulo profissional",careerClub(n,to).name+" · "+ROLE_LABEL[o.role]);return{career:n};}
+export function acceptCareerOffer(c:CareerV2,id:string){const o=profession(c).offers.find(x=>x.id===id);if(!o||o.expires<c.date||o.clubId===c.clubId)return{career:c,error:"Proposta indisponível."};if(!allFixtures(c).some(f=>f.hg==null&&f.date>=c.date&&(f.home===o.clubId||f.away===o.clubId)))return{career:c,error:"Clube sem calendário ativo."};const n=structuredClone(c),state=store(n),from=n.clubId,to=o.clubId,roster=aiSquad(n,to);if(roster.length<11)return{career:c,error:"Elenco indisponível."};const archived={left:n.date,lastEconomicDate:n.date} as ClubArchive;for(const k of keys)Object.assign(archived,{[k]:structuredClone(n[k])});state.archives[from]=archived;state.history.push({clubId:from,role:state.role,from:state.since,until:n.date,reason:"Nova oportunidade"});(n.otherSquads??={})[from]=n.squad;for(const player of n.squad)storeWorldCondition(n,player);(n.aiBalances??={})[from]=n.balance;handoverCommerce(n,from);const fresh=createCareer(n.manager,to),saved=state.archives[to];for(const k of keys)Object.assign(n,{[k]:structuredClone(saved?saved[k]:fresh[k])});n.clubId=to;n.squad=roster;n.balance=n.aiBalances[to]??careerClub(n,to).budget;delete n.otherSquads[to];delete n.aiBalances[to];for(const player of roster)moveWorldCondition(n,player,to);const ai=n.worldLife?.clubs[to],commerce=n.worldLife?.commerce?.[to];if(ai){n.sponsors=[{id:"world-master-"+to,company:ai.sponsor.name,slot:"Máster",weekly:ai.sponsor.weekly,until:ai.sponsor.until,startedAt:ai.sponsor.start,brandStatus:"simulado"},...(commerce?.slots??[]).filter(x=>x.until>=n.date).map((x,i)=>({id:"world-slot-"+to+"-"+i,company:x.name,slot:x.slot as CareerV2["sponsors"][number]["slot"],weekly:x.weekly,until:x.until,brandStatus:"simulado" as const}))];n.sponsorAccounts=undefined;}if(commerce)n.membership={...n.membership,price:commerce.price,discount:commerce.discount,members:commerce.members,lastDate:n.date};delete state.archives[to];if(n.worldLife?.clubs)delete n.worldLife.clubs[to];n.lineupIds=undefined;n.lineupPositions=undefined;n.negotiations=[];n.offers=[];n.marketSaleList=[];n.marketWatchlist=[];n.transferredIn=roster.map(p=>p.id);n.transferredOut=[];n.moments={initialized:true,pending:[],seen:n.moments?.seen??[]};state.role=o.role;state.since=n.date;if(o.role!=="coach"&&n.institutions?.[to]){n.institutions[to]!.status="active";n.institutions[to]!.termUntil=addDays(n.date,1095);}state.delegatedCoach=undefined;state.offers=[];state.requests=[];n.profession=state;applyDelegatedCoach(n);n.market=refreshMarket(n,n.date);announce(n,"new-job-"+n.date+"-"+to,"Novo capítulo profissional",careerClub(n,to).name+" · "+ROLE_LABEL[o.role]);return{career:n};}
 const footballTabs=new Set(["elenco","escalacao","condicao","tatica","treino","desempenho","plantel"]);
 const administrativeTabs=new Set(["mercado","financas","clube","gestao","estadio","planejamento","equipe"]);
 export function allowedManualUpdate(c:CareerV2,next:CareerV2,tab:string){if(canPreside(c)&&canCoach(c))return true;if(!canCoach(c)&&footballTabs.has(tab))return false;if(!canPreside(c)&&administrativeTabs.has(tab))return false;if(!canPreside(c)){const compact=(x:CareerV2)=>JSON.stringify([x.balance,x.debt,x.finance,x.sponsors,x.stadium,x.propertyOffice,x.membership,x.staff,x.squad.map(p=>[p.id,p.wage,p.contractUntil])]);if(compact(c)!==compact(next))return false;}return true;}
+
+/** Keep the commercial state when a human-controlled club returns to AI control. */
+function handoverCommerce(c:CareerV2,id:string){
+ const state=worldState(c),master=c.sponsors.find(s=>s.slot==="Máster"&&s.until>=c.date),commerce=worldCommerce(c,id);
+ commerce.lastDate=c.date;commerce.lastMonth=c.date.slice(0,7);commerce.fans=c.clubLife?.fans??commerce.fans;commerce.members=c.membership?.members??commerce.members;commerce.price=c.membership?.price??commerce.price;commerce.discount=c.membership?.discount??commerce.discount;
+ commerce.slots=c.sponsors.filter(s=>s.slot!=="Máster"&&s.until>=c.date).map(s=>({slot:s.slot,name:s.company,weekly:s.weekly,until:s.until,arrears:0}));
+ const payrollWeekly=Math.round(payroll(c)*12/52);
+ state.clubs[id]={lastDate:c.date,sponsor:master?{name:master.company,weekly:master.weekly,start:master.startedAt??c.date,until:master.until}:{name:"Sem contrato",weekly:0,start:c.date,until:c.date},payrollWeekly,operatingWeekly:payrollWeekly+Math.round(c.stadium.capacity*9)};
+}
+/** Existing AI payroll/sponsors continue in world-life. This routine handles
+ * former managed clubs' additional debt and property obligations without
+ * duplicating those operating costs or mutating the current club's finances. */
+export function tickArchivedClubs(c:CareerV2){
+ const archives=c.profession?.archives;if(!archives)return;
+ for(const [id,a] of Object.entries(archives)){
+  if(id===c.clubId||a.lastEconomicDate===c.date)continue;
+  const start=a.lastEconomicDate??a.left;if(start>=c.date)continue;
+  const shadow={...c,...a,clubId:id,date:start,balance:c.aiBalances?.[id]??careerClub(c,id).budget,squad:c.otherSquads?.[id]??[],news:[],ledger:a.ledger??[],finance:a.finance,propertyOffice:a.propertyOffice,facilities:c.facilities} as CareerV2;
+  // A daily career tick normally processes one day; old archives catch up in
+  // bounded chunks. Keep the checkpoint until all elapsed dates are handled.
+  for(let i=0;i<31&&shadow.date<c.date;i++){
+   shadow.date=addDays(shadow.date,1);
+   if(shadow.date.endsWith("-01"))payInstallments(shadow);
+   if(shadow.propertyOffice){
+    for(const project of shadow.propertyOffice.projects)if(project.stage==="board"){project.stage="permit";project.nextDate=addDays(shadow.date,30);}
+    tickProperty(shadow);
+   }
+  }
+  a.lastEconomicDate=shadow.date;a.finance=shadow.finance;a.debt=shadow.debt;a.ledger=shadow.ledger;a.propertyOffice=shadow.propertyOffice;c.facilities=shadow.facilities;(c.aiBalances??={})[id]=shadow.balance;
+ }
+}

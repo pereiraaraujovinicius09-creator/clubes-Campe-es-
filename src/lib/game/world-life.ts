@@ -44,7 +44,7 @@ export function settleAiClub(c:CareerV2,club:Club){
   maintainAiFacility(c,club.id,club.capacity);
  }
  const payroll=c.otherSquads?.[club.id]?.reduce((n,p)=>n+Math.max(0,p.wage),0);
- const payrollWeekly=Math.round(payroll==null?Math.max(0,club.budget)*.003:payroll*12/52),operatingWeekly=Math.round(payrollWeekly+Math.max(0,club.capacity)*.8);
+ const payrollWeekly=Math.round(payroll==null?Math.max(0,club.budget)*.003:payroll*12/52),operatingWeekly=Math.round(payrollWeekly+Math.max(0,club.capacity)*(c.profession?.archives[club.id]?9:.8));
  if(old&&old.sponsor.until>c.date){s.clubs[club.id]={...old,lastDate:c.date,operatingWeekly,payrollWeekly};return;}
  const sponsor=contract(c,club);s.clubs[club.id]={lastDate:c.date,sponsor,operatingWeekly,payrollWeekly};
  worldEvent(c,{id:'world-sponsor-'+club.id+'-'+c.date,date:c.date,kind:'info',title:club.name+(old?' fecha novo patrocínio':' anuncia patrocinador máster'),body:sponsor.name+' (marca fictícia) · '+money(sponsor.weekly)+' por semana · até '+sponsor.until+'. Receita e despesas são simuladas no caixa do clube.'});

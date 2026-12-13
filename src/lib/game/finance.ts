@@ -172,7 +172,7 @@ export function amortize(c: CareerV2, amount: number, debtId?: string): { career
   return { career: next };
 }
 
-function payInstallments(c: CareerV2) {
+export function payInstallments(c: CareerV2) {
   const f = finance(c);
   let total = 0;
   for (const d of f.debts) {
