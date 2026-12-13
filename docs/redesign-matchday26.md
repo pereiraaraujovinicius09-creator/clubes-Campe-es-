@@ -6,3 +6,5 @@ New launcher layout and styling for career library, creator, roster, market, aca
 
 ## Third slice
 Dedicated national-team office with live existing call-up, formations, fixtures, group tables and historical tournament controls; direct entry through competitions directory. Existing incomplete qualification systems remain labeled. Added scrolling and presentation for professional and operations offices, authentication and pre-match. No new competition or gameplay logic. Visual device checks and individual deep subpage reconstruction remain open.
+
+Regression follow-up: retained the three established department headings after exact-text tests failed; added a national office empty-state test and a shortcut from professional office. No tests removed.
