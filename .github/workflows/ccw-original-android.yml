@@ -2,7 +2,7 @@ name: APK original Clube Campeão
 on:
   push:
     branches: ['release/official-world-211']
-    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','data/official-world-drive-id.txt','.github/workflows/ccw-original-android.yml']
+    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','data/official-world-drive-id.txt','data/official-world-chunks.json','data/world-chunks/**','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           ready=true
-          if [ ! -s data/official-world.zip ] && [ ! -s data/official-world-drive-id.txt ]; then
+          if [ ! -s data/official-world.zip ] && [ ! -s data/official-world-drive-id.txt ] && [ ! -s data/official-world-chunks.json ]; then
             for n in 1 2 3; do
               if [ ! -s "data/official-world.part0$n" ] && [ ! -s "data/ClubChampions_Parte$n.zip" ]; then
                 echo "::notice::Missing official database part $n"
