@@ -95,6 +95,7 @@ function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string
       value: Math.max(0, numberValue(row.value ?? row.marketValue??row.marketvalue??row.market_value??row.valor, marketValue(rating,age))),
       wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
       real: true,
+      ...(row.potential != null && Number.isFinite(Number(row.potential)) ? {potential: Math.max(1,Math.min(99,Number(row.potential)))} : {}),
       transfermarktId: keyOf(row.transfermarktId??row.transfermarktid??row.transfermarkt_id??row.tmId??row.tm_id) || undefined,
       nationality: nestedKey(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code ?? row.nationalityCode ?? row.nation) || undefined,
     };
@@ -446,7 +447,21 @@ export async function saveDataPackAssets(logos: Record<string, Blob>) {
   db.close();
 }
 export async function clearDataPackAssets() { await saveDataPackAssets({}); }
+let officialLogoPack: DataPackImport | null = null;
+let officialLogoPaths = new Map<string,string>();
 export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
+  const pack = loadDataPack();
+  if (pack?.name === "Club Champions — base oficial") {
+    if (officialLogoPack !== pack) {
+      officialLogoPaths = new Map((pack.clubs ?? []).flatMap(item=>{
+        const row=asRecord(item);return row && typeof row.logoPath==="string" ? [[canonicalClubId(row.id),row.logoPath] as const] : [];
+      }));
+      officialLogoPack=pack;
+    }
+    const url=officialLogoPaths.get(clubId);
+    if(!url) return null;
+    try {const response=await fetch(url);return response.ok?await response.blob():null;} catch {return null;}
+  }
   try {
     const db = await openAssetDb();
     const blob = await new Promise<Blob | null>((resolve, reject) => {
@@ -602,6 +617,26 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
   return { pack, logos };
 }
 
+// The release catalog is authoritative. Never merge legacy/editor snapshots or
+// locally imported catalogs into new careers.
+export function parseOfficialWorldCatalog(root: Record<string, unknown>): DataPackImport {
+  if (!Array.isArray(root.clubs) || !Array.isArray(root.players) || !Array.isArray(root.countries) || !Array.isArray(root.competitions)) throw new Error("Base oficial inválida.");
+  const roles: Record<string, Role> = {"1":"GOL","2":"LD","3":"LE","4":"ZAG","5":"VOL","6":"PE","7":"PD","8":"MC","9":"CA"};
+  const countries = root.countries as Record<string, unknown>[];
+  const clubs = root.clubs as Record<string, unknown>[];
+  const countryNames = new Map(countries.map(c=>[String(c.id),String(c.name)]));
+  const clubIds = new Set(clubs.map(c=>String(c.id)));
+  const players = (root.players as Record<string, unknown>[]).filter(p=>clubIds.has(String(p.club)) && p.name).map(p=>{
+    const dob = Number(p.dob);
+    const year = Math.floor(dob / 10000);
+    const age = year>=1960 && year<=2012 ? 2027-year-(dob%10000>101?1:0) : undefined;
+    return {...p,clubId:p.club,age,primaryPosition:roles[String(p.role)],role:roles[String(p.role)],secondaryPositions:roles[String(p.secondary)],nationality:countryNames.get(String(p.nationality)),potential:p.potential};
+  });
+  const squads=normalizeRows(players);
+  if (!Object.keys(squads).length) throw new Error("A base oficial não contém elencos válidos.");
+  return {version:1,importedAt:"2026-12-14T00:00:00.000Z",name:"Club Champions — base oficial",squads,countries,clubs,competitions:root.competitions,logoCount:clubs.filter(c=>typeof c.logoPath==="string").length,metadata:Object.fromEntries(Object.entries(root).filter(([key])=>!["players","clubs","countries","competitions"].includes(key)))};
+}
+
 export function parseDataPack(text: string, fileName: string): DataPackImport {
   return packFromText(text, fileName);
 }
@@ -639,50 +674,12 @@ export function initializeDataPackStorage(): Promise<void> {
   return initializingPack ??= initializeDataPackOnce().finally(()=>{initializingPack=undefined;});
 }
 async function initializeDataPackOnce(): Promise<void> {
-  if (dataPackReady || typeof indexedDB === "undefined") { dataPackReady = true; return; }
-  const db = await openPackDb();
-  try {
-    const stored = await new Promise<StoredDataPack | null>((resolve, reject) => {
-      const request = db.transaction(PACK_STORE, "readonly").objectStore(PACK_STORE).get(PACK_KEY);
-      request.onsuccess = () => resolve((request.result as StoredDataPack | undefined) ?? null);
-      request.onerror = () => reject(request.error);
-    });
-    if (stored) cachedDataPack = expandPack(stored);
-    else {
-      // Migrate older installs from localStorage without losing their imported pack.
-      try {
-        const legacy = localStorage.getItem(DATAPACK_STORAGE_KEY);
-        if (legacy) {
-          const parsed = JSON.parse(legacy) as DataPackImport & { squads: Record<string, Player[] | CompactPlayer[]> };
-          if (parsed?.version === 1 && parsed.squads) {
-            const expanded = { ...parsed, squads: Object.fromEntries(Object.entries(parsed.squads).map(([id, rows]) => [id, rows.map(row => Array.isArray(row) ? { id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11] } : row)])) } as DataPackImport;
-            const compact = compactPack(expanded);
-            await new Promise<void>((resolve, reject) => {
-              const tx = db.transaction(PACK_STORE, "readwrite");
-              tx.objectStore(PACK_STORE).put(compact, PACK_KEY);
-              tx.oncomplete = () => resolve();
-              tx.onerror = () => reject(tx.error ?? new Error("Falha ao migrar o DataPack antigo."));
-              tx.onabort = () => reject(tx.error ?? new Error("Migração do DataPack cancelada."));
-            });
-            cachedDataPack = expanded;
-            localStorage.removeItem(DATAPACK_STORAGE_KEY);
-          }
-        }
-      } catch (error) { console.warn("Não foi possível migrar o DataPack antigo:", error); }
-    }
-  } finally { db.close(); }
-  try {
-    if (!cachedDataPack && (import.meta.env.MODE!=="android" || import.meta.env.VITE_HAS_BUNDLED_DATAPACK==="true")) {
-      const response = await fetch("/ClubeCampeaoWorld_Datapack.zip", {signal:AbortSignal.timeout(30000)});
-      if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error("Pacote oficial indisponível: "+response.status);
-      const parsed = await parseDataPackFile(new File([await response.blob()], "ClubeCampeaoWorld_Datapack.zip", {type:"application/zip"}));
-      if (!cachedDataPack) {
-        await saveDataPackAssets(parsed.logos);
-        await saveDataPack(parsed.pack);
-      }
-    }
-  } catch (error) { console.warn("Não foi possível carregar o DataPack oficial:",error); }
-  finally { dataPackReady = true; }
+  if (dataPackReady || typeof window === "undefined") return;
+  const response = await fetch("/world/catalog.json", {signal:AbortSignal.timeout(30000)});
+  if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error("Base oficial indisponível.");
+  const root = await response.json() as Record<string,unknown>;
+  cachedDataPack = parseOfficialWorldCatalog(root);
+  dataPackReady = true;
 }
 export async function saveDataPack(pack: DataPackImport): Promise<void> {
   if (typeof indexedDB === "undefined") throw new Error("O armazenamento de dados do aplicativo não está disponível.");

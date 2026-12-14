@@ -11,18 +11,17 @@ import "@/components/ui/console-layout.css";
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Database, FileJson, Gamepad2, Play, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, Upload, UserRound } from "lucide-react";
+import { ArrowRight, Award, CalendarDays, CheckSquare, Coins, Gamepad2, Play, LockKeyhole, LogOut, Plus, RefreshCw, Settings, Shield, ShoppingCart, Target, Trophy, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAccount } from "@/lib/game/bux";
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
-import { getActiveSlot, getSlot, listSlots, setActiveSlot, resetAllCareerSlotsForWorldImport } from "@/lib/game/career-slots";
+import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
 import { ProgressLoading } from "@/components/ui/progress-loading";
-import { loadDataPack, parseDataPackFile, saveDataPack, saveDataPackAssets, clearDataPackAssets, clearDataPack, DATAPACK_MAX_BYTES, dataPackCompetitionCatalog, type DataPackImport } from "@/lib/game/datapack";
 
-type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "datapack" | "configuracoes";
+type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "configuracoes";
 
 export function HomeScreen() {
 
@@ -37,40 +36,7 @@ export function HomeScreen() {
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [dataPack, setDataPack] = useState<DataPackImport | null>(null);
-  const [importingPack, setImportingPack] = useState(false);
-  const [packError, setPackError] = useState<string | null>(null);
   const day = brDay();
-  useEffect(() => {
-    const refreshDataPack = () => setDataPack(loadDataPack());
-    refreshDataPack();
-    window.addEventListener("ccw-datapack-ready", refreshDataPack);
-    return () => window.removeEventListener("ccw-datapack-ready", refreshDataPack);
-  }, []);
-
-  const importPackFile = async (file?: File) => {
-    if (!file) return;
-    setImportingPack(true); setPackError(null);
-    try {
-      if (file.size > DATAPACK_MAX_BYTES) throw new Error("O arquivo deve ter no máximo 1 GB.");
-      const result = await parseDataPackFile(file);
-      await saveDataPack(result.pack);
-      await saveDataPackAssets(result.logos);
-      setDataPack(result.pack);
-      const clubsCount = Object.keys(result.pack.squads).length;
-      const playersCount = Object.values(result.pack.squads).reduce((sum, players) => sum + players.length, 0);
-      toast.success(`DataPack importado: ${playersCount} jogadores, ${clubsCount} clubes e ${Object.keys(result.logos).length} escudos.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Não foi possível importar esse arquivo.";
-      setPackError(message); toast.error(message);
-    } finally { setImportingPack(false); }
-  };
-  const removeDataPack = async () => {
-    await clearDataPack();
-    await clearDataPackAssets();
-    setDataPack(null); setPackError(null);
-    toast.success("DataPack removido. As carreiras salvas continuam intactas.");
-  };
   const activeCareer = useMemo<CareerV2 | null>(() => activeId ? getSlot(activeId, user?.id ?? null) : null, [activeId, slots, user?.id]);
   const currentSlot = slots.find((s) => s.id === activeId) ?? slots[0] ?? null;
 
@@ -109,7 +75,7 @@ export function HomeScreen() {
     return () => { cancelled = true; };
   }, [user?.id, day, attempt]);
 
-  useEffect(()=>{const back=(e:Event)=>{if(importingPack){e.preventDefault();return;}if(tab!=="inicio"){e.preventDefault();setTab("inicio");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[tab,importingPack]);
+  useEffect(()=>{const back=(e:Event)=>{if(tab!=="inicio"){e.preventDefault();setTab("inicio");}};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[tab]);
   const openCareer = (id?: string) => {
     const target = id ?? currentSlot?.id;
     if (target) setActiveSlot(target, user?.id ?? null);
@@ -133,7 +99,6 @@ export function HomeScreen() {
     { id: "carreira" as const, label: "Carreira", icon: Trophy },
     { id: "bux" as const, label: "Loja (Bux)", icon: ShoppingCart },
     { id: "desafios" as const, label: "Desafios diários", icon: CheckSquare },
-    { id: "datapack" as const, label: "DataPack", icon: Database },
     { id: "configuracoes" as const, label: "Configurações", icon: Settings },
   ];
 
@@ -158,25 +123,6 @@ export function HomeScreen() {
             </>}
           </section>}
 
-          {tab === "datapack" && <section className="ae-home-panel hub-panel hub-subpage">
-            <div className="hub-panel-head"><div><span>ELENCOS E DADOS PERSONALIZADOS</span><h2><Database size={23} /> DataPack</h2></div><div className="hub-balance"><small>FORMATO</small><b>ZIP / JSON / CSV</b></div></div>
-            <p className="hub-note">Importe um arquivo com os elencos do seu jogo. Os dados serão usados nas próximas carreiras criadas; suas carreiras atuais não serão alteradas.</p>
-            <label className="relative flex min-h-44 cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border-2 border-dashed border-white/20 bg-white/[0.03] p-6 text-center transition hover:border-primary/70 hover:bg-white/[0.06]">
-              <span className="rounded-full bg-primary/15 p-4 text-primary"><Upload size={28} /></span>
-              <b>{importingPack ? "LENDO ARQUIVO..." : "TOQUE PARA ESCOLHER SEU DATAPACK"}</b>
-              <span className="text-sm text-muted-foreground">ZIP com elencos, países, competições e escudos, ou .json/.csv · até 1 GB</span>
-              <span className="text-xs text-muted-foreground">Toque em qualquer parte desta área para abrir os arquivos.</span>
-              <input type="file" accept="*/*" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" disabled={importingPack} aria-label="Escolher arquivo DataPack" onChange={(event) => { const selected = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (selected) void importPackFile(selected); }} />
-            </label>
-            {packError && <p className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{packError}</p>}
-            {dataPack ? <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="flex items-center gap-3"><FileJson className="text-primary" size={24} /><div className="min-w-0 flex-1"><b className="block truncate">{dataPack.name}</b><small className="text-muted-foreground">Importado em {new Date(dataPack.importedAt).toLocaleString("pt-BR")}</small></div><span className="rounded-full bg-purple-500/15 px-3 py-1 text-xs font-bold text-purple-300">ATIVO</span></div>
-              <div className="mt-4 grid grid-cols-3 gap-3"><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">CLUBES</small><b className="block text-2xl">{Object.keys(dataPack.squads).length}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">JOGADORES</small><b className="block text-2xl">{Object.values(dataPack.squads).reduce((sum, players) => sum + players.length, 0)}</b></div><div className="rounded-lg bg-black/20 p-3"><small className="text-muted-foreground">ESCUDOS</small><b className="block text-2xl">{dataPack.logoCount ?? 0}</b></div></div>
-              <p className="mt-3 text-xs text-muted-foreground">{dataPack.countries?.length ?? 0} países · {dataPackCompetitionCatalog().length} competições reconhecidas. Elencos, nacionalidades e calendários compatíveis são usados nas novas carreiras. Os escudos ficam guardados separadamente.</p>
-              <button className="mt-4 text-sm font-semibold text-destructive hover:underline" onClick={removeDataPack}>REMOVER DATAPACK</button>
-            </div> : <div className="hub-empty mt-5"><Database /><b>Nenhum DataPack importado</b><span>Depois de importar, o arquivo ficará salvo neste aparelho.</span></div>}
-          </section>}
-
           {tab === "desafios" && <section className="ae-home-panel hub-panel hub-subpage hub-challenges-page">
             <div className="hub-panel-head"><div><span>RENOVA TODO DIA À MEIA-NOITE</span><h2><Target size={23} /> Desafios diários</h2></div><div className="hub-balance"><small>GANHOS DE HOJE</small><b>{account?.earnedToday ?? 0}/{BUX_DAILY_CAP} BUX</b></div></div>
             <p className="hub-note">Complete objetivos no modo carreira e volte aqui para resgatar suas recompensas.</p>
@@ -191,7 +137,6 @@ export function HomeScreen() {
             </>}
           </section>}
         </main></div>
-        {importingPack&&<ProgressLoading title="IMPORTANDO DATAPACK" description="Lendo o arquivo, preparando os clubes e salvando os escudos." stage="Importação de dados"/>}
     </div>
   );
 }

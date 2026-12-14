@@ -4,6 +4,7 @@ import tailwind from '@tailwindcss/vite';
 import path from 'node:path';
 import { readFileSync,existsSync } from 'node:fs';
 const root=process.cwd();
+if(process.env.NODE_ENV==='production' && !existsSync(path.join(root,'public/world/catalog.json'))) throw new Error('Base oficial ausente. Execute node scripts/prepare-official-world.mjs antes do build.');
 const backend=JSON.parse(readFileSync(path.join(root,'native/public-backend.json'),'utf8'));
 export default defineConfig({
   root:path.join(root,'native'),
