@@ -152,7 +152,7 @@ export function CareerSelect() {
       await initializeDataPackStorage();
       setDataPackVersion(v=>v+1);
       setLoadedSquadCount(Object.keys(loadDataPack()?.squads ?? {}).length);
-    } catch(error) { console.warn("Falha ao carregar mundo:",error); } finally { setPickerLoading(false); }
+    } catch(error) { console.warn("Falha ao carregar mundo:",error); setCreating(false); toast.error("Não foi possível carregar a base oficial. Tente novamente."); } finally { setPickerLoading(false); }
   };
 
   const refresh = () => setSlots(listSlots(user?.id ?? null));
@@ -177,6 +177,7 @@ export function CareerSelect() {
   }, [ready, user?.id, isOwner]);
 
   const startCareer = async (manager: string, clubId: string) => {
+    if (!loadDataPack()) { toast.error("A base oficial ainda não está disponível."); return; }
     if (!isOwner && !dataPackClubIds.has(clubId) && !isClubAvailable(buxAccount?.unlocked ?? [], clubId)) {
       toast.error("Esse clube está bloqueado. Desbloqueie-o na Central Bux ou escolha uma das três opções gratuitas.");
       return;

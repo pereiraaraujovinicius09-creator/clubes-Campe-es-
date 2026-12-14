@@ -1,0 +1,3 @@
+# Official world database
+Release input: data/official-world.zip (the latest approved Club Champions archive, not the original unsaved pack).
+Run node scripts/prepare-official-world.mjs before building. It extracts only the active catalog and club logos; the legacy/editor snapshots cannot override the active ratings. Generated assets are included by Vite in the APK and served on the web. No user import or IndexedDB migration is needed; new careers use the official base. Existing career slots are not deleted. Do not publish until the source archive is present and Android/web builds and fresh-install tests pass.
