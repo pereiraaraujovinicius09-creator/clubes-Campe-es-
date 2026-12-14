@@ -10,8 +10,28 @@ concurrency:
   group: ccw-original-android
   cancel-in-progress: false
 jobs:
+  database:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          ready=true
+          if [ ! -s data/official-world.zip ]; then
+            for n in 1 2 3; do
+              if [ ! -s "data/official-world.part0$n" ] && [ ! -s "data/ClubChampions_Parte$n.zip" ]; then
+                echo "::notice::Missing official database part $n"
+                ready=false
+              fi
+            done
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
   apk:
-    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[no apk]')
+    needs: database
+    if: needs.database.outputs.ready == 'true' && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[no apk]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
