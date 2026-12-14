@@ -2,7 +2,7 @@ name: APK original Clube Campeão
 on:
   push:
     branches: ['release/official-world-211']
-    paths: ['data/official-world.zip','data/official-world.part*']
+    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,7 +25,24 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Validate and prepare official database
-        run: node scripts/prepare-official-world.mjs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          d = Path("data")
+          for i in range(1, 4):
+              src = d / f"ClubChampions_Parte{i}.zip"
+              dst = d / f"official-world.part{i:02d}"
+              if not dst.exists() and src.exists():
+                  with ZipFile(src) as z:
+                      names = [n for n in z.namelist() if not n.endswith("/")]
+                      matches = [n for n in names if Path(n).name == dst.name]
+                      member = matches[0] if len(matches) == 1 else names[0] if len(names) == 1 else None
+                      if member is None:
+                          raise ValueError(f"Unexpected contents in {src}")
+                      dst.write_bytes(z.read(member))
+          PY
+          node scripts/prepare-official-world.mjs
       - name: Install original game dependencies
         run: bun install --frozen-lockfile
       - name: Install Android shell
