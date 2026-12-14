@@ -103,6 +103,16 @@ describe("career progression",()=>{
     expect(bad.rating).toBeLessThan(p.rating);
     expect(developPlayer(p,10,0).rating).toBe(p.rating);
   });
+  it("caps every player at 95 overall without banking growth above the limit",()=>{
+    const p={...createCareer("Teste","chapecoense").squad[0]!,age:21,rating:94,potential:99,developmentXP:0};
+    let result:typeof p|ReturnType<typeof developPlayer>=p;
+    for(let i=0;i<100;i++)result=developPlayer(result,10,90);
+    expect(result.rating).toBe(95);
+    expect(result.developmentXP).toBe(0);
+    expect(developPlayer({...p,rating:99},10,0).rating).toBe(95);
+    for(let i=0;i<20;i++)result=developPlayer(result,4,90);
+    expect(result.rating).toBeLessThan(95);
+  });
   it("formation changes tactical strengths and xG for the same lineup",()=>{
     const xi=matchEleven(createCareer("Teste","chapecoense"));
     const attack=matchLineStrength(xi,"4-3-3"), defense=matchLineStrength(xi,"5-3-2");

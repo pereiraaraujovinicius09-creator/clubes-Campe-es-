@@ -1,3 +1,4 @@
+import {MAX_PLAYER_OVERALL} from "./player-economy";
 import {registrationError} from "./financial-compliance";
 import { buffEffect } from "./bux";
 import { addDays, playerValue, playerWage, seeded, type CareerV2, type Player, type Pos } from "./career";
@@ -67,7 +68,7 @@ const clamp = (v: number) => Math.max(20, Math.min(99, Math.round(v)));
 export function overall(y: Pick<Youth, "attrs" | "pos">) {
   const a = y.attrs;
   const w = { GOL: [0.2, 0.3, 0.3, 0.2], DEF: [0.2, 0.35, 0.3, 0.15], MEI: [0.35, 0.2, 0.25, 0.2], ATA: [0.4, 0.3, 0.1, 0.2] }[y.pos];
-  return Math.round(a.tecnica * w[0]! + a.fisico * w[1]! + a.tatico * w[2]! + a.mental * w[3]!);
+  return Math.min(MAX_PLAYER_OVERALL,Math.round(a.tecnica * w[0]! + a.fisico * w[1]! + a.tatico * w[2]! + a.mental * w[3]!));
 }
 
 function seenRange(potential: number, skill: number, r: () => number): [number, number] {

@@ -3,7 +3,7 @@ import {repairSouthAmericanCatalog,brazilCupName,libName,sulName} from "./south-
 import {registerClubIdentities} from "./clubs";
 import type { Player, Pos } from "./career";
 import {parsePosition,parseGroup,positionRoles,restorePosition,type Role} from "./player-positions";
-import {repairPlayerValue,marketValue} from "./player-economy";
+import {repairPlayerValue,marketValue,MAX_PLAYER_OVERALL} from "./player-economy";
 import { CLUBS } from "./clubs";
 
 export const DATAPACK_STORAGE_KEY = "ccw-datapack-v1";
@@ -88,7 +88,7 @@ function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string
     if (!clubId || !name) continue;
     const id = keyOf(row.id ?? row.playerId ?? row.playerid ?? row.player_id) || clubId + "-dp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const age = Math.max(15, Math.min(60, numberValue(row.age ?? row.idade, 24)));
-    const rating = Math.max(1, Math.min(99, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall ?? row.overallRating ?? row.general ?? row.ability, 60)));
+    const rating = Math.max(1, Math.min(MAX_PLAYER_OVERALL, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall ?? row.overallRating ?? row.general ?? row.ability, 60)));
     const player: Player = {
       id, name, clubId, ...positionFromRow(row,dictionary),
       age, ageUnknown: !Number.isFinite(Number(row.age ?? row.idade)) || Number(row.age ?? row.idade)<=0, rating,

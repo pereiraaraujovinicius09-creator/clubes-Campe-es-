@@ -1,15 +1,16 @@
 import type {CareerV2,Fixture,Player} from "./career";
 import type {Participant} from "./annual-awards";
-import {marketValue} from "./player-economy";
+import {marketValue,MAX_PLAYER_OVERALL} from "./player-economy";
 
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 export type WorldDevelopment={delta:number;xp:number;average:number;last:number;matches:number;minutes:number};
 
 /** Ignore imported and historical potential ceilings; retain the original catalog for data integrity. */
 export function withoutPotential(p:Player):Player{
- if(p.potential===undefined)return p;
+ const rating=clamp(p.rating,1,MAX_PLAYER_OVERALL);
+ if(p.potential===undefined&&rating===p.rating)return p;
  const {potential: _legacy,...rest}=p;
- return rest;
+ return {...rest,rating,value:rating!==p.rating&&p.clubId!=="livre"?marketValue(rating,p.age):p.value,developmentXP:rating===MAX_PLAYER_OVERALL?Math.min(0,p.developmentXP??0):p.developmentXP};
 }
 
 /** A position-sensitive estimate from recorded match events, not a real-world player rating. */
@@ -40,9 +41,9 @@ export function developFromPerformance(raw:Player,performance:number,minutes:num
  const pace=Math.max(.30,1-(Math.max(0,p.rating-78)/30));
  const points=(score-6.5)*(score>=6.5?11*ageFactor*pace:10)*exposure;
  let xp=(p.formMatches?(p.developmentXP??0):0)+points;
- const shift=Math.trunc(xp/100),rating=clamp(p.rating+shift,1,99);
+ const shift=Math.trunc(xp/100),rating=clamp(p.rating+shift,1,MAX_PLAYER_OVERALL);
  xp-=shift*100;
- if((rating===99&&xp>0)||(rating===1&&xp<0))xp=0;
+ if((rating===MAX_PLAYER_OVERALL&&xp>0)||(rating===1&&xp<0))xp=0;
  const count=p.formMatches??0,weight=Math.min(.28,1/(count+1)+.08)*exposure;
  const average=count?(p.formAverage??score)*(1-weight)+score*weight:score;
  return {...p,rating,developmentXP:xp,formMatches:count+1,formAverage:average,lastMatchRating:score,value:rating!==p.rating?marketValue(rating,p.age):p.value};
@@ -52,8 +53,8 @@ export function developFromPerformance(raw:Player,performance:number,minutes:num
 export function applyUnstoredDevelopment(c:CareerV2,raw:Player):Player{
  const p=withoutPotential(raw),d=c.worldLife?.development?.[p.id];
  if(!d)return p;
- const rating=clamp(p.rating+d.delta,1,99);
- return {...p,rating,developmentXP:d.xp,formAverage:d.average,lastMatchRating:d.last,formMatches:d.matches,minutesPlayed:(p.minutesPlayed??0)+d.minutes,value:rating!==p.rating?marketValue(rating,p.age):p.value};
+ const rating=clamp(p.rating+d.delta,1,MAX_PLAYER_OVERALL);
+ return {...p,rating,developmentXP:rating===MAX_PLAYER_OVERALL?Math.min(0,d.xp):d.xp,formAverage:d.average,lastMatchRating:d.last,formMatches:d.matches,minutesPlayed:(p.minutesPlayed??0)+d.minutes,value:rating!==p.rating?marketValue(rating,p.age):p.value};
 }
 export function recordAiDevelopment(c:CareerV2,f:Fixture,id:string,participants:Participant[]){
  if(id===c.clubId||id==="BYE"||f.home==="BYE"||f.away==="BYE")return;
