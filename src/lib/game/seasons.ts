@@ -1,3 +1,4 @@
+import {recordAiDevelopment} from "./player-development";
 import {recordSeasonReputation} from "./league-reputation";
 import {recordOperations} from "./sport-operations";
 import {recordWorldCommerce} from "./world-commercial";
@@ -613,6 +614,7 @@ export function recordFixture(c: CareerV2, f: Fixture, hg: number, ag: number, g
     }
   }
   if(f.home!=="BYE"&&f.away!=="BYE"){
+    recordAiDevelopment(c,f,f.home,homeParticipants);recordAiDevelopment(c,f,f.away,awayParticipants);
     recordWorldCondition(c,f,f.home,homeParticipants);recordWorldCondition(c,f,f.away,awayParticipants);
     recordFacilityMatch(c,f);
     recordOperations(c,f,f.home);recordOperations(c,f,f.away);

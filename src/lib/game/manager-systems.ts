@@ -13,18 +13,18 @@ export function playerStatus(p:Player):PlayerStatusBadge{if(p.injured)return {la
 export function hierarchy(p:Player){const influence=(p.traits?.leadership??50)*.55+(p.traits?.experience??50)*.30+clamp(p.age/35)*15;return {influence:Math.round(influence),group:influence>=72?"Líder":influence>=55?"Influente":"Integrante"};}
 export type ScoutRange={low:number;high:number;confidence:number;reports:number};
 export function scoutRange(p:Player,reports:number,quality=65,potential=false):ScoutRange{
- const value=potential?p.potential??p.rating:p.rating;const n=Math.max(0,reports);
+ const value=p.rating;const n=Math.max(0,reports);
  const margin=Math.max(2,Math.round((potential?13:10)*Math.pow(.66,n)*(1.2-clamp(quality/100)*.4)));
  const jitter=Math.round((seeded("scout-band:"+p.id+":"+potential)()-.5)*margin);
  return {low:clamp(value+jitter-margin,1,99),high:clamp(value+jitter+margin,1,99),confidence:Math.min(94,Math.round(25+n*19+quality*.12)),reports:n};
 }
 export function scoutingIntel(c:CareerV2,p:Player,potential=false){const reports=(c.clubPlan?.missions??[]).filter(m=>m.playerId===p.id&&m.status==="ready").length;const quality=Math.max(45,...(c.staff??[]).map(s=>s.attributes.scouting));return scoutRange(p,reports,quality,potential);}
-export function playerIntel(c:CareerV2,p:Player,potential=false){if(p.clubId===c.clubId)return String(potential?p.potential??p.rating:p.rating);const r=scoutingIntel(c,p,potential);return r.low+"–"+r.high;}
+export function playerIntel(c:CareerV2,p:Player,potential=false){if(p.clubId===c.clubId)return String(p.rating);const r=scoutingIntel(c,p,potential);return r.low+"–"+r.high;}
 const depth:Record<Pos,number>={GOL:2,DEF:7,MEI:7,ATA:5};
 export function buyerUtility(squad:Player[],target:Player,cash:number,fee:number,competition=0){
  if(cash<=0||fee>cash*.85||squad.length>=32||target.injured||target.positionUnknown)return -Infinity;
  const peers=squad.filter(p=>p.pos===target.pos),best=peers.sort((a,b)=>b.rating-a.rating)[Math.min(peers.length-1,Math.max(0,Math.floor(depth[target.pos]/2)-1))]?.rating??55;
- const need=clamp((depth[target.pos]-peers.length+2)/4),upgrade=clamp((target.rating-best+6)/20),resale=clamp((32-target.age)/12)*.65+clamp(((target.potential??target.rating)-target.rating)/15)*.35;
+ const need=clamp((depth[target.pos]-peers.length+2)/4),upgrade=clamp((target.rating-best+6)/20),resale=clamp((32-target.age)/12)*.65+clamp(((target.formAverage??6.5)-5)/4)*.35;
  const affordability=1-clamp(fee/Math.max(1,cash)),wage=1-clamp(target.wage/Math.max(1,cash*.045));
  return 32*need+28*upgrade+15*resale+15*affordability+10*wage-Math.min(12,competition*4);
 }

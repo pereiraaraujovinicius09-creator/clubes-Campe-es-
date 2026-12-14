@@ -403,7 +403,7 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  const items: {title:string;value:string;detail:string;target:Tab;Icon:typeof Home}[]=tab==="plantel"?[
  {title:"Elenco",value:career.squad.length+" atletas",detail:"Titulares, reservas e contratos",target:"elenco",Icon:Shirt},
  {title:"Plano de jogo",value:career.formation,detail:"Formação e instruções",target:"tatica",Icon:Swords},
- {title:"Treinamento",value:(career.trainingFocus?.length??0)+" selecionados",detail:"Evolução e potencial",target:"treino",Icon:Trophy},
+ {title:"Treinamento",value:(career.trainingFocus?.length??0)+" selecionados",detail:"Desempenho em campo",target:"treino",Icon:Trophy},
  {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Funcionários e assistência",target:"equipe",Icon:Briefcase},
  {title:"Escalação",value:career.formation,detail:"Escolha titulares e reservas",target:"escalacao",Icon:UsersIcon},
  {title:"Desempenho",value:"Análise do elenco",detail:"Vestiário, capitão e estatísticas",target:"desempenho",Icon:ListOrdered},

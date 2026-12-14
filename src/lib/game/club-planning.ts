@@ -33,7 +33,7 @@ export function scoutCandidatesFor(c:CareerV2,role:Role,mode:"budget"|"youth"|"q
  const slot=formationSlots(c.formation).find(s=>s.role===role)??{role,group:roleGroup(role),point:{x:50,y:50}};
  const owned=new Set(c.squad.map(p=>p.id));const f=c.finance??createFinance(c),cash=Math.max(0,Math.min(c.balance,f.budget.transfer-f.budget.transferSpent)),wages=Math.max(0,f.budget.wagesMonthly-payroll(c));
  const pool=[...new Map(c.market.filter(p=>p&&p.clubId!==c.clubId&&!owned.has(p.id)&&!p.positionUnknown&&roleFit(p,slot)<=2).map(p=>[p.id,p])).values()].filter(p=>mode!=="youth"||p.age<=23);
- return pool.map(p=>({player:p,fee:p.clubId==="livre"?0:askingFee(c,p),affordable:false})).map(x=>({...x,affordable:x.fee<=cash&&x.player.wage<=wages})).sort((a,b)=>mode==="budget"?Number(b.affordable)-Number(a.affordable)||a.fee-b.fee||b.player.rating-a.player.rating:mode==="youth"?(b.player.potential??b.player.rating)-(a.player.potential??a.player.rating)||b.player.rating-a.player.rating:b.player.rating-a.player.rating||a.fee-b.fee).slice(0,12);
+ return pool.map(p=>({player:p,fee:p.clubId==="livre"?0:askingFee(c,p),affordable:false})).map(x=>({...x,affordable:x.fee<=cash&&x.player.wage<=wages})).sort((a,b)=>mode==="budget"?Number(b.affordable)-Number(a.affordable)||a.fee-b.fee||b.player.rating-a.player.rating:mode==="youth"?a.player.age-b.player.age||b.player.rating-a.player.rating:b.player.rating-a.player.rating||a.fee-b.fee).slice(0,12);
 }
 export function requestScout(c:CareerV2,id:string):{career:CareerV2;error?:string}{
  const p=c.market.find(x=>x.id===id&&x.clubId!==c.clubId),plan=clubPlan(c);
@@ -54,7 +54,7 @@ export function tickClubPlan(c:CareerV2){
   if(mission.status!=="pending"||mission.due>c.date)continue;
   const p=c.market.find(x=>x.id===mission.playerId&&x.clubId!==c.clubId);
   if(!p||c.squad.some(x=>x.id===mission.playerId)){mission.status="unavailable";continue;}
-  mission.status="ready";mission.report={date:c.date,rating:p.rating,potential:p.potential,age:p.age,role:p.role??p.pos,fee:p.clubId==="livre"?0:askingFee(c,p),wage:p.wage,contract:p.contractUntil,morale:p.traits?.morale,leadership:p.traits?.leadership};
+  mission.status="ready";mission.report={date:c.date,rating:p.rating,age:p.age,role:p.role??p.pos,fee:p.clubId==="livre"?0:askingFee(c,p),wage:p.wage,contract:p.contractUntil,morale:p.traits?.morale,leadership:p.traits?.leadership};
   c.news=[{id:mission.id,date:c.date,kind:"info",title:"Relatório de observação pronto",body:mission.name+" · consulte o planejamento do clube."},...(c.news??[])].slice(0,40);
  }
  if(plan.lastReview&&days(plan.lastReview,c.date)<7)return;

@@ -76,7 +76,7 @@ describe("career progression",()=>{
     c=advanceDay(c).career;
     expect(c.squad.find(p=>p.id===young.id)?.trainingMinutes).toBe(75);
     expect(c.squad.find(p=>p.id===young.id)?.minutesPlayed).toBe(0);
-    expect(c.squad.find(p=>p.id===young.id)?.developmentXP).toBeGreaterThan(0);
+    expect(c.squad.find(p=>p.id===young.id)?.developmentXP).toBe(0);
     c=advanceToMatch(c);
     const xi=matchEleven(c).map(p=>p.id);
     expect(xi.length).toBe(11);
@@ -86,11 +86,22 @@ describe("career progression",()=>{
     const row=seasonTable(c).find(p=>p.clubId===c.clubId);
     expect(row?.pts).toBe(1);
   });
-  it("grows a young player without exceeding potential",()=>{
+  it("can exceed a legacy potential and develop after the old age ceiling",()=>{
     const p=createCareer("Teste","chapecoense").squad[0]!;
-    const young={...p,age:18,injured:false,rating:60,potential:62,developmentXP:0};
-    expect(developPlayer(young,100)).toMatchObject({rating:61});
-    expect(developPlayer(young,1000)).toMatchObject({rating:62});
+    let player={...p,age:32,injured:false,rating:60,potential:62,developmentXP:0};
+    let result:typeof p=player;
+    for(let i=0;i<40;i++)result=developPlayer(result,9,90);
+    expect(result.rating).toBeGreaterThan(62);
+    expect(result.potential).toBeUndefined();
+    expect(result.formMatches).toBe(40);
+  });
+  it("uses match performance and minutes, including regression after poor form",()=>{
+    const p={...createCareer("Teste","chapecoense").squad[0]!,age:21,rating:70,developmentXP:0};
+    let good=p as typeof p,bad=p as typeof p;
+    for(let i=0;i<20;i++){good=developPlayer(good,9,90);bad=developPlayer(bad,5,90);}
+    expect(good.rating).toBeGreaterThan(p.rating);
+    expect(bad.rating).toBeLessThan(p.rating);
+    expect(developPlayer(p,10,0).rating).toBe(p.rating);
   });
   it("formation changes tactical strengths and xG for the same lineup",()=>{
     const xi=matchEleven(createCareer("Teste","chapecoense"));

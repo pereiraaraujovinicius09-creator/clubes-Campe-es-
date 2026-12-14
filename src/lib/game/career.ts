@@ -1,3 +1,4 @@
+import {applyUnstoredDevelopment, developFromPerformance, matchPerformance, withoutPotential} from "./player-development";
 import {simulateUserFixture} from "./user-fixture";
 import {tickOperations,registrationEligible} from "./sport-operations";
 import {tickNationalCareer} from "./national-career";
@@ -30,7 +31,7 @@ import {tickClubPlan} from "./club-planning";
 import { allFixtures, careerClub, initializeSeason, leagueFixtures, progressCup, recordFixture, seasonFinished, simulateDue, simulateDueSteps, type Goal, type SeasonState } from './seasons';
 
 export type Pos = "GOL" | "DEF" | "MEI" | "ATA";
-export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; medical?:import("./medical-care").MedicalRecord; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
+export type Player = { id: string; name: string; pos: Pos; role?:Role; secondaryRoles?:Role[]; positionUnknown?:boolean; positionSource?:string; positionVerified?:"transfermarkt"; transfermarktId?:string; age: number; rating: number; value: number; wage: number; clubId: string; real?: boolean; nationality?: string; apiId?: number; contractUntil?: string | undefined; ageUnknown?: boolean; academy?: boolean; potential?: number; developmentXP?: number; formAverage?: number; lastMatchRating?: number; formMatches?: number; minutesPlayed?: number; trainingMinutes?: number; trainingSessions?: number; stamina?: number; energy?: number; fatigue?: number; injured?: boolean; injuryDays?: number; medical?:import("./medical-care").MedicalRecord; discipline?: Record<string,{yellow:number;ban:number}>; traits?: import('./player-traits').PlayerTraits };
 export type MatchDiscipline = Record<string,{yellow:boolean;red:boolean}>;
 export type Fixture = { venueOverride?:import("./facility-management").VenueOverride;postponedFrom?:string;formatPhase?: string; formatGroup?: string; report?: import('./match-report').MatchReport; round: number; date: string; home: string; away: string; hg?: number; ag?: number; id?: string; division?: string; competitionId?: string; competitionName?: string; competition?: 'league' | 'cup'; scheduleSource?: 'simulated' | 'API-Football'; resultSource?: 'simulated'; gate?: {attendance:number;fill:number;income:number;ticketPrice:number}; goals?: Goal[]; penalties?: [number, number]; winner?: string };
 export type NewsItem = { id: string; date: string; title: string; body: string; kind: "info" | "offer" | "transfer" | "result" };
@@ -124,29 +125,17 @@ const LAST = ["Silva", "Santos", "Souza", "Oliveira", "Pereira", "Lima", "Costa"
 export const playerValue=marketValue;
 export const playerWage = (rating: number) => Math.round(Math.pow(Math.max(rating - 50, 1), 2.2) * 90 / 1000) * 1000;
 
-export function ensurePotential(p: Player): Player {
-  const peak = p.pos === "GOL" ? 31 : 28;
-  const roll = seeded("potential:" + p.id)();
-  const upside = p.age < 21 ? 5 + Math.floor(roll * 19) : p.age < 25 ? 2 + Math.floor(roll * 11) : Math.max(0, peak - p.age);
-  const potential = Math.max(p.rating, Math.min(99, p.potential ?? Math.min(98, p.rating + upside)));
-  return p.potential === potential ? p : {...p, potential};
-}
-export function developPlayer(raw: Player, workload: number): Player {
-  const p = ensurePotential(raw);
-  const peak = p.pos === "GOL" ? 31 : 28;
-  if (p.age >= peak || p.rating >= p.potential! || p.injured) return p;
-  const ageFactor = p.age <= 19 ? 1.5 : p.age <= 23 ? 1.1 : 0.55;
-  const xp = (p.developmentXP ?? 0) + Math.max(0, workload) * ageFactor;
-  const gain = Math.min(p.potential! - p.rating, Math.floor(xp / 100));
-  const rating = p.rating + gain;
-  return {...p, rating, developmentXP: rating === p.potential ? 0 : xp - gain * 100, value: gain ? playerValue(rating,p.age,p.potential) : p.value};
+/** Legacy export name retained for existing callers and saves. No player-specific ceiling. */
+export const ensurePotential = withoutPotential;
+export function developPlayer(p: Player, performance: number, minutes = 90): Player {
+  return developFromPerformance(p, performance, minutes);
 }
 export function agePlayer(raw: Player): Player {
   const p = ensurePotential(raw);
   const declineAge = p.pos === "GOL" ? 35 : 32;
   const age = p.age + 1;
   const rating = Math.max(1, p.rating - (age >= declineAge ? (age >= declineAge + 3 ? 2 : 1) : 0));
-  return {...p, age, rating, value:playerValue(rating,age,p.potential)};
+  return {...p, age, rating, value:playerValue(rating,age)};
 }
 
 const LAYOUT: Pos[] = ["GOL", "GOL", "DEF", "DEF", "DEF", "DEF", "DEF", "DEF", "MEI", "MEI", "MEI", "MEI", "MEI", "MEI", "ATA", "ATA", "ATA", "ATA", "ATA", "DEF", "MEI", "GOL"];
@@ -306,7 +295,7 @@ export function aiSquad(career: CareerV2, clubId: string, date=career.date) {
   if (stored) return stored.filter(p => p.clubId === clubId&&!isRetired(career,p)).map(p=>conditionAt(career,ensurePotential(ensureTraits(repairPlayerValue(verifiedPosition(p,clubName,career.season)))),date));
   const imported = dataPackSquad(clubId),packed=imported.length?imported:brasil2026Squad(clubId);
   const source=packed.length?packed:generateSquad(clubId,clubById(clubId).rating);
-  return source.filter(p=>!career.transferredIn.includes(p.id)&&!isRetired(career,p)).map(p=>conditionAt(career,ageUnstoredPlayer(career,ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season)))),date));
+  return source.filter(p=>!career.transferredIn.includes(p.id)&&!isRetired(career,p)).map(p=>conditionAt(career,applyUnstoredDevelopment(career,ageUnstoredPlayer(career,ensurePotential(ensureTraits(verifiedPosition(p,clubName,career.season))))),date));
 }
 export function aiRating(career: CareerV2, clubId: string) {
   return teamRating(aiSquad(career, clubId));
@@ -424,9 +413,8 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
     if(load==='recovery'&&!focus)return p;
     const minutes=load==='recovery'?30:load==='high'?(focus?90:60):(focus?75:45);
     const energy=Math.max(0,(p.energy??100)-(load==='high'?2:0));
-    return developPlayer({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1},(focus?7:3)*(load==='high'?1.2:load==='recovery'?0.5:1));
+    return ensurePotential({...p,energy,trainingMinutes:(p.trainingMinutes??0)+minutes,trainingSessions:(p.trainingSessions??0)+1});
   });
-  if (weekday === 1) for (const [id,players] of Object.entries(next.otherSquads ?? {})) next.otherSquads![id] = players.map(p=>developPlayer(p,10));
   tickFacilities(next);inspectManagedVenues(next);tickOperations(next);
   yield* simulateDueSteps(next,next.date);
   processMarketDay(next);
@@ -545,7 +533,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
     if(updated.traits&&minutes){const result=hg===ag?'draw':won?'win':'loss';updated.traits={...updated.traits,morale:Math.max(15,Math.min(100,updated.traits.morale+moraleDelta(result,updated.traits.personality)*.45)),chemistry:Math.min(99,updated.traits.chemistry+.15*minutes/90),experience:Math.min(99,updated.traits.experience+.08*minutes/90)};}
     if(minutes)updated.fatigue=matchLoad(p,minutes);
     if(!playedMinutes&&minutes){updated.energy=quickMatchEnergy(p,minutes,next.teamTactics?.pressing==="alta"?2:next.teamTactics?.pressing==="baixa"?0:1);if(!updated.injured&&seeded("match-injury:"+nf.date+":"+nf.home+":"+nf.away+":"+p.id)()<injuryProbability(updated,minutes)*pitchEffects(next,nf).risk*medicalRisk(updated,next)){Object.assign(updated,classifyInjury({...updated,injured:true},nf.date,"quick"));next.news.unshift({id:"medical-"+nf.date+"-"+p.id,date:next.date,kind:"info",title:"Lesão: "+p.name,body:(updated.medical?INJURY_LABEL[updated.medical.kind]+". ":"")+"Departamento médico estima "+updated.injuryDays+" dias de recuperação."});}}
-    return minutes?developPlayer(updated,(won?8:6)*minutes/90):ensurePotential(updated);
+    return minutes && nf.home!=="BYE" && nf.away!=="BYE" ? developPlayer(updated,matchPerformance(p,target,minutes,cards?.[p.id]),minutes) : ensurePotential(updated);
   });
   yield* simulateDueSteps(next, nf.date);
   progressCup(next);
@@ -660,7 +648,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
   const register=(p:Player)=>{if(!wanted.has(p.id))return;const previous=source.get(p.id);if(!previous||(!previous.role&&p.role)||previous.positionUnknown&&!p.positionUnknown)source.set(p.id,p);};
   for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)register(p);
   for(const squad of Object.values(loadDataPack()?.squads??{}))for(const p of squad)if(wanted.has(p.id))register(restorePosition(p));
-  const repair=(p:Player)=>{const original=source.get(p.id);const restored=repairPlayerValue(restorePosition(original&&!original.positionUnknown&&!p.positionVerified?{...p,pos:original.pos,role:original.role??(original.pos===p.pos?p.role:undefined),secondaryRoles:original.secondaryRoles??(original.pos===p.pos?p.secondaryRoles:undefined),positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));return verifiedPosition(restored,careerClub(next,original?.clubId??p.clubId).name,next.season);};
+  const repair=(p:Player)=>{const original=source.get(p.id);const restored=repairPlayerValue(restorePosition(original&&!original.positionUnknown&&!p.positionVerified?{...p,pos:original.pos,role:original.role??(original.pos===p.pos?p.role:undefined),secondaryRoles:original.secondaryRoles??(original.pos===p.pos?p.secondaryRoles:undefined),positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));return ensurePotential(verifiedPosition(restored,careerClub(next,original?.clubId??p.clubId).name,next.season));};
   next.squad=next.squad.map(repair);
   next.market=(next.market??[]).map(repair);
   if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>[id,players.map(repair)]));

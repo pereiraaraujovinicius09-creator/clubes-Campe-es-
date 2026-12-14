@@ -16,8 +16,8 @@ export type Intensity = "leve" | "normal" | "intensa";
 
 export type Youth = {
   id: string; name: string; pos: Pos; age: number; category: YouthCategory; attrs: Attrs;
-  potential: number; // hidden ceiling
-  potentialSeen: [number, number]; // what the staff can see
+  potential: number; // legacy save field only, not a development ceiling
+  potentialSeen: [number, number]; // legacy save field only
   origin: "base" | "olheiro"; joined: string; region?: string | undefined; injuredUntil?: string | undefined;
   history: { date: string; overall: number }[];
   minutesPlayed?: number; matchesPlayed?: number; trainingSessions?: number; initialOverall?: number;
@@ -129,15 +129,6 @@ function train(c: CareerV2, a: AcademyState) {
     if (r() < int.injury * med.injuryChanceMult) { y.injuredUntil = addDays(c.date, Math.max(1, Math.round((7 + Math.floor(r() * 21)) * med.recoveryDaysMult))); c.news.unshift({ id: `inj-${y.id}-${c.date}`, date: c.date, kind: "info", title: `Lesão na base: ${y.name}`, body: `${y.category} · fora até ${y.injuredUntil.split("-").reverse().join("/")}. Treino ${plan.intensity}.` }); continue; }
     y.initialOverall ??= y.history[0]?.overall ?? overall(y);
     y.trainingSessions = (y.trainingSessions ?? 0) + 1;
-    const coach=c.staff?.find(m=>m.role==="Treinador de Base");
-    const coachFactor=coach?Math.max(.8,Math.min(1.25,1+(coach.attributes.youth-50)/200)):1;
-    const room = Math.max(0, y.potential - overall(y));
-    const ageFactor = y.age <= 16 ? 1.2 : y.age <= 18 ? 1 : 0.7;
-    const gain = (room / 40) * ageFactor * int.gain * (1 + (a.level - 1) * 0.1) * coachFactor;
-    for (const k of Object.keys(y.attrs) as (keyof Attrs)[]) {
-      const focus = plan.focus === "equilibrado" ? 1 : plan.focus === k ? 1.8 : 0.6;
-      if (r() < Math.min(0.95, gain * focus) && overall(y)<y.potential) {const before=y.attrs[k];y.attrs[k]=Math.min(99,y.potential+4,before+1);if(overall(y)>y.potential)y.attrs[k]=before;}
-    }
     const ovr = overall(y);
     if (y.history.at(-1)?.overall !== ovr) y.history = [...y.history, { date: c.date, overall: ovr }].slice(-20);
   }
@@ -150,13 +141,14 @@ function playYouthRound(c: CareerV2, a: AcademyState) {
     const mine = a.players.filter((y) => y.category === comp.category && !(y.injuredUntil && y.injuredUntil > c.date));
     const myStr = mine.length ? mine.map(overall).sort((x, z) => z - x).slice(0, 11).reduce((s, v) => s + v, 0) / Math.min(11, mine.length) : 40;
     const order = youthPairOrder(comp.rows,comp.rounds);
-    let played=false;
+    let played=false,myGoals=0,against=0;
     for (let i = 0; i + 1 < order.length; i += 2) {
       const h = order[i], w = order[i + 1];if(!h||!w)continue;
       if(h.clubId===c.clubId||w.clubId===c.clubId)played=true;
       const str = (row: YouthRow) => (row.clubId === c.clubId ? myStr : 52 + r() * 14 - (comp.category === "Sub-15" ? 8 : comp.category === "Sub-17" ? 4 : 0));
       const sh = str(h), sw = str(w);
       const hg = Math.max(0, Math.round(r() * 2.6 + (sh - sw) / 12)), ag = Math.max(0, Math.round(r() * 2.2 + (sw - sh) / 12));
+      if(h.clubId===c.clubId){myGoals=hg;against=ag;}else if(w.clubId===c.clubId){myGoals=ag;against=hg;}
       for (const [row, gf, ga] of [[h, hg, ag], [w, ag, hg]] as const) {
         row.p++; row.gf += gf; row.ga += ga;
         if (gf > ga) { row.w++; row.pts += 3; } else if (gf === ga) { row.d++; row.pts++; } else row.l++;
@@ -166,7 +158,11 @@ function playYouthRound(c: CareerV2, a: AcademyState) {
     if(played){for(const y of [...mine].sort((a,b)=>overall(b)-overall(a)).slice(0,11)){
       y.initialOverall??=y.history[0]?.overall??overall(y);
       y.matchesPlayed=(y.matchesPlayed??0)+1;y.minutesPlayed=(y.minutesPlayed??0)+90;
-      if(overall(y)<y.potential&&r()<.25){const before=y.attrs.mental;y.attrs.mental=Math.min(99,y.potential+4,before+1);if(overall(y)>y.potential)y.attrs.mental=before;}
+      const score=6.5+(myGoals>against?.6:myGoals<against?-.5:0)+(y.pos==="DEF"||y.pos==="GOL"?against===0?.6:-Math.max(0,against-1)*.2:myGoals*.12)+(r()-.5)*1.8;
+      const change=score>=7.1?1:score<5.8?-1:0;
+      const keys=Object.keys(y.attrs) as (keyof Attrs)[];
+      const key=keys[Math.floor(r()*keys.length)]!;
+      if(change)y.attrs[key]=clamp(y.attrs[key]+change);
       if(y.history.at(-1)?.overall!==overall(y))y.history=[...y.history,{date:c.date,overall:overall(y)}].slice(-20);
     }}
   }
@@ -181,9 +177,9 @@ function scouting(c: CareerV2, a: AcademyState) {
     if (r() > 0.1 + s.skill * 0.08) continue;
     const quality = 46 + s.skill * 3 + r() * 10;
     const y = makeYouth(`${s.id}-${c.date}`, c.date, 14 + Math.floor(r() * 5), quality, "olheiro", s.skill, s.region);
-    const fee = Math.round((50_000 + Math.max(0, y.potentialSeen[1] - 60) * 40_000) / 10_000) * 10_000;
+    const fee = Math.round((50_000 + Math.max(0, overall(y) - 50) * 40_000) / 10_000) * 10_000;
     a.prospects.unshift({ id: `pr-${y.id}`, youth: y, scoutId: s.id, fee, expires: addDays(c.date, 14) });
-    c.news.unshift({ id: `pr-${y.id}`, date: c.date, kind: "offer", title: `Olheiro indica promessa: ${y.name}`, body: `${s.name} (${s.region}) viu um ${y.pos} de ${y.age} anos com potencial estimado ${y.potentialSeen[0]}–${y.potentialSeen[1]}. Jogador simulado. Veja em Elenco › Base.` });
+    c.news.unshift({ id: `pr-${y.id}`, date: c.date, kind: "offer", title: `Olheiro indica promessa: ${y.name}`, body: `${s.name} (${s.region}) viu um ${y.pos} de ${y.age} anos com GER atual ${overall(y)}. Jogador simulado. Veja em Elenco › Base.` });
   }
   a.prospects = a.prospects.slice(0, 12);
 }
@@ -302,7 +298,7 @@ export function promoteYouth(c: CareerV2, id: string): Result {
   const next = structuredClone(c);
   const a = academy(next);
   a.players = a.players.filter((x) => x.id !== id);
-  const player: Player = applyTraits({ id: `${c.clubId}-base-${y.id}`, name: y.name, pos: y.pos, age: y.age, rating: ovr, value: playerValue(ovr, y.age, y.potential), wage, clubId: c.clubId, contractUntil: addDays(c.date, 1095), academy: true, potential: y.potential }, `promote:${c.clubId}:${y.id}`);
+  const player: Player = applyTraits({ id: `${c.clubId}-base-${y.id}`, name: y.name, pos: y.pos, age: y.age, rating: ovr, value: playerValue(ovr, y.age), wage, clubId: c.clubId, contractUntil: addDays(c.date, 1095), academy: true }, `promote:${c.clubId}:${y.id}`);
   next.squad.push(player);
   next.transferredIn = [...new Set([...next.transferredIn, player.id])];
   a.promoted.unshift({ id: player.id, name: y.name, date: c.date, overall: ovr });
