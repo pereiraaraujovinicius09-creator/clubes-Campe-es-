@@ -2,7 +2,7 @@ name: APK original Clube Campeão
 on:
   push:
     branches: ['release/official-world-211']
-    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','.github/workflows/ccw-original-android.yml']
+    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','data/official-world-drive-id.txt','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           ready=true
-          if [ ! -s data/official-world.zip ]; then
+          if [ ! -s data/official-world.zip ] && [ ! -s data/official-world-drive-id.txt ]; then
             for n in 1 2 3; do
               if [ ! -s "data/official-world.part0$n" ] && [ ! -s "data/ClubChampions_Parte$n.zip" ]; then
                 echo "::notice::Missing official database part $n"
@@ -44,6 +44,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Download verified database from Google Drive
+        if: hashFiles('data/official-world-drive-id.txt') != '' && hashFiles('data/official-world.zip') == ''
+        run: |
+          set -euo pipefail
+          id="$(tr -d '\r\n' < data/official-world-drive-id.txt)"
+          [[ "$id" =~ ^[A-Za-z0-9_-]{10,200}$ ]] || { echo "Invalid Google Drive file ID"; exit 1; }
+          python3 -m venv /tmp/ccw-download
+          /tmp/ccw-download/bin/pip install --disable-pip-version-check 'gdown==5.2.0'
+          /tmp/ccw-download/bin/gdown "$id" -O data/official-world.zip
+          echo '0a16e304b2e97e6f781f07170330ae73dd822fd00707f7d0bdfc213356fd3ecb  data/official-world.zip' | sha256sum -c -
       - name: Validate and prepare official database
         run: |
           python3 - <<'PY'
