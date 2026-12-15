@@ -8,6 +8,8 @@ Branch redesign/sharingan: do not build or publish an APK until the user request
 - Settings: new two-category workspace, persistence and feedback callbacks preserved.
 - Career creator: new profile editor, country/division/club directory and contract workspace; retained callbacks and validation.
 - Career central: new match ticket, priority feed, indicators, searchable department directory; real callbacks and role constraints preserved.
-- Remaining: authentication, loading, home secondary tabs, career shell, roster, tactics/training, market, academy, club, season, leagues, matches, institutional and auxiliary screens.
+- Roster: independent player list and profile layout, filters and tabs retained.
+- Market, academy, board and season overviews: isolated layout and action controls; detailed views still require migration.
+- Remaining: authentication, loading, home secondary tabs, career shell, tactics/training, market detail, academy detail, club detail, season detail, leagues, matches, institutional and auxiliary screens.
 
 No completion claim until browser geometry, interaction and regression tests pass. No database or match-engine modifications in visual migration.
