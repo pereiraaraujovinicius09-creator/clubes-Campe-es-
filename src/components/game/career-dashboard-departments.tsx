@@ -2,17 +2,17 @@ import {useState} from "react";
 import {Activity,Building2,ArrowLeftRight,Trophy,Briefcase,Search,ChevronRight,Globe2,ShieldPlus,Users,CalendarDays,Shirt,Wallet,ArrowUpRight,X} from "lucide-react";
 import {MECHANIC_GROUPS,mechanicSignal,type MechanicRoute} from "@/lib/game/mechanic-directory";
 import type {CareerV2} from "@/lib/game/career";
-import {roleOf} from "@/lib/game/professional-career";
+import {roleOf,canPreside} from "@/lib/game/professional-career";
 import "@/components/ui/elite.css";
 const groups=MECHANIC_GROUPS;
 const icons=[Activity,Building2,ArrowLeftRight,Trophy,Briefcase];
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const coachFavorites=[["lineup",Shirt],[26,Globe2],["search",ArrowLeftRight],[11,ShieldPlus],[27,Users],["finance",Wallet],["calendar",CalendarDays],[24,Briefcase]] as const;
-const presidentFavorites=[["finance",Wallet],[4,Building2],[5,Briefcase],[8,Building2],[9,Users],[26,Globe2],["calendar",CalendarDays],[24,Briefcase]] as const;
+const presidentFavorites=[["vice-president",Briefcase],["finance",Wallet],[4,Building2],[5,Briefcase],[8,Building2],[9,Users],[26,Globe2],["calendar",CalendarDays],[24,Briefcase]] as const;
 export function CareerDashboardDepartments({career:c,onOpen}:{career:CareerV2;onOpen:(r:MechanicRoute)=>void}){
  const [active,setActive]=useState("Atalhos"),[query,setQuery]=useState("");
- const favorites=roleOf(c)==="president"?presidentFavorites:coachFavorites;
- const q=normalize(query.trim()),all=groups.flatMap(g=>g.items.map(m=>({...m,group:g.name})));
+ const favorites=canPreside(c)?presidentFavorites:coachFavorites;
+ const q=normalize(query.trim()),all=groups.flatMap(g=>g.items.map(m=>({...m,group:g.name}))).filter(m=>m.id!=="vice-president"||canPreside(c));
  const rows=q?all.filter(m=>normalize(m.label+" "+m.description+" "+m.group).includes(q)):active==="Atalhos"?favorites.flatMap(([id])=>all.filter(m=>m.id===id)):all.filter(m=>m.group===active);
  return <section className="elite-departments" aria-label="Departamentos na central">
   <header><div><small>DEPARTAMENTOS</small><h2>Gestão do clube</h2></div><label><Search size={15}/><input aria-label="Buscar função na central" placeholder="Buscar função" value={query} onChange={e=>setQuery(e.target.value)}/>{q&&<button aria-label="Limpar busca" onClick={()=>setQuery("")}><X size={14}/></button>}</label></header>
