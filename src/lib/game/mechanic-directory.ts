@@ -28,6 +28,7 @@ export const MECHANIC_GROUPS:Group[]=[
  m(23,"Eleições","Chapas, campanhas e votações simuladas","manager","elections"),
  m(25,"Sócio-torcedor","Planos, associados e descontos","estadio","socios"),
  m(28,"Jurídico","Defesa, advogado e revisão de decisões","manager","legal"),
+ m("strategy","Estratégia e legado","Simulador de decisões, relações, crises, DNA do clube e mandatos","manager","decision-lab"),
  m("vice-president","Vice-presidente virtual","Alertas, prazos e recomendações da diretoria","manager","vice-president"),
  m("finance","Tesouraria","Orçamento e extrato","financas"),m("gate","Bilheteria","Ingressos e arrecadação","estadio")]},
  {name:"Mercado",subtitle:"Contratos e evolução do universo",items:[

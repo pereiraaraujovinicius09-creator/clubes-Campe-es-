@@ -7,7 +7,8 @@ import {askingFee} from "./transfers";
 
 export type Priority="alta"|"media"|"baixa";
 export type ScoutMission={id:string;playerId:string;name:string;clubId:string;requested:string;due:string;status:"pending"|"ready"|"unavailable";report?:{date:string;rating:number;potential?:number;age:number;role:string;fee:number;wage:number;contract?:string;morale?:number;leadership?:number}};
-export type ClubPlan={priorities:Partial<Record<Role,Priority>>;missions:ScoutMission[];lastReview?:string};
+export type ClubPhilosophy="balanced"|"academy"|"stars"|"attack"|"sustainable";
+export type ClubPlan={philosophy?:ClubPhilosophy;priorities:Partial<Record<Role,Priority>>;missions:ScoutMission[];lastReview?:string};
 const days=(a:string,b:string)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 const plus=(d:string,n:number)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 export function clubPlan(c:CareerV2):ClubPlan{return c.clubPlan??{priorities:{},missions:[]};}
@@ -67,7 +68,7 @@ export function fixtureLoad(c:CareerV2,horizon=30){
 }
 // Conservative, read-only scenario of known recurring costs. No future match
 // results, prizes, transfers or speculative sponsor renewals are invented.
-export function cashProjection(c:CareerV2,horizon:30|60|90){
+export function cashProjection(c:CareerV2,horizon:30|60|90|365){
  const f=c.finance??createFinance(c),weeklyWages=Math.round(payroll(c)*12/52),staff=Math.round(f.staff.count*f.staff.monthlySalary*12/52),upkeep=Math.round(c.stadium.capacity*9),academy=c.academy?academyWeeklyCost(c.academy):0;
  const debts=f.debts.map(d=>({...d}));let balance=c.balance,min=balance,income=0,expenses=0;
  const points=[{date:c.date,balance}];
@@ -77,4 +78,14 @@ export function cashProjection(c:CareerV2,horizon:30|60|90){
   min=Math.min(min,balance);if(i%7===0||i===horizon)points.push({date,balance:Math.round(balance)});
  }
  return {income:Math.round(income),expenses:Math.round(expenses),balance:Math.round(balance),minimum:Math.round(min),points,transferAvailable:Math.max(0,f.budget.transfer-f.budget.transferSpent),wageAvailable:Math.max(0,f.budget.wagesMonthly-payroll(c))};
+}
+
+export const PHILOSOPHY_LABEL:Record<ClubPhilosophy,string>={balanced:"Equilíbrio",academy:"Formação de talentos",stars:"Jogadores de destaque",attack:"Futebol ofensivo",sustainable:"Sustentabilidade financeira"};
+export function recruitmentPhilosophyScore(c:CareerV2,p:Player,fee:number){
+ const mode=clubPlan(c).philosophy??"balanced";
+ if(mode==="academy")return p.age<=21?12:p.age<=24?5:-3;
+ if(mode==="stars")return Math.max(-5,Math.min(12,(p.rating-75)*.8));
+ if(mode==="attack")return p.pos==="ATA"?8:p.pos==="MEI"?4:0;
+ if(mode==="sustainable")return -Math.min(15,Math.max(0,(fee+Math.max(0,p.wage)*12)/Math.max(1,c.balance))*15);
+ return 0;
 }

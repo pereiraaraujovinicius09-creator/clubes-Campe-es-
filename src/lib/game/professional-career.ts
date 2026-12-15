@@ -1,3 +1,4 @@
+import {recruitmentPhilosophyScore} from "./club-planning";
 import {transferPlayer,askingFee} from "./transfers";
 import {registrationBlocked} from "./financial-compliance";
 import type {CareerV2} from "./career";
@@ -84,7 +85,7 @@ export function resolveBoardRecruitment(c:CareerV2):{signed:boolean;message:stri
  const b=finance(c).budget,wageRoom=b.wagesMonthly-payroll(c),feeRoom=Math.min(transferRemaining(c),Math.max(0,c.balance-Math.max(1000000,payroll(c))));
  if(wageRoom<=0||feeRoom<0)return{signed:false,message:"Diretoria recusou: orçamento indisponível."};
  const counts={GOL:2,DEF:7,MEI:6,ATA:4},need=(pos: keyof typeof counts)=>counts[pos]-c.squad.filter(p=>p.pos===pos&&!p.injured).length;
- const pool=c.market.filter(p=>p.clubId!==c.clubId&&p.wage<=wageRoom&&!c.squad.some(x=>x.id===p.id)).map(p=>({p,fee:p.clubId==="livre"?0:askingFee(c,p),score:need(p.pos)*8+p.rating+(p.age<=24?3:0)})).filter(x=>x.fee<=feeRoom).sort((a,b)=>b.score-a.score).slice(0,8);
+ const pool=c.market.filter(p=>p.clubId!==c.clubId&&p.wage<=wageRoom&&!c.squad.some(x=>x.id===p.id)).map(p=>({p,fee:p.clubId==="livre"?0:askingFee(c,p),score:need(p.pos)*8+p.rating+(p.age<=24?3:0)+recruitmentPhilosophyScore(c,p,p.clubId==="livre"?0:askingFee(c,p))})).filter(x=>x.fee<=feeRoom).sort((a,b)=>b.score-a.score).slice(0,8);
  for(const {p,fee} of pool){const result=transferPlayer(c,p.id,p.clubId,c.clubId,{kind:"buy",fee,wage:p.wage,months:24});if(!result.error){Object.assign(c,result.career);return{signed:true,message:"Diretoria contratou "+p.name+" por decisão administrativa simulada."};}}
  return{signed:false,message:"Diretoria recusou: nenhum acordo elegível dentro do orçamento."};
 }
