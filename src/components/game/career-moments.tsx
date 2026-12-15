@@ -5,6 +5,7 @@ import type {CareerMoment} from "@/lib/game/career-moments";
 import {careerClub} from "@/lib/game/seasons";
 import {Crest} from "./onboarding";
 import {CareerCinematic} from "./career-cinematic";
+import {welcomeProfile} from "@/lib/game/supporter-welcome";
 import type {AwardPlayer,AnnualAwards} from "@/lib/game/annual-awards";
 import "./career-moments.css";
 
@@ -46,10 +47,10 @@ export function pressQuestions(c:CareerV2,event:CareerMoment):Question[]{
 export function MomentScene({career,event,onDone}:{career:CareerV2;event:CareerMoment;onDone:(answer?:string)=>void}){
  const [arrival,setArrival]=useState(event.kind==="intro"),[arrivalStage,setArrivalStage]=useState(0),[answers,setAnswers]=useState<string[]>([]),[selected,setSelected]=useState<string|null>(null);
  const celebrate=event.kind==="champion"||event.kind==="advance",qs=pressQuestions(career,event),question=qs[answers.length],club=careerClub(career,career.clubId);
- const role=career.managerProfile?.role==="president"?"PRESIDENTE":"TÉCNICO";
- useEffect(()=>{if(!arrival)return;const timer=window.setTimeout(()=>{if(arrivalStage<2)setArrivalStage(s=>s+1);else setArrival(false);},arrivalStage===0?3400:arrivalStage===1?2700:3000);return()=>window.clearTimeout(timer);},[arrival,arrivalStage]);
+ const role=career.managerProfile?.role==="president"?"PRESIDENTE":"TÉCNICO",welcome=welcomeProfile(club,career.clubLife);
+ useEffect(()=>{if(!arrival)return;const timer=window.setTimeout(()=>{if(arrivalStage<2)setArrivalStage(s=>s+1);else setArrival(false);},arrivalStage===0?5200:arrivalStage===1?2900:3300);return()=>window.clearTimeout(timer);},[arrival,arrivalStage]);
  const finish=()=>onDone(answers.length||selected?[...answers,...(selected?[selected]:[])].map((a,i)=>qs[i]?.question+" — "+a).join("\n\n"):undefined);
- if(arrival)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Chegada ao clube"><section className="cc-moment cc-arrival cc-cinematic-shell"><header><small>CLUB CHAMPIONS · BASTIDORES</small><h2>Chegada ao clube</h2><p>{career.manager} · {club.name}</p></header><CareerCinematic career={career} scene="arrival" stage={arrivalStage}/><div className="cc-arrival-story" aria-live="polite"><span>{["01 / 03 · PRIMEIRO DIA","02 / 03 · BOAS-VINDAS","03 / 03 · APRESENTAÇÃO"][arrivalStage]}</span><b>{["O novo comandante chega ao centro de treinamento.","A diretoria recebe o novo integrante do clube.","Os jornalistas aguardam a primeira coletiva."][arrivalStage]}</b></div><footer><button onClick={()=>setArrival(false)}>IR PARA COLETIVA <ArrowRight size={16}/></button><button className="cc-secondary-action" onClick={()=>onDone()}>PULAR CENA</button></footer></section></div>;
+ if(arrival)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Chegada ao clube"><section className="cc-moment cc-arrival cc-cinematic-shell"><header><small>CLUB CHAMPIONS · BASTIDORES</small><h2>Chegada ao clube</h2><p>{career.manager} · {club.name}</p></header><CareerCinematic career={career} scene="arrival" stage={arrivalStage}/><div className="cc-arrival-story" aria-live="polite"><span>{["01 / 03 · PRIMEIRO DIA","02 / 03 · BOAS-VINDAS","03 / 03 · APRESENTAÇÃO"][arrivalStage]}</span><b>{[welcome.level==="strong"?"A torcida prepara uma festa de boas-vindas ao novo comandante.":"O novo comandante chega ao centro de treinamento.","A diretoria recebe o novo integrante do clube.","Os jornalistas aguardam a primeira coletiva."][arrivalStage]}</b></div><footer><button onClick={()=>setArrival(false)}>IR PARA COLETIVA <ArrowRight size={16}/></button><button className="cc-secondary-action" onClick={()=>onDone()}>PULAR CENA</button></footer></section></div>;
  if(event.kind==="awards"&&event.awards)return <AwardGala career={career} awards={event.awards} done={()=>onDone()}/>;
  return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label={event.title}><section className={"cc-moment "+(celebrate?"cc-moment-celebration":"cc-moment-press cc-cinematic-shell")}>
  {celebrate&&<div className="cc-confetti" aria-hidden="true">{Array.from({length:32},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:(i%11)*.14+"s",background:["#edc56d","#fff","#a7a7aa"][i%3]}}/>)}</div>}

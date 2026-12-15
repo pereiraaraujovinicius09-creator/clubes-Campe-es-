@@ -4,6 +4,9 @@ import {afterEach,describe,it,expect,vi} from "vitest";
 vi.mock("./onboarding",()=>({Crest:()=>null}));
 import {createCareer} from "@/lib/game/career";
 import {SceneActor} from "./career-cinematic";
+import {welcomeProfile} from "@/lib/game/supporter-welcome";
+import {CareerCinematic} from "./career-cinematic";
+import {clubById} from "@/lib/game/clubs";
 import {MomentScene,pressQuestions} from "./career-moments";
 import type {CareerMoment} from "@/lib/game/career-moments";
 afterEach(cleanup);
@@ -24,5 +27,6 @@ describe("Personalized animated career scenes",()=>{
   for(const question of qs){expect(screen.getByText(question.question)).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:question.answers[0]}));expect(container.querySelector(".cc-actor-mouth")).toBeTruthy();fireEvent.click(screen.getByRole("button",{name:/PRÓXIMA PERGUNTA|CONCLUIR ENTREVISTA/}));}
   fireEvent.click(screen.getByRole("button",{name:"ENCERRAR COLETIVA"}));expect(done.mock.calls[0]?.[0]).toContain(qs[5]!.answers[0]);expect(done.mock.calls[0]?.[0]).toContain(qs[0]!.question);
  });
+ it("uses strong support and current mood rather than treating every club equally",()=>{const cor=clubById("corinthians"),small=clubById("mirassol");expect(welcomeProfile(cor).level).toBe("strong");expect(welcomeProfile(small).level).toBe("normal");expect(welcomeProfile(cor,{fans:25,past:[]}).level).toBe("normal");expect(welcomeProfile(small,{fans:90,past:[]}).level).toBe("strong");const c=createCareer("T","corinthians");const {container}=render(<CareerCinematic career={c} scene="arrival"/>);expect(container.querySelector("[data-welcome=strong]")).toBeTruthy();expect(container.querySelector(".cc-welcome-effects")).toBeTruthy();expect(container.querySelectorAll("[data-character=fan]").length).toBe(42);});
  it("retains skipping and changes questions by event",()=>{const c=createCareer("T","corinthians"),done=vi.fn();expect(pressQuestions(c,{...event,kind:"signing",player:"Atleta"}).some(x=>x.question.includes("Atleta"))).toBe(true);render(<MomentScene career={c} event={event} onDone={done}/>);fireEvent.click(screen.getByRole("button",{name:"PULAR CENA"}));expect(done).toHaveBeenCalledTimes(1);});
 });

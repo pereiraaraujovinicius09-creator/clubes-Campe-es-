@@ -16,3 +16,24 @@
 @media(max-width:550px){.cc-interview-options{grid-template-columns:1fr}.cc-cinematic-shell{padding:7px}.cc-press-identity{gap:7px}}
 @media(max-height:440px) and (orientation:landscape){.cc-cinematic svg{max-height:33dvh}.cc-cinematic-shell header p{font-size:10px}.cc-cinematic-shell header h2{font-size:18px}.cc-interview-question button{font-size:10px;min-height:30px}.cc-cinematic-shell{gap:4px}.cc-cinematic-shell footer button{min-height:28px}}
 @media(prefers-reduced-motion:reduce){.cc-cinematic *{animation:none!important}.cc-camera-glint{display:none}.cc-manager-walk{transform:translateX(180px)}}html[data-ccw-effects=off] .cc-camera-glint{display:none}
+
+/* Club-themed, continuous vector choreography. All effects are decorative and locally rendered. */
+.cc-cinematic{border-bottom:3px solid var(--cc-club-primary,#8edcff);background:#0e2234}.cc-cinematic-crest{border-bottom:2px solid var(--cc-club-secondary,#fff)}
+.cc-welcome-label{position:absolute;bottom:7px;left:8px;max-width:82%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#071320e8;color:#f1f7ff;font-size:9px;font-weight:800;line-height:1.2;border-left:3px solid var(--cc-club-primary);padding:5px 8px;border-radius:3px}
+.cc-manager-walk{animation:cc-walk-fluid 5.2s cubic-bezier(.22,.7,.35,1) both}.cc-manager-greet{animation:none}.cc-manager-enter{animation:cc-enter-fluid 3.3s cubic-bezier(.36,.1,.7,1) both}.cc-cinematic-car{animation:cc-car-in 2s cubic-bezier(.2,.7,.35,1) both}
+.cc-leg-l,.cc-leg-r,.cc-arm-l,.cc-arm-r{animation-duration:.78s;animation-timing-function:ease-in-out}.cc-actor-bob{animation-duration:.78s}.cc-manager-walk .cc-actor-bob,.cc-manager-walk .cc-leg-l,.cc-manager-walk .cc-leg-r,.cc-manager-walk .cc-arm-l,.cc-manager-walk .cc-arm-r{animation-delay:.65s;animation-iteration-count:5;animation-fill-mode:both}.cc-manager-enter .cc-actor-bob,.cc-manager-enter .cc-leg-l,.cc-manager-enter .cc-leg-r,.cc-manager-enter .cc-arm-l,.cc-manager-enter .cc-arm-r{animation-iteration-count:4;animation-fill-mode:both}
+.cc-actor-mouth{animation:cc-talk-fluid .57s ease-in-out infinite}.cc-speaking-arm{animation:cc-gesture 2.1s ease-in-out infinite}.cc-actor-eyes{animation:cc-blink 5.3s linear infinite}
+.cc-handshake-r{animation:cc-hand-right 2.9s ease-in-out both}.cc-handshake-l{animation:cc-hand-left 2.9s ease-in-out both}
+.cc-fan-arm-l{animation:cc-fan-left .95s ease-in-out infinite;animation-delay:var(--fan-delay,0s)}.cc-fan-arm-r{animation:cc-fan-right 1.1s ease-in-out infinite;animation-delay:var(--fan-delay,0s)}
+.cc-welcome-flag{transform-origin:0px -6px;animation:cc-flag-wave 1.8s ease-in-out infinite}
+.cc-welcome-burst{animation:cc-burst-soft 3.8s ease-out infinite;opacity:0}.cc-welcome-smoke{animation:cc-smoke-rise 3.1s ease-out infinite;opacity:.15}.cc-welcome-confetti{animation:cc-confetti-fall 4s linear infinite;opacity:.8}
+@keyframes cc-walk-fluid{0%,13%{transform:translateX(-55px)}87%,100%{transform:translateX(180px)}}@keyframes cc-enter-fluid{0%{transform:translate(0,0);opacity:1}85%{opacity:1}100%{transform:translate(-41px,-55px);opacity:0}}
+@keyframes cc-talk-fluid{0%,100%{transform:scaleY(.38)}22%{transform:scaleY(1.25)}43%{transform:scaleY(.65)}67%{transform:scaleY(1.1)}}
+@keyframes cc-hand-right{0%,100%{transform:rotate(0)}20%,75%{transform:rotate(-62deg)}35%,60%{transform:rotate(-70deg)}}@keyframes cc-hand-left{0%,100%{transform:rotate(0)}20%,75%{transform:rotate(62deg)}35%,60%{transform:rotate(70deg)}}
+@keyframes cc-fan-left{0%,100%{transform:rotate(120deg)}50%{transform:rotate(155deg)}}@keyframes cc-fan-right{0%,100%{transform:rotate(-120deg)}50%{transform:rotate(-155deg)}}
+@keyframes cc-flag-wave{0%,100%{transform:skewY(-8deg) scaleX(.92)}50%{transform:skewY(8deg) scaleX(1)}}
+@keyframes cc-burst-soft{0%,18%{opacity:0;transform:scale(.1)}40%{opacity:.75;transform:scale(.75)}70%,100%{opacity:0;transform:scale(1.5)}}
+@keyframes cc-smoke-rise{0%{opacity:0;transform:translateY(0) scale(.65)}30%{opacity:.22}100%{opacity:0;transform:translate(12px,-68px) scale(1.45)}}
+@keyframes cc-confetti-fall{from{transform:translate(0,-20px) rotate(0deg)}to{transform:translate(35px,355px) rotate(220deg)}}
+@media(prefers-reduced-motion:reduce){.cc-welcome-effects{display:none}.cc-manager-walk{transform:translateX(180px)}.cc-manager-enter{transform:none}}
+html[data-ccw-effects=off] .cc-welcome-effects{display:none}

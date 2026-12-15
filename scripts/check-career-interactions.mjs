@@ -19,12 +19,14 @@ await page.addInitScript(snapshot=>{if(!localStorage.getItem("ccw-active-slot:gu
 await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});await page.locator(".cc-fc-hub").waitFor({timeout:45000});
 // A fresh save intentionally opens the manager introduction. Exercise the
 // actual dismissal control; do not hide the overlay or force clicks through it.
-const arrival=page.getByRole("dialog",{name:"Chegada da equipe"});
-await arrival.waitFor({state:"visible",timeout:15000});
-await arrival.getByRole("button",{name:"CONTINUAR"}).click();
-await arrival.waitFor({state:"hidden"});
+const arrival=page.getByRole("dialog",{name:"Chegada ao clube"});
 const intro=page.getByRole("dialog",{name:"Apresentação do novo técnico"});
+await arrival.or(intro).waitFor({state:"visible",timeout:15000});
+if(await arrival.isVisible()){await page.screenshot({path:"/tmp/ccw-layout-screens/arrival-"+width+".png"});const skip=arrival.getByRole("button",{name:"IR PARA COLETIVA"});if(await skip.isVisible())await skip.click();}
+await arrival.waitFor({state:"hidden"});
 await intro.waitFor({state:"visible",timeout:15000});
+await page.screenshot({path:"/tmp/ccw-layout-screens/press-"+width+".png"});
+const firstAnswer=intro.locator(".cc-interview-options button").first();await firstAnswer.click();await intro.getByRole("button",{name:"PRÓXIMA PERGUNTA"}).click();
 await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
 await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
