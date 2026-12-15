@@ -1,3 +1,4 @@
+import "@/components/ui/sharingan-rebuild.css";
 import {useState,useEffect,useRef} from "react";
 import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Activity,RotateCw} from "lucide-react";
 import {NewPitch} from "./pitch";
@@ -41,9 +42,9 @@ export function LiveMatch(props:Props){
  const replay=async()=>{dispatch({type:"SPEED",speed:0});setReplayError("");try{await openGodotReplay(world,frames.current);}catch{setReplayError("Replay indisponível. A partida continua salva.");}};
  const athlete=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):undefined;
  if(!ready)return <ProgressLoading title="PREPARANDO A PARTIDA" stage="Motor de jogo"/>;
- return <div className="aether-live md26-broadcast" data-aether="live" aria-label="Partida ao vivo">
+ return <div className="aether-live md26-broadcast sr-broadcast" data-sharingan-screen="live-match" data-aether="live" aria-label="Partida ao vivo">
  <header className="al-header">
-  <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span>CLUB CHAMPIONS <i/> AO VIVO</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
+  <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span>SHARINGAN <i/> AO VIVO</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
   <div className="al-scoreboard"><div className="al-team"><LiveCrest club={home}/><b title={home.name}>{home.short}</b></div><div className="al-score"><strong>{state.homeGoals}<i>:</i>{state.awayGoals}</strong><span>{String(state.minute).padStart(2,"0")}′ {world.half===2&&world.added>0?" · +"+world.added:""}</span></div><div className="al-team"><LiveCrest club={away}/><b title={away.name}>{away.short}</b></div></div>
   <div className="al-play-control"><button type="button" className="al-play" aria-label={world.running?"Pausar partida":world.elapsed?"Retomar partida":"Iniciar partida"} disabled={world.finished||interval||!!sheet} onClick={play}>{world.running?<Pause size={18}/>:<Play size={18}/>}<span>{world.running?"Pausar":world.elapsed?"Retomar":"Iniciar"}</span></button></div>
  </header>
@@ -61,6 +62,6 @@ export function LiveMatch(props:Props){
  {sheet&&!interval&&<MatchSheet key={sheet} initial={sheet} world={world} side={managedSide} dispatch={dispatch} onClose={closeSheet}/>}
  {interval&&<MatchCommand world={world} side={managedSide} initialView="advice" update={update} onClose={()=>{}} onContinue={()=>dispatch({type:"RESUME_HALF"})}/>}
  <div className="al-landscape-notice" role="status"><RotateCw size={34}/><h2>Gire o celular</h2><p>O estádio foi feito para jogar na horizontal.</p><small>A partida fica pausada até você retomar.</small></div>
- {world.finished&&!sheet&&<div className="al-finish"><section><Trophy size={36}/><small>AETHER / APITO FINAL</small><h2>{home.short} {state.homeGoals} : {state.awayGoals} {away.short}</h2><LiveStats world={world}/><button onClick={close}>Voltar à carreira</button></section></div>}
+ {world.finished&&!sheet&&<div className="al-finish"><section><Trophy size={36}/><small>SHARINGAN / APITO FINAL</small><h2>{home.short} {state.homeGoals} : {state.awayGoals} {away.short}</h2><LiveStats world={world}/><button onClick={close}>Voltar à carreira</button></section></div>}
  </div>;
 }
