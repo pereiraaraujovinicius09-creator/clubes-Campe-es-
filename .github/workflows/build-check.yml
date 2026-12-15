@@ -26,3 +26,27 @@ jobs:
         run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/lib/match-new/live-session.test.ts src/components/match-new/button-pitch.test.ts src/components/match-new/live-panels.test.tsx src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/components/ui/aether.test.tsx src/components/ui/aether-departments.test.tsx src/components/aether/studio.test.tsx src/lib/android-compat.test.ts src/components/game/club-tab.test.tsx src/components/game/football-office.test.tsx src/components/game/academy-office.test.tsx src/components/game/training-tactics-office.test.tsx src/components/game/market-office.test.tsx src/lib/game/matchday-formats.test.ts src/components/game/league-office.test.tsx src/lib/game/transfers.test.ts src/lib/game/transfermarkt-positions.test.ts src/lib/game/slot-sync.test.ts src/lib/game/calendar-regression.test.ts src/lib/game/season-finish-async.test.ts src/lib/game/season-pace.test.ts src/lib/game/club-heart.test.ts src/lib/game/world-life.test.ts src/lib/game/world-coaches.test.ts src/lib/game/world-retirement.test.ts src/components/game/stadium-crowd.test.tsx src/components/game/match-command.test.tsx src/lib/game/financial-compliance.test.ts src/lib/game/facility-management.test.ts src/lib/game/commercial-contracts.test.ts src/lib/game/world-condition.test.ts src/lib/game/batch-locker-medical.test.ts src/lib/game/property-office.test.ts src/lib/game/professional-career.test.ts src/lib/game/institution.test.ts src/lib/game/batch2-world.test.ts src/lib/game/national-career.test.ts src/lib/game/sport-operations.test.ts src/lib/game/agency-fee.test.ts src/lib/game/completion-integration.test.ts src/lib/game/roadmap-continuity.test.ts
       - name: Verificar compilação
         run: bun run build
+
+      - name: Sharingan visual smoke - bundle web app only
+        if: github.ref == 'refs/heads/redesign/sharingan'
+        run: |
+          bunx --no-install vite build --config vite.android.config.ts --mode android
+          test -s native/www/index.html
+          test -s native/www/world/catalog.json
+      - name: Sharingan visual smoke - real interaction and geometry
+        if: github.ref == 'refs/heads/redesign/sharingan'
+        run: |
+          mkdir -p /tmp/ccw-layout-test
+          npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
+          /tmp/ccw-layout-test/node_modules/.bin/playwright install chromium
+          if ! node -e 'require("/tmp/ccw-layout-test/node_modules/playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))'; then
+            /tmp/ccw-layout-test/node_modules/.bin/playwright install-deps chromium
+          fi
+          CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
+          node scripts/check-career-interactions.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/redesign/sharingan'
+        with:
+          name: Sharingan-browser-screens
+          path: /tmp/ccw-layout-screens
+          if-no-files-found: ignore

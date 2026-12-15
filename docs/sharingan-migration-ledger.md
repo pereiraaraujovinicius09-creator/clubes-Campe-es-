@@ -18,3 +18,6 @@ Branch redesign/sharingan: do not build or publish an APK until the user request
 - Remaining: market detail, academy detail, club detail, season detail (calendar, bracket and draw polish), match sheets and result details, institutional and auxiliary screens.
 
 No completion claim until browser geometry, interaction and regression tests pass. No database or match-engine modifications in visual migration.
+
+## Verification
+Branch build checks now run the existing real Chromium interaction suite and retain screenshots, using only the web bundle. No Gradle, Android packaging or release steps are included. Compilation and unit-test success do not imply visual approval. Inspect screenshot artifacts before declaring a visual migration complete.
