@@ -8,3 +8,7 @@
 
 /* Multi-record strategy views must scroll within the workspace, never past the fixed shell. */
 .sg-heritage>.sg-heritage-grid{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.sg-heritage>.sg-heritage-grid>section{min-width:0;overflow-wrap:anywhere}.sg-institution-desk .sg-institution-panel{overflow-wrap:anywhere}.sg-institution-actions>button{flex:none;white-space:normal;height:auto}
+
+/* Keep the institutional title/footer visible while each long ledger scrolls. */
+.sg-institution-desk{grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}.sg-institution-desk>.sg-institution-panel{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}.sg-institution-desk>.sg-institution-panel>h3{position:sticky;top:0;z-index:1;background:var(--sg-surface);padding:4px 0;border-bottom:1px solid var(--sg-line);flex:none}.sg-institution-header>span{flex:none;max-width:40%;text-align:right}.sg-institution-metrics>div{overflow-wrap:anywhere}
+@media(orientation:portrait){.sg-institution-desk{grid-template-rows:auto;overflow:auto}.sg-institution-desk>.sg-institution-panel{max-height:55dvh}}
