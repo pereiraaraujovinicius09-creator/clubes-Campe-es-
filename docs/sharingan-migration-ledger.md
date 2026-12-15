@@ -42,3 +42,21 @@ Branch build checks now run the existing real Chromium interaction suite and ret
 ## Final closure status
 - Run 49567371016 passed 315/315 regressions, both web builds and browser interaction checks in four landscape resolutions. Fresh artifact 16895315361 contains 136 screenshots. A subsequent accent test on 49568066585 correctly failed at the football selected button (RGB 238,137,255). Root conflict located in fc-inspired.css: global default button and tab rules explicitly used the retired purple palette. Replaced those legacy palette values in the relevant styles and added scoped default button rules. No tests bypassed.
 - Extended browser journey to professional, institutional and strategy screens, preserving all existing navigation and callbacks. Acceptance is pending a clean run of these new checks. Physical Android performance and Product Design browser audit remain unverified; do not claim 100% or publish an APK based on unit tests alone.
+
+
+## Auditoria manual — 15/12/2026
+Escopo: commit 9753dc2c567180d6a22aebaa90be15220578734e; execução [49568815316](https://github.com/pereiraaraujovinicius09-creator/clubes-Campe-es-/actions/runs/49568815316). Resultado: 315/315 testes de regressão, compilação e bundle web aprovados; teste real de navegação 867×400 e 768×354; seleções e partida em 640×360, 768×354, 867×400 e 932×430. Artefato 16893627370: 164 PNGs. Revisão manual comparativa: 136 capturas da execução anterior 49567371016 e 82 da execução atual (867 e 640). Não equivale à auditoria interativa do Product Design.
+
+| Área | Estado | Evidência / melhoria |
+|---|---|---|
+| Início, biblioteca, central | Aprovado com ressalva | launcher-867, library-867, dashboard-640x360: navegação e ações principais claras; textos auxiliares e ícones compactos exigem teste de toque real. |
+| Elenco, treino, tática, saúde | Aprovado funcionalmente | actual-867x400-lineup, training, tactics, fitness: abas e ações principais agora rubi; cores roxas residuais nos indicadores e opções táticas. |
+| Mercado e base | Aprovado funcionalmente | actual-867x400-market-wizard, market-search, academy-training, academy-roster: conflito de cor corrigido nas principais seleções e botões; formulários detalhados ainda exigem inspeção em estados preenchidos. |
+| Finanças, planejamento, calendário | Aprovado com ressalva | actual-867x400-debt, finance, planning-finance90, calendar: ação principal visível; badges roxos residuais e densidade dos textos secundários. |
+| Administração e estratégia | Aprovado funcionalmente | actual-867x400-professional-*, strategy-*: novas rotas exercitadas; alguns estados vazios têm pouco contexto e listas longas exigem confirmação de rolagem e legibilidade. |
+| Competições | Aprovado funcionalmente | competitions-full-867, bracket-full-867: tabela ocupa a tela; chaveamento com uma única fase deixa espaço horizontal ocioso (não é falha do sorteio). |
+| Seleções | Aprovado funcionalmente | national-squad-640x360/867x400: paginação funciona e área cabe na tela; poucas linhas visíveis, cabeçalho e ferramentas consomem altura. |
+| Partida e cenas | Aprovado funcionalmente | aether-live-640/867, arrival-867, press-867: controles e composição legíveis nas capturas; FPS, áudio, latência e transições reais não medidos. |
+| Configurações | Aprovado funcionalmente | settings-867: persistência testada; 120 FPS é limite configurável, não medição. |
+
+Prioridades: P1 aumentar área útil de convocação e legibilidade de textos pequenos; P2 remover vestígios roxos sem alterar cores semânticas e melhorar layout de chaveamento com fase única; P2 estados vazios e feedback em telas secundárias. Não foram constatados bloqueios de navegação no teste automatizado executado. Não foi possível executar auditoria Product Design neste modo; exige Work. Não se declara conformidade de acessibilidade, 120 FPS reais ou estabilidade de APK. A versão principal permanece intocada. Nenhum APK gerado.
