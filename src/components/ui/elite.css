@@ -91,3 +91,25 @@
 [data-elite-shell=career] :is(.fo-metric[data-tone=good] b,.cm-metric[data-tone=good] strong,.cm-good){color:var(--elite-success)!important}
 [data-elite-shell=career] :is(.fo-metric[data-tone=bad] b,.cm-metric[data-tone=bad] strong,.cm-bad){color:var(--elite-danger)!important}
 [data-elite-shell=career] :is(.fo-header,.mx-header,.ao-header,.cm-header,.lo-head,.lo-competition,.bx-heading){background:linear-gradient(105deg,#172c43,#101f33)!important;border-color:var(--elite-accent)!important;border-radius:6px}
+
+/* Football roster: clear table, visible selection and meaningful status colors. */
+[data-elite-shell=career] .as-content .elite-roster[data-elite-roster=true] :is(.as-roster-list,.as-player-sheet){background:var(--elite-panel)!important;border:1px solid var(--elite-line)!important;border-radius:8px!important}
+[data-elite-shell=career] .as-content .elite-roster[data-elite-roster=true] .as-roster-row{grid-template-columns:38px minmax(0,1fr) 32px 53px!important;min-height:38px!important;gap:4px!important;border:1px solid transparent!important;border-bottom-color:var(--elite-line)!important;background:var(--elite-panel)!important;padding:4px!important}
+[data-elite-shell=career] .as-content .elite-roster[data-elite-roster=true] .as-roster-columns{grid-template-columns:38px minmax(0,1fr) 32px 53px;gap:4px;font-size:10px;padding:3px 4px;color:var(--elite-muted)}
+[data-elite-shell=career] .as-content .elite-roster[data-elite-roster=true] .as-roster-row[aria-pressed=true]{border-color:var(--elite-accent)!important;background:#193751!important}
+[data-elite-roster] .as-roster-row .elite-position{background:#223a53;color:#d4efff!important;padding:3px 2px;border-radius:4px;text-align:center;white-space:nowrap;font-size:10px!important}
+[data-elite-roster] .as-roster-row>span:nth-child(2)>b{font-size:12px!important;color:var(--elite-text)!important}
+[data-elite-roster] .as-roster-row small{font-size:10px!important;color:var(--elite-muted)!important}
+[data-elite-roster] .as-roster-row small[data-player-status=Lesionado],[data-elite-roster] .as-roster-row small[data-player-status=Suspenso]{color:var(--elite-danger)!important}
+[data-elite-roster] .as-row-energy[data-energy=low] b{color:var(--elite-danger)!important}
+[data-elite-roster] .as-row-energy[data-energy=mid] b{color:#ffd18a!important}
+[data-elite-roster] .as-row-energy[data-energy=high] b{color:var(--elite-success)!important}
+[data-elite-roster] .as-player-header{background:linear-gradient(115deg,#193751,#101f33)!important;border-left-color:var(--elite-accent)!important;border-radius:5px!important}
+[data-elite-roster] .as-player-header h2{color:var(--elite-text)!important}
+[data-elite-roster] .as-roster-filters select{font-size:11px!important;min-height:29px!important}
+[data-elite-roster] .elite-search-clear{display:grid;place-items:center;flex:none;min-width:26px!important;min-height:26px!important;padding:3px!important;color:var(--elite-accent)!important;background:var(--elite-bg)!important;border:1px solid var(--elite-line)!important;border-radius:4px!important}
+.elite-roster-empty{display:grid;place-items:center;align-content:center;gap:5px;min-height:90px;padding:8px;text-align:center;color:var(--elite-muted);font-size:12px}
+.elite-roster-empty button{border:1px solid var(--elite-accent);padding:5px 8px;border-radius:5px;background:var(--elite-panel);color:var(--elite-text)}
+[data-elite-shell=career] .ft-save-state[data-dirty=true]{color:#ffd18a!important}
+[data-elite-shell=career] .ft-save-state[data-dirty=false]{color:var(--elite-success)!important}
+[data-elite-shell=career] .ft-save-state{font-size:11px!important;white-space:nowrap}

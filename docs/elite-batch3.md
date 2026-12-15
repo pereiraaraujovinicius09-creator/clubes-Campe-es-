@@ -1,0 +1,2 @@
+# Elite football workspace
+Fixed browser regression locator for rebuilt save library, retaining full viewport and list containment assertions. Refined roster selection, search/filter reset, readable columns, player condition and accessible tab panel. Training and tactical save status visually distinguish unsaved changes. Staff filter announces count. Existing roster, training, lineup and simulation callbacks retained. Product Design audit framework consulted; interactive capture still unavailable. No claim of fully rebuilt football office or physical-device validation.

@@ -157,7 +157,7 @@ await page.locator('.gs-options button[aria-pressed="true"]').filter({hasText:/^
 if(await page.getByRole("group",{name:"Qualidade gráfica"}).getByRole("button",{name:"Baixa",exact:true}).getAttribute("aria-pressed")!=="true"||await page.getByRole("switch",{name:"Contador de FPS"}).getAttribute("aria-checked")!=="true")throw Error("Settings lost after reload");
 await page.screenshot({path:"/tmp/ccw-layout-screens/settings-"+width+".png"});
 await page.getByRole("button",{name:"Restaurar padrão",exact:true}).click();
-await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".cc86-library-list").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
+await page.goto(origin+"/career-select",{waitUntil:"domcontentloaded"});await page.locator(".elite-library-saves").waitFor();const library=await page.locator(".cc86-library").boundingBox();if(!library||Math.abs(library.height-height)>2)throw Error("Library not fixed");const saveList=await page.locator(".elite-library-saves").boundingBox();const libraryPanel=await page.locator(".elite-career-library").boundingBox();if(!saveList||!libraryPanel||saveList.height<60||saveList.y<libraryPanel.y||saveList.y+saveList.height>libraryPanel.y+libraryPanel.height+2)throw Error("New library list clipped");await page.screenshot({path:"/tmp/ccw-layout-screens/library-"+width+".png"});
 console.log("Real bundled career navigation passed "+width+"x"+height);await page.close();
 }
 // Exercise every national subview with a populated fixture, at compact landscape sizes.

@@ -40,7 +40,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
   <header className="fs-heading">
    <Crest club={club} size={18}/>
    <h2>Seu plano de jogo</h2>
-   <div className="ft-save-state" role="status">{dirty?"Não salvo":"Plano salvo"}</div>
+   <div className="ft-save-state" data-dirty={dirty} role="status">{dirty?"Não salvo":"Plano salvo"}</div>
    <button className="fo-action" onClick={apply}><Save size={14}/> Aplicar táticas</button>
   </header>
   <nav className="fo-nav" aria-label="Setores da tática">
