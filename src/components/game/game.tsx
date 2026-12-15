@@ -58,6 +58,7 @@ import { SeasonTab } from "./season-tab";
 import {queueMoments as buildCareerMoments,dismissMoment} from "@/lib/game/career-moments";
 import {readGameSettings} from "@/lib/presentation/game-settings";
 import {MomentScene} from "./career-moments";
+import {SportCinematic} from "./career-cinematic";
 import {LifeSummary,LifeOffice,ScoutBrief} from "./club-life";
 
 import {PerformanceCenter,PerformanceEntry} from "./performance-center";
@@ -312,6 +313,8 @@ function queueMoments(before:CareerV2|null,next:CareerV2){return buildCareerMome
 function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; scope: string; onDone: (hg: number, ag: number, goals: Goal[], squadState: {id:string;energy:number;injured:boolean;injuryDays:number}[], lineupIds: string[], lineupPositions:Record<string,{x:number;y:number}>,playedMinutes?:Record<string,number>,cards?:MatchDiscipline,report?:MatchReport) => void; onClose: () => void }) {
   const nf = nextFixture(career);
   const done = useRef(false);
+  const [entrance,setEntrance]=useState(()=>!!nf&&readGameSettings().cinematics!==false&&!loadLive(liveStorageKey(liveSeed(career.season,nf.competition,nf.round,nf.home,nf.away),scope)));
+  useEffect(()=>{if(!entrance)return;const timer=window.setTimeout(()=>setEntrance(false),5200);return()=>window.clearTimeout(timer);},[entrance]);
   if (!nf) return null;
   const isHome = nf.home === career.clubId;
   const rivalFormation=coachFormation(career,isHome?nf.away:nf.home);
@@ -320,6 +323,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const hs = isHome ? eligiblePlayers(career) : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : eligiblePlayers(career);
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
+  if(entrance)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Entrada em campo"><section className="cc-moment cc-cinematic-shell"><header><small>CLUB CHAMPIONS · DIA DE JOGO</small><h2>{home.name} × {away.name}</h2><p>{nf.competitionName??"Campeonato"} · {nf.venueOverride?.name??home.stadium}</p></header><SportCinematic career={career} scene="entrance" opponent={isHome?nf.away:nf.home} homeId={nf.home} competition={nf.competitionName}/><footer><button onClick={()=>setEntrance(false)}>IR PARA PARTIDA</button></footer></section></div>;
   return <LiveMatch
     home={{ id:home.id, name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
     away={{ id:away.id, name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}

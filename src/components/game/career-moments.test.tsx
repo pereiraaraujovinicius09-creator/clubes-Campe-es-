@@ -5,7 +5,7 @@ vi.mock("./onboarding",()=>({Crest:()=>null}));
 import {createCareer} from "@/lib/game/career";
 import {SceneActor} from "./career-cinematic";
 import {welcomeProfile} from "@/lib/game/supporter-welcome";
-import {CareerCinematic} from "./career-cinematic";
+import {CareerCinematic,SportCinematic} from "./career-cinematic";
 import {clubById} from "@/lib/game/clubs";
 import {MomentScene,pressQuestions} from "./career-moments";
 import type {CareerMoment} from "@/lib/game/career-moments";
@@ -29,5 +29,6 @@ describe("Personalized animated career scenes",()=>{
  });
  it("uses strong support and current mood rather than treating every club equally",()=>{const cor=clubById("corinthians"),small=clubById("mirassol");expect(welcomeProfile(cor).level).toBe("strong");expect(welcomeProfile(small).level).toBe("normal");expect(welcomeProfile(cor,{fans:25,past:[]}).level).toBe("normal");expect(welcomeProfile(small,{fans:90,past:[]}).level).toBe("strong");const c=createCareer("T","corinthians");const {container}=render(<CareerCinematic career={c} scene="arrival"/>);expect(container.querySelector("[data-welcome=strong]")).toBeTruthy();expect(container.querySelector(".cc-welcome-effects")).toBeTruthy();expect(container.querySelectorAll("[data-character=fan]").length).toBe(42);});
  it("greets a fictional supporter leader with the saved manager appearance",()=>{const c=createCareer("T","corinthians");const {container}=render(<CareerCinematic career={c} scene="arrival" stage={2}/>);expect(container.querySelector("[data-supporter-meeting=true]")).toBeTruthy();expect(container.querySelector("[data-character=supporter-leader]")).toBeTruthy();expect(container.querySelector(".cc-supporter-handshake")).toBeTruthy();});
+ it("renders the remaining animated football moments",()=>{const c=createCareer("T","corinthians");const {container,rerender}=render(<SportCinematic career={c} scene="signing" player="Reforço"/>);expect(container.querySelector(".cc-jersey-reveal")).toBeTruthy();rerender(<SportCinematic career={c} scene="champion" competition="Copa"/>);expect(container.querySelector(".cc-trophy-lift")).toBeTruthy();rerender(<SportCinematic career={c} scene="entrance" opponent="flamengo"/>);expect(container.querySelectorAll(".cc-team-entrance")).toHaveLength(5);rerender(<SportCinematic career={c} scene="award" player="Vencedor" awardKind="ball"/>);expect(container.querySelector("[data-scene=award]")).toBeTruthy();});
  it("retains skipping and changes questions by event",()=>{const c=createCareer("T","corinthians"),done=vi.fn();expect(pressQuestions(c,{...event,kind:"signing",player:"Atleta"}).some(x=>x.question.includes("Atleta"))).toBe(true);render(<MomentScene career={c} event={event} onDone={done}/>);fireEvent.click(screen.getByRole("button",{name:"PULAR CENA"}));expect(done).toHaveBeenCalledTimes(1);});
 });
