@@ -57,7 +57,7 @@ await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Ve
 await go("Transferências",".mx-office","market");
 async function checkDepartment(){const r=await page.locator(".nx-department").evaluate(el=>({outer:el.getBoundingClientRect().toJSON(),rail:el.querySelector(".nx-department-rail").getBoundingClientRect().toJSON(),content:el.querySelector(".nx-department-content").getBoundingClientRect().toJSON()}));if(r.rail.width<80||r.content.width<r.outer.width*.65||r.rail.right>r.content.left||r.content.bottom>r.outer.bottom+2)throw Error("Nexus department geometry "+JSON.stringify(r));}
 await checkDepartment();
-await page.locator(".mx-command-grid").getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
+await page.locator('[data-sharingan-screen="market"] .as-market-command').getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
 async function marketControl(sel,parent){const a=await page.locator(sel).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Market control clipped "+sel+" "+JSON.stringify({a,b}));}
 await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");
 await marketControl(".mx-results .mx-row",".mc-pane:first-child .mc-pane-scroll");
@@ -72,10 +72,10 @@ await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste")
 for(const [label,name] of [["Observados","watch"],["Propostas","offers"],["Vender","sell"],["Contratos","contracts"],["Histórico","history"]]){await page.locator(".mx-nav").getByRole("button",{name:label,exact:true}).click();await verify("market-"+name,".mc-office");if(name==="sell"||name==="contracts")await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");if(name==="offers")await page.getByRole("button",{name:/Recebidas/}).click();if(name==="history")await page.getByRole("button",{name:"Mercado mundial",exact:true}).click();}
 
 await go("Base",".ao-office","academy");await checkDepartment();
-await page.locator(".next-academy-levels button").last().waitFor();
+await page.locator('[data-sharingan-screen="academy"] .sr-academy-steps button').last().waitFor();
 async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
-await inPane(".next-academy-levels button:last-child",".next-academy-path");
-await inPane(".next-academy-prospects .next-primary",".next-academy-prospects");
+await page.locator(".sr-academy-steps button").last().scrollIntoViewIfNeeded();await inPane(".sr-academy-steps button:last-child",'[data-sharingan-screen="academy"] .sr-overview-pane:first-child .sr-overview-scroll');
+await inPane('[data-sharingan-screen="academy"] .sr-overview-pane:nth-child(2) footer .sr-primary','[data-sharingan-screen="academy"] .sr-overview-pane:nth-child(2)');
 await page.locator(".ao-nav").getByRole("button",{name:"Atletas",exact:true}).click();await verify("academy-roster",".ao-office");
 await inPane(".ao-roster .ao-athlete-row",".ao-roster .ac-pane-scroll");
 await inPane(".ac-pane-footer .ao-action",".ao-roster .ac-pane:nth-child(2)");
