@@ -113,3 +113,25 @@
 [data-elite-shell=career] .ft-save-state[data-dirty=true]{color:#ffd18a!important}
 [data-elite-shell=career] .ft-save-state[data-dirty=false]{color:var(--elite-success)!important}
 [data-elite-shell=career] .ft-save-state{font-size:11px!important;white-space:nowrap}
+
+/* Focused offices: a fixed department header and tabs, only the selected function scrolls. */
+.elite-office-shell{display:flex;flex-direction:column;flex:1 1 0%;height:100%;width:100%;min-width:0;min-height:0;overflow:hidden;gap:6px;padding:6px;background:var(--elite-bg);color:var(--elite-text);font-family:system-ui,sans-serif}
+.elite-office-shell>header{flex:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 9px;background:linear-gradient(110deg,#193751,#101f33);border:1px solid var(--elite-line);border-left:3px solid var(--elite-accent);border-radius:6px}
+.elite-office-shell>header small{font-size:10px;color:var(--elite-muted)}.elite-office-shell>header h2{font-size:17px;margin:0;font-weight:850}.elite-office-shell>header p{margin-left:auto;font-size:11px;color:var(--elite-muted)}
+.elite-office-shell>nav{display:flex;gap:4px;overflow-x:auto;flex:none;scrollbar-width:thin}
+.elite-office-shell>nav button{flex:1 0 auto;white-space:nowrap;min-height:35px!important;height:auto!important;background:var(--elite-panel)!important;border:1px solid var(--elite-line)!important;color:var(--elite-text)!important;border-radius:6px!important;padding:5px 9px!important;font-size:12px!important}
+.elite-office-shell>nav button[aria-pressed=true]{background:var(--elite-accent)!important;color:var(--elite-bg)!important;border-color:var(--elite-accent)!important;font-weight:800!important}
+.elite-office-content{display:flex;flex:1 1 0%;min-height:0;min-width:0;overflow:hidden}
+.elite-office-grid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-content:start;gap:6px;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:1px}
+.elite-office-grid>.ccw-panel{min-width:0;height:auto!important;max-height:none!important;padding:10px!important;background:var(--elite-panel)!important;border:1px solid var(--elite-line)!important;border-radius:8px!important;display:flex;flex-direction:column;gap:7px;color:var(--elite-text)}
+.elite-office-grid h3,.elite-function-panel h3{font-size:15px;margin:0;font-weight:800}.elite-office-grid p,.elite-function-panel p{font-size:12px;line-height:1.4;margin:0;color:var(--elite-muted)}
+.elite-function-screen{display:flex;flex-direction:column;min-height:0;min-width:0;flex:1;gap:5px;overflow:hidden}
+.elite-function-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;flex:none;padding:5px 8px;background:var(--elite-panel);border:1px solid var(--elite-line);border-radius:6px}.elite-function-heading h2{font-size:16px;margin:0;font-weight:800}.elite-function-heading small,.elite-function-heading>span{font-size:10px;color:var(--elite-muted)}
+.elite-function-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));align-content:start;gap:6px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.elite-function-panel{display:flex;flex-direction:column;gap:7px;padding:9px;border:1px solid var(--elite-line);border-radius:8px;background:var(--elite-panel);min-width:0}
+.elite-function-metrics{display:grid;grid-template-columns:1fr 1fr;gap:5px}.elite-function-metrics>div{display:grid;gap:3px;padding:6px;background:var(--elite-bg);border-radius:5px}.elite-function-metrics small{color:var(--elite-muted);font-size:10px}.elite-function-metrics b{font-size:14px;color:var(--elite-accent);overflow-wrap:anywhere}
+.elite-function-actions{display:flex;flex-wrap:wrap;gap:5px}.elite-function-actions>button{flex:1 1 auto}
+.elite-office-shell :is(.elite-function-body,.elite-office-grid) button{min-height:36px!important;height:auto!important;white-space:normal!important;font-size:12px!important;line-height:1.2!important;color:var(--elite-text)!important;background:var(--elite-raised)!important;border:1px solid var(--elite-line)!important;border-radius:6px!important}
+.elite-office-shell :is(button,input,select):focus-visible{outline:2px solid var(--elite-accent)!important;outline-offset:-2px}
+.elite-function-screen>footer{flex:none;font-size:10px;color:var(--elite-muted);padding:3px 5px}
+@media(orientation:portrait){.elite-office-shell>header{flex-wrap:wrap}.elite-office-shell>header p{margin:0}.elite-function-body,.elite-office-grid{grid-template-columns:1fr}}
