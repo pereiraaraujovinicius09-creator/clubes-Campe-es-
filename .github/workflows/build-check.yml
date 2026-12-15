@@ -30,6 +30,7 @@ jobs:
       - name: Sharingan visual smoke - bundle web app only
         if: github.ref == 'refs/heads/redesign/sharingan'
         run: |
+          npm --prefix native install --no-audit --no-fund
           bunx --no-install vite build --config vite.android.config.ts --mode android
           test -s native/www/index.html
           test -s native/www/world/catalog.json
