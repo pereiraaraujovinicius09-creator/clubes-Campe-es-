@@ -1,0 +1,2 @@
+# Club Champions Elite — first implementation slice
+New isolated visual tokens, career launcher and main dashboard, priority-first tasks, role-sensitive shortcuts, loading presentation and shared navigation color. Existing career navigation destinations, simulation, save storage, purchases and match renderer retained. Existing detailed department screens and dialogs still use legacy styles and are not claimed redesigned. New tests retain previous callback contracts. Device visual QA remains required.

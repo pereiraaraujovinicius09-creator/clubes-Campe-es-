@@ -29,3 +29,5 @@ it("searches across all five departments and opens the actual medical subview",(
 
 import {CareerDashboardDepartments} from "@/components/game/career-dashboard-departments";
 it("opens the national department directly on the career dashboard",()=>{const open=vi.fn();render(<CareerDashboardDepartments career={createCareer("Teste","corinthians")} onOpen={open}/>);fireEvent.click(screen.getByRole("button",{name:/Seleções nacionais/}));expect(open).toHaveBeenCalledWith({tab:"selecoes",detail:undefined});fireEvent.change(screen.getByRole("textbox",{name:"Buscar função na central"}),{target:{value:"tribunal"}});fireEvent.click(screen.getByRole("button",{name:/Dívidas e tribunal/}));expect(open).toHaveBeenLastCalledWith({tab:"clube",detail:"tribunal"});});
+
+it("uses the primary action to create a new career when the library is empty",()=>{const create=vi.fn(),open=vi.fn();render(<StudioLauncher slots={[]} onOpen={open} onCreate={create} onSettings={()=>{}} onChallenges={()=>{}}/>);fireEvent.click(screen.getByRole("button",{name:"Começar carreira"}));expect(create).toHaveBeenCalledOnce();expect(open).not.toHaveBeenCalled();});
