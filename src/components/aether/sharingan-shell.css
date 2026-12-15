@@ -24,3 +24,7 @@ body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is(.fo-playe
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is(.ft-focus-toggle,.cc-command-option button,.cc-individual nav button)[aria-pressed=true]{background:#f05265!important;color:#100b0e!important;border-color:#f05265!important}
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is([role=switch][aria-checked=true],input[type=checkbox],input[type=radio],progress){accent-color:#f05265}
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content [role=switch][aria-checked=true]{background:#f05265!important}
+
+/* Shared button variants used by professional, national, logistics and planning. */
+.sg-career-shell.cc86-frame.g-shell[data-interface=sharingan] .cc86-content [data-cc-button=default]:not(:disabled){background:#f05265!important;color:#100b0e!important;border-color:#f05265!important}
+.sg-career-shell.cc86-frame.g-shell[data-interface=sharingan] .cc86-content :is(.ao-nav,.mx-nav,.cm-nav,.cc-plan-tabs,.ft-choice,.cc-mobile-section-tabs) >button:is([aria-current=page],[aria-current=step],[aria-selected=true],[aria-pressed=true],.active,.on){background:#f05265!important;color:#100b0e!important;border-color:#f05265!important}
