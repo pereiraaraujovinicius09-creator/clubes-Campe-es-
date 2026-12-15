@@ -46,12 +46,12 @@ const chips=await page.locator(".te-field .te-player").count();if(chips!==11)thr
 await footballGeometry(".te-reserve",".te-bench-list");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Condição",exact:true}).click();await verify("fitness",".fo-squad");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Treino",exact:true}).click();await verify("training",".ft-training");
-await footballGeometry(".ft-training-row",".ft-roster-scroll");await footballGeometry(".fs-heading .fo-action",".fs-heading");
+await footballGeometry(".ft-training-row",".ft-roster-scroll");await footballGeometry(".sg-top .sg-primary",".sg-top");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Tática",exact:true}).click();await verify("tactics",".ft-tactics");
-await footballGeometry(".ft-field",".ft-pitch-panel");await footballGeometry(".fs-heading .fo-action",".fs-heading");
-await page.locator(".fo-nav").getByRole("button",{name:"Defesa e linhas",exact:true}).click();await page.locator(".fo-nav").getByRole("button",{name:"Individual",exact:true}).click();
+await footballGeometry(".ft-field",".ft-pitch-panel");await footballGeometry(".sg-top .sg-primary",".sg-top");
+await page.locator(".sg-work-nav").getByRole("button",{name:"Defesa e linhas",exact:true}).click();await page.locator(".sg-work-nav").getByRole("button",{name:"Individual",exact:true}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Comissão",exact:true}).click();await verify("staff",".fo-staff");
-await page.locator(".fo-nav").getByRole("button",{name:"Profissionais",exact:true}).click();await footballGeometry(".fo-player-row",".fo-player-list");
+await page.locator(".sg-work-nav").getByRole("button",{name:"Profissionais",exact:true}).click();await footballGeometry(".fo-player-row",".fo-player-list");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Análise",exact:true}).click();await verify("performance",".fs-performance");const navBox=await page.locator(".fo-department-nav").boundingBox(),perfBox=await page.locator(".fs-performance").boundingBox();if(!navBox||!perfBox||navBox.y+navBox.height>perfBox.y+2)throw Error("Analysis navigation overlaps content");
 await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Vestiário",exact:true}).click();await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Escalação",exact:true}).click();
 await go("Transferências",".mx-office","market");
@@ -74,7 +74,7 @@ for(const [label,name] of [["Observados","watch"],["Propostas","offers"],["Vende
 await go("Base",".ao-office","academy");await checkDepartment();
 await page.locator('[data-sharingan-screen="academy"] .sg-academy-steps button').last().waitFor();
 async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
-await page.locator(".sg-academy-steps button").last().scrollIntoViewIfNeeded();await inPane(".sg-academy-steps button:last-child",'[data-sharingan-screen="academy"] .sg-dept-pane:first-child .sg-scroll sg-dept-scroll');
+await page.locator(".sg-academy-steps button").last().scrollIntoViewIfNeeded();await inPane(".sg-academy-steps button:last-child",'[data-sharingan-screen="academy"] .sg-dept-pane:first-child .sg-dept-scroll');
 await inPane('[data-sharingan-screen="academy"] .sg-dept-pane:nth-child(2) footer .sg-primary','[data-sharingan-screen="academy"] .sg-dept-pane:nth-child(2)');
 await page.locator(".ao-nav").getByRole("button",{name:"Atletas",exact:true}).click();await verify("academy-roster",".ao-office");
 await inPane(".ao-roster .ao-athlete-row",".ao-roster .ac-pane-scroll");
@@ -92,7 +92,7 @@ await inPane(".ao-table tbody tr",".ac-pane:first-child .ac-pane-scroll");
 await page.locator(".ao-nav").getByRole("button",{name:"Promoção",exact:true}).click();await verify("academy-promotion",".ao-office");
 await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
 
-await go("Temporada",".next-season","season");
+await go("Temporada","[data-sharingan-screen=season]","season");
 await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
 const calendar=page.locator(".sc-month-grid");await calendar.waitFor();
 async function checkMonth(){const r=await calendar.evaluate(el=>{const a=el.getBoundingClientRect();const days=[...el.querySelectorAll(".sc-day:not(:disabled)")];return {count:days.length,visible:days.filter(x=>{const b=x.getBoundingClientRect();return b.top>=a.top-1&&b.bottom<=a.bottom+1&&b.height>=17}).length,height:a.height}});if(r.count<28||r.visible!==r.count)throw Error("Calendar clipped: "+JSON.stringify(r));}
