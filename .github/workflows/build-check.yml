@@ -2,7 +2,7 @@ name: Verificar build do Clube Campeão
 
 on:
   push:
-    branches: [main, "redesign/console-matchday"]
+    branches: [main, "redesign/console-matchday", "redesign/sharingan"]
   workflow_dispatch:
 
 permissions:
