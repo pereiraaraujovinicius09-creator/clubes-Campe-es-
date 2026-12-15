@@ -1,4 +1,5 @@
 import type {CareerV2,Fixture} from "./career";
+import {dressingRoom} from "./dressing-room";
 import {clubMatches} from "./club-heart";
 export type RecordedMatch=ReturnType<typeof clubMatches>[number];
 const won=(c:CareerV2,m:RecordedMatch)=>m.f.winner?m.f.winner===c.clubId:m.mine>m.other;
@@ -43,6 +44,7 @@ export function storyTrophies(c:CareerV2){
  return (c.seasonState?.history??[]).filter(h=>h.cupWinner===c.clubId).map(h=>({year:h.year,label:"Copa registrada na temporada"})).reverse();
 }
 export function playerJourney(c:CareerV2){
- const own=c.squad.map(p=>{const records=(c.transferHistory??[]).filter(t=>t.playerId===p.id&&(t.from===c.clubId||t.to===c.clubId)).sort((a,b)=>b.date.localeCompare(a.date));return {id:p.id,name:p.name,academy:!!p.academy,records,minutes:p.minutesPlayed??0};});
- return own.filter(p=>p.records.length||p.academy||p.minutes>0).sort((a,b)=>b.minutes-a.minutes).slice(0,60);
+ const promises=dressingRoom(c).promises;
+ const own=c.squad.map(p=>{const records=(c.transferHistory??[]).filter(t=>t.playerId===p.id&&(t.from===c.clubId||t.to===c.clubId)).sort((a,b)=>b.date.localeCompare(a.date));return {id:p.id,name:p.name,academy:!!p.academy,records,minutes:p.minutesPlayed??0,morale:p.traits?.morale,adaptation:p.traits?.adaptation,chemistry:p.traits?.chemistry,promises:promises.filter(x=>x.playerId===p.id)};});
+ return own.filter(p=>p.records.length||p.promises.length||p.academy||p.minutes>0||p.morale!=null).sort((a,b)=>b.minutes-a.minutes).slice(0,60);
 }

@@ -1,3 +1,4 @@
+import {supporterIdentity,supporterReaction} from "./supporters";
 import {fatigue} from "./manager-systems";
 import type {CareerV2,Player} from "./career";
 import {ensureTraits} from "./player-traits";
@@ -38,11 +39,11 @@ export function recordClubLife(c:CareerV2,my:number,opp:number,minutes:Record<st
  const state=clubLife(c,rating);c.clubLife=state;
  const mark:ResultMark=my>opp?"V":my===opp?"E":"D",pts=mark==="V"?3:mark==="E"?1:0;
  state.matches++;state.points+=pts;state.cleanSheets+=opp===0?1:0;
- state.youthMinutes+=c.squad.filter(p=>p.age<=21).reduce((sum,p)=>sum+clamp(minutes[p.id]??0,0,90),0);
+ const youthMinutes=c.squad.filter(p=>p.age<=21).reduce((sum,p)=>sum+clamp(minutes[p.id]??0,0,90),0);state.youthMinutes+=youthMinutes;
  state.recent=[...state.recent,mark].slice(-10);
  const expectation=clamp((rating-opponentRating)/9,-1,1);
  state.trust=clamp(Math.round(state.trust+(mark==="V"?4-expectation:mark==="E"?-expectation:-5-expectation)));
- state.fans=clamp(state.fans+(mark==="V"?5:mark==="E"?-1:-6)+(my-opp>=3?2:my-opp<=-3?-2:0));
+ state.fans=clamp(state.fans+(mark==="V"?5:mark==="E"?-1:-6)+(my-opp>=3?2:my-opp<=-3?-2:0)+supporterReaction(supporterIdentity(c.clubId),my,opp,youthMinutes));
  state.reputation=clamp(state.reputation+(mark==="V"?1:mark==="D"&&state.matches%3===0?-1:0));
  if(state.challenge?.status==="active"){
    const ch=state.challenge;ch.remaining--;ch.points+=pts;

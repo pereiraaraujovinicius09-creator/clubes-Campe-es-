@@ -37,3 +37,21 @@ export function worldNews(c:CareerV2):NewsItem[]{
  return {id:'world-transfer-'+t.id,date:t.date,kind:'transfer',title:action,body:(t.kind==='renew'?from:from+' → '+to)+' · '+(t.fee?'R$ '+t.fee.toLocaleString('pt-BR'):'Sem taxa de transferência')+(t.until?' · Contrato até '+t.until:'')+'. Evento simulado da carreira.'};});
  return [...rows,...c.worldLife?.events??[]].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,100);
 }
+
+
+/** Optional fictional press feed derived from actual unresolved in-game activity.
+ * No invented private conduct, external news or confirmation of a transfer. */
+export function marketRumors(c:CareerV2):NewsItem[]{
+ const items:NewsItem[]=[],seen=new Set<string>(),active=(c.negotiations??[]).filter(n=>["pending","counter","accepted"].includes(n.status)&&n.expires>=c.date);
+ for(const n of active.slice(0,12)){
+  const p=n.playerSnapshot??c.market.find(x=>x.id===n.playerId);if(!p||seen.has(p.id))continue;seen.add(p.id);
+  items.push({id:"rumor-deal-"+n.id,date:n.created,kind:"info",title:"Bastidores: "+p.name+" no radar",body:"Rumor do universo simulado. Existe uma negociação ainda não concluída na carreira; não é anúncio de contratação nem notícia real."});
+ }
+ for(const w of (c.marketWatchlist??[]).filter(w=>w.priority==="alta").slice(0,12)){
+  const age=Math.floor((Date.parse(c.date)-Date.parse(w.added))/86400000);
+  if(!Number.isFinite(age)||age<0||age>21||seen.has(w.playerId)||c.squad.some(p=>p.id===w.playerId))continue;
+  const p=c.market.find(x=>x.id===w.playerId);if(!p)continue;seen.add(p.id);
+  items.push({id:"rumor-watch-"+w.playerId+"-"+w.added,date:w.added,kind:"info",title:"Especulação: possível interesse em "+p.name,body:"Rumor simulado baseado na lista de observação. Não há acordo confirmado; acompanhar um atleta não significa que haverá proposta."});
+ }
+ return items.sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id)).slice(0,12);
+}

@@ -87,3 +87,34 @@ export function crowdIntensity(profile:SupportersProfile,home:number,away:number
  const deficit=Math.max(0,away-home);
  return Math.max(.24,Math.min(1,profile.intensity+(home>away?.05:0)-(profile.special?.025:.09)*deficit+(minute>=80?.04:0)+momentum/1000));
 }
+
+
+/** Fictional fan priorities for the career universe; not a classification of real fan groups. */
+export const SUPPORTER_IDENTITY_LABELS={results:"Resultados",academy:"Valorização da base",loyalty:"Continuidade do projeto",attack:"Futebol ofensivo"} as const;
+export type SupporterIdentity=keyof typeof SUPPORTER_IDENTITY_LABELS;
+export function supporterIdentity(clubId:string):SupporterIdentity{
+ let hash=2166136261;for(const ch of clubId)hash=Math.imul(hash^ch.charCodeAt(0),16777619)>>>0;
+ const profiles:SupporterIdentity[]=["results","academy","loyalty","attack"];
+ return profiles[hash%profiles.length]!;
+}
+export function supporterReaction(identity:SupporterIdentity,my:number,opp:number,youthMinutes:number){
+ switch(identity){
+ case "results":return my>opp?1:my<opp?-1:0;
+ case "academy":return youthMinutes>=90?2:youthMinutes>=45?1:0;
+ case "loyalty":return my<opp?1:0;
+ case "attack":return my>=3?2:my===0?-1:0;
+ }
+}
+/** Small attendance adjustment for repeated current-season encounters.
+ * No history copying, full-world standings, or additional daily tick. */
+export function encounterInterest(c:import("./career").CareerV2,fixture?:import("./career").Fixture){
+ if(!fixture||fixture.home!==c.clubId||fixture.venueOverride?.neutral)return 0;
+ const opponent=fixture.away,seen=new Set<string>();let games=0,decisive=0;
+ const scan=(fixtures:import("./career").Fixture[])=>{for(const f of fixtures){
+  if(f.hg==null||f.ag==null||f.date>c.date||!((f.home===c.clubId&&f.away===opponent)||(f.away===c.clubId&&f.home===opponent)))continue;
+  const key=JSON.stringify([f.date,f.home,f.away,f.competitionId??f.division??f.competition??"",f.round]);
+  if(seen.has(key))continue;seen.add(key);games++;if(f.competition==="cup"&&/quartas|semi|final/i.test(f.formatPhase??""))decisive++;
+ }};
+ scan(c.fixtures);scan(c.seasonState?.cup??[]);for(const rows of Object.values(c.seasonState?.competitionFixtures??{}))scan(rows);
+ return games>=2?Math.min(.06,(games-1)*.012+decisive*.012):0;
+}

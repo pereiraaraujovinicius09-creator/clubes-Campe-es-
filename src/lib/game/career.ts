@@ -24,6 +24,7 @@ import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, 
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
 import { DEFAULT_STAFF } from './staff';
+import {encounterInterest} from "./supporters";
 import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
 import {isRetired,ageUnstoredPlayer} from './world-retirement';
 import {dressingRoom,trackDressingRoom,type DressingRoom} from "./dressing-room";
@@ -800,7 +801,7 @@ export function gateIncome(c: CareerV2,fixture?:Fixture) {
  const stage=fixture?.formatPhase??"";
  const demand=(fixture?.venueOverride?.neutral?.55:.72)+Math.max(-.12,Math.min(.16,(club.rating-65)*.006))+(rank>=0?(.12-.24*rank/Math.max(1,table.length-1)):0)+(opponent?Math.max(-.06,Math.min(.12,(opponent.rating-65)*.005)):0)+(/semi|final/i.test(stage)?.16:fixture?.competition==="cup"?.06:0);
  const priceFactor=Math.max(.2,Math.min(1.18,1.23-ticketPrice/250));
- const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c)+Math.min(0,(facilities(c).quality.cleanliness-65)*.003))*priceFactor)))));
+ const attendance=Math.min(capacity,Math.max(1,Math.round(capacity*Math.min(1,Math.max(.12,(demand+supporterDemand(c)+encounterInterest(c,fixture)+Math.min(0,(facilities(c).quality.cleanliness-65)*.003))*priceFactor)))));
  return {attendance,fill:attendance/capacity,income:ticketIncome(c,attendance,ticketPrice),ticketPrice};
 }
 export function nextHomeFixture(c:CareerV2){return allFixtures(c).find(f=>f.home===c.clubId&&f.away!=="BYE"&&f.hg==null);}
