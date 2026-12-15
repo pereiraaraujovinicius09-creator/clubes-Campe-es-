@@ -53,7 +53,7 @@
 @media(prefers-reduced-motion:no-preference){html:not([data-ccw-effects=off]) [data-studio] button:active{filter:brightness(.88)}}
 
 /* Fresh department dashboards, data and actions passed from the engine-facing containers. */
-.as-shell .as-content [data-studio=market],.as-shell .as-content [data-studio=academy],.as-shell .as-content [data-studio=board]{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:5px;min-height:0;min-width:0;height:100%;width:100%;overflow:hidden}
+.as-shell .as-content [data-studio=market]:not(.sg-dept),.as-shell .as-content [data-studio=academy]:not(.sg-dept),.as-shell .as-content [data-studio=board]:not(.sg-dept){display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:5px;min-height:0;min-width:0;height:100%;width:100%;overflow:hidden}
 .as-market>section,.as-academy>section,.as-board>section,.as-season-layout>section{display:flex!important;flex-direction:column!important;gap:5px;min-width:0;min-height:0;overflow:hidden!important;background:#1c1418!important;border:1px solid #422831!important;border-radius:5px!important;padding:6px!important;box-shadow:none!important}
 [data-studio] section>header{flex:none;min-width:0}
 .as-market header small,.as-academy header small,.as-board header small,.as-season header small{display:block;color:#ffd7dc;font-size:8px;letter-spacing:.08em;font-weight:850}
