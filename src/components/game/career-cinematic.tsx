@@ -5,17 +5,17 @@ import type {CareerV2} from "@/lib/game/career";
 import {careerClub} from "@/lib/game/seasons";
 import {Crest} from "./onboarding";
 
-type ActorProps={x:number;y:number;scale?:number;profile?:Partial<ManagerProfile>;walk?:boolean;speak?:boolean;seated?:boolean;kind?:"manager"|"staff"|"player"|"reporter"|"fan";shirt?:string;label?:string;faceRight?:boolean;cheer?:boolean;greet?:boolean};
+type ActorProps={x:number;y:number;scale?:number;profile?:Partial<ManagerProfile>;walk?:boolean;speak?:boolean;seated?:boolean;kind?:"manager"|"staff"|"player"|"reporter"|"fan"|"supporter-leader";shirt?:string;label?:string;faceRight?:boolean;cheer?:boolean;greet?:boolean;handshakeSide?:"left"|"right"};
 const safeColor=(value:string|undefined,fallback:string)=>value&&/^#[0-9a-f]{3,8}$/i.test(value)?value:fallback;
 /** Full-body adaptation of the former pitch actor: circular head, shirt polygon and independent legs. */
-export function SceneActor({x,y,scale=1,profile,walk=false,speak=false,seated=false,kind="manager",shirt,label,faceRight=false,cheer=false,greet=false}:ActorProps){
+export function SceneActor({x,y,scale=1,profile,walk=false,speak=false,seated=false,kind="manager",shirt,label,faceRight=false,cheer=false,greet=false,handshakeSide}:ActorProps){
  const p=managerProfile(profile),skin=MANAGER_SKINS[p.skin]??MANAGER_SKINS[2],hair=MANAGER_HAIR[p.hairColor]??MANAGER_HAIR[0],outfit=shirt??MANAGER_OUTFITS[p.outfit]??MANAGER_OUTFITS[0],suit=kind==="manager"&&p.outfit===0,legColor=kind==="player"?"#dce5ed":"#233041";
  return <g transform={"translate("+x+" "+y+") scale("+scale+")"} data-character={kind} data-hair={p.hair} data-hair-color={hair} data-skin={skin} data-outfit={outfit} data-beard={p.beard} aria-label={label}>
  <ellipse cx="0" cy="1" rx="24" ry="7" fill="#050c18" opacity=".28"/>
  <g className={walk?"cc-actor-bob":undefined}>
  {!seated&&<><g className={walk?"cc-leg-l":undefined} style={{transformOrigin:"-8px -25px"}}><path d="M-12 -26L-4 -26L-5 -4L-13 -4Z" fill={legColor}/><rect x="-15" y="-7" width="12" height="7" rx="3" fill="#111923"/></g><g className={walk?"cc-leg-r":undefined} style={{transformOrigin:"8px -25px"}}><path d="M4 -26L12 -26L13 -4L5 -4Z" fill={legColor}/><rect x="3" y="-7" width="13" height="7" rx="3" fill="#111923"/></g></>}
- <g className={cheer?"cc-fan-arm-l":greet?"cc-handshake-l":walk?"cc-arm-l":undefined} style={{transformOrigin:"-18px -58px"}}><path d="M-14 -64Q-23 -65 -27 -49L-29 -35Q-27 -29 -23 -32L-17 -48L-10 -53Z" fill={outfit} stroke="#111b27" strokeWidth="1"/><path d="M-28 -38L-23 -36L-24 -29Q-28 -25 -31 -30Z" fill={skin}/></g>
- <g className={cheer?"cc-fan-arm-r":greet?"cc-handshake-r":walk?"cc-arm-r":speak?"cc-speaking-arm":undefined} style={{transformOrigin:"18px -58px"}}><path d="M14 -64Q23 -65 27 -49L29 -35Q27 -29 23 -32L17 -48L10 -53Z" fill={outfit} stroke="#111b27" strokeWidth="1"/><path d="M28 -38L23 -36L24 -29Q28 -25 31 -30Z" fill={skin}/></g>
+ <g opacity={handshakeSide==="left"?0:1} className={cheer?"cc-fan-arm-l":greet?"cc-handshake-l":walk?"cc-arm-l":undefined} style={{transformOrigin:"-18px -58px"}}><path d="M-14 -64Q-23 -65 -27 -49L-29 -35Q-27 -29 -23 -32L-17 -48L-10 -53Z" fill={outfit} stroke="#111b27" strokeWidth="1"/><path d="M-28 -38L-23 -36L-24 -29Q-28 -25 -31 -30Z" fill={skin}/></g>
+ <g opacity={handshakeSide==="right"?0:1} className={cheer?"cc-fan-arm-r":greet?"cc-handshake-r":walk?"cc-arm-r":speak?"cc-speaking-arm":undefined} style={{transformOrigin:"18px -58px"}}><path d="M14 -64Q23 -65 27 -49L29 -35Q27 -29 23 -32L17 -48L10 -53Z" fill={outfit} stroke="#111b27" strokeWidth="1"/><path d="M28 -38L23 -36L24 -29Q28 -25 31 -30Z" fill={skin}/></g>
  <path d="M-12 -67L-22 -57L-15 -43L-10 -49L-10 -25L10 -25L10 -49L15 -43L22 -57L12 -67Z" fill={outfit} stroke="#111b27" strokeWidth="1.3" strokeLinejoin="round"/>
  <path d="M-8 -70V-62L0 -58L8 -62V-70Z" fill={skin}/>
  {suit?<><path d="M-9 -65L0 -36L9 -65L0 -61Z" fill="#edf5fb"/><path d="M0 -62L-3 -58L0 -41L3 -58Z" fill="#b89050"/><path d="M-11 -65L-14 -54L-4 -49L-8 -44L0 -29M11 -65L14 -54L4 -49L8 -44L0 -29" fill="none" stroke="#465468" strokeWidth="1.4"/><circle cx="5" cy="-38" r="1.3" fill="#8da1b5"/></>:<><path d="M-8 -65Q0 -56 8 -65" fill="none" stroke="#e8f1fa" strokeOpacity=".7" strokeWidth="2"/><path d="M-8 -29H8" stroke="#0a1421" strokeOpacity=".3"/></>}
@@ -50,6 +50,16 @@ function WelcomeEffects({primary,secondary}:{primary:string;secondary:string}){
  {Array.from({length:24},(_,i)=><rect key={i} className="cc-welcome-confetti" x={18+(i*71)%925} y={-8-i%4*16} width="5" height="9" rx="1" fill={i%3===0?"#fff0b7":i%2?primary:secondary} style={{animationDelay:-i*.19+"s"}}/>)}
  </g>;
 }
+/** A fictional representative, never a likeness or a quote attributed to a real person. */
+function SupporterGreeting({profile,primary,secondary,manager,name}:{profile:ManagerProfile;primary:string;secondary:string;manager:string;name:string}){
+ const skin=MANAGER_SKINS[profile.skin]??MANAGER_SKINS[2],coat=MANAGER_OUTFITS[profile.outfit]??MANAGER_OUTFITS[0];
+ return <g data-supporter-meeting="true">
+ <SceneActor x={455} y={286} scale={1.26} profile={profile} handshakeSide="right" label={manager}/>
+ <g className="cc-leader-arrival"><SceneActor x={549} y={286} scale={1.26} kind="supporter-leader" shirt={primary} profile={{skin:3,hair:2,hairColor:0,beard:2}} handshakeSide="left" label="Representante fictício da torcida"/><path d="M535 205L550 213L565 205M549 212V234" stroke={secondary} strokeWidth="5" fill="none" strokeLinecap="round"/></g>
+ <g className="cc-supporter-handshake" strokeLinecap="round" fill="none"><path d="M475 213L487 239L502 233" stroke={coat} strokeWidth="10"/><path d="M529 213L518 239L502 233" stroke={primary} strokeWidth="10"/><path d="M493 234L501 233" stroke={skin} strokeWidth="8"/><path d="M509 234L502 233" stroke={MANAGER_SKINS[3]} strokeWidth="8"/><ellipse cx="502" cy="233" rx="5" ry="4" fill={skin}/></g>
+ <rect x="413" y="294" width="188" height="22" rx="4" fill="#0b1929" opacity=".92"/><text x="507" y="308" textAnchor="middle" fill="#eff7ff" fontWeight="700" fontSize="10">{name.length>29?name.slice(0,28)+"…":name}</text>
+ </g>;
+}
 const pressPeople=[{x:90,y:337,skin:1,hair:2,hairColor:1},{x:178,y:352,skin:4,hair:0,hairColor:0},{x:285,y:351,skin:0,hair:4,hairColor:2},{x:672,y:351,skin:3,hair:3,hairColor:0},{x:784,y:352,skin:2,hair:1,hairColor:1},{x:873,y:337,skin:5,hair:2,hairColor:0}];
 export function CareerCinematic({career,scene,speaking=false,reporter=0,player,stage=0}:{career:CareerV2;scene:"arrival"|"press";speaking?:boolean;reporter?:number;player?:string;stage?:number}){
  const id=useId().replace(/[^a-zA-Z0-9_-]/g,""),club=careerClub(career,career.clubId),accent=safeColor(club.color,"#4abfff"),p=managerProfile(career.managerProfile);
@@ -62,7 +72,7 @@ export function CareerCinematic({career,scene,speaking=false,reporter=0,player,s
  <WelcomeCrowd primary={accent} secondary={secondary} count={welcome.count} intense={welcome.level==="strong"} short={club.short}/>
  <g className="cc-cinematic-car"><ellipse cx="144" cy="309" rx="135" ry="10" fill="#000" opacity=".25"/><path d="M8 277L31 253L66 237H168L218 257L259 266Q273 271 275 291L270 298H8Z" fill="#152b3c" stroke="#59758a" strokeWidth="2"/><path d="M57 251L77 242H165L192 258H57Z" fill="#86b8d2" opacity=".65"/><path d="M119 242V259M199 261L214 277H36" stroke="#a9cde0" strokeOpacity=".6"/><circle cx="60" cy="297" r="16" fill="#10151c" stroke="#83919b" strokeWidth="4"/><circle cx="226" cy="297" r="16" fill="#10151c" stroke="#83919b" strokeWidth="4"/><rect x="259" y="276" width="14" height="7" rx="2" fill="#ddf6ff"/></g>
  <g className="cc-director-wait"><SceneActor x={630} y={286} scale={1.22} kind="staff" profile={{skin:1,hair:4,hairColor:4,outfit:2,beard:1}} greet={stage===1} label="Diretor"/></g>
- <g key={stage} className={stage===0?"cc-manager-walk":stage===1?"cc-manager-greet":"cc-manager-enter"}><SceneActor x={stage===0?340:stage===1?520:520} y={286} scale={1.26} profile={p} walk={stage!==1} greet={stage===1} label={career.manager}/></g>
+ {stage===2?<SupporterGreeting profile={p} primary={accent} secondary={secondary} manager={career.manager} name={welcome.name}/>:<g key={stage} className={stage===0?"cc-manager-walk":stage===1?"cc-manager-greet":"cc-manager-enter"}><SceneActor x={stage===0?340:stage===1?520:455} y={286} scale={1.26} profile={p} walk={stage!==1} greet={stage===1} label={career.manager}/></g>}
  {welcome.level==="strong"&&<WelcomeEffects primary={accent} secondary={secondary}/>}
  </>:<><rect x="0" y="0" width="960" height="244" fill={"url(#"+id+"wall)"}/><rect x="32" y="13" width="896" height="204" rx="8" fill="#102b43" stroke="#37627e" strokeWidth="2"/><rect x="32" y="13" width="896" height="204" rx="8" fill={accent} opacity=".38"/><rect x="35" y="20" width="890" height="4" fill={secondary}/><rect x="35" y="15" width="890" height="5" fill={accent}/>{Array.from({length:18},(_,i)=><g key={i} opacity=".28" transform={"translate("+(90+(i%6)*157)+" "+(44+Math.floor(i/6)*57)+")"}><path d="M-13 -12H13V3Q13 13 0 19Q-13 13 -13 3Z" fill="none" stroke="#9bd4f2" strokeWidth="2"/><text x="0" y="32" fontSize="8" fontWeight="bold" textAnchor="middle" fill="#f2f6fb">{i%2===0?club.short.toUpperCase():"CLUB CHAMPIONS"}</text></g>)}<rect x="0" y="245" width="960" height="95" fill={"url(#"+id+"floor)"}/><rect x="299" y="112" width="80" height="105" rx="10" fill="#142334" stroke="#526e87"/><rect x="581" y="112" width="80" height="105" rx="10" fill="#142334" stroke="#526e87"/><SceneActor x={player?390:480} y={266} scale={1.65} profile={p} seated speak={speaking} label={career.manager}/>
  {player&&<SceneActor x={570} y={266} scale={1.65} kind="player" seated shirt={accent} profile={{skin:3,hair:3,hairColor:0,beard:0}} label={player}/>}
@@ -73,6 +83,6 @@ export function CareerCinematic({career,scene,speaking=false,reporter=0,player,s
  </svg>
  <div className="cc-cinematic-crest"><Crest club={club} size={34}/><span>{club.name}</span></div>
  {isArrival&&<div className="cc-welcome-label">{welcome.level==="strong"?"FESTA DA TORCIDA":"RECEPÇÃO DOS TORCEDORES"} · {welcome.name}</div>}
- <div className="cc-cinematic-live"><i/>{isArrival?["CHEGADA AO CLUBE","RECEPÇÃO DA DIRETORIA","A CAMINHO DA IMPRENSA"][stage]:"COLETIVA DE IMPRENSA"}</div>
+ <div className="cc-cinematic-live"><i/>{isArrival?["CHEGADA AO CLUBE","RECEPÇÃO DA DIRETORIA","ENCONTRO COM A TORCIDA","A CAMINHO DA IMPRENSA"][stage]:"COLETIVA DE IMPRENSA"}</div>
  </div>;
 }
