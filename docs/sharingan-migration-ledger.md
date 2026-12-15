@@ -14,6 +14,7 @@ Branch redesign/sharingan: do not build or publish an APK until the user request
 - Authentication, recovery and loading: original access layout, real progress and Supabase callback logic retained.
 - Career shell, common department rail and shared work panels: independent layout with compatibility hooks. Newsroom rebuilt with category filters and article reader. Detailed business forms retain original controls; do not count those as individually rebuilt.
 - Competition directory and overview: season summary and scrollable tournament tickets, new detail composition; existing table, bracket and draw logic retained. Pregame and live broadcast: independent match ticket, enlarged pitch and consolidated stats/event desk; renderer and playback unchanged. Detailed sheets and results still require visual QA.
-- Remaining: home secondary tabs, market detail, academy detail, club detail, season detail (calendar, bracket and draw polish), match sheets and result details, institutional and auxiliary screens.
+- Home shell, secondary career list, wallet and daily challenges rebuilt; existing account and reward callbacks preserved. Professional and operations desks, vice-president advice use new navigation and panel layouts; individual institutional controls retained.
+- Remaining: market detail, academy detail, club detail, season detail (calendar, bracket and draw polish), match sheets and result details, institutional and auxiliary screens.
 
 No completion claim until browser geometry, interaction and regression tests pass. No database or match-engine modifications in visual migration.
