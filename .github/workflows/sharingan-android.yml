@@ -1,0 +1,178 @@
+name: Sharingan APK Android
+on:
+  push:
+    branches: ['redesign/sharingan']
+    paths: ['.github/workflows/sharingan-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ccw-sharingan-android
+  cancel-in-progress: false
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: check
+        shell: bash
+        run: |
+          ready=true
+          if [ ! -s data/official-world.zip ] && [ ! -s data/official-world-drive-id.txt ] && [ ! -s data/official-world-chunks.json ]; then
+            for n in 1 2 3; do
+              if [ ! -s "data/official-world.part0$n" ] && [ ! -s "data/ClubChampions_Parte$n.zip" ]; then
+                echo "::notice::Missing official database part $n"
+                ready=false
+              fi
+            done
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+  apk:
+    needs: database
+    if: needs.database.outputs.ready == 'true' && github.ref == 'refs/heads/redesign/sharingan'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download verified database from Google Drive
+        if: hashFiles('data/official-world-drive-id.txt') != '' && hashFiles('data/official-world.zip') == ''
+        run: |
+          set -euo pipefail
+          id="$(tr -d '\r\n' < data/official-world-drive-id.txt)"
+          [[ "$id" =~ ^[A-Za-z0-9_-]{10,200}$ ]] || { echo "Invalid Google Drive file ID"; exit 1; }
+          python3 -m venv /tmp/ccw-download
+          /tmp/ccw-download/bin/pip install --disable-pip-version-check 'gdown==5.2.0'
+          /tmp/ccw-download/bin/gdown "$id" -O data/official-world.zip
+          echo '0a16e304b2e97e6f781f07170330ae73dd822fd00707f7d0bdfc213356fd3ecb  data/official-world.zip' | sha256sum -c -
+      - name: Validate and prepare official database
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          d = Path("data")
+          for i in range(1, 4):
+              src = d / f"ClubChampions_Parte{i}.zip"
+              dst = d / f"official-world.part{i:02d}"
+              if not dst.exists() and src.exists():
+                  with ZipFile(src) as z:
+                      names = [n for n in z.namelist() if not n.endswith("/")]
+                      matches = [n for n in names if Path(n).name == dst.name]
+                      member = matches[0] if len(matches) == 1 else names[0] if len(names) == 1 else None
+                      if member is None:
+                          raise ValueError(f"Unexpected contents in {src}")
+                      dst.write_bytes(z.read(member))
+          PY
+          node scripts/prepare-official-world.mjs
+      - name: Install original game dependencies
+        run: bun install --frozen-lockfile
+      - name: Install Android shell
+        run: npm --prefix native install --no-audit --no-fund
+      - name: Prepare Transfermarkt position reference
+        run: python3 scripts/prepare-transfermarkt-positions.py
+      - name: Test original game engine
+        run: bun run test -- src/lib/game/standings-regression.test.ts src/lib/game/career-progress-regression.test.ts src/lib/game/datapack-onboarding.test.ts src/lib/game/official-world.test.ts src/lib/game/legacy-saves.test.ts src/lib/native-google-auth.test.ts src/test/match-engine.test.ts src/lib/match-new/live-session.test.ts src/components/match-new/button-pitch.test.ts src/components/match-new/live-panels.test.tsx src/components/game/tactical-editor.test.tsx src/lib/game/career-studio.test.ts src/components/ui/progress-loading.test.tsx src/components/ui/aether.test.tsx src/components/ui/aether-departments.test.tsx src/components/aether/studio.test.tsx src/lib/android-compat.test.ts src/components/game/club-tab.test.tsx src/components/game/bux-shop-view.test.tsx src/components/game/football-office.test.tsx src/components/game/academy-office.test.tsx src/components/game/training-tactics-office.test.tsx src/components/game/market-office.test.tsx src/lib/game/matchday-formats.test.ts src/components/game/league-office.test.tsx src/lib/presentation/game-settings.test.ts src/lib/presentation/presentation.test.ts src/lib/game/manager-systems.test.ts src/lib/game/transfers.test.ts src/lib/game/transfermarkt-positions.test.ts src/lib/game/slot-sync.test.ts src/lib/game/calendar-regression.test.ts src/lib/game/season-finish-async.test.ts src/lib/game/season-pace.test.ts src/lib/game/club-heart.test.ts src/lib/game/world-life.test.ts src/lib/game/world-coaches.test.ts src/lib/game/world-retirement.test.ts src/lib/game/fiel-chants.test.ts src/components/game/stadium-crowd.test.tsx src/components/game/match-command.test.tsx src/components/game/career-moments.test.tsx src/lib/game/financial-compliance.test.ts src/lib/game/facility-management.test.ts src/lib/game/commercial-contracts.test.ts src/lib/game/world-condition.test.ts src/lib/game/batch-locker-medical.test.ts src/lib/game/property-office.test.ts src/lib/game/professional-career.test.ts src/lib/game/institution.test.ts src/lib/game/batch2-world.test.ts src/lib/game/national-career.test.ts src/lib/game/sport-operations.test.ts src/lib/game/agency-fee.test.ts src/lib/game/completion-integration.test.ts src/lib/game/roadmap-continuity.test.ts
+      - name: Bundle original application
+        run: |
+          bunx --no-install vite build --config vite.android.config.ts --mode android
+          test -s native/www/world/catalog.json
+          test -s native/www/index.html
+          test -d native/www/assets
+      - name: Verify compact career geometry in Chromium
+        run: |
+          mkdir -p /tmp/ccw-layout-test
+          npm install --prefix /tmp/ccw-layout-test --no-audit --no-fund playwright@1.55.0
+          # Try the preinstalled Linux libraries first, avoiding unrelated APT mirror failures.
+          /tmp/ccw-layout-test/node_modules/.bin/playwright install chromium
+          if ! node -e 'require("/tmp/ccw-layout-test/node_modules/playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))'; then
+            /tmp/ccw-layout-test/node_modules/.bin/playwright install-deps chromium
+          fi
+          CCW_BROWSER_FIXTURE=/tmp/ccw-browser-career.json bun run test -- src/lib/game/browser-fixture.test.ts
+          node scripts/check-career-interactions.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Career-layout-screens
+          path: /tmp/ccw-layout-screens
+          if-no-files-found: ignore
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools build-tools;35.0.0 platforms;android-35'
+      - name: Create Android project
+        working-directory: native
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Validate Godot replay scene
+        run: |
+          set -eo pipefail
+          curl -fsSL https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot-match.zip
+          unzip -q /tmp/godot-match.zip -d /tmp/godot-match
+          GODOT=/tmp/godot-match/Godot_v4.3-stable_linux.x86_64
+          chmod +x "$GODOT"
+          "$GODOT" --headless --path godot-match --editor --import --quit 2>&1 | tee /tmp/match-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/match-import.log; then exit 1; fi
+          "$GODOT" --headless --path godot-match --quit-after 10 2>&1 | tee /tmp/match-run.log
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/match-run.log; then exit 1; fi
+      - name: Prepare embedded Godot scene
+        run: python3 native/prepare-godot.py
+      - name: Restore Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: ${{ runner.os }}-ccw-gradle-v2-${{ hashFiles('native/package.json', 'native/package-lock.json', 'native/prepare-godot.py') }}
+          restore-keys: |
+            ${{ runner.os }}-ccw-gradle-v2-
+      - name: Restore test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/ccw-original-test.jks
+          key: ccw-original-android-test-v1
+      - name: Build and sign APK
+        run: |
+          mkdir -p "$HOME/.android" /tmp/apk
+          if [ ! -f "$HOME/.android/ccw-original-test.jks" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/ccw-original-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CCW Original Test,O=Development,C=BR"
+          fi
+          cd native/android
+          sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          python3 -c 'from pathlib import Path; p=Path("app/build.gradle"); s=p.read_text(); assert "defaultConfig {" in s; p.write_text(s.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters \"arm64-v8a\" }",1))'
+          chmod +x gradlew
+          # Limit parallel work and retain the exact same release/signing requirements.
+          # A second official Maven Central HTTPS endpoint is available for transient 429s.
+          set -o pipefail
+          if ! ./gradlew --no-daemon --max-workers=2 assembleRelease 2>&1 | tee /tmp/ccw-gradle.log; then
+            if ! grep -Eq '429|Too Many Requests' /tmp/ccw-gradle.log; then
+              exit 1
+            fi
+            echo "::warning::Maven Central rate limited dependency retrieval. Retrying after backoff with its alternate official endpoint."
+            sleep 30
+            python3 ../../native/use-central-endpoint.py . ../node_modules
+            ./gradlew --no-daemon --max-workers=2 assembleRelease
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld.apk /tmp/aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/apk/ClubeCampeaoWorld.apk
+          python3 "$GITHUB_WORKSPACE/scripts/verify-official-apk.py" /tmp/apk/ClubeCampeaoWorld.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sharingan-Android-APK
+          path: /tmp/apk/ClubeCampeaoWorld.apk
+          retention-days: 30
+      - name: Publish direct test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp /tmp/apk/ClubeCampeaoWorld.apk /tmp/apk/Club-Champions-Sharingan.apk
+          gh release create "sharingan-android-$GITHUB_RUN_ID" /tmp/apk/Club-Champions-Sharingan.apk --target "$GITHUB_SHA" --prerelease --title "Club Champions - Sharingan Android $GITHUB_RUN_NUMBER" --notes "APK ARM64 assinado para teste. Revisão Sharingan; validação física no aparelho necessária."
