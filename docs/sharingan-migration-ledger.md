@@ -23,3 +23,5 @@ No completion claim until browser geometry, interaction and regression tests pas
 
 ## Verification
 Branch build checks now run the existing real Chromium interaction suite and retain screenshots, using only the web bundle. No Gradle, Android packaging or release steps are included. Compilation and unit-test success do not imply visual approval. Inspect screenshot artifacts before declaring a visual migration complete.
+
+- Knockout and draw: added phase/status readouts and consistent tournament presentation, without changing draw persistence or fixture logic. Final match report now separates score and statistical comparison. Match controls updated. Browser audit 620 reached news; repaired obsolete selector, keeping its real interaction assertion.

@@ -1,3 +1,4 @@
+import "@/components/aether/sharingan-results.css";
 import "@/components/aether/sharingan-matchday.css";
 import {useState,useEffect,useRef} from "react";
 import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Activity,RotateCw} from "lucide-react";
@@ -62,6 +63,6 @@ export function LiveMatch(props:Props){
  {sheet&&!interval&&<MatchSheet key={sheet} initial={sheet} world={world} side={managedSide} dispatch={dispatch} onClose={closeSheet}/>}
  {interval&&<MatchCommand world={world} side={managedSide} initialView="advice" update={update} onClose={()=>{}} onContinue={()=>dispatch({type:"RESUME_HALF"})}/>}
  <div className="al-landscape-notice" role="status"><RotateCw size={34}/><h2>Gire o celular</h2><p>O estádio foi feito para jogar na horizontal.</p><small>A partida fica pausada até você retomar.</small></div>
- {world.finished&&!sheet&&<div className="al-finish"><section><Trophy size={36}/><small>SHARINGAN / APITO FINAL</small><h2>{home.short} {state.homeGoals} : {state.awayGoals} {away.short}</h2><LiveStats world={world}/><button onClick={close}>Voltar à carreira</button></section></div>}
+ {world.finished&&!sheet&&<div className="al-finish sg-final-backdrop"><section className="sg-final-report" data-sharingan-screen="match-result" role="dialog" aria-modal="true" aria-label="Resultado final"><header><Trophy size={22}/><div><small>SHARINGAN / APITO FINAL</small><h2>Relatório da partida</h2></div></header><div className="sg-final-desk"><aside className="sg-final-score"><small>RESULTADO FINAL</small><div><LiveCrest club={home}/><b>{home.name}</b></div><strong>{state.homeGoals} : {state.awayGoals}</strong><div><LiveCrest club={away}/><b>{away.name}</b></div><small>{state.homeGoals===state.awayGoals?"Empate":(state.homeGoals>state.awayGoals?home.name:away.name)+" venceu no placar do jogo"}</small></aside><article className="sg-final-stats"><h3>Estatísticas do confronto</h3><LiveStats world={world}/></article></div><footer><button onClick={close}>Voltar à carreira</button></footer></section></div>}
  </div>;
 }
