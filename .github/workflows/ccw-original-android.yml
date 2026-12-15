@@ -2,7 +2,7 @@ name: APK original Clube Campeão
 on:
   push:
     branches: ['release/official-world-211']
-    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','data/official-world-drive-id.txt','data/official-world-chunks.json','data/world-chunks/**','src/**','.github/workflows/ccw-original-android.yml']
+    paths: ['data/official-world.zip','data/official-world.part*','data/ClubChampions_Parte*.zip','data/official-world-drive-id.txt','data/official-world-chunks.json','data/world-chunks/**','src/**','scripts/**','native/**','godot-match/**','.github/workflows/ccw-original-android.yml']
   workflow_dispatch:
 permissions:
   contents: write
