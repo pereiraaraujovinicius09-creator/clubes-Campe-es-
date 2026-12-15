@@ -1,4 +1,4 @@
-import "@/components/ui/sharingan-rebuild.css";
+import "@/components/aether/sharingan-matchday.css";
 import {useState,useEffect,useRef} from "react";
 import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Activity,RotateCw} from "lucide-react";
 import {NewPitch} from "./pitch";
@@ -14,7 +14,7 @@ import {useLiveSession} from "./use-live-session";
 import {MatchSheet,LiveStats,EventFeed,PlayerCondition,LiveCrest,type SheetView} from "./live-panels";
 import "./match.css";
 import "./aether-live.css";
-import "./matchday-broadcast.css";
+
 
 type Props={
  home:ClubInput;away:ClubInput;roster?:{name:string;pos?:string}[];seed:string;storageKey?:string;
@@ -42,9 +42,9 @@ export function LiveMatch(props:Props){
  const replay=async()=>{dispatch({type:"SPEED",speed:0});setReplayError("");try{await openGodotReplay(world,frames.current);}catch{setReplayError("Replay indisponível. A partida continua salva.");}};
  const athlete=selected?world.clubs[selected.side].starters.find(p=>p.id===selected.id):undefined;
  if(!ready)return <ProgressLoading title="PREPARANDO A PARTIDA" stage="Motor de jogo"/>;
- return <div className="aether-live md26-broadcast sr-broadcast" data-sharingan-screen="live-match" data-aether="live" aria-label="Partida ao vivo">
+ return <div className="aether-live sg-live" data-sharingan-screen="live-match" data-aether="live" aria-label="Partida ao vivo">
  <header className="al-header">
-  <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span>SHARINGAN <i/> AO VIVO</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
+  <div className="al-header-top"><button aria-label="Fechar partida" onClick={close} disabled={world.running||world.elapsed>0&&!world.finished}><X size={19}/></button><span><small>SHARINGAN</small><i/> {world.running?"AO VIVO":interval?"INTERVALO":world.finished?"ENCERRADO":"PAUSADO"}</span><b data-period={state.period}>{periodText[state.period]}</b>{godotReplayAvailable()&&<button aria-label="Replay nativo" onClick={()=>void replay()}><Film size={17}/></button>}</div>
   <div className="al-scoreboard"><div className="al-team"><LiveCrest club={home}/><b title={home.name}>{home.short}</b></div><div className="al-score"><strong>{state.homeGoals}<i>:</i>{state.awayGoals}</strong><span>{String(state.minute).padStart(2,"0")}′ {world.half===2&&world.added>0?" · +"+world.added:""}</span></div><div className="al-team"><LiveCrest club={away}/><b title={away.name}>{away.short}</b></div></div>
   <div className="al-play-control"><button type="button" className="al-play" aria-label={world.running?"Pausar partida":world.elapsed?"Retomar partida":"Iniciar partida"} disabled={world.finished||interval||!!sheet} onClick={play}>{world.running?<Pause size={18}/>:<Play size={18}/>}<span>{world.running?"Pausar":world.elapsed?"Retomar":"Iniciar"}</span></button></div>
  </header>
@@ -52,11 +52,11 @@ export function LiveMatch(props:Props){
   <section className="al-field-card"><header><span><i data-running={world.running}/>{world.running?"AO VIVO":interval?"INTERVALO":world.finished?"ENCERRADO":"PAUSADO"}</span><b>{world.clubs[world.ball.side].short} · {state.zone}</b></header>
    <div className="al-pitch"><NewPitch world={world} showControls={false} speed={1} onPlayer={(side,id)=>setSelected({side,id})} onPlay={play} onTactics={()=>open("plan")}/></div>
    {athlete&&<div className="al-player-pop"><PlayerCondition player={athlete}/><button aria-label="Fechar jogador" onClick={()=>setSelected(null)}><X size={18}/></button></div>}
-   <div className="al-mini-stats"><div><small>POSSE</small><b>{state.homePossession}% · {state.awayPossession}%</b></div><div><small>xG</small><b>{world.stats.home.xg.toFixed(2)} · {world.stats.away.xg.toFixed(2)}</b></div><div><small>CHUTES</small><b>{world.stats.home.shots} · {world.stats.away.shots}</b></div></div><div className="al-pressure" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(50+world.momentum/2)}><i style={{width:(50+world.momentum/2)+"%"}}/></div>
+
   </section>
-  <section className="al-feed-card"><header><div><Activity size={16}/><h2>Lances importantes</h2></div><button onClick={()=>open("events")}>Histórico</button></header><EventFeed events={state.events.filter(e=>e.highlight).slice(-12).reverse()} clubs={world.clubs}/></section>
+  <aside className="al-feed-card sg-live-desk"><div className="sg-live-readout"><small>LEITURA DA PARTIDA</small>   <div className="al-mini-stats"><div><small>POSSE</small><b>{state.homePossession}% · {state.awayPossession}%</b></div><div><small>xG</small><b>{world.stats.home.xg.toFixed(2)} · {world.stats.away.xg.toFixed(2)}</b></div><div><small>CHUTES</small><b>{world.stats.home.shots} · {world.stats.away.shots}</b></div></div><div className="al-pressure" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(50+world.momentum/2)}><i style={{width:(50+world.momentum/2)+"%"}}/></div></div><header><div><Activity size={16}/><h2>Lances importantes</h2></div><button onClick={()=>open("events")}>Histórico</button></header><EventFeed events={state.events.filter(e=>e.highlight).slice(-12).reverse()} clubs={world.clubs}/></aside>
  </main>
- <footer className="al-actions"><button onClick={()=>open("plan")} disabled={world.finished}><Swords size={21}/><span>Tática</span></button><button onClick={()=>open("subs")} disabled={world.finished}><ArrowLeftRight size={21}/><span>Substituir <b>{world.clubs[managedSide].substitutions}</b></span></button><button onClick={()=>open("stats")}><BarChart3 size={21}/><span>Estatísticas</span></button></footer>
+ <footer className="al-actions"><span className="sg-live-command"><small>COMANDO TÉCNICO</small><b>{world.clubs[managedSide].short}</b></span><button onClick={()=>open("plan")} disabled={world.finished}><Swords size={21}/><span>Tática</span></button><button onClick={()=>open("subs")} disabled={world.finished}><ArrowLeftRight size={21}/><span>Substituir <b>{world.clubs[managedSide].substitutions}</b></span></button><button onClick={()=>open("stats")}><BarChart3 size={21}/><span>Estatísticas</span></button></footer>
  <StadiumCrowd compact finished={world.finished} homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
  {replayError&&<p className="al-replay-error" role="alert">{replayError}</p>}
  {sheet&&!interval&&<MatchSheet key={sheet} initial={sheet} world={world} side={managedSide} dispatch={dispatch} onClose={closeSheet}/>}
