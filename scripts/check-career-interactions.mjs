@@ -25,6 +25,7 @@ await arrival.or(intro).waitFor({state:"visible",timeout:15000});
 if(await arrival.isVisible()){await page.screenshot({path:"/tmp/ccw-layout-screens/arrival-"+width+".png"});const skip=arrival.getByRole("button",{name:"IR PARA COLETIVA"});if(await skip.isVisible())await skip.click();}
 await arrival.waitFor({state:"hidden"});
 await intro.waitFor({state:"visible",timeout:15000});
+const pressGeometry=await intro.locator(".sg-press-desk").evaluate(el=>({desk:el.getBoundingClientRect().toJSON(),panes:[...el.children].map(x=>x.getBoundingClientRect().toJSON())}));if(pressGeometry.panes.length!==2||pressGeometry.panes.some(p=>p.width<pressGeometry.desk.width*.35||p.height<75||p.bottom>pressGeometry.desk.bottom+2))throw Error("Press workspace clipped "+JSON.stringify(pressGeometry));
 await page.screenshot({path:"/tmp/ccw-layout-screens/press-"+width+".png"});
 const firstAnswer=intro.locator(".cc-interview-options button").first();await firstAnswer.click();await intro.getByRole("button",{name:"PRÓXIMA PERGUNTA"}).click();
 await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();

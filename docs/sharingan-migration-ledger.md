@@ -28,3 +28,10 @@ Branch build checks now run the existing real Chromium interaction suite and ret
 
 ## Screenshot audit 621
 50 screenshots inspected manually at 867×400. Found horizontal compression in market, academy and board overviews, stretched season crests, purple controls and blue cinematic chrome. Corrected overview direction and crest sizing; added explicit geometry regression checks. Requires a fresh browser run. Not a completed Product Design audit.
+
+## Subsequent closure batches
+- Legacy department grid isolated; run 49565773943 exercised both 867×400 and 768×354 career navigation, then failed on populated national selection at 640×360. National workspace constrained and eligible players paginated, pending verification.
+- Operations: split scouting, travel, press/TV and federation views into independent panes. Professional reputation and history rebuilt; institutional ledgers get independent scrollports. Preserved titles used by regression assertions.
+- Portal dialogs/alerts/sheets: Sharingan-scoped styling, close labels and focus handling; shared controls preserved.
+- Career moments: independent press stage and response desk, award sequence and winner metrics; existing cinematic data and callbacks preserved. Ceremony unit tests included in CI and press geometry added to browser smoke.
+- These changes are implementation progress, not visual acceptance. Remaining: verify latest CI, review screenshots of all nested club/competition/match views, run Product Design audit and actual device performance checks. No APK.
