@@ -1,6 +1,7 @@
 import {isUnemployed} from "@/lib/game/professional-career";
 import {liveVenue,travelPlan,operations} from "@/lib/game/sport-operations";
 import {OperationsOffice} from "./operations-office";
+import {FootballStoriesOffice,STORY_VIEWS} from "./football-stories-office";
 import {VicePresidentOffice} from "./vice-president-office";
 import {ProfessionalOffice} from "./professional-office";
 import {NationalOffice} from "./national-office";
@@ -288,7 +289,7 @@ export function Game({ slotId, userId }: Props) {
             {tab==="projeto"&&<LifeOffice career={career} update={manualUpdate}/>}
             
             {tab==="planejamento"&&<PlanningOffice key={mechanicDetail??"default"} initialView={mechanicDetail as "depth"|"scout"|"contracts"|"finance"|"schedule"|undefined} career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
-            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&mechanicDetail==="vice-president"&&<VicePresidentOffice career={career} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&mechanicDetail!=="vice-president"&&<ProfessionalOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={manualUpdate}/> }
+            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&mechanicDetail==="vice-president"&&<VicePresidentOffice career={career} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&STORY_VIEWS.some(([id])=>id===mechanicDetail)&&<FootballStoriesOffice key={mechanicDetail} career={career} initialView={mechanicDetail} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&mechanicDetail!=="vice-president"&&!STORY_VIEWS.some(([id])=>id===mechanicDetail)&&<ProfessionalOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={manualUpdate}/> }
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
             {tab==="temporada"&&<SeasonOverview career={career} onOpen={setTab}/>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar onSimulateUntil={date=>void simulateToDate(date)}/>}

@@ -56,6 +56,7 @@ export const MECHANIC_GROUPS:Group[]=[
  m(30,"Universo persistente","Histórico e mudanças de clube sem reiniciar o mundo","manager","history",true),
  m("objectives","Projeto do técnico","Metas, confiança e decisões","projeto"),
  m("bux","Central Bux","Itens e desafios","bux"),
+ m("museum","Museu e histórias do clube","Conquistas, rivalidades, retrospectivas, heróis, partidas históricas e trajetórias","manager","museum",true),
  m("schedule","Planejamento da temporada","Calendário e horizonte de trabalho","planejamento","schedule")]}
 ];
 export function mechanicSignal(c:CareerV2,id:Mechanic["id"]):string|undefined{
