@@ -60,3 +60,9 @@ Escopo: commit 9753dc2c567180d6a22aebaa90be15220578734e; execução [49568815316
 | Configurações | Aprovado funcionalmente | settings-867: persistência testada; 120 FPS é limite configurável, não medição. |
 
 Prioridades: P1 aumentar área útil de convocação e legibilidade de textos pequenos; P2 remover vestígios roxos sem alterar cores semânticas e melhorar layout de chaveamento com fase única; P2 estados vazios e feedback em telas secundárias. Não foram constatados bloqueios de navegação no teste automatizado executado. Não foi possível executar auditoria Product Design neste modo; exige Work. Não se declara conformidade de acessibilidade, 120 FPS reais ou estabilidade de APK. A versão principal permanece intocada. Nenhum APK gerado.
+
+## Correções da auditoria
+- Chaveamento de fase única agora usa grade responsiva, sem área horizontal ociosa; fases múltiplas mantêm a árvore e conexões confirmadas. Estados sem confrontos explicam a próxima etapa.
+- Convocação internacional: cabeçalho/abas compactos, busca e formação na mesma linha, paginação fixa no rodapé, linhas com altura explícita e convocados destacados. Teste exige quatro linhas completas em telas de 640×360 ou maiores e verifica paginação.
+- Paleta antiga das opções táticas e comandos de jogo corrigida na origem, positivos/negativos com cores semânticas. Tipografia de metadados das competições e áreas administrativas reforçada. Estados vazios de competições, seleção, estratégia, carreira profissional e base ganharam orientação contextual.
+- Validação dos novos commits ainda necessária. Auditoria manual anterior não equivale a Product Design ou teste físico Android. Sem APK, sem alterações na main.
