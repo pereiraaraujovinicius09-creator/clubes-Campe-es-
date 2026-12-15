@@ -35,3 +35,6 @@ Branch build checks now run the existing real Chromium interaction suite and ret
 - Portal dialogs/alerts/sheets: Sharingan-scoped styling, close labels and focus handling; shared controls preserved.
 - Career moments: independent press stage and response desk, award sequence and winner metrics; existing cinematic data and callbacks preserved. Ceremony unit tests included in CI and press geometry added to browser smoke.
 - These changes are implementation progress, not visual acceptance. Remaining: verify latest CI, review screenshots of all nested club/competition/match views, run Product Design audit and actual device performance checks. No APK.
+
+## Visual QA 2026-12-15
+- Downloaded fresh 136-image Chromium artifact from successful run 49566746424; reviewed all 62 captures at 867×400 (including home, library, market, academy, planning, national, live match and ceremonies). The review revealed persistent purple selected controls in embedded offices, despite ruby shell. Confirmed screenshot pixel RGB 238/137/255; old global --primary and --ccx-ice match that value. Applied scoped token and selected-control overrides and added computed-background assertions for football, academy and transfer actions. This is a targeted screenshot review, not a completed Product Design audit; no physical-device performance measured.

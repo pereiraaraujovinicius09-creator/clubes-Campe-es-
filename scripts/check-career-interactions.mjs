@@ -32,10 +32,11 @@ await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
 await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
 async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>height+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));const frame=await page.locator(".cc86-frame").evaluate(el=>({scroll:el.scrollTop,body:document.scrollingElement.scrollTop,rect:el.getBoundingClientRect().toJSON(),nav:el.querySelector(".cc86-main-nav").getBoundingClientRect().toJSON()}));if(frame.scroll!==0||frame.body!==0||Math.abs(frame.rect.height-height)>2||frame.nav.top<box.y+box.height-3)throw Error("Fixed viewport failed "+JSON.stringify(frame));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+width+"x"+height+"-"+label+".png"});}
+async function sharinganAccent(selector){const el=page.locator(selector).first();await el.waitFor({state:"visible"});const color=await el.evaluate(e=>getComputedStyle(e).backgroundColor);if(color!=="rgb(240, 82, 101)")throw Error("Legacy accent on "+selector+": "+color);}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
 await go("Notícias",".sg-newsroom","news");
 await page.locator(".sg-news-filters").getByRole("button",{name:"Resultados",exact:true}).click();
-await go("Elenco",".fo-squad","squad");
+await go("Elenco",".fo-squad","squad");await sharinganAccent(".fo-department-nav button[aria-selected=true]");
 async function footballGeometry(child,parent){const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<14)throw Error("Football clipped "+child+" "+JSON.stringify({a,b}));}
 await footballGeometry(".fo-player-row",".fo-player-list");
 const roster=page.locator(".fo-player-list");const before=await top.boundingBox();const metrics=await roster.evaluate(el=>({height:el.clientHeight,scrollHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY,children:el.children.length}));if(metrics.scrollHeight<=metrics.height||metrics.overflow!=="auto")throw Error("Roster has no independent scrollport "+JSON.stringify(metrics));await roster.hover();await page.mouse.wheel(0,600);await page.waitForFunction(()=>document.querySelector(".fo-player-list").scrollTop>0,{},{timeout:2500}).catch(()=>{throw Error("Roster wheel failed "+JSON.stringify(metrics))});const after=await top.boundingBox();const outer=await page.locator(".cc86-content").evaluate(el=>({main:el.scrollTop,stage:el.parentElement.scrollTop,body:document.scrollingElement.scrollTop}));if(!before||!after||Math.abs(before.y-after.y)>1||Object.values(outer).some(v=>v!==0))throw Error("Roster scroll moved the navigation "+JSON.stringify({before,after,outer,metrics}));await roster.evaluate(el=>el.scrollTop=0);
@@ -67,7 +68,7 @@ await marketControl(".mx-results .mx-row",".mc-pane:first-child .mc-pane-scroll"
 await page.getByRole("button",{name:"Filtros de mercado",exact:true}).click();
 await page.getByRole("dialog",{name:"Filtros de mercado"}).getByRole("button",{name:"Aplicar filtros"}).click();
 await page.getByRole("button",{name:"Fazer proposta",exact:true}).click();
-await verify("market-wizard",".mc-office");await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
+await verify("market-wizard",".mc-office");await sharinganAccent(".mc-pane-footer .mx-action:not(.secondary)");await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:/Avançar para contrato/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:/Revisar acordo/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:"Voltar",exact:true}).click();
@@ -83,7 +84,7 @@ await page.locator(".ao-nav").getByRole("button",{name:"Atletas",exact:true}).cl
 await inPane(".ao-roster .ao-athlete-row",".ao-roster .ac-pane-scroll");
 await inPane(".ac-pane-footer .ao-action",".ao-roster .ac-pane:nth-child(2)");
 await page.locator(".ao-roster").getByRole("button",{name:"Evolução",exact:true}).click();
-await page.locator(".ao-nav").getByRole("button",{name:"Treino e CT",exact:true}).click();await verify("academy-training",".ao-office");
+await page.locator(".ao-nav").getByRole("button",{name:"Treino e CT",exact:true}).click();await verify("academy-training",".ao-office");await sharinganAccent(".ao-choices button[aria-pressed=true]");
 await inPane("select[aria-label=Intensidade]",".ac-pane:first-child .ac-pane-scroll");
 await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
 await page.locator(".ao-nav").getByRole("button",{name:"Olheiros",exact:true}).click();await verify("academy-scouts",".ao-office");
