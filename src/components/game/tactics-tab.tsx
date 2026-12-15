@@ -2,6 +2,7 @@ import {FORMATIONS,FORMATION_STYLE} from "@/lib/game/player-positions";
 import "./football-office.css";
 import "./training-tactics-office.css";
 import "./match-command.css";
+import "@/components/ui/sharingan-rebuild.css";
 import {useMemo,useState} from "react";
 import {Swords,Shield,Users,Save,RotateCcw} from "lucide-react";
 import {toast} from "sonner";
@@ -36,7 +37,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
  function apply(){const next=edited.formation===career.formation?career:resetLineup(career,edited.formation);update({...next,teamTactics:structuredClone(edited)});toast.success("Plano tático salvo");}
  const tabs=[{id:"estrategia",Icon:Swords,label:"Estratégia"},{id:"linhas",Icon:Shield,label:"Defesa e linhas"},{id:"individual",Icon:Users,label:"Individual"},{id:"setpieces",Icon:Swords,label:"Bolas paradas"}] as const;
  return (
- <section className="fo-office ft-office ft-tactics fs-office cc-command-career ae-tactics" data-aether-department="tactics">
+ <section className="fo-office ft-office ft-tactics fs-office cc-command-career ae-tactics" data-aether-department="tactics" data-sharingan-screen="tactics">
   <header className="fs-heading">
    <Crest club={club} size={18}/>
    <h2>Seu plano de jogo</h2>
@@ -47,7 +48,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
    {tabs.map(({id,Icon,label})=><button key={id} aria-current={view===id?"page":undefined} onClick={()=>setView(id)}><Icon size={16}/>{label}</button>)}
   </nav>
   <div className="fs-workspace">
-   <div className="ft-workspace nx-tactical-desk">
+   <div className="ft-workspace nx-tactical-desk sr-tactical-desk">
     <section className="fo-panel ft-pitch-panel">
      <div className="ft-pitch-title nx-tactical-title">
       <div><small>PLANO DE JOGO</small><h3>{edited.formation} · {MENTALITY_LABEL[edited.mentality]}</h3></div>
@@ -65,7 +66,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
       <div className="ft-choice"><select aria-label="Formação tática" value={edited.formation} onChange={e=>setField("formation",e.target.value as TeamTactics["formation"])}>{FORMATIONS.map(f=><option key={f} value={f}>{f} · {FORMATION_STYLE[f]}</option>)}</select></div>
      </div>
     </section>
-    <section className="fo-panel ft-control-panel" aria-label="Controles da tática">
+    <section className="fo-panel ft-control-panel sr-tactical-controls" aria-label="Controles da tática"><div className="sr-plan-head"><Swords size={20}/><div><small>INSTRUÇÕES DA EQUIPE</small><h3>{tabs.find(t=>t.id===view)?.label}</h3></div></div>
      {view==="estrategia" ? <PlanControls value={edited} change={setEdited} hideFormation/> : null}
      {view==="linhas" ? <div className="ft-defense-grid">
       <Options label="Marcação" value={edited.marking} choices={MARKING_LABEL} change={v=>setField("marking",v)}/>
