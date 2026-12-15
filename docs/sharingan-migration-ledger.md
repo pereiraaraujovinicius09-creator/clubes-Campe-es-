@@ -16,7 +16,8 @@ Branch redesign/sharingan: do not build or publish an APK until the user request
 - Competition directory and overview: season summary and scrollable tournament tickets, new detail composition; existing table, bracket and draw logic retained. Pregame and live broadcast: independent match ticket, enlarged pitch and consolidated stats/event desk; renderer and playback unchanged. Detailed sheets and results still require visual QA.
 - Home shell, secondary career list, wallet and daily challenges rebuilt; existing account and reward callbacks preserved. Professional and operations desks, vice-president advice use new navigation and panel layouts; individual institutional controls retained.
 - Detailed market, academy and administration headers, negotiation, scout dossier, academy profile, finance flow and ticket controls updated; calendar selected-date contrast improved. Academy now distinguishes actual GER and potential. These are targeted detail improvements, not a complete replacement of every nested view.
-- Remaining: independent visual review and fixes for nested forms, bracket/draw, result and interval sheets, institutional and auxiliary screens.
+- Heritage and strategy desks, institutional panels and interval briefing restructured; original data, actions and match progression retained.
+- Remaining: browser validation and per-screen visual review, nested business forms, bracket/draw, result sheets and secondary embedded controls. Do not count shared styling as full replacement.
 
 No completion claim until browser geometry, interaction and regression tests pass. No database or match-engine modifications in visual migration.
 
