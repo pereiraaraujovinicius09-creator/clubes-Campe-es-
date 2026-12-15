@@ -139,14 +139,39 @@ jobs:
         with:
           path: ~/.android/ccw-original-test.jks
           key: ccw-original-android-test-v1
+      - name: Verify compatibility with the previous Android APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ccw-previous
+          gh release download android-test-239 --pattern ClubeCampeaoWorld.apk --dir /tmp/ccw-previous
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs /tmp/ccw-previous/ClubeCampeaoWorld.apk > /tmp/ccw-previous/cert.txt
+          "$tools/aapt2" dump badging /tmp/ccw-previous/ClubeCampeaoWorld.apk > /tmp/ccw-previous/badging.txt
+          head -n 1 /tmp/ccw-previous/badging.txt
+          test -s "$HOME/.android/ccw-original-test.jks"
       - name: Build and sign APK
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.android" /tmp/apk
           if [ ! -f "$HOME/.android/ccw-original-test.jks" ]; then
             keytool -genkeypair -keystore "$HOME/.android/ccw-original-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CCW Original Test,O=Development,C=BR"
           fi
           cd native/android
-          sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          # Workflow run numbers restart at 1; Android update version codes must not.
+          python3 - <<'PY'
+          import re, os
+          from pathlib import Path
+          previous = Path("/tmp/ccw-previous/badging.txt").read_text()
+          old_code = int(re.search(r"versionCode='(\d+)'", previous).group(1))
+          version = max(old_code + 1, 1000 + int(os.environ["GITHUB_RUN_NUMBER"]))
+          p = Path("app/build.gradle")
+          source, count = re.subn(r"(?m)^(\s*versionCode\s+)\d+\b", lambda m: m.group(1) + str(version), p.read_text())
+          assert count == 1, "Missing or ambiguous Android versionCode"
+          p.write_text(source)
+          print("Android update versionCode:", version, "previous:", old_code)
+          PY
           python3 -c 'from pathlib import Path; p=Path("app/build.gradle"); s=p.read_text(); assert "defaultConfig {" in s; p.write_text(s.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters \"arm64-v8a\" }",1))'
           chmod +x gradlew
           # Limit parallel work and retain the exact same release/signing requirements.
@@ -164,6 +189,21 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/ccw-original-test.jks" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out /tmp/apk/ClubeCampeaoWorld.apk /tmp/aligned.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose /tmp/apk/ClubeCampeaoWorld.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs /tmp/apk/ClubeCampeaoWorld.apk > /tmp/ccw-new-cert.txt
+          diff <(grep 'certificate SHA-256 digest' /tmp/ccw-previous/cert.txt) <(grep 'certificate SHA-256 digest' /tmp/ccw-new-cert.txt)
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging /tmp/apk/ClubeCampeaoWorld.apk > /tmp/ccw-new-badging.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          def metadata(path):
+              line = Path(path).read_text().splitlines()[0]
+              return re.search(r"name='([^']+)'", line).group(1), int(re.search(r"versionCode='(\d+)'",line).group(1))
+          old_id, old_code = metadata("/tmp/ccw-previous/badging.txt")
+          new_id, new_code = metadata("/tmp/ccw-new-badging.txt")
+          assert old_id == new_id == "com.clubecampeao.world"
+          assert new_code > old_code
+          print(f"Verified in-place update: {old_id} {old_code} -> {new_code}; signing certificate matches.")
+          PY
           python3 "$GITHUB_WORKSPACE/scripts/verify-official-apk.py" /tmp/apk/ClubeCampeaoWorld.apk
       - uses: actions/upload-artifact@v4
         with:
