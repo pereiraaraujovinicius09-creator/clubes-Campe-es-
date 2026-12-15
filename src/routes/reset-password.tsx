@@ -1,9 +1,10 @@
-import "@/components/ui/aether-departments.css";
+import "@/components/aether/sharingan-access.css";
+import {AetherMark} from "@/components/ui/aether-brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
+
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
@@ -38,13 +39,6 @@ export function ResetPassword() {
     finally { setBusy(false); }
   };
   return (
-    <main className="reboot-auth reboot-auth-single ae-access" data-aether="access">
-      <form className="reboot-auth-form" onSubmit={submit}>
-        <h1 className="auth-title">Definir nova senha</h1>
-        {ready && (!user || !recovery) ? <><p className="auth-msg" role="alert">Abra o link de recuperação enviado ao seu e-mail. Se ele expirou, solicite outro.</p><Link to="/auth" className="auth-link">Solicitar novo link</Link></> : <><input className="auth-input" type="password" required minLength={6} placeholder="Nova senha" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        <Button className="auth-btn" disabled={busy || !ready} type="submit">{busy ? "Salvando…" : "Salvar senha"}</Button></>}
-        {msg && <p className="auth-msg">{msg}</p>}
-      </form>
-    </main>
+    <main className="sg-access sg-access-reset" data-sharingan-screen="reset-password" data-aether="access"><header className="sg-access-top"><AetherMark size={24}/><b>CLUB CHAMPIONS <small>SHARINGAN</small></b><Link to="/auth">Voltar</Link></header><form className="sg-access-form" onSubmit={submit}><div className="sg-access-scroll"><small>SEGURANÇA DA CONTA</small><h1>Definir nova senha</h1>{ready&&(!user||!recovery)?<><p role="alert" className="sg-access-alert">Abra o link de recuperação enviado ao seu e-mail. Se ele expirou, solicite outro.</p><Link to="/auth">Solicitar novo link</Link></>:<label>Nova senha<input type="password" required minLength={6} aria-label="Nova senha" placeholder="Nova senha" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/></label>}{msg&&<p role="status">{msg}</p>}</div>{!(ready&&(!user||!recovery))&&<footer><button className="sg-access-primary" disabled={busy||!ready} type="submit">{busy?"Salvando…":"Salvar senha"}</button></footer>}</form></main>
   );
 }
