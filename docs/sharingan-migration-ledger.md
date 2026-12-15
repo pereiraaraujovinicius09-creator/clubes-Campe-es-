@@ -25,3 +25,6 @@ No completion claim until browser geometry, interaction and regression tests pas
 Branch build checks now run the existing real Chromium interaction suite and retain screenshots, using only the web bundle. No Gradle, Android packaging or release steps are included. Compilation and unit-test success do not imply visual approval. Inspect screenshot artifacts before declaring a visual migration complete.
 
 - Knockout and draw: added phase/status readouts and consistent tournament presentation, without changing draw persistence or fixture logic. Final match report now separates score and statistical comparison. Match controls updated. Browser audit 620 reached news; repaired obsolete selector, keeping its real interaction assertion.
+
+## Screenshot audit 621
+50 screenshots inspected manually at 867×400. Found horizontal compression in market, academy and board overviews, stretched season crests, purple controls and blue cinematic chrome. Corrected overview direction and crest sizing; added explicit geometry regression checks. Requires a fresh browser run. Not a completed Product Design audit.

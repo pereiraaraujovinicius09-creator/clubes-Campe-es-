@@ -54,7 +54,9 @@ await page.locator(".fo-department-nav").getByRole("tab",{name:"Comissão",exact
 await page.locator(".sg-work-nav").getByRole("button",{name:"Profissionais",exact:true}).click();await footballGeometry(".fo-player-row",".fo-player-list");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Análise",exact:true}).click();await verify("performance",".fs-performance");const navBox=await page.locator(".fo-department-nav").boundingBox(),perfBox=await page.locator(".fs-performance").boundingBox();if(!navBox||!perfBox||navBox.y+navBox.height>perfBox.y+2)throw Error("Analysis navigation overlaps content");
 await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Vestiário",exact:true}).click();await page.locator(".fs-performance>.cc-life-tabs").getByRole("button",{name:"Escalação",exact:true}).click();
+async function overviewGeometry(name){const root=page.locator('[data-sharingan-screen="'+name+'"]');await root.waitFor();const r=await root.evaluate(el=>({root:el.getBoundingClientRect().toJSON(),head:el.querySelector(".sg-dept-head").getBoundingClientRect().toJSON(),body:el.querySelector(".sg-dept-body").getBoundingClientRect().toJSON(),panes:[...el.querySelectorAll(".sg-dept-body>.sg-dept-pane")].map(p=>p.getBoundingClientRect().toJSON())}));if(r.head.width<r.root.width*.85||r.body.width<r.root.width*.85||r.body.top<r.head.bottom-1||r.body.bottom>r.root.bottom+2||r.panes.some(p=>p.width<r.body.width*.25||p.height<70))throw Error("Overview squeezed "+name+" "+JSON.stringify(r));}
 await go("Transferências",".mx-office","market");
+await overviewGeometry("market");
 async function checkDepartment(){const r=await page.locator(".nx-department").evaluate(el=>({outer:el.getBoundingClientRect().toJSON(),rail:el.querySelector(".nx-department-rail").getBoundingClientRect().toJSON(),content:el.querySelector(".nx-department-content").getBoundingClientRect().toJSON()}));if(r.rail.width<80||r.content.width<r.outer.width*.65||r.rail.right>r.content.left||r.content.bottom>r.outer.bottom+2)throw Error("Nexus department geometry "+JSON.stringify(r));}
 await checkDepartment();
 await page.locator('[data-sharingan-screen="market"] .sg-market-command').getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
@@ -71,7 +73,7 @@ await page.getByRole("button",{name:"Voltar",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste");
 for(const [label,name] of [["Observados","watch"],["Propostas","offers"],["Vender","sell"],["Contratos","contracts"],["Histórico","history"]]){await page.locator(".mx-nav").getByRole("button",{name:label,exact:true}).click();await verify("market-"+name,".mc-office");if(name==="sell"||name==="contracts")await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");if(name==="offers")await page.getByRole("button",{name:/Recebidas/}).click();if(name==="history")await page.getByRole("button",{name:"Mercado mundial",exact:true}).click();}
 
-await go("Base",".ao-office","academy");await checkDepartment();
+await go("Base",".ao-office","academy");await checkDepartment();await overviewGeometry("academy");
 await page.locator('[data-sharingan-screen="academy"] .sg-academy-steps button').last().waitFor();
 async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
 await page.locator(".sg-academy-steps button").last().scrollIntoViewIfNeeded();await inPane(".sg-academy-steps button:last-child",'[data-sharingan-screen="academy"] .sg-dept-pane:first-child .sg-dept-scroll');
@@ -92,7 +94,7 @@ await inPane(".ao-table tbody tr",".ac-pane:first-child .ac-pane-scroll");
 await page.locator(".ao-nav").getByRole("button",{name:"Promoção",exact:true}).click();await verify("academy-promotion",".ao-office");
 await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
 
-await go("Temporada","[data-sharingan-screen=season]","season");
+await go("Temporada","[data-sharingan-screen=season]","season");await overviewGeometry("season");
 await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
 const calendar=page.locator(".sc-month-grid");await calendar.waitFor();
 async function checkMonth(){const r=await calendar.evaluate(el=>{const a=el.getBoundingClientRect();const days=[...el.querySelectorAll(".sc-day:not(:disabled)")];return {count:days.length,visible:days.filter(x=>{const b=x.getBoundingClientRect();return b.top>=a.top-1&&b.bottom<=a.bottom+1&&b.height>=17}).length,height:a.height}});if(r.count<28||r.visible!==r.count)throw Error("Calendar clipped: "+JSON.stringify(r));}
@@ -109,7 +111,7 @@ await section.getByRole("button",{name:"Voltar à competição"}).click();
 for(const [view,label] of [["games","Partidas"],["stats","Estatísticas"],["rules","Regulamento"]]){await overview.getByRole("button",{name:new RegExp(label)}).click();section=await fullComp(view);await section.getByRole("button",{name:"Voltar à competição"}).click();}
 await overview.getByRole("button",{name:"Voltar às competições"}).click();
 const cards=page.locator(".cc-comp-card");for(let i=0;i<await cards.count();i++){await cards.nth(i).click();await overview.waitFor();const bracket=overview.getByRole("button",{name:/Chaveamento/});if(await bracket.count()){await bracket.click();const pageBracket=await fullComp("knockout");const area=await pageBracket.locator(".cc-bracket-scroll").boundingBox();if(!area||area.height<height*.55)throw Error("Bracket does not occupy the viewport");await page.screenshot({path:"/tmp/ccw-layout-screens/bracket-full-"+width+".png"});await pageBracket.getByRole("button",{name:"Voltar à competição"}).click();await overview.getByRole("button",{name:"Voltar às competições"}).click();break;}await overview.getByRole("button",{name:"Voltar às competições"}).click();}
-await go("Clube",".cm-office","club");await checkDepartment();
+await go("Clube",".cm-office","club");await overviewGeometry("board");await checkDepartment();
 for(const [label,name] of [["Finanças","finance"],["Dívidas","debt"],["Estádio","stadium"]]){await page.locator(".cm-nav").getByRole("button",{name:label,exact:true}).click();await verify(name,".cm-office");}
 await page.locator(".cm-nav").getByRole("button",{name:"Bux",exact:true}).click();
 await verify("bux-items",".bx-office");
