@@ -13,3 +13,5 @@ export async function openGodotReplay(w:MatchWorld,history:ReplayFrame[]){
  const frames=history.length?history.slice(-100):[captureReplayFrame(w)];
  await run(JSON.stringify({version:1,fps:readGameSettings().fps,home:{name:w.clubs.home.name,color:w.clubs.home.color},away:{name:w.clubs.away.name,color:w.clubs.away.color},frames}));
 }
+
+export async function openArchivedReplay(clip:import("../game/historic-replay").HistoricalClip){const run=bridge();if(!run)throw new Error("Native renderer not available");await run(JSON.stringify({version:1,fps:readGameSettings().fps,home:clip.home,away:clip.away,frames:clip.frames}));}

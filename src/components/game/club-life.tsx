@@ -13,8 +13,8 @@ export function LifeSummary({career,onOpen}:{career:CareerV2;onOpen:()=>void}){
  const state=clubLife(career,careerClub(career,career.clubId).rating);
  return <section className="cc-life-summary"><header><span><Briefcase size={18}/> PROJETO DO TÉCNICO</span><button onClick={onOpen}>Abrir central <ArrowRight size={14}/></button></header><div className="cc-life-meters"><Meter label="Diretoria" value={state.trust}/><Meter label="Torcida" value={state.fans}/><Meter label="Reputação" value={state.reputation}/></div><button className="cc-life-inbox-link" onClick={onOpen}><MessageSquare size={17}/><span>{state.pending.length?state.pending.length+" decisão(ões) aguardando você":state.challenge?.status==="active"?"Meta urgente da diretoria":"Acompanhe seus objetivos e a torcida"}</span><ArrowRight size={16}/></button></section>;
 }
-export function LifeOffice({career,update}:{career:CareerV2;update:(c:CareerV2)=>void}){
- const [view,setView]=useState<"decisoes"|"metas"|"historico"|"torcida">("decisoes");
+export function LifeOffice({career,update,initialView="decisoes"}:{career:CareerV2;update:(c:CareerV2)=>void;initialView?:"decisoes"|"metas"|"historico"|"torcida"}){
+ const [view,setView]=useState<"decisoes"|"metas"|"historico"|"torcida">(initialView);
  const club=careerClub(career,career.clubId),state=clubLife(career,club.rating),goals=lifeGoals(state),identity=supporterIdentity(club.id),supporters=supportersFor(club);
  const choose=(id:string,choice:string)=>{const r=resolveLifeEvent(career,id,choice);if(r.error){toast.error(r.error);return;}update(r.career);toast.success("Decisão registrada. Efeitos aplicados ao clube.");};
  return <div className="cc-life-office cc86-life ae-project" data-aether-department="project"><section className="cc86-life-heading"><h2>Projeto do técnico</h2><div className="cc-life-meters"><Meter label="Diretoria" value={state.trust}/><Meter label="Torcida" value={state.fans}/><Meter label="Reputação" value={state.reputation}/></div></section>

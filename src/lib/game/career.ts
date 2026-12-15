@@ -1,3 +1,4 @@
+import {archiveClip} from "./historic-replay";
 import {applyUnstoredDevelopment, developFromPerformance, matchPerformance, withoutPotential} from "./player-development";
 import {simulateUserFixture} from "./user-fixture";
 import {tickOperations,registrationEligible} from "./sport-operations";
@@ -39,6 +40,7 @@ export type NewsItem = { id: string; date: string; title: string; body: string; 
 export type Offer = { id: string; playerId: string; fromClub: string; fee: number; expires: string; countered?: boolean };
 
 export type CareerV2 = {
+  historicalClips?:import("./historic-replay").StoredClip[];
   version: 2;
   clubLife?:ClubLife;
   heart?:import('./club-heart').ClubHeart;
@@ -525,7 +527,7 @@ function* completeRoundSteps(c: CareerV2, hg: number, ag: number, goals?: Goal[]
   const target = allFixtures(next).find(f => f.hg == null && f.ag == null && f.home === nf.home && f.away === nf.away && f.round === nf.round && f.competition === nf.competition && f.competitionId === nf.competitionId && f.id === nf.id);
   if (!target) return c;
   recordFixture(next, target, hg, ag, goals,playedMinutes);
-  if(report)target.report=structuredClone(report);
+  if(report){const {clip,...stats}=report;target.report=structuredClone(stats);if(clip)archiveClip(next,target,clip);}
   const starters = new Set(matchEleven(c).map(p=>p.id));
   const won = nf.home === c.clubId ? hg > ag : ag > hg;
   next.squad = next.squad.map(p=>{

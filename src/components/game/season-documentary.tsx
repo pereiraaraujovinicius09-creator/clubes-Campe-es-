@@ -1,0 +1,13 @@
+import {useEffect,useMemo,useState} from "react";
+import {ArrowLeft,ChevronLeft,ChevronRight,Film} from "lucide-react";
+import type {CareerV2} from "@/lib/game/career";
+import {careerClub} from "@/lib/game/seasons";
+import {seasonStories,historicMatches,type RecordedMatch} from "@/lib/game/football-stories";
+import {Crest} from "./onboarding";
+export function SeasonDocumentary({career:c,year,rows,onClose}:{career:CareerV2;year:string;rows:RecordedMatch[];onClose:()=>void}){
+ const chapters=useMemo(()=>{const games=rows.filter(r=>r.year===year),s=seasonStories(c,games)[0];if(!s)return [];const selected=[...new Map([games[0],...historicMatches(c,games).slice(0,4),games.at(-1)].filter((m):m is RecordedMatch=>!!m).map(m=>[m.key,m])).values()].sort((a,b)=>a.f.date.localeCompare(b.f.date));return [{title:"Uma temporada para lembrar",detail:year+" · "+s.games+" partidas registradas",match:undefined},...selected.map(m=>({title:m.mine+" × "+m.other,detail:careerClub(c,m.opponent).name+" · "+m.f.date+" · "+(m.f.competitionName??"Competição"),match:m})),{title:"O capítulo em números",detail:s.wins+" vitórias · "+s.draws+" empates · "+s.losses+" derrotas · "+s.gf+" gols marcados",match:undefined}];},[c,rows,year]);
+ const [index,setIndex]=useState(0),[playing,setPlaying]=useState(false),chapter=chapters[index];
+ useEffect(()=>{if(!playing)return;const t=window.setInterval(()=>setIndex(i=>Math.min(chapters.length-1,i+1)),3500);return()=>window.clearInterval(t);},[playing,chapters.length]);
+ useEffect(()=>{if(index>=chapters.length-1)setPlaying(false);},[index,chapters.length]);
+ return <section className="elite-documentary"><header><button onClick={onClose}><ArrowLeft size={16}/> Temporadas</button><small>RETROSPECTIVA · {year}</small><span>{chapters.length?index+1:0}/{chapters.length}</span></header>{chapter?<div className="elite-documentary-scene" key={index}><Crest club={careerClub(c,c.clubId)} size={52}/><Film size={22}/><h3>{chapter.title}</h3><p>{chapter.detail}</p>{chapter.match&&<Crest club={careerClub(c,chapter.match.opponent)} size={35}/>}</div>:<p>Sem partidas registradas.</p>}<footer><button aria-label="Capítulo anterior" disabled={index===0} onClick={()=>{setPlaying(false);setIndex(i=>Math.max(0,i-1));}}><ChevronLeft size={18}/></button><button disabled={!chapters.length} onClick={()=>{if(index===chapters.length-1)setIndex(0);setPlaying(!playing);}}>{playing?"Pausar":"Assistir"}</button><button aria-label="Próximo capítulo" disabled={index>=chapters.length-1} onClick={()=>{setPlaying(false);setIndex(i=>Math.min(chapters.length-1,i+1));}}><ChevronRight size={18}/></button></footer><small>Retrospectiva animada de resultados reais da carreira, sem imagens de vídeo inventadas.</small></section>;
+}

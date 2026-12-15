@@ -5,6 +5,7 @@ export type MatchReportSide = {
   rating?:number; expected?:number;
 };
 export type MatchReport = {
+  clip?:import("./historic-replay").HistoricalClip;
   version:1; mode:"quick"|"live"; home:MatchReportSide; away:MatchReportSide;
   shots?:{side:"home"|"away";minute:number;xg:number;outcome:"goal"|"saved"|"miss";distance?:number;angle?:number}[];
 };

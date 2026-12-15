@@ -24,8 +24,9 @@ export function seasonStories(c:CareerV2,rows=clubMatches(c)){
 }
 export function historicMatches(c:CareerV2,rows=clubMatches(c)){
  return rows.flatMap(m=>{const late=(m.f.goals??[]).some(g=>g.clubId===c.clubId&&g.minute>=85),big=decisive(m.f),penalty=!!m.f.penalties,margin=Math.abs(m.mine-m.other);
- const reasons=[...(big?["Mata-mata decisivo"]:[]),...(penalty?["Disputa de pênaltis"]:[]),...(margin>=3?["Placar marcante"]:[]),...(late&&won(c,m)&&m.mine===m.other+1?["Gol na reta final"]:[])];
- return reasons.length?[{...m,reasons,weight:(big?5:0)+(penalty?3:0)+(margin>=3?2:0)+(late&&won(c,m)?1:0)}]:[];
+ const saved=(c.historicalClips??[]).some(clip=>clip.key===m.key);
+ const reasons=[...(saved?["Trecho ao vivo gravado"]:[]),...(big?["Mata-mata decisivo"]:[]),...(penalty?["Disputa de pênaltis"]:[]),...(margin>=3?["Placar marcante"]:[]),...(late&&won(c,m)&&m.mine===m.other+1?["Gol na reta final"]:[])];
+ return reasons.length?[{...m,reasons,weight:(saved?7:0)+(big?5:0)+(penalty?3:0)+(margin>=3?2:0)+(late&&won(c,m)?1:0)}]:[];
  }).sort((a,b)=>b.weight-a.weight||b.f.date.localeCompare(a.f.date)).slice(0,80);
 }
 export function storyHeroes(c:CareerV2,rows=clubMatches(c)){

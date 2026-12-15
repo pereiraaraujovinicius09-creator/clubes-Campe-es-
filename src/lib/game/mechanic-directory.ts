@@ -23,7 +23,7 @@ export const MECHANIC_GROUPS:Group[]=[
  m(6,"SAF e investidores","Propostas e aportes simulados","manager","investors"),
  m(7,"Governança","Conselho, mandatos e administração","manager","governance"),
  m(8,"Patrimônio e obras","Projetos, instalações e propriedades","estadio","patrimonio"),
- m(9,"Torcida e relacionamento","Confiança, decisões e correspondência","projeto"),
+ m(9,"Torcida e relacionamento","Identidade, apoio e histórico da arquibancada","projeto","torcida"),
  m(19,"Arena e eventos","Instalações, eventos e condições do gramado","estadio","instalacoes"),
  m(23,"Eleições","Chapas, campanhas e votações simuladas","manager","elections"),
  m(25,"Sócio-torcedor","Planos, associados e descontos","estadio","socios"),
