@@ -1,27 +1,65 @@
-import {useState} from "react";
-import {Trophy,Mic,Star,ArrowRight,Flag,Camera,Bus,Plane,Building2} from "lucide-react";
+import {useEffect,useState} from "react";
+import {Trophy,ArrowRight,Flag,Camera,Mic,Check} from "lucide-react";
 import type {CareerV2} from "@/lib/game/career";
 import type {CareerMoment} from "@/lib/game/career-moments";
 import {careerClub} from "@/lib/game/seasons";
 import {Crest} from "./onboarding";
+import {CareerCinematic} from "./career-cinematic";
 import type {AwardPlayer,AnnualAwards} from "@/lib/game/annual-awards";
 import "./career-moments.css";
-const questions:Record<string,{question:string;answers:string[]}[]>={
- intro:[{question:"Qual é a sua principal meta neste clube?",answers:["Construir um time competitivo.","Brigar por títulos, respeitando cada adversário.","Desenvolver o elenco e trabalhar jogo a jogo."]},{question:"O que a torcida pode esperar do seu trabalho?",answers:["Dedicação e organização.","Um futebol corajoso.","Um projeto de longo prazo."]}],
- press:[{question:"Como o elenco está preparado para essa decisão?",answers:["Estamos concentrados e confiantes.","Respeitamos o adversário, mas vamos buscar o resultado.","A prioridade é manter a organização tática."]},{question:"Como lidar com a pressão?",answers:["Foco no nosso trabalho.","Cada jogador sabe sua responsabilidade.","Vamos competir até o último minuto."]}],
- signing:[{question:"O que a chegada desse reforço significa para o clube?",answers:["Ele chega para elevar o nível do elenco.","É uma contratação importante para nosso projeto.","Vamos ajudá-lo a se adaptar ao grupo."]},{question:"Qual é a expectativa para o novo jogador?",answers:["Que ele tenha liberdade para mostrar seu futebol.","Que trabalhe junto com o grupo.","Que contribua dentro e fora de campo."]}],
- sale:[{question:"Como o clube vai lidar com a saída do atleta?",answers:["Agradecemos sua contribuição.","Vamos trabalhar para repor a qualidade.","A decisão faz parte do planejamento do clube."]}],
-};
+
+type Question={reporter:string;outlet:string;question:string;answers:string[]};
+const q=(reporter:string,outlet:string,question:string,answers:string[]):Question=>({reporter,outlet,question,answers});
+export function pressQuestions(c:CareerV2,event:CareerMoment):Question[]{
+ const club=careerClub(c,c.clubId).name,role=c.managerProfile?.role==="president"?"presidente":"técnico";
+ const goal=q("Mariana Costa","Central do Futebol","Qual é sua principal meta à frente do "+club+"?",["Construir um clube competitivo, com responsabilidade.","Brigar por títulos sem prometer resultados imediatos.","Planejar o futuro e trabalhar jogo a jogo."]);
+ const fans=q("Rafael Lima","Rádio da Torcida","Qual mensagem você deixa para os torcedores?",["Vamos honrar a camisa e respeitar quem apoia o clube.","Conto com o apoio da torcida nos bons e maus momentos.","O trabalho será a melhor resposta."]);
+ if(event.kind==="intro")return [
+ goal,
+ q("Bruno Martins","Jornal Esportivo","Por que aceitou o desafio de ser "+role+" deste clube?",["A história do clube e a paixão da torcida me motivaram.","Acredito no projeto apresentado pela diretoria.","Quero ajudar a construir uma nova etapa."]),
+ q("Camila Rocha","Arquibancada News",role==="presidente"?"Como pretende organizar a administração?":"Qual identidade de jogo pretende implementar?",role==="presidente"?["Transparência e equilíbrio financeiro.","Investimentos planejados na estrutura.","Fortalecer o futebol com responsabilidade."]:["Um time organizado e equilibrado.","Um futebol ofensivo, com coragem.","Uma equipe compacta, competitiva e disciplinada."]),
+ q("Diego Alves","Radar do Mercado","O clube pretende buscar reforços nesta janela?",["Primeiro vamos avaliar o elenco atual.","Buscaremos oportunidades dentro do orçamento.","A base também terá espaço neste projeto."]),
+ q("Luana Ribeiro","Esporte em Pauta","Como pretende lidar com a pressão por resultados?",["Com serenidade e trabalho diário.","Vamos dividir a responsabilidade com todo o grupo.","A cobrança existe e precisamos estar preparados."]),
+ fans
+ ];
+ if(event.kind==="press")return [
+ q("Mariana Costa","Central do Futebol","Como o elenco chega para este compromisso: "+event.detail+"?",["Estamos concentrados e confiantes.","Respeitamos o adversário e vamos buscar o resultado.","A prioridade é manter a organização."]),
+ q("Bruno Martins","Jornal Esportivo","O que será decisivo para conquistar um bom resultado?",["Intensidade e atenção desde o início.","Aproveitar as oportunidades e controlar os espaços.","Disciplina e concentração nas bolas paradas."]),
+ q("Camila Rocha","Arquibancada News","Existe preocupação com desgaste ou desfalques?",["A comissão vai avaliar a condição de cada atleta.","Confiamos em todo o elenco.","Vamos preservar quem não estiver em condições."]),
+ q("Diego Alves","Radar do Mercado","A pressão desta decisão altera o planejamento?",["Mantemos nossa preparação habitual.","Precisamos controlar a ansiedade.","Vamos ajustar detalhes conforme o adversário."]),
+ fans
+ ];
+ if(event.kind==="signing")return [
+ q("Mariana Costa","Central do Futebol","O que a chegada de "+(event.player??"nosso reforço")+" representa?",["Ele chega para elevar o nível do elenco.","É uma contratação importante para o projeto.","Vamos ajudá-lo a se adaptar ao grupo."]),
+ q("Bruno Martins","Jornal Esportivo","Em qual função espera aproveitar o novo atleta?",["Na função em que ele tiver o melhor rendimento.","Vamos avaliar possibilidades durante os treinos.","A necessidade coletiva vai orientar a decisão."]),
+ q("Camila Rocha","Arquibancada News","Ele já tem lugar garantido entre os titulares?",["Todos precisam conquistar seu espaço.","A escalação dependerá da preparação.","A concorrência saudável é positiva."]),
+ q("Diego Alves","Radar do Mercado","O clube ainda procura outras contratações?",["O mercado continua sendo avaliado.","Só faremos negócios que façam sentido.","Estamos satisfeitos com o planejamento atual."]),
+ fans
+ ];
+ if(event.kind==="sale")return [
+ q("Mariana Costa","Central do Futebol","Como o clube vai lidar com a saída de "+(event.player??"um atleta")+"?",["Agradecemos sua contribuição.","Vamos trabalhar para repor a qualidade.","A decisão faz parte do planejamento."]),
+ q("Bruno Martins","Jornal Esportivo","Haverá reposição imediata?",["Vamos avaliar o mercado.","O elenco oferece alternativas.","Só haverá contratação se for adequada ao orçamento."]),
+ q("Camila Rocha","Arquibancada News","Qual o impacto da transferência no projeto?",["O planejamento segue normalmente.","O grupo terá novas oportunidades.","Vamos ajustar o projeto com responsabilidade."]),
+ fans
+ ];return [];
+}
 export function MomentScene({career,event,onDone}:{career:CareerV2;event:CareerMoment;onDone:(answer?:string)=>void}){
- const [arrival,setArrival]=useState(event.kind==="intro"),[answers,setAnswers]=useState<string[]>([]),celebrate=event.kind==="champion"||event.kind==="advance",qs=questions[event.kind]??[],question=qs[answers.length];
- const club=careerClub(career,career.clubId);
- if(arrival)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Chegada da equipe"><section className="cc-moment cc-arrival"><header><small>CLUBE CAMPEÃO WORLD · BASTIDORES</small><h2>{event.kind==="press"?"Chegada para a partida":"Chegada ao clube"}</h2><p>{club.name}</p></header><div className="cc-arrival-stage"><Building2 size={75}/><div className="cc-arrival-vehicle">{event.kind==="press"&&event.id.length%2===0?<Plane size={48}/>:<Bus size={48}/>}</div><Crest club={club} size={48}/></div><footer><button onClick={()=>setArrival(false)}>CONTINUAR <ArrowRight size={17}/></button><button onClick={()=>onDone()}>PULAR CENA</button></footer></section></div>;
+ const [arrival,setArrival]=useState(event.kind==="intro"),[arrivalStage,setArrivalStage]=useState(0),[answers,setAnswers]=useState<string[]>([]),[selected,setSelected]=useState<string|null>(null);
+ const celebrate=event.kind==="champion"||event.kind==="advance",qs=pressQuestions(career,event),question=qs[answers.length],club=careerClub(career,career.clubId);
+ const role=career.managerProfile?.role==="president"?"PRESIDENTE":"TÉCNICO";
+ useEffect(()=>{if(!arrival)return;const timer=window.setTimeout(()=>{if(arrivalStage<2)setArrivalStage(s=>s+1);else setArrival(false);},arrivalStage===0?3400:arrivalStage===1?2700:3000);return()=>window.clearTimeout(timer);},[arrival,arrivalStage]);
+ const finish=()=>onDone(answers.length||selected?[...answers,...(selected?[selected]:[])].map((a,i)=>qs[i]?.question+" — "+a).join("\n\n"):undefined);
+ if(arrival)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Chegada ao clube"><section className="cc-moment cc-arrival cc-cinematic-shell"><header><small>CLUB CHAMPIONS · BASTIDORES</small><h2>Chegada ao clube</h2><p>{career.manager} · {club.name}</p></header><CareerCinematic career={career} scene="arrival" stage={arrivalStage}/><div className="cc-arrival-story" aria-live="polite"><span>{["01 / 03 · PRIMEIRO DIA","02 / 03 · BOAS-VINDAS","03 / 03 · APRESENTAÇÃO"][arrivalStage]}</span><b>{["O novo comandante chega ao centro de treinamento.","A diretoria recebe o novo integrante do clube.","Os jornalistas aguardam a primeira coletiva."][arrivalStage]}</b></div><footer><button onClick={()=>setArrival(false)}>IR PARA COLETIVA <ArrowRight size={16}/></button><button className="cc-secondary-action" onClick={()=>onDone()}>PULAR CENA</button></footer></section></div>;
  if(event.kind==="awards"&&event.awards)return <AwardGala career={career} awards={event.awards} done={()=>onDone()}/>;
- return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label={event.title}><section className={"cc-moment "+(celebrate?"cc-moment-celebration":"cc-moment-press")}>
+ return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label={event.title}><section className={"cc-moment "+(celebrate?"cc-moment-celebration":"cc-moment-press cc-cinematic-shell")}>
  {celebrate&&<div className="cc-confetti" aria-hidden="true">{Array.from({length:32},(_,i)=><i key={i} style={{left:(i*37%100)+"%",animationDelay:(i%11)*.14+"s",background:["#edc56d","#fff","#a7a7aa"][i%3]}}/>)}</div>}
- <header><small>{celebrate?"CLUBE CAMPEÃO WORLD · TEMPORADA "+career.season:"CENTRAL DE IMPRENSA · "+event.date.split("-").reverse().join("/")}</small><h2>{event.title}</h2><p>{event.detail}</p></header>
- {celebrate?<div className="cc-moment-stage">{event.kind==="champion"?<Trophy size={86}/>:<Flag size={72}/>}<Crest club={club} size={55}/><strong>{club.name}</strong><span>{event.competition}</span></div>:<><div className="cc-press-table"><div><Crest club={club} size={43}/><b>{career.manager}</b><small>TÉCNICO</small><Mic size={17}/></div>{event.kind==="signing"&&<div><Star size={40}/><b>{event.player}</b><small>NOVO REFORÇO</small><Mic size={17}/></div>}</div>{question?<div className="cc-press-question"><small><Camera size={15}/> REPÓRTER · {answers.length+1}/{qs.length}</small><h3>{question.question}</h3>{question.answers.map(a=><button key={a} onClick={()=>setAnswers([...answers,a])}>{a}</button>)}</div>:<div className="cc-press-question"><h3>Coletiva encerrada</h3>{event.kind==="signing"&&<p>{event.player}: “Estou feliz com esta oportunidade. Quero contribuir com o grupo.”</p>}<p>As declarações do técnico serão registradas nas notícias da carreira.</p></div>}</>}
- <footer><button onClick={()=>onDone(answers.length?answers.join(" "):undefined)}>{celebrate?"CONTINUAR":question?"PULAR COLETIVA":"ENCERRAR COLETIVA"} <ArrowRight size={17}/></button></footer></section></div>;
+ <header><small>{celebrate?"CLUB CHAMPIONS · TEMPORADA "+career.season:"CENTRAL DE IMPRENSA · "+event.date.split("-").reverse().join("/")}</small><h2>{event.title}</h2><p>{event.detail}</p></header>
+ {celebrate?<div className="cc-moment-stage">{event.kind==="champion"?<Trophy size={86}/>:<Flag size={72}/>}<Crest club={club} size={55}/><strong>{club.name}</strong><span>{event.competition}</span></div>:<>
+ <CareerCinematic career={career} scene="press" speaking={!!selected} reporter={answers.length} player={event.kind==="signing"?event.player:undefined}/>
+ <div className="cc-press-identity"><div><b>{career.manager}</b><small>{role} · {club.name}</small></div>{event.kind==="signing"&&<div><b>{event.player}</b><small>NOVO REFORÇO</small></div>}<span>{answers.length}/{qs.length} PERGUNTAS</span></div>
+ <div className="cc-interview-progress" aria-label="Progresso da coletiva">{qs.map((_,i)=><i key={i} data-complete={i<answers.length} data-current={i===answers.length}/>)}</div>
+ {question?<div className="cc-press-question cc-interview-question">{selected?<><small><Mic size={14}/> {career.manager} · RESPOSTA</small><h3>{selected}</h3><button className="cc-next-question" onClick={()=>{setAnswers(a=>[...a,selected]);setSelected(null);}}>{answers.length+1===qs.length?"CONCLUIR ENTREVISTA":"PRÓXIMA PERGUNTA"} <ArrowRight size={15}/></button></>:<><small><Camera size={14}/> {question.reporter} · {question.outlet} · {answers.length+1}/{qs.length}</small><h3>{question.question}</h3><div className="cc-interview-options">{question.answers.map(a=><button key={a} onClick={()=>setSelected(a)}>{a}</button>)}</div></>}</div>:<div className="cc-press-question cc-interview-question"><h3><Check size={16}/> Coletiva encerrada</h3>{event.kind==="signing"&&<p>{event.player}: “Estou feliz com esta oportunidade. Quero contribuir com o grupo.”</p>}<p>{answers.length} declarações respondidas. A entrevista será registrada nas notícias da carreira.</p><details><summary>Rever declarações</summary>{answers.map((a,i)=><p key={i}><b>{qs[i]?.question}</b><br/>{a}</p>)}</details></div>}</>}
+ <footer><button onClick={finish}>{celebrate?"CONTINUAR":question?"PULAR COLETIVA":"ENCERRAR COLETIVA"} <ArrowRight size={17}/></button></footer></section></div>;
 }
 
 function AwardGala({career,awards,done}:{career:CareerV2;awards:AnnualAwards;done:()=>void}){
