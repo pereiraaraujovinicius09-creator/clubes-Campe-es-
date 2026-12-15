@@ -1,4 +1,5 @@
 import type {CareerV2} from "./career";
+import {commercialPortfolio} from "./commercial-contracts";
 export type MechanicTab="elenco"|"condicao"|"tatica"|"treino"|"equipe"|"desempenho"|"base"|"calendario"|"tabela"|"selecoes"|"clube"|"financas"|"estadio"|"mercado"|"operacoes"|"projeto"|"planejamento"|"manager"|"noticias"|"bux"|"escalacao";
 export type MechanicRoute={tab:MechanicTab;detail?:string};
 export type Mechanic={id:number|string;label:string;description:string;route:MechanicRoute;automatic?:boolean};
@@ -14,7 +15,10 @@ export const MECHANIC_GROUPS:Group[]=[
  m(27,"Categorias de base","Formação, olheiros, ligas e promoção","base"),
  m("lineup","Escalação","Titulares, reservas e posições","escalacao"),m("tactics","Prancheta tática","Formação e instruções individuais","tatica"),m("train","Treinamento","Carga e foco individual","treino"),m("staff","Comissão técnica","Equipe e relatórios","equipe")]},
  {name:"Clube",subtitle:"Patrimônio e administração",items:[
- m(4,"Patrocínios","Propostas, contratos e receitas comerciais","clube","patrocinio"),
+ m(4,"Patrocínios","Camisa, material esportivo, treinamento e publicidade","clube","patrocinio"),
+ m("naming-estadio","Naming rights do estádio","Propostas de direito de nome da arena","clube","naming-estadio"),
+ m("naming-ct","Naming rights do CT","Propostas de direito de nome dos centros de treinamento","clube","naming-ct"),
+ m("naming-instalacoes","Naming rights de instalações","Parcerias de outros ativos próprios","clube","naming-instalacoes"),
  m(5,"Dívidas e tribunal","Credores, acordos, sanções e revisão","clube","tribunal"),
  m(6,"SAF e investidores","Propostas e aportes simulados","manager","investors"),
  m(7,"Governança","Conselho, mandatos e administração","manager","governance"),
@@ -57,7 +61,7 @@ export function mechanicSignal(c:CareerV2,id:Mechanic["id"]):string|undefined{
  switch(id){
  case 2:{const n=c.squad.filter(p=>(p.energy??100)<65).length;return n?n+" atletas cansados":undefined;}
  case 11:{const n=c.squad.filter(p=>p.injured).length;return n?n+" lesionados":undefined;}
- case 4:return c.sponsorOffers.length?c.sponsorOffers.length+" propostas":undefined;
+ case 4:case "naming-estadio":case "naming-ct":{const n=commercialPortfolio(c,id===4?"patrocinio":id).offers.length;return n?n+" propostas":undefined;}
  case "offers":return c.offers.length?c.offers.length+" recebidas":undefined;
  case 9:case "objectives":return c.clubLife?.pending?.length?c.clubLife.pending.length+" decisões":undefined;
  case 26:return c.nationalCareer?.offer?"Convite de seleção":undefined;

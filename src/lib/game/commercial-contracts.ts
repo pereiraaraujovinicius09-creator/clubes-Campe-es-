@@ -35,3 +35,10 @@ export function endDefaultedSponsor(c:CareerV2,id:string){
  const a=sponsorAccount(c,s);if(!a.overdueSince||c.date<add(a.overdueSince,28))return{career:c,error:"Rescisão sem multa exige atraso superior a 28 dias na regra simulada."};
  const n=structuredClone(c);n.sponsors=n.sponsors.filter(x=>x.id!==id);notice(n,"sp-default-end-"+id,"Contrato comercial encerrado","Rescisão por inadimplência simulada. Valores vencidos continuam a receber.");return{career:n};
 }
+
+/** Separate commercial workspaces without changing the existing ledger or contract model. */
+export type CommercialArea="patrocinio"|"naming-estadio"|"naming-ct"|"naming-instalacoes";
+export const commercialArea=(slot:Sponsor["slot"]):Exclude<CommercialArea,"naming-instalacoes">=>slot==="Naming rights"?"naming-estadio":slot==="CT naming rights"?"naming-ct":"patrocinio";
+export function commercialPortfolio(c:CareerV2,area:CommercialArea){
+ return {offers:c.sponsorOffers.filter(o=>commercialArea(o.slot)===area&&o.expires>=c.date),contracts:c.sponsors.filter(s=>commercialArea(s.slot)===area&&s.until>=c.date)};
+}
