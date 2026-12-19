@@ -15,7 +15,7 @@ type Sub="resumo"|"jogadores"|"treino"|"olheiros"|"competicoes"|"promocao";
 const fmt=(d:string)=>new Date(d+"T12:00:00Z").toLocaleDateString("pt-BR",{timeZone:"UTC"});
 const potential=(y:Youth)=>String(overall(y));
 const growth=(y:Youth)=>overall(y)-(y.initialOverall??y.history[0]?.overall??overall(y));
-const apply=(r:{career:CareerV2;error?:string},update:Props["update"],msg:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(msg);}};
+const apply=(r:{career:CareerV2;error?:string|undefined},update:Props["update"],msg:string)=>{if(r.error)toast.error(r.error);else{update(r.career);toast.success(msg);}};
 const nav=[["resumo",GraduationCap,"Central"],["jogadores",Users,"Atletas"],["treino",Dumbbell,"Treino e CT"],["olheiros",Binoculars,"Olheiros"],["competicoes",Trophy,"Torneios"],["promocao",ArrowUpCircle,"Promoção"]] as const;
 function Metric({label,value,detail}:{label:string;value:ReactNode;detail?:string}){return <div className="ao-metric"><small>{label}</small><b>{value}</b>{detail&&<span>{detail}</span>}</div>;}
 function Panel({title,children,tools,footer}:{title:string;children:ReactNode;tools?:ReactNode;footer?:ReactNode}){return <ConsolePane title={title} tools={tools} footer={footer} prefix="ac" className="ao-panel ac-pane">{children}</ConsolePane>;}
@@ -38,8 +38,8 @@ export function AcademyTab({career:c,update}:Props){
  </section>;
 }
 function Overview({career:c,goto}:{career:CareerV2;goto:(v:Sub,id?:string)=>void}){
- const a=academy(c),stars=[...a.players].sort((x,y)=>growth(y)-growth(x)).slice(0,3);
- return <StudioAcademy cost={money(academyWeeklyCost(a))} level={a.level} promoted={a.promoted.length} categories={CATEGORIES.map(cat=>{const players=a.players.filter(y=>y.category===cat);return {name:cat,count:players.length,focus:FOCUS_LABEL[a.training[cat].focus],overall:players.length?Math.round(players.reduce((s,y)=>s+overall(y),0)/players.length):"—",open:()=>goto("jogadores",players[0]?.id)};})} stars={stars.map(y=>({id:y.id,name:y.name,detail:y.category+" · "+y.age+" anos · "+y.pos,potential:potential(y),open:()=>goto("jogadores",y.id)}))} onTrain={()=>goto("treino")} onPromote={()=>goto("promocao")}/>;
+ const a=academy(c),stars=[...a.players].sort((x,y)=>growth(y)-growth(x)||overall(y)-overall(x));
+ return <StudioAcademy cost={money(academyWeeklyCost(a))} level={a.level} promoted={a.promoted.length} categories={CATEGORIES.map(cat=>{const players=a.players.filter(y=>y.category===cat);return {name:cat,count:players.length,focus:FOCUS_LABEL[a.training[cat].focus],overall:players.length?Math.round(players.reduce((s,y)=>s+overall(y),0)/players.length):"—",open:()=>goto("jogadores",players[0]?.id)};})} stars={stars.map(y=>({id:y.id,name:y.name,category:y.category,gain:growth(y),detail:y.category+" · "+y.age+" anos · "+y.pos,potential:potential(y),open:()=>goto("jogadores",y.id)}))} onTrain={()=>goto("treino")} onPromote={()=>goto("promocao")}/>;
 }
 function Players({career:c,update,initialId,onPromote}:Props&{initialId:string|null;onPromote:(id:string)=>void}){
  const a=academy(c),[cat,setCat]=useState<"all"|YouthCategory>(a.players.find(y=>y.id===initialId)?.category??"all"),[pos,setPos]=useState<"all"|Pos>("all"),[query,setQuery]=useState(""),[sort,setSort]=useState("overall"),[id,setId]=useState(initialId),[detail,setDetail]=useState<"perfil"|"evolucao">("perfil");

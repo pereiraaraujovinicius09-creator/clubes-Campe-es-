@@ -1,7 +1,7 @@
 import "@/components/aether/sharingan-results.css";
 import "@/components/aether/sharingan-matchday.css";
 import {useState,useEffect,useRef} from "react";
-import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,Activity,RotateCw} from "lucide-react";
+import {Pause,Play,BarChart3,ArrowLeftRight,Swords,X,Trophy,Film,RotateCw} from "lucide-react";
 import {NewPitch} from "./pitch";
 import {StadiumCrowd} from "@/components/game/stadium-crowd";
 import {MatchCommand} from "@/components/game/match-command";
@@ -15,6 +15,8 @@ import {useLiveSession} from "./use-live-session";
 import {MatchSheet,LiveStats,EventFeed,PlayerCondition,LiveCrest,type SheetView} from "./live-panels";
 import "./match.css";
 import "./aether-live.css";
+import {MatchDesk} from "@/components/eclipse/matchday";
+import "@/components/eclipse/matchday.css";
 
 
 type Props={
@@ -55,10 +57,12 @@ export function LiveMatch(props:Props){
    {athlete&&<div className="al-player-pop"><PlayerCondition player={athlete}/><button aria-label="Fechar jogador" onClick={()=>setSelected(null)}><X size={18}/></button></div>}
 
   </section>
-  <aside className="al-feed-card sg-live-desk"><div className="sg-live-readout"><small>LEITURA DA PARTIDA</small>   <div className="al-mini-stats"><div><small>POSSE</small><b>{state.homePossession}% · {state.awayPossession}%</b></div><div><small>xG</small><b>{world.stats.home.xg.toFixed(2)} · {world.stats.away.xg.toFixed(2)}</b></div><div><small>CHUTES</small><b>{world.stats.home.shots} · {world.stats.away.shots}</b></div></div><div className="al-pressure" role="meter" aria-label="Pressão territorial" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(50+world.momentum/2)}><i style={{width:(50+world.momentum/2)+"%"}}/></div></div><header><div><Activity size={16}/><h2>Lances importantes</h2></div><button onClick={()=>open("events")}>Histórico</button></header><EventFeed events={state.events.filter(e=>e.highlight).slice(-12).reverse()} clubs={world.clubs}/></aside>
+  <MatchDesk world={world} side={managedSide} homePossession={state.homePossession} onHistory={()=>open("events")} onPlayer={id=>setSelected({side:managedSide,id})}>
+   <EventFeed events={state.events.filter(e=>e.highlight).slice(-12).reverse()} clubs={world.clubs}/>
+  </MatchDesk>
  </main>
  <footer className="al-actions"><span className="sg-live-command"><small>COMANDO TÉCNICO</small><b>{world.clubs[managedSide].short}</b></span><button onClick={()=>open("plan")} disabled={world.finished}><Swords size={21}/><span>Tática</span></button><button onClick={()=>open("subs")} disabled={world.finished}><ArrowLeftRight size={21}/><span>Substituir <b>{world.clubs[managedSide].substitutions}</b></span></button><button onClick={()=>open("stats")}><BarChart3 size={21}/><span>Estatísticas</span></button></footer>
- <StadiumCrowd compact finished={world.finished} homeName={home.name} awayName={away.name} home={home.supporters} away={away.supporters} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
+ <StadiumCrowd compact finished={world.finished} homeName={home.name} awayName={away.name} {...(home.supporters?{home:home.supporters}:{})} {...(away.supporters?{away:away.supporters}:{})} running={world.running&&!world.finished} minute={world.minute} homeGoals={world.score.home} awayGoals={world.score.away} chances={world.stats.home.shots+world.stats.away.shots} momentum={world.momentum}/>
  {replayError&&<p className="al-replay-error" role="alert">{replayError}</p>}
  {sheet&&!interval&&<MatchSheet key={sheet} initial={sheet} world={world} side={managedSide} dispatch={dispatch} onClose={closeSheet}/>}
  {interval&&<MatchCommand world={world} side={managedSide} initialView="advice" update={update} onClose={()=>{}} onContinue={()=>dispatch({type:"RESUME_HALF"})}/>}

@@ -1,0 +1,94 @@
+body .sg-career-shell .fo-squad[data-subview="escalacao"] > .fs-heading {
+  display: none !important;
+}
+body .sg-career-shell .fo-squad[data-subview="escalacao"] > .fs-workspace {
+  grid-row: 1/-1 !important;
+  flex: 1 !important;
+  height: 100% !important;
+}
+body .sg-career-shell .fo-squad .fo-lineup {
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  gap: 4px !important;
+}
+.be-lineup-tools,
+.be-lineup-tools label,
+.be-lineup-tools > div,
+.be-presets {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 clamp(11px, 1.37vw, 16px)/1.2 var(--be-body);
+}
+.be-lineup-tools label {
+  flex: 1;
+  color: var(--be-dim);
+  min-width: 0;
+}
+body .sg-career-shell :is(.be-lineup-tools, .be-presets) :is(button, select) {
+  font: inherit !important;
+  color: var(--be-text) !important;
+  background: var(--be-raised) !important;
+  border: 1px solid var(--be-rule) !important;
+  border-radius: 6px !important;
+  min-height: clamp(30px, 8.35dvh, 47px) !important;
+  height: auto !important;
+  line-height: 1.2 !important;
+  padding: 4px 9px !important;
+  min-width: 0;
+}
+body .sg-career-shell .be-lineup-tools select {
+  width: 100%;
+  background: var(--be-panel) !important;
+  flex: 1;
+}
+body .sg-career-shell .be-lineup-tools > button,
+body .sg-career-shell :is(.be-lineup-tools, .be-presets) button[aria-pressed="true"] {
+  background: var(--be-blue) !important;
+  color: var(--be-ink) !important;
+}
+body .sg-career-shell .fo-lineup .te-player [data-tired="true"] {
+  color: #77122b !important;
+  background: #ffbbbf !important;
+}
+body .sg-career-shell .fo-lineup .te-reserve[data-fit="true"] {
+  border-left: 3px solid var(--be-blue) !important;
+  background: var(--be-active) !important;
+}
+body .sg-career-shell .fo-lineup .te-reserve {
+  min-height: clamp(32px, 8.55dvh, 48px) !important;
+  margin: 0 !important;
+}
+body .sg-career-shell .fo-lineup .te-bench-list {
+  display: flex !important;
+  flex-direction: column;
+  gap: 4px !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+body .sg-career-shell .fo-lineup .te-bench {
+  display: flex !important;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+body .sg-career-shell .fo-lineup .te-bench > *:not(.te-bench-list) {
+  flex: none !important;
+}
+body .sg-career-shell .fo-lineup .te-reserve-info b {
+  font: 650 clamp(11px, 1.4vw, 17px)/1.12 var(--be-body) !important;
+}
+body .sg-career-shell .fo-lineup .te-reserve-num {
+  min-width: 36px;
+  width: auto;
+}
+body .sg-career-shell .be-presets button {
+  flex: 1;
+  font-size: clamp(10px, 1.2vw, 15px) !important;
+  padding: 3px !important;
+}
+@media (max-width: 725px) {
+  .be-lineup-tools label span {
+    display: none;
+  }
+}

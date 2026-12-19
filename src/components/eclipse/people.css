@@ -1,0 +1,158 @@
+body .sg-career-shell .be-people {
+  flex: 1;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.32fr);
+  height: 100%;
+  min-height: 0;
+  gap: 5px;
+  font: 600 clamp(11px, 1.35vw, 17px)/1.2 var(--be-body);
+  color: var(--be-text);
+}
+.be-people > header,
+.be-people aside > div:first-child,
+.be-people footer,
+.be-people label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.be-people > header {
+  grid-column: 1/-1;
+  padding: 0 4px;
+}
+body .sg-career-shell .be-people h2 {
+  font: 700 clamp(18px, 5.3dvh, 32px)/1 var(--be-display);
+  margin: 0;
+}
+.be-people > header span,
+.be-people small {
+  font: 500 clamp(10px, 1.23vw, 15px)/1.2 var(--be-body);
+  color: var(--be-dim);
+}
+.be-people > header button {
+  margin-left: auto;
+}
+.be-people > aside,
+.be-people > article {
+  min-height: 0;
+  padding: 6px;
+  display: grid;
+  gap: 5px;
+  border: 1px solid var(--be-rule);
+  border-radius: 8px;
+  background: var(--be-panel);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.be-people > article {
+  grid-template-rows: auto minmax(78px, 1fr) auto;
+}
+.be-people > article header {
+  background:
+    linear-gradient(90deg, #05162bfc, #0e39669c),
+    url("../../assets/career-stadium.jpg") center/cover,
+    #155482;
+  background-blend-mode: normal, luminosity;
+  display: grid;
+  gap: 4px;
+  padding: 1.5dvh 1vw;
+  border-radius: 6px;
+}
+body .sg-career-shell .be-people :is(input, select, button) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--be-rule);
+  border-radius: 5px;
+  background: var(--be-raised);
+  color: var(--be-text);
+  padding: 4px 6px;
+  font: inherit;
+  min-width: 0;
+  height: auto;
+  min-height: clamp(29px, 8dvh, 45px);
+}
+.be-people label {
+  flex: 1;
+  min-width: 0;
+}
+.be-people input {
+  width: 100%;
+}
+.be-people select {
+  max-width: 41%;
+}
+body .sg-career-shell .be-people aside button {
+  text-align: left;
+  margin-bottom: 3px;
+  width: 100%;
+}
+.be-people aside button span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.be-people aside button > small {
+  min-width: 32px;
+  text-align: center;
+  color: var(--be-sky);
+}
+.be-people strong {
+  color: var(--be-blue);
+}
+body .sg-career-shell .be-people button[aria-pressed="true"] {
+  background: var(--be-active);
+  border-color: var(--be-blue);
+}
+.be-people dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 15px;
+  margin: 0;
+  padding: 0 5px;
+}
+.be-people dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: center;
+  gap: 3px;
+}
+.be-people dd {
+  color: var(--be-sky);
+}
+.be-people progress {
+  width: 100%;
+  height: 5px;
+  grid-column: 1/-1;
+  accent-color: var(--be-blue);
+}
+body .sg-career-shell .be-people footer button {
+  flex: 1;
+  justify-content: center;
+  background: var(--be-active);
+  color: var(--be-sky);
+}
+body .sg-career-shell .be-people :is(input, select) {
+  background: var(--be-night) !important;
+  color: var(--be-text) !important;
+  border-color: var(--be-rule) !important;
+}
+body .sg-career-shell .be-people input::placeholder {
+  color: var(--be-dim);
+}
+body .be-people progress {
+  appearance: none;
+  accent-color: var(--be-blue);
+  border: none;
+  background: var(--be-rule);
+  border-radius: 3px;
+  overflow: hidden;
+}
+body .be-people progress::-webkit-progress-bar {
+  background: var(--be-rule);
+}
+body .be-people progress::-webkit-progress-value {
+  background: var(--be-blue);
+}
+body .be-people progress::-moz-progress-bar {
+  background: var(--be-blue);
+}

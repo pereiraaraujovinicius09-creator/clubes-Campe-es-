@@ -57,6 +57,10 @@ await page.locator(".fo-department-nav").getByRole("tab",{name:"Escalação",exa
 await footballGeometry(".te-field",".te-field-wrap");
 const pitch=await page.locator(".te-field").boundingBox();if(!pitch||pitch.height<115)throw Error("Lineup field too small "+JSON.stringify(pitch));
 const chips=await page.locator(".te-field .te-player").count();if(chips!==11)throw Error("Missing starting players "+chips);
+const displayMetric=page.getByRole("group",{name:"Mostrar em campo"});
+await displayMetric.getByRole("button",{name:"Energia"}).click();
+if(!(await page.locator(".te-field .te-player strong").allTextContents()).every(v=>v.endsWith("%"))) throw Error("Energia ausente na escalação");
+await displayMetric.getByRole("button",{name:"GER"}).click();
 await footballGeometry(".te-reserve",".te-bench-list");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Condição",exact:true}).click();await verify("fitness",".fo-squad");
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Treino",exact:true}).click();await verify("training",".ft-training");
@@ -94,6 +98,8 @@ await page.getByRole("textbox",{name:"Buscar jogador no mercado"}).fill("teste")
 for(const [label,name] of [["Observados","watch"],["Propostas","offers"],["Vender","sell"],["Contratos","contracts"],["Histórico","history"]]){await page.locator(".mx-nav").getByRole("button",{name:label,exact:true}).click();await verify("market-"+name,".mc-office");if(name==="sell"||name==="contracts")await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");if(name==="offers")await page.getByRole("button",{name:/Recebidas/}).click();if(name==="history")await page.getByRole("button",{name:"Mercado mundial",exact:true}).click();}
 
 await go("Base",".ao-office","academy");await checkDepartment();await overviewGeometry("academy");
+await page.getByLabel("Ordenar talentos").selectOption("rating");
+await page.getByLabel("Ordenar talentos").selectOption("gain");
 await page.locator('[data-sharingan-screen="academy"] .sg-academy-steps button').last().waitFor();
 async function inPane(sel,parent){const child=page.locator(sel).first(),pane=page.locator(parent).first();await child.waitFor({state:"visible"});const a=await child.boundingBox(),b=await pane.boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Academy control clipped "+sel+" "+JSON.stringify({a,b}));}
 await page.locator(".sg-academy-steps button").last().scrollIntoViewIfNeeded();await inPane(".sg-academy-steps button:last-child",'[data-sharingan-screen="academy"] .sg-dept-pane:first-child .sg-dept-scroll');
@@ -167,6 +173,28 @@ await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();awa
 await go("Central",".sg-career-hub","home");
 for(const selector of [".sg-fixture",".sg-focus",".sg-hub-indicators",".sg-hub-shortcuts",".sg-directory"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator("[data-elite=career]").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
 const action=await page.locator(".sg-fixture .sg-primary").boundingBox(),command=await page.locator(".sg-fixture").boundingBox();if(!action||!command||action.height<28||action.y<command.y||action.y+action.height>command.y+command.height+1)throw Error("Primary action clipped");
+const findFunction=async(q,label)=>{
+ await page.getByRole("textbox",{name:"Buscar função na central"}).fill(q);
+ await page.locator(".sg-directory-grid").getByRole("button",{name:label}).click();
+};
+await findFunction("personalidade",/Personalidade/);
+await verify("personality",".be-people");
+await page.getByLabel("Comparar jogadores por").selectOption("leadership");
+await page.getByLabel("Buscar jogador ou personalidade").fill("hugo");
+await page.locator(".be-people aside button").first().click();
+if(!/hugo/i.test(await page.locator(".be-people article").innerText()))throw Error("Perfil incorreto");
+await top.getByRole("button",{name:"Central",exact:true}).click();
+await findFunction("apresentacao da carreira",/Apresentação da carreira/);
+await verify("presentation",".be-theatre");
+await page.getByRole("button",{name:/Rever chegada/}).click();
+const arrivalReplay=page.getByRole("dialog",{name:"Chegada ao clube"});
+await arrivalReplay.getByLabel("Pausar cena").click();
+await arrivalReplay.getByLabel("Retomar cena").click();
+await arrivalReplay.getByLabel("Encontro com a torcida").click();
+await arrivalReplay.getByLabel("Reiniciar cena").click();
+await arrivalReplay.getByRole("button",{name:/Pular cena/i}).click();
+await page.locator(".be-theatre").waitFor();
+await top.getByRole("button",{name:"Central",exact:true}).click();
 await page.locator(".sg-directory").waitFor();await page.getByRole("textbox",{name:"Buscar função na central"}).fill("seleções nacionais");await page.locator(".sg-directory-grid").getByRole("button",{name:/Seleções nacionais/}).click();await verify("national-empty",".ccw-national-fit");const nat=page.locator(".ccw-national-fit");for(const selector of [".md26-national-head","nav",".md26-national-body","footer"]){const a=await nat.locator(selector).boundingBox(),b=await nat.boundingBox();if(!a||!b||a.y<b.y-1||a.y+a.height>b.y+b.height+1||a.x<b.x-1||a.x+a.width>b.x+b.width+1)throw Error("National panel cut "+selector+JSON.stringify({a,b}));}await top.getByRole("button",{name:"Central",exact:true}).click();await verify("all-functions",".sg-career-hub");await page.getByRole("textbox",{name:"Buscar função na central"}).fill("logística");await page.locator(".sg-directory-grid").getByRole("button",{name:/Logística/}).click();await page.getByRole("button",{name:"Logística",exact:true}).waitFor();if(await page.getByRole("button",{name:"Logística",exact:true}).getAttribute("aria-pressed")!=="true")throw Error("Direct mechanic navigation failed");await verify("operations-travel",".sg-admin-operations");const ops=page.locator(".sg-admin-operations");const travel=await ops.locator(".sg-ops-grid").evaluate(el=>({root:el.getBoundingClientRect().toJSON(),panes:[...el.children].map(p=>p.getBoundingClientRect().toJSON())}));if(travel.panes.length!==2||travel.panes.some(p=>p.width<travel.root.width*.35||p.bottom>travel.root.bottom+2||p.height<65))throw Error("Operations workspace clipped "+JSON.stringify(travel));for(const [label,heading] of [["Observação","Dossiês de atletas"],["Imprensa e TV","Direitos de transmissão"],["Federações","Inscrição e histórico"]]){await ops.getByRole("button",{name:label,exact:true}).click();await ops.getByRole("heading",{name:heading,exact:true}).waitFor();await verify("operations-"+label.replaceAll(/[^a-zA-Z]/g,""),".sg-admin-operations");}await blueEclipseAccent(".sg-admin-operations nav button[aria-pressed=true]");
 await top.getByRole("button",{name:"Central",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Mercado de treinadores");
@@ -238,7 +266,7 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
 }
 // Test the real bundled live-match route using the original persisted match format.
 const liveFixture=JSON.parse(readFileSync("/tmp/ccw-browser-career-live.json","utf8"));
-for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
+async function openLiveFixture(width,height,world){
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.route("**/*",route=>route.request().url().startsWith(origin)||route.request().url().startsWith("data:")?route.continue():route.abort());
@@ -249,10 +277,14 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
    localStorage.setItem(snapshot.key,JSON.stringify(snapshot.world));
    localStorage.setItem("ccw-game-settings-v1",JSON.stringify({fps:60,quality:"low",effects:false,crowd:false}));
   }
- },liveFixture);
+ },{...liveFixture,world});
  await page.goto(origin+"/career",{waitUntil:"domcontentloaded"});
  const match=page.locator(".aether-live");await match.waitFor({timeout:45000});
  const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),liveFixture.key);
+ return {page,match,errors,saved};
+}
+for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
+ const {page,match,errors,saved}=await openLiveFixture(width,height,liveFixture.world);
  const snapshot=await saved();
  const discs=match.locator('canvas[data-renderer="button-football"]');await discs.waitFor();await page.waitForFunction(()=>Number(document.querySelector('canvas[data-renderer="button-football"]')?.getAttribute("data-player-count"))>=20);if(await match.locator(".ccw-pixi-host").count())throw Error("Character renderer mounted in button football");
  const check=async(selector,label)=>{
@@ -265,6 +297,10 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  const overflow=await match.evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight,scrollHeight:el.scrollHeight}));
  if(overflow.scroll>overflow.width+1||overflow.scrollHeight>overflow.height+1)throw Error("Match root overflow "+JSON.stringify(overflow));
  await page.screenshot({path:"/tmp/ccw-layout-screens/aether-live-"+width+".png"});
+ await match.getByRole('button',{name:"Equipe",exact:true}).click();
+ await match.locator('.be-on-field button').first().click();
+ await match.getByRole('button',{name:"Fechar jogador",exact:true}).click();
+ await match.getByRole('button',{name:"Lances",exact:true}).click();
  await match.getByRole("button",{name:"Tática",exact:true}).click();
  await page.getByRole("dialog",{name:"Plano de jogo"}).waitFor();
  await check(".al-sheet","Tactical bottom sheet");await check(".al-sheet>footer","Tactical action");
@@ -293,6 +329,52 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  now=await saved();if(now.playbackSpeed!==1||now.running)throw Error("Normal playback or pause not persisted");
  if(errors.length)throw Error("Aether Matchday JS error "+errors.join("; "));
  console.log("REAL AETHER MATCHDAY "+width+"x"+height+" landscape stadium, tactics, substitution, stats and normal pace passed");
+ await page.close();
+}
+for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
+ const {page,match,errors,saved}=await openLiveFixture(width,height,{
+   ...liveFixture.world,minute:45,elapsed:810,half:2,halftimeReviewed:false,running:false
+ });
+ const dialog=page.getByRole("dialog",{name:"Intervalo"});
+ await dialog.waitFor({timeout:6000});
+ const halfBtn=name=>dialog.getByRole("button",{name,exact:true});
+ const expectPanel=async view=>{
+  const panel=dialog.locator('[data-command-view="'+view+'"]');await panel.waitFor({timeout:4500});
+  await page.evaluate(()=>document.fonts.ready);
+  const clipped=await dialog.locator('.cc-command-actions>button').evaluateAll(buttons=>buttons.filter(b=>{
+   const r=b.getBoundingClientRect();return r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1||r.height<32;
+  }).map(b=>b.textContent));
+  if(clipped.length)throw Error("Ação cortada no intervalo "+clipped);
+  await page.screenshot({path:"/tmp/ccw-layout-screens/half-"+view+"-"+width+".png"});
+ };
+ await expectPanel("advice");
+ await halfBtn("Estatísticas").click();await expectPanel("stats");
+ await halfBtn("Jogadores e notas").click();await expectPanel("ratings");
+ await halfBtn("Ajustar time").click();await expectPanel("lineup");
+ const field=dialog.locator(".te-field"), markers=field.locator(".te-player");
+ const inside=await field.evaluate(el=>{
+  const bounds=el.getBoundingClientRect();
+  return [...el.querySelectorAll(".te-player")].filter(p=>{
+   const r=p.getBoundingClientRect();
+   return r.top>=bounds.top-2&&r.bottom<=bounds.bottom+2&&r.left>=bounds.left-2&&r.right<=bounds.right+2;
+  }).length;
+ });
+ if(inside!==11)throw Error("Escalação cortada no intervalo "+inside+"/11 em "+width);
+ const starter=await markers.first().getAttribute("data-player-id");
+ const side=liveFixture.world.clubs.home.starters.some(p=>p.id===starter)?"home":"away";
+ await markers.first().click();
+ await dialog.locator(".te-reserve:enabled").first().click();
+ await page.waitForFunction(({key,id,side})=>!JSON.parse(localStorage.getItem(key)).clubs[side].starters.some(p=>p.id===id),{key:liveFixture.key,id:starter,side},{timeout:5000});
+ await halfBtn("Táticas").click();await expectPanel("plan");
+ await halfBtn("Cancelar").click();await halfBtn("Funções").click();await expectPanel("individual");await halfBtn("Cancelar").click();
+ await halfBtn("Voltar ao intervalo").click();await halfBtn("Relatório").click();
+ await halfBtn("Continuar partida").click();
+ await page.waitForFunction(key=>{const w=JSON.parse(localStorage.getItem(key));return w.halftimeReviewed&&w.half===2&&w.elapsed>810},liveFixture.key,{timeout:8500});
+ await match.getByRole("button",{name:"Pausar partida",exact:true}).click();
+ const afterHalf=await saved();
+ if(afterHalf.clubs[side].starters.some(p=>p.id===starter))throw Error("Troca perdida no segundo tempo");
+ if(afterHalf.half!==2||errors.length)throw Error("Erro após intervalo "+errors.join(" "));
+ console.log("INTERVALO "+width+"x"+height+" retomado com sucesso");
  await page.close();
 }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

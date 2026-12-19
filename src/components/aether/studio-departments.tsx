@@ -57,30 +57,6 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
     </div>
   );
 }
-function Area({
-  title,
-  subtitle,
-  children,
-  footer,
-  className = "",
-}: {
-  title: string;
-  subtitle?: string;
-  children: ReactNode;
-  footer?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={"sg-pane sg-dept-pane " + className}>
-      <header>
-        <h3>{title}</h3>
-        {subtitle && <small>{subtitle}</small>}
-      </header>
-      <div className="sg-scroll sg-dept-scroll">{children}</div>
-      {footer && <footer>{footer}</footer>}
-    </section>
-  );
-}
 export function StudioMarket({
   budget,
   salary,
@@ -111,7 +87,11 @@ export function StudioMarket({
       data-studio="market"
       data-sharingan-screen="market"
     >
-      <ScreenHead kicker="Mesa de operações" title="Mercado de transferências" Icon={ArrowLeftRight}>
+      <ScreenHead
+        kicker="Mesa de operações"
+        title="Mercado de transferências"
+        Icon={ArrowLeftRight}
+      >
         <Stat label="VERBA DISPONÍVEL" value={budget} />
         <Stat label="MARGEM SALARIAL / MÊS" value={salary} />
       </ScreenHead>
@@ -186,7 +166,15 @@ type Category = {
   overall: number | string;
   open: () => void;
 };
-type Talent = { id: string; name: string; detail: string; potential: ReactNode; open: () => void };
+type Talent = {
+  category: string;
+  gain: number;
+  id: string;
+  name: string;
+  detail: string;
+  potential: string;
+  open: () => void;
+};
 export function StudioAcademy({
   cost,
   level,
@@ -204,9 +192,13 @@ export function StudioAcademy({
   onTrain: () => void;
   onPromote: () => void;
 }) {
+  const [group, selectGroup] = useState("Todas");
+  const [sort, setSort] = useState<"gain" | "rating">("gain");
+  const list = stars.filter((t) => group === "Todas" || t.category === group);
+  if (sort === "rating") list.sort((a, b) => Number(b.potential) - Number(a.potential));
   return (
     <div
-      className="sg-screen sg-dept sg-academy"
+      className="sg-screen sg-dept sg-academy be-youth"
       data-studio="academy"
       data-sharingan-screen="academy"
     >
@@ -215,56 +207,82 @@ export function StudioAcademy({
         <Stat label="PROMOVIDOS" value={promoted} />
         <Stat label="CUSTO SEMANAL" value={cost} />
       </ScreenHead>
-      <div className="sg-dept-body">
-        <Area
-          title="Caminho ao profissional"
-          subtitle="Categorias e desenvolvimento"
-          footer={
+      <div className="sg-dept-body be-sectors">
+        <section className="sg-dept-pane">
+          <header>
+            <h3>Categorias</h3>
+            <small>{stars.length} atletas</small>
+          </header>
+          <div className="sg-dept-scroll be-scroll">
+            <div className="sg-academy-steps be-levels">
+              {categories.map((cat) => (
+                <button key={cat.name} onClick={cat.open} disabled={!cat.count}>
+                  <span>
+                    <b>{cat.name}</b>
+                    <small>
+                      {cat.count} atletas · {cat.focus}
+                    </small>
+                  </span>
+                  <span>
+                    <b>{cat.overall}</b>
+                    <small>GER médio</small>
+                  </span>
+                  <ArrowRight size={14} />
+                </button>
+              ))}
+            </div>
+          </div>
+          <footer>
             <button className="sg-primary" onClick={onTrain}>
-              Planejar desenvolvimento <TrendingUp size={15} />
+              <TrendingUp size={15} />
+              Planejar desenvolvimento
             </button>
-          }
-        >
-          <div className="sg-dept-list sg-academy-steps">
-            {categories.map((x, i) => (
-              <button key={x.name} onClick={x.open}>
-                <span className="sg-dept-rating">{String(i + 1).padStart(2, "0")}</span>
-                <span>
-                  <b>{x.name}</b>
+          </footer>
+        </section>
+        <section className="sg-dept-pane">
+          <header>
+            <h3>Destaques do observatório</h3>
+            <select
+              aria-label="Ordenar talentos"
+              value={sort}
+              onChange={(e) => setSort(e.target.value === "gain" ? "gain" : "rating")}
+            >
+              <option value="gain">Evolução</option>
+              <option value="rating">Maior GER</option>
+            </select>
+          </header>
+          <div className="be-youth-ranking">
+            <nav aria-label="Categorias do observatório">
+              {["Todas", ...categories.map((cat) => cat.name)].map((cat) => (
+                <button key={cat} onClick={() => selectGroup(cat)} aria-pressed={group === cat}>
+                  {cat}
+                </button>
+              ))}
+            </nav>
+            <div className="be-scroll" key={group + sort}>
+              {list.map((t) => (
+                <button key={t.id} onClick={t.open}>
+                  <strong>{t.potential}</strong>
+                  <span>
+                    <b>{t.name}</b>
+                    <small>{t.detail}</small>
+                  </span>
                   <small>
-                    {x.count} atletas · {x.focus}
+                    {t.gain === 0 ? "Estável" : (t.gain > 0 ? "+" : "") + t.gain + " GER"}
                   </small>
-                </span>
-                <strong>{x.overall} GER</strong>
-                <ArrowRight size={14} />
-              </button>
-            ))}
+                  <ArrowRight size={13} />
+                </button>
+              ))}
+              {!list.length && <p>Sem atletas nesta categoria.</p>}
+            </div>
           </div>
-        </Area>
-        <Area
-          title="Destaques do observatório"
-          subtitle="Destaques em evolução"
-          footer={
+          <footer>
             <button className="sg-primary" onClick={onPromote}>
-              Avaliar promoção <ArrowUpCircle size={15} />
+              <ArrowUpCircle size={15} />
+              Avaliar promoção
             </button>
-          }
-        >
-          <div className="sg-dept-list">
-            {stars.map((t, i) => (
-              <button key={t.id} onClick={t.open}>
-                <span className="sg-dept-rating">{i + 1}</span>
-                <span>
-                  <b>{t.name}</b>
-                  <small>{t.detail}</small>
-                </span>
-                <strong>{t.potential}</strong>
-                <ArrowRight size={14} />
-              </button>
-            ))}
-            {!stars.length && <p>Nenhum atleta disponível.</p>}
-          </div>
-        </Area>
+          </footer>
+        </section>
       </div>
     </div>
   );
@@ -302,56 +320,121 @@ export function StudioBoard({
   onFinance: () => void;
   items: BoardItem[];
 }) {
+  const [filter, setFilter] = useState("Todas");
+  const [query, setQuery] = useState("");
+  const normalize = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const groupFor = (id: string) =>
+    id.startsWith("naming-") || id === "patrocinio"
+      ? "Comercial"
+      : ["divida", "financas", "fontes"].includes(id)
+        ? "Finanças"
+        : "Clube";
+  const visible = items.filter((item) =>
+    query.trim()
+      ? normalize(item.title + " " + item.detail).includes(normalize(query))
+      : filter === "Todas" || filter === groupFor(item.id),
+  );
   return (
-    <div className="sg-screen sg-dept sg-board" data-studio="board" data-sharingan-screen="board">
+    <div
+      className="sg-screen sg-dept sg-board be-board"
+      data-studio="board"
+      data-sharingan-screen="board"
+    >
       <ScreenHead kicker={"DIRETORIA / " + season} title="Gestão do clube" Icon={Building2}>
         <Stat label="CAIXA" value={cash} />
         <Stat label="DÍVIDA" value={debt} />
       </ScreenHead>
-      <div className="sg-dept-body sg-board-body">
-        <Area
-          title="Saúde financeira"
-          subtitle={manager}
-          footer={
-            <button className="sg-primary" onClick={onFinance}>
-              Abrir tesouraria <Wallet size={17} />
-            </button>
-          }
-        >
-          <div className="sg-reserve">
-            <small>RESERVA OPERACIONAL</small>
-            <b>{coverage ? "Reserva coberta" : "Abaixo da reserva"}</b>
+      <div className="sg-dept-body be-sectors">
+        <section className="sg-dept-pane be-solvency">
+          <header>
+            <h3>Reserva operacional</h3>
+          </header>
+          <div className="be-scroll">
+            <b data-risk={!coverage}>{coverage ? "Reserva coberta" : "Abaixo da reserva"}</b>
             <div
+              className="be-cover"
               role="meter"
               aria-label="Cobertura da reserva"
+              aria-valuenow={Math.round(reservePct)}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={Math.max(0, Math.min(100, reservePct))}
             >
-              <i style={{ width: Math.max(0, Math.min(100, reservePct)) + "%" }} />
+              <i style={{ width: reservePct + "%" }} />
             </div>
-            <small>Reserva necessária: {reserve}</small>
+            <div>
+              <small>Reserva necessária</small>
+              <b>{reserve}</b>
+            </div>
+            <div>
+              <small>Saldo semanal</small>
+              <b>{weekly}</b>
+            </div>
+            <div>
+              <small>Vitórias</small>
+              <b>{wins}</b>
+            </div>
           </div>
-          <div className="sg-dept-figures">
-            <Stat label="SALDO SEMANAL" value={weekly} />
-            <Stat label="VITÓRIAS" value={wins} />
-          </div>
-        </Area>
-        <Area title="Departamentos" subtitle="Acesso direto a cada setor">
-          <div className="sg-dept-list sg-board-links">
-            {items.map(({ id, Icon, title, value, detail, open }) => (
+          <footer>
+            <button className="sg-primary" onClick={onFinance}>
+              Abrir tesouraria <ArrowRight size={15} />
+            </button>
+          </footer>
+        </section>
+        <section className="sg-dept-pane be-board-menu">
+          <header>
+            <Search size={15} />
+            <input
+              type="search"
+              aria-label="Buscar setor"
+              placeholder="Buscar setor"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </header>
+          <nav aria-label="Áreas da diretoria">
+            {["Todas", "Clube", "Finanças", "Comercial"].map((g) => (
+              <button
+                key={g}
+                aria-label={"Filtrar por " + g}
+                aria-pressed={!query.trim() && filter === g}
+                onClick={() => {
+                  setQuery("");
+                  setFilter(g);
+                }}
+              >
+                {g}
+              </button>
+            ))}
+          </nav>
+          <div className="sg-board-links be-scroll" key={filter + query}>
+            {visible.map(({ id, Icon, title, value, detail, open }) => (
               <button key={id} onClick={open}>
-                <Icon size={18} />
+                <Icon size={17} />
                 <span>
                   <b>{title}</b>
                   <small>{detail}</small>
                 </span>
                 <strong>{value}</strong>
-                <ArrowRight size={13} />
+                <ArrowRight size={14} />
               </button>
             ))}
+            {!visible.length && (
+              <button
+                onClick={() => {
+                  setQuery("");
+                  setFilter("Todas");
+                }}
+              >
+                Mostrar todos os setores
+              </button>
+            )}
           </div>
-        </Area>
+        </section>
       </div>
     </div>
   );

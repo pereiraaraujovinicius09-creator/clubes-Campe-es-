@@ -94,10 +94,11 @@ export function CareerSelect() {
   const countryCatalog = useMemo(() => dataPackCountryCatalog(clubDirectory), [clubDirectory, dataPackVersion]);
   const countryNames = useMemo(() => countryCatalog.map((entry) => entry.name), [countryCatalog]);
   const countryClubs = useMemo(() => clubDirectory.filter((entry) => entry.country === selectedCountry), [clubDirectory, selectedCountry]);
-  const filteredCountryClubs = useMemo(() => countryClubs.filter((entry) => {
-    const q = pickerSearch.trim().toLocaleLowerCase("pt-BR");
-    return !q || entry.club.name.toLocaleLowerCase("pt-BR").includes(q) || entry.club.short.toLocaleLowerCase("pt-BR").includes(q);
-  }), [countryClubs, pickerSearch]);
+  const filteredCountryClubs = useMemo(() => {
+    const plain=(value:string)=>value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR");
+    const q = plain(pickerSearch);
+    return countryClubs.filter(entry=>!q || plain(entry.club.name).includes(q) || plain(entry.club.short).includes(q));
+  }, [countryClubs, pickerSearch]);
   const divisionGroups = useMemo(() => {
     const groups = new Map<string, typeof filteredCountryClubs>();
     for (const entry of filteredCountryClubs) {

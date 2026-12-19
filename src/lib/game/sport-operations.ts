@@ -1,3 +1,4 @@
+import {MAX_PLAYER_OVERALL} from "./player-economy";
 import {pitchEffects} from "./facility-management";
 import type {CareerV2,Fixture,Player} from "./career";
 import {addDays,seeded} from "./career";
@@ -48,7 +49,7 @@ export function tickOperations(c:CareerV2){
 function nudgeEnergy(c:CareerV2,amount:number){if(amount)c.squad=c.squad.map(p=>({...p,energy:Math.max(0,(p.energy??100)-amount)}));}
 export function regionFor(c:CareerV2,p:Player){return dataPackClubDirectory().find(x=>x.id===p.clubId)?.country??"Não identificado";}
 export function setScoutRegion(c:CareerV2,region:string){if(!canPreside(c))return{career:c,error:"Decisão administrativa."};const n=structuredClone(c);store(n).scoutRegion=region;return{career:n};}
-export function scoutConfidence(c:CareerV2,p:Player){const observations=c.clubPlan?.missions.filter(m=>m.playerId===p.id&&m.status==="ready").length??0,regional=operations(c).scoutRegion===regionFor(c,p);const quality=Math.max(45,...(c.staff??[]).map(s=>s.attributes.scouting));const margin=Math.max(1,Math.round(12-observations*3-(regional?2:0)-(quality-45)/15));return{observations,margin,range:[Math.max(1,p.rating-margin),Math.min(99,p.rating+margin)],potentialRange:p.potential==null?undefined:[Math.max(p.rating,p.potential-margin),Math.min(99,p.potential+margin)]};}
+export function scoutConfidence(c:CareerV2,p:Player){const observations=c.clubPlan?.missions.filter(m=>m.playerId===p.id&&m.status==="ready").length??0,regional=operations(c).scoutRegion===regionFor(c,p);const quality=Math.max(45,...(c.staff??[]).map(s=>s.attributes.scouting));const margin=Math.max(1,Math.round(12-observations*3-(regional?2:0)-(quality-45)/15));return{observations,margin,range:[Math.max(1,p.rating-margin),Math.min(MAX_PLAYER_OVERALL,p.rating+margin)],potentialRange:p.potential==null?undefined:[Math.min(MAX_PLAYER_OVERALL,Math.max(p.rating,p.potential-margin)),Math.min(MAX_PLAYER_OVERALL,p.potential+margin)]};}
 export function agentQuote(p:Player){const r=seeded("agent:"+p.id);const profile=["Desenvolvimento","Financeiro","Relacionamento"][Math.floor(r()*3)]!;return{profile,commission:profile==="Financeiro"?.04:.02};}
 
 export function agencyFee(p:Player,fee:number,enabled:boolean){return enabled?Math.round(Math.max(0,fee)*agentQuote(p).commission):0;}

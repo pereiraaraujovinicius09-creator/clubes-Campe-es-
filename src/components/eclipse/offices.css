@@ -184,3 +184,183 @@ body .sg-career-shell .be-office-grid .be-campaign {
     max-height: 100% !important;
   }
 }
+
+body .sg-career-shell .sg-dept-body.be-sectors {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 7px;
+  min-height: 0;
+  font: 550 clamp(11px, 1.35vw, 16px)/1.2 var(--be-body);
+}
+body .sg-career-shell .be-board .sg-dept-body.be-sectors {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr) !important;
+}
+body .sg-career-shell .be-sectors > .sg-dept-pane {
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+  gap: 5px !important;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--be-rule);
+  border-radius: 7px;
+  background: var(--be-panel);
+  padding: 6px !important;
+  overflow: hidden;
+}
+body .sg-career-shell .be-sectors > .be-board-menu {
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+}
+.be-sectors > .sg-dept-pane > header,
+.be-sectors nav,
+.be-solvency .be-scroll > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+body .sg-career-shell .be-sectors h3 {
+  font: 700 clamp(15px, 4.2dvh, 23px)/1.1 var(--be-display) !important;
+  margin: 0;
+}
+.be-sectors small {
+  font: 500 clamp(10px, 1.18vw, 15px)/1.18 var(--be-body);
+  color: var(--be-dim);
+}
+body .sg-career-shell .be-sectors :is(input, select, button) {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: auto;
+  min-height: clamp(28px, 7.6dvh, 44px);
+  border: 1px solid var(--be-rule);
+  border-radius: 5px;
+  background: var(--be-raised);
+  color: var(--be-text);
+  padding: 4px 6px;
+}
+body .sg-career-shell .be-sectors .be-board-menu input {
+  width: 100%;
+  background: var(--be-night);
+}
+body .sg-career-shell .be-sectors :is(nav, footer) button {
+  flex: 1;
+  justify-content: center;
+  font-weight: 650;
+  padding: 4px 2px;
+}
+body .sg-career-shell .be-sectors :is(button[aria-pressed="true"], button.sg-primary) {
+  background: var(--be-blue) !important;
+  color: var(--be-ink) !important;
+}
+body .sg-career-shell .be-sectors footer button {
+  width: 100%;
+  min-height: clamp(31px, 8.5dvh, 46px);
+}
+body .sg-career-shell .be-sectors .be-scroll {
+  display: flex !important;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow: auto !important;
+}
+body .sg-career-shell .be-sectors .be-scroll button {
+  flex: none;
+  text-align: left;
+  width: 100%;
+  min-height: clamp(35px, 10dvh, 58px);
+  height: auto !important;
+}
+body .sg-career-shell .be-sectors .be-scroll button span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.be-sectors .be-scroll button :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.be-sectors .be-scroll button strong {
+  color: var(--be-sky);
+  max-width: 32%;
+  font-size: clamp(10px, 1.24vw, 16px);
+  overflow-wrap: anywhere;
+}
+.be-levels {
+  display: grid;
+  gap: 4px;
+  min-height: 100%;
+  grid-template-rows: repeat(3, minmax(37px, 1fr));
+}
+body .sg-career-shell .be-levels button {
+  background: linear-gradient(100deg, #135380, #0b2037) !important;
+}
+body .sg-career-shell .be-sectors .be-levels button span + span {
+  text-align: right;
+  flex: none;
+}
+.be-levels b,
+.be-youth-ranking button strong {
+  font: 700 clamp(15px, 4.3dvh, 24px)/1 var(--be-display) !important;
+}
+.be-youth-ranking {
+  display: grid;
+  gap: 4px;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+.be-youth-ranking button strong {
+  min-width: 28px;
+  text-align: center;
+}
+body .sg-career-shell .be-sectors .be-solvency {
+  background:
+    linear-gradient(#081d35e3, #071628f9),
+    url("../../assets/career-stadium.jpg") center/cover,
+    #115089;
+  background-blend-mode: normal, luminosity;
+}
+.be-solvency > .be-scroll {
+  justify-content: safe space-evenly;
+  padding: 0 3px;
+}
+.be-solvency .be-scroll > b {
+  font: 700 clamp(18px, 5.1dvh, 30px)/1 var(--be-display);
+}
+.be-solvency .be-scroll > b[data-risk="true"] {
+  color: var(--be-gold);
+}
+.be-cover {
+  height: 6px;
+  flex: none;
+  background: var(--be-rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.be-cover i {
+  background: var(--be-blue);
+  height: 100%;
+}
+body .sg-career-shell .sg-academy.be-youth .be-sectors .sg-dept-pane header select {
+  display: block !important;
+  min-height: 30px !important;
+  height: clamp(30px, 8.5dvh, 44px) !important;
+  max-height: none !important;
+  width: clamp(87px, 13vw, 142px) !important;
+  flex: none;
+  padding: 2px 3px !important;
+  font: 600 clamp(10px, 1.32vw, 15px)/1.25 var(--be-body) !important;
+  background: var(--be-raised) !important;
+}
+body .sg-career-shell .be-board-menu header input {
+  background: var(--be-night) !important;
+  padding: 3px 6px !important;
+  height: clamp(30px, 8.5dvh, 42px) !important;
+}
+.be-sectors .be-solvency > .be-scroll {
+  justify-content: space-evenly;
+}

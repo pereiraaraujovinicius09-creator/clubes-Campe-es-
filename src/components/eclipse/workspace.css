@@ -1,0 +1,235 @@
+body .sg-career-shell .sg-admin-office.be-office {
+  font: 500 clamp(11px, 1.35vw, 17px)/1.3 var(--be-body);
+  padding: 3px !important;
+  gap: 4px !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+body .sg-career-shell .sg-admin-office.be-office > header {
+  display: flex !important;
+  align-items: center;
+  gap: 7px !important;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 3px !important;
+  min-height: clamp(29px, 8dvh, 44px) !important;
+}
+body .sg-career-shell .sg-admin-office.be-office > header h2 {
+  font: 700 clamp(18px, 5.1dvh, 31px)/1 var(--be-display) !important;
+  color: var(--be-text);
+}
+body .sg-career-shell .sg-admin-office.be-office > header p {
+  margin: 0 auto 0 0 !important;
+  font: inherit !important;
+  color: var(--be-dim);
+}
+body .sg-career-shell .be-office .sg-admin-desk {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  gap: 5px !important;
+}
+body .sg-career-shell .be-office .sg-admin-desk .be-office-tabs {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch;
+  gap: 3px;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none;
+  background: none !important;
+}
+body .sg-career-shell .be-office .sg-admin-desk .be-office-tabs button,
+body .sg-career-shell .be-office > header button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center !important;
+  min-height: clamp(31px, 8.7dvh, 47px) !important;
+  padding: 4px 6px !important;
+  border-radius: 5px !important;
+  border: 1px solid var(--be-rule) !important;
+  background: var(--be-raised) !important;
+  font: 650 clamp(10px, 1.35vw, 16px)/1.15 var(--be-body) !important;
+  color: var(--be-text) !important;
+}
+body .sg-career-shell .be-office .sg-admin-desk .be-office-tabs button {
+  flex: 1 0 auto !important;
+  min-width: 55px !important;
+  width: auto !important;
+  white-space: nowrap !important;
+}
+body .sg-career-shell .be-office .sg-admin-desk .be-office-tabs button[aria-pressed="true"],
+body .sg-career-shell .be-office .be-travel button[aria-pressed="true"] {
+  background: var(--be-blue) !important;
+  color: var(--be-ink) !important;
+}
+body .sg-career-shell .be-office :is(.sg-admin-grid, .sg-institution-desk) {
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid > :only-child {
+  grid-column: 1/-1 !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid > .ccw-panel,
+body .sg-career-shell .be-office .sg-institution-panel {
+  padding: 7px 9px !important;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 8px !important;
+  overflow-y: auto !important;
+}
+body .sg-career-shell .be-office :is(.sg-institution-panel, .ccw-panel) > h3:first-child {
+  font: 700 clamp(16px, 4.6dvh, 28px)/1.1 var(--be-display) !important;
+  border-bottom: 1px solid var(--be-rule) !important;
+  padding-bottom: 5px !important;
+  margin: 0 0 5px !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid > .ccw-panel > :is(p, small),
+body .sg-career-shell .be-office .sg-institution-panel > p {
+  font: inherit !important;
+  color: var(--be-dim);
+  margin: 4px 0 !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid button,
+body .sg-career-shell .be-office .sg-institution-panel button {
+  font: 600 clamp(11px, 1.34vw, 16px)/1.22 var(--be-body) !important;
+  min-height: clamp(30px, 8.3dvh, 44px) !important;
+  padding: 5px 7px !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid :is(input, select) {
+  border: 1px solid var(--be-rule) !important;
+  border-radius: 6px !important;
+  padding: 3px 7px !important;
+  min-height: 31px !important;
+  font: inherit !important;
+  background: var(--be-night) !important;
+  height: auto !important;
+}
+body .sg-career-shell .be-office .sg-prof-reputations article {
+  background: linear-gradient(110deg, var(--be-active), var(--be-raised)) !important;
+}
+body .sg-career-shell .be-office progress {
+  accent-color: var(--be-blue);
+  height: 6px;
+}
+body .sg-career-shell .be-office .sg-prof-reputations progress::-webkit-progress-value {
+  background: var(--be-blue);
+}
+.be-job-change {
+  background: var(--be-raised);
+  padding: 0 7px;
+  border-radius: 6px;
+  margin-top: 6px;
+}
+.be-job-change summary {
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--be-sky);
+  padding: 8px 2px;
+}
+.be-job-change div {
+  display: grid;
+  gap: 5px;
+  padding: 0 0 7px;
+}
+.be-office-page,
+.be-travel,
+.be-trip {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.be-trip {
+  padding: 6px 9px;
+  background: var(--be-raised);
+  border-radius: 6px;
+}
+.be-trip span {
+  flex: 1;
+}
+.be-trip small {
+  color: var(--be-dim);
+}
+.be-trip b {
+  color: var(--be-sky);
+}
+body .sg-career-shell .be-office .sg-admin-grid .be-office-page button {
+  width: 36px !important;
+}
+body .sg-career-shell .be-office .sg-admin-grid .be-travel button {
+  flex: 1;
+}
+body .sg-career-shell .sg-club-detail .sg-department-rail > .sg-department-label,
+body .sg-career-shell .sg-club-detail .sg-department-end {
+  display: none !important;
+}
+body .sg-career-shell .sg-club-detail .sg-department-rail {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 4px !important;
+  gap: 0 !important;
+}
+body .sg-career-shell .sg-club-detail .sg-department-rail .cm-nav {
+  flex: 1 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px;
+  scrollbar-width: thin;
+}
+body .sg-career-shell .sg-club-detail .cm-nav button {
+  flex: none !important;
+}
+body .sg-career-shell .sg-club-detail .cm-nav .be-fold {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  color: var(--be-sky) !important;
+  background: var(--be-panel) !important;
+}
+.sg-club-detail[data-compact="false"] .be-fold svg {
+  transform: rotate(180deg);
+}
+body .sg-career-shell .sg-club-detail[data-compact="true"] .sg-department.nx-department {
+  grid-template-columns: 48px minmax(0, 1fr) !important;
+}
+body .sg-career-shell .sg-club-detail[data-compact="true"] .cm-nav button {
+  justify-content: center !important;
+  padding: 4px !important;
+}
+body .sg-career-shell .sg-club-detail[data-compact="true"] .cm-nav :is(span, i) {
+  display: none !important;
+}
+body .sg-career-shell .sg-club-detail .cm-pane-head small {
+  display: none !important;
+}
+body .sg-career-shell .sg-club-detail .cm-pane-head h3 {
+  font: 700 clamp(15px, 4.4dvh, 24px)/1.08 var(--be-display) !important;
+}
+body .sg-career-shell .sg-club-detail .cm-pane-head {
+  min-height: 0 !important;
+  padding: 6px 8px !important;
+}
+@media (max-width: 700px) {
+  body .sg-career-shell .be-office .sg-admin-desk .be-office-tabs button {
+    padding: 3px 5px !important;
+  }
+  .be-office > header > small {
+    display: none;
+  }
+  .be-office > header > p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

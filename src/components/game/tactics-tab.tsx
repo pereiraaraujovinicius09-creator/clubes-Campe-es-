@@ -35,6 +35,11 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
  const dirty=JSON.stringify(edited)!==JSON.stringify(original);
  function setField<K extends keyof TeamTactics>(key:K,value:TeamTactics[K]){setEdited(old=>({...old,[key]:value}));}
  function apply(){const next=edited.formation===career.formation?career:resetLineup(career,edited.formation);update({...next,teamTactics:structuredClone(edited)});toast.success("Plano tático salvo");}
+ const presets=[
+  {label:"Controlar a bola",plan:{mentality:"equilibrada",pressing:"media",defensiveLine:"media",buildUp:"curto",possession:true,counterAttack:false}},
+  {label:"Pressão alta",plan:{mentality:"ofensiva",pressing:"alta",defensiveLine:"alta",buildUp:"misto",possession:false,counterAttack:false}},
+  {label:"Bloco baixo",plan:{mentality:"defensiva",pressing:"baixa",defensiveLine:"baixa",buildUp:"longo",possession:false,counterAttack:true}}
+ ] as const;
  const tabs=[{id:"estrategia",Icon:Swords,label:"Estratégia"},{id:"linhas",Icon:Shield,label:"Defesa e linhas"},{id:"individual",Icon:Users,label:"Individual"},{id:"setpieces",Icon:Swords,label:"Bolas paradas"}] as const;
  return (
  <section className="sg-screen sg-tactics ft-tactics cc-command-career" data-aether-department="tactics" data-sharingan-screen="tactics">
@@ -67,8 +72,9 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
       <div className="ft-choice"><select aria-label="Formação tática" value={edited.formation} onChange={e=>setField("formation",e.target.value as TeamTactics["formation"])}>{FORMATIONS.map(f=><option key={f} value={f}>{f} · {FORMATION_STYLE[f]}</option>)}</select></div>
      </div>
     </section>
-    <section className="sg-pane sg-tactical-controls" aria-label="Controles da tática"><div className="sg-training-plan-head"><Swords size={20}/><div><small>INSTRUÇÕES DA EQUIPE</small><h3>{tabs.find(t=>t.id===view)?.label}</h3></div></div>
-     <div className="sg-scroll sg-instruction-scroll">{view==="estrategia" ? <PlanControls value={edited} change={setEdited} hideFormation/> : null}
+    <section className="sg-pane sg-tactical-controls" aria-label="Controles da tática">{view==="estrategia"?<nav aria-label="Planos rápidos" className="be-presets">{presets.map(({label,plan})=>
+ <button key={label} aria-pressed={Object.entries(plan).every(([k,v])=>edited[k as keyof TeamTactics]===v)} onClick={()=>setEdited(prev=>({...prev,...plan}))}>{label}</button>)}</nav>:<div className="sg-training-plan-head"><Swords size={20}/><div><small>INSTRUÇÕES DA EQUIPE</small><h3>{tabs.find(t=>t.id===view)?.label}</h3></div></div>
+     }<div className="sg-scroll sg-instruction-scroll" key={view}>{view==="estrategia" ? <PlanControls value={edited} change={setEdited} hideFormation/> : null}
      {view==="linhas" ? <div className="ft-defense-grid">
       <Options label="Marcação" value={edited.marking} choices={MARKING_LABEL} change={v=>setField("marking",v)}/>
       <Options label="Pressão" value={edited.pressing} choices={PRESSING_LABEL} change={v=>setField("pressing",v)}/>
@@ -77,7 +83,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
       <Options label="Profundidade" value={edited.depth} choices={DEPTH_LABEL} change={v=>setField("depth",v)}/>
      </div> : null}
      {view==="setpieces"&&<SetPiecesPanel career={career} update={update}/>}
-     {view==="individual" ? <IndividualControls players={xi} value={edited} change={setEdited} selected={p?.id} onSelect={setSelected}/> : null}</div>
+     {view==="individual" ? <IndividualControls players={xi} value={edited} change={setEdited} selected={p?.id??null} onSelect={setSelected}/> : null}</div>
     </section>
    </div>
 

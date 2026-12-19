@@ -7,7 +7,7 @@ import {formatFinished,matchdayFormat} from "./matchday-formats";
 import {standingZones} from "./standing-zones";
 export const STAR_RATING=85;
 export const isStar=(p:Pick<Player,"rating">)=>p.rating>=STAR_RATING;
-export type CareerMoment={id:string;kind:"intro"|"press"|"signing"|"sale"|"advance"|"champion"|"awards";date:string;title:string;detail:string;player?:string;competition?:string;awards?:AnnualAwards};
+export type CareerMoment={id:string;clubId?:string;kind:"departure"|"intro"|"press"|"signing"|"sale"|"advance"|"champion"|"awards";date:string;title:string;detail:string;player?:string;competition?:string;awards?:AnnualAwards};
 const own=(c:CareerV2,f:Fixture)=>f.home===c.clubId||f.away===c.clubId;
 const key=(f:Fixture)=>f.competitionId??(f.competition==="cup"?"cup":f.division??"A");
 const phase=(f:Fixture)=>f.formatPhase??"Fase "+f.round;
@@ -36,7 +36,18 @@ export function queueMoments(before:CareerV2|null,next:CareerV2,showScenes=true)
  const add=(e:CareerMoment)=>{if(!ids.has(e.id)){pending.push(e);ids.add(e.id);}};
  const groups=fixturesByCompetition(next);
  if(!state.initialized&&!allFixtures(next).some(f=>own(next,f)&&f.hg!=null&&f.away!=="BYE"))add({id:"intro",kind:"intro",date:next.date,title:"Apresentação do novo técnico",detail:"Primeira coletiva à frente de "+careerClub(next,next.clubId).name+"."});
- if(before&&before.season===next.season){
+ if(before){
+   const previous=before.profession?.history.length??0;
+   const entries=next.profession?.history??[];
+   for(const [i,entry] of entries.slice(previous).entries()){
+     if(entry.reason==="Renúncia parcial")continue;
+     add({id:"departure-"+entry.clubId+"-"+entry.until+"-"+(previous+i),kind:"departure",clubId:entry.clubId,date:entry.until,title:"Despedida do clube",detail:entry.reason||"Fim de contrato"});
+   }
+   if(before.clubId!==next.clubId&&state.initialized){
+     add({id:"arrival-"+next.clubId+"-"+next.date+"-"+entries.length,kind:"intro",date:next.date,title:"Apresentação no novo clube",detail:careerClub(next,next.clubId).name});
+   }
+ }
+ if(before&&before.season===next.season&&before.clubId===next.clubId){
   const previous=fixturesByCompetition(before),oldChamp=champions(before,previous);
   for(const id of champions(next,groups))if(!oldChamp.has(id)){const name=title(next,id,groups.get(id)!);add({id:next.season+"|champion|"+id,kind:"champion",date:next.date,title:"É CAMPEÃO!",detail:name+" · Temporada "+next.season,competition:name});}
   for(const [id,rows] of groups){

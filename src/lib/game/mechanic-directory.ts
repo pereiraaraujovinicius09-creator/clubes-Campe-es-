@@ -4,14 +4,14 @@ export type MechanicTab="elenco"|"condicao"|"tatica"|"treino"|"equipe"|"desempen
 export type MechanicRoute={tab:MechanicTab;detail?:string};
 export type Mechanic={id:number|string;label:string;description:string;route:MechanicRoute;automatic?:boolean};
 type Group={name:string;subtitle:string;items:Mechanic[]};
-const m=(id:number|string,label:string,description:string,tab:MechanicTab,detail?:string,automatic=false):Mechanic=>({id,label,description,route:{tab,detail},automatic});
+const m=(id:number|string,label:string,description:string,tab:MechanicTab,detail?:string,automatic=false):Mechanic=>({id,label,description,route:detail?{tab,detail}:{tab},automatic});
 export const MECHANIC_GROUPS:Group[]=[
  {name:"Futebol",subtitle:"Equipe, saúde e preparação",items:[
  m(2,"Condição física","Energia, desgaste e disponibilidade","condicao"),
  m(11,"Departamento médico","Lesões, prevenção e readaptação","clube","medico"),
  m(12,"Vestiário","Capitão, promessas e reuniões","desempenho","squad"),
  m(14,"Bolas paradas","Preparação automática e cobradores","tatica","setpieces"),
- m(21,"Personalidade","Moral, integração e gestão individual","desempenho","squad",true),
+ m(21,"Personalidade","Moral, integração e gestão individual","desempenho","personality"),
  m(27,"Categorias de base","Formação, olheiros, ligas e promoção","base"),
  m("lineup","Escalação","Titulares, reservas e posições","escalacao"),m("tactics","Prancheta tática","Formação e instruções individuais","tatica"),m("train","Treinamento","Carga e foco individual","treino"),m("staff","Comissão técnica","Equipe e relatórios","equipe")]},
  {name:"Clube",subtitle:"Patrimônio e administração",items:[
@@ -51,7 +51,7 @@ export const MECHANIC_GROUPS:Group[]=[
  m("calendar","Calendário","Agenda e simulação até data","calendario"),
  m("cups","Competições","Classificação, fases e sorteios","tabela"),m("news","Notícias","Acontecimentos do futebol","noticias")]},
  {name:"Carreira",subtitle:"Seu caminho profissional",items:[
- m(10,"Apresentação da carreira","Cenas opcionais nos acontecimentos da carreira","noticias",undefined,true),
+ m(10,"Apresentação da carreira","Rever chegada, coletiva e despedidas","noticias","presentation"),
  m(22,"Segunda carreira dos atletas","Ex-jogadores disponíveis para funções de staff","manager","retired"),
  m(24,"Mercado de treinadores","Cargos, convites e comando profissional","manager"),
  m(30,"Universo persistente","Histórico e mudanças de clube sem reiniciar o mundo","manager","history",true),

@@ -1,3 +1,5 @@
+import {People} from "../eclipse/people";
+import {CareerTheatre} from "../eclipse/stories";
 import "@/components/aether/sharingan-matchday.css";
 import {isUnemployed} from "@/lib/game/professional-career";
 import {liveVenue,travelPlan,operations} from "@/lib/game/sport-operations";
@@ -86,6 +88,10 @@ const fmtDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: "short
 
 type Props = { slotId: string | null; userId: string | null };
 
+function viewProps<T extends string>(view:T|undefined) {
+  return view===undefined ? {} : {initialView:view};
+}
+
 export function Game({ slotId, userId }: Props) {
   const navigate=useNavigate();
   const reducedMotion = useReducedMotion();
@@ -148,7 +154,7 @@ export function Game({ slotId, userId }: Props) {
   };
 
   const update = (c: CareerV2) => {
-    const next=career&&c.date===career.date&&c.seasonState===career.seasonState&&c.fixtures===career.fixtures&&c.transferHistory===career.transferHistory&&c.moments===career.moments?c:queueMoments(career,c);
+    const next=career&&c.clubId===career.clubId&&c.profession?.history.length===career.profession?.history.length&&c.date===career.date&&c.seasonState===career.seasonState&&c.fixtures===career.fixtures&&c.transferHistory===career.transferHistory&&c.moments===career.moments?c:queueMoments(career,c);
     setCareer(next);
     queueSave(next);
   };
@@ -186,12 +192,21 @@ export function Game({ slotId, userId }: Props) {
     finishing.current=true;cancelCalendar.current=false;setBusyKind("date");setDateTarget(target);setDateMatches(0);setBusy(true);setClosingProgress({date:career.date,remaining:0,days:0,percent:0});
     try{
       let checkpointBase=career;
+      // Preserve events already presented while advancing through multiple checkpoints.
+      const withMoments=(snapshot:CareerV2)=>{
+        const annualAwards=snapshot.annualAwards??checkpointBase.annualAwards;
+        return queueMoments(checkpointBase,{
+          ...snapshot,
+          ...(checkpointBase.moments?{moments:checkpointBase.moments}:{}),
+          ...(annualAwards?{annualAwards}:{}),
+        });
+      };
       const result=await simulateUntilDate(career,target,simulateUserFixture,{
         shouldStop:()=>cancelCalendar.current,
         onProgress:p=>{setClosingProgress(p);setDateMatches(p.matches);},
-        onCheckpoint:async snapshot=>{const saved=queueMoments(checkpointBase,{...snapshot,moments:checkpointBase.moments,annualAwards:snapshot.annualAwards??checkpointBase.annualAwards});await saveSlotCareer(slotId,userId,saved);checkpointBase=structuredClone(saved);}
+        onCheckpoint:async snapshot=>{const saved=withMoments(snapshot);await saveSlotCareer(slotId,userId,saved);checkpointBase=structuredClone(saved);}
       });
-      const final=queueMoments(checkpointBase,{...result.career,moments:checkpointBase.moments,annualAwards:result.career.annualAwards??checkpointBase.annualAwards});await saveSlotCareer(slotId,userId,final);setCareer(final);
+      const final=withMoments(result.career);await saveSlotCareer(slotId,userId,final);setCareer(final);
       if(result.error)toast.error(result.error);else toast.success(result.stopped?"Simulação interrompida. Progresso salvo.":"Data alcançada! "+result.matches+" partidas do seu clube simuladas.");
     }catch(error){console.error("Date simulation",error);try{const loaded=await loadSlotCareer(slotId,userId);if(loaded.career)setCareer(ensureFields(loaded.career));}catch{}toast.error("A simulação foi interrompida. Seu último save foi preservado.");}
     finally{finishing.current=false;setBusy(false);}
@@ -260,7 +275,7 @@ export function Game({ slotId, userId }: Props) {
   if (!star) { update(next); return; }
   const starGoals=scored.get(star.id)??0;
   const rating=Math.min(9.8,Math.max(6.1,6.25+(star.rating-65)*0.055+starGoals*0.85+random()*1.05));
-  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals,gate:fixture?.gate});
+  update(next);setQuickResult({home:careerClub(career,nf.home).name,away:careerClub(career,nf.away).name,hg:score[0],ag:score[1],star,rating,homeXg:simulation.homeXg,awayXg:simulation.awayXg,homeFormation:simulation.homeFormation,awayFormation:simulation.awayFormation,report:simulation,goals,...(fixture?.gate?{gate:fixture.gate}:{})});
  }
 
     }catch(error){console.error("Quick match completion",error);toast.error("Não foi possível registrar a partida. Tente novamente.");}
@@ -280,7 +295,7 @@ export function Game({ slotId, userId }: Props) {
       {!live&&!quickResult&&!quickSimulation&&career.moments?.pending[0]&&<MomentScene key={career.moments.pending[0].id} career={career} event={career.moments.pending[0]} onDone={answer=>update(dismissMoment(career,career.moments!.pending[0]!.id,answer))}/>}
       {live && <LiveFixture career={live} scope={JSON.stringify([slotId ?? "guest", live.manager, live.clubId])} onDone={(hg, ag, goals, squadState, lineupIds, lineupPositions, playedMinutes, cards, report) => {
         const formation=normalizeFormation((nf?.home===career.clubId?report?.home.formation:report?.away.formation)??career.formation);
-        const nextCareer = { ...career, formation, teamTactics:career.teamTactics?{...career.teamTactics,formation}:career.teamTactics, lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? (state.injured&&!p.injured?classifyInjury({...p,energy:state.energy,injured:true,injuryDays:state.injuryDays},career.date,"live"):{ ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays }) : p; }) };
+        const nextCareer = { ...career, formation, ...(career.teamTactics?{teamTactics:{...career.teamTactics,formation}}:{}), lineupIds, lineupPositions, squad: career.squad.map(p => { const state = squadState.find(x => x.id === p.id); return state ? (state.injured&&!p.injured?classifyInjury({...p,energy:state.energy,injured:true,injuryDays:state.injuryDays},career.date,"live"):{ ...p, energy: state.energy, injured: state.injured, injuryDays: state.injuryDays }) : p; }) };
         update(completeRound(nextCareer, hg, ag, goals, undefined, playedMinutes, cards, report));
       }} onClose={() => setLive(null)} />}
     </>}>
@@ -288,24 +303,25 @@ export function Game({ slotId, userId }: Props) {
                 {tab === "inicio" && isUnemployed(career)&&<section className="ccw-panel"><h2>Sem clube</h2><p>As partidas e a administração do último clube são conduzidas pela IA. Acompanhe as propostas na carreira profissional.</p><Button onClick={onAdvance}>Avançar dia</Button><Button variant="outline" onClick={()=>setTab("manager")}>Propostas profissionais</Button>{seasonFinished(career)&&<Button onClick={()=>void beginNewSeason()}>Iniciar nova temporada</Button>}</section>}
                 {tab === "inicio" && !isUnemployed(career)&& <HomeTab career={career} onFinishRemaining={()=>void finishRemaining()} matchDay={matchDay} onAdvance={onAdvance} onSkip={()=>void advancePaced("match")} onPlay={() => {if(canCoach(career))setLive(structuredClone(career));else setQuickSimulation(simulateUserFixture(career));}} onSimulate={()=>{if(!nf||career.date<nf.date||quickSimulation||quickCompleting.current)return;setQuickSimulation(simulateUserFixture(career));}} onNext={()=>void beginNewSeason()} goto={setTab} openMechanic={openMechanic} updateCareer={manualUpdate} />}
             {tab==="menu"&&<MechanicHub career={career} onOpen={openMechanic}/>}
-            {tab==="projeto"&&<LifeOffice key={mechanicDetail??"default"} career={career} update={manualUpdate} initialView={mechanicDetail==="torcida"?"torcida":undefined}/>}
+            {tab==="projeto"&&<LifeOffice key={mechanicDetail??"default"} career={career} update={manualUpdate} {...viewProps(mechanicDetail==="torcida"?"torcida":undefined)}/>}
             
-            {tab==="planejamento"&&<PlanningOffice key={mechanicDetail??"default"} initialView={mechanicDetail as "depth"|"scout"|"contracts"|"finance"|"schedule"|undefined} career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
-            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&mechanicDetail==="vice-president"&&<VicePresidentOffice career={career} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&STORY_VIEWS.some(([id])=>id===mechanicDetail)&&<FootballStoriesOffice key={mechanicDetail} career={career} initialView={mechanicDetail} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&STRATEGY_VIEWS.some(([id])=>id===mechanicDetail)&&<ClubStrategyOffice key={mechanicDetail} career={career} initialView={mechanicDetail} update={manualUpdate} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&mechanicDetail!=="vice-president"&&!STORY_VIEWS.some(([id])=>id===mechanicDetail)&&!STRATEGY_VIEWS.some(([id])=>id===mechanicDetail)&&<ProfessionalOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice key={mechanicDetail??"default"} initialSection={mechanicDetail} career={career} update={manualUpdate}/> }
+            {tab==="planejamento"&&<PlanningOffice key={mechanicDetail??"default"} {...viewProps(mechanicDetail as "depth"|"scout"|"contracts"|"finance"|"schedule"|undefined)} career={career} update={manualUpdate} onMarket={()=>setTab("mercado")} onCalendar={()=>setTab("calendario")}/>}
+            {tab==="plantel"&&<ConsoleDepartment tab={tab} career={career} goto={setTab}/>}{tab==="manager"&&mechanicDetail==="vice-president"&&<VicePresidentOffice career={career} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&STORY_VIEWS.some(([id])=>id===mechanicDetail)&&<FootballStoriesOffice key={mechanicDetail} career={career} {...viewProps(mechanicDetail)} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&STRATEGY_VIEWS.some(([id])=>id===mechanicDetail)&&<ClubStrategyOffice key={mechanicDetail} career={career} {...viewProps(mechanicDetail)} update={manualUpdate} onOpen={openMechanic} onBack={()=>setTab("inicio")}/>} {tab==="manager"&&mechanicDetail!=="vice-president"&&!STORY_VIEWS.some(([id])=>id===mechanicDetail)&&!STRATEGY_VIEWS.some(([id])=>id===mechanicDetail)&&<ProfessionalOffice key={mechanicDetail??"default"} {...(mechanicDetail?{initialSection:mechanicDetail}:{})} career={career} update={update} onNational={()=>setTab("selecoes")}/>} {tab==="selecoes"&&<NationalOffice career={career} update={update}/>} {tab==="operacoes"&&<OperationsOffice key={mechanicDetail??"default"} {...(mechanicDetail?{initialSection:mechanicDetail}:{})} career={career} update={manualUpdate}/> }
             {(["calendario","tabela"] as Tab[]).includes(tab)&&<div className="cc-simple-tabs sc-season-tabs"><button onClick={()=>setTab("temporada")}>Visão geral</button><button aria-pressed={tab==="tabela"} onClick={()=>setTab("tabela")}><Trophy size={16}/> Competições</button><button aria-pressed={tab==="calendario"} onClick={()=>setTab("calendario")}><CalendarDays size={16}/> Calendário</button></div>}
             {tab==="temporada"&&<SeasonOverview career={career} onOpen={setTab}/>}
             {tab === "calendario" && <SeasonTab career={career} update={update} calendar onSimulateUntil={date=>void simulateToDate(date)}/>}
             {tab === "tabela" && <SeasonTab career={career} update={update} />}
             
 
-            {tab==="desempenho"&&<PerformanceCenter key={mechanicDetail??"default"} initialView={mechanicDetail==="squad"?"squad":undefined} career={career} update={manualUpdate}/>}
+            {tab==="desempenho"&&mechanicDetail==="personality"&&<People career={career} update={manualUpdate} onRoom={()=>openMechanic({tab:"desempenho",detail:"squad"})}/>}
+            {tab==="desempenho"&&mechanicDetail!=="personality"&&<PerformanceCenter key={mechanicDetail??"default"} {...viewProps(mechanicDetail==="squad"?"squad":undefined)} career={career} update={manualUpdate}/>}
             {tab==="base"&&<AcademyTab career={career} update={manualUpdate}/>}
             {tab === "treino" && <TrainingTab career={career} update={manualUpdate} />}
             {(tab==="elenco"||tab==="escalacao"||tab==="condicao")&&<SquadOffice key={tab} career={career} update={manualUpdate} initialView={tab==="escalacao"?"escalacao":tab==="condicao"?"condicao":"plantel"} onMedical={()=>openMechanic({tab:"clube",detail:"medico"})} onViewChange={view=>setTab(view==="plantel"?"elenco":view==="base"?"base":view)}/>}
-            {tab === "mercado" && <WorldMarket key={mechanicDetail??"default"} initialView={mechanicDetail as "buscar"|"observados"|"propostas"|"vender"|"historico"|undefined} career={career} update={manualUpdate} />}
-            {tab==="noticias"&&<ClubNews career={career} onOpen={setTab}/>}
-            {(["clube","financas","gestao","bux","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab+":"+(mechanicDetail??"")} initialDetail={mechanicDetail} career={career} update={manualUpdate} userId={userId} onCareerArea={setTab} initialSub={mechanicDetail==="medico"?"medico":mechanicDetail==="patrocinio"?"patrocinio":mechanicDetail==="naming-estadio"?"naming-estadio":mechanicDetail==="naming-ct"?"naming-ct":mechanicDetail==="naming-instalacoes"?"naming-instalacoes":mechanicDetail==="tribunal"?"divida":tab==="estadio"?"estadio":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
-            {tab === "tatica" && <TacticsTab key={mechanicDetail??"default"} initialView={mechanicDetail==="setpieces"?"setpieces":undefined} career={career} update={manualUpdate} />}
+            {tab === "mercado" && <WorldMarket key={mechanicDetail??"default"} {...viewProps(mechanicDetail as "buscar"|"observados"|"propostas"|"vender"|"historico"|undefined)} career={career} update={manualUpdate} />}
+            {tab==="noticias"&&(mechanicDetail==="presentation"?<CareerTheatre career={career} onBack={()=>setTab("menu")}/>:<ClubNews career={career} onOpen={setTab}/>)}
+            {(["clube","financas","gestao","bux","estadio"] as Tab[]).includes(tab) && <ClubTab key={tab+":"+(mechanicDetail??"")} {...(mechanicDetail?{initialDetail:mechanicDetail}:{})} career={career} update={manualUpdate} userId={userId} onCareerArea={setTab} initialSub={mechanicDetail==="medico"?"medico":mechanicDetail==="patrocinio"?"patrocinio":mechanicDetail==="naming-estadio"?"naming-estadio":mechanicDetail==="naming-ct"?"naming-ct":mechanicDetail==="naming-instalacoes"?"naming-instalacoes":mechanicDetail==="tribunal"?"divida":tab==="estadio"?"estadio":tab==="financas"?"financas":tab==="bux"?"bux":"diretoria"} />}
+            {tab === "tatica" && <TacticsTab key={mechanicDetail??"default"} {...viewProps(mechanicDetail==="setpieces"?"setpieces":undefined)} career={career} update={manualUpdate} />}
             {tab === "equipe" && <StaffTab career={career} update={manualUpdate} />}
 
     </ConsoleFrame>
@@ -327,7 +343,7 @@ function LiveFixture({ career, scope, onDone, onClose }: { career: CareerV2; sco
   const hs = isHome ? eligiblePlayers(career) : aiSquad(career,nf.home), as = isHome ? aiSquad(career,nf.away) : eligiblePlayers(career);
   const fx = buffEffect(career.buxBuffs ?? [], career.date);
   const boost = fx.energyDrainMult < 1 || fx.halftimeEnergyBonus > 0 ? { energyDrainMult: fx.energyDrainMult, halftimeEnergyBonus: fx.halftimeEnergyBonus } : undefined;
-  if(entrance)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Entrada em campo"><section className="cc-moment cc-cinematic-shell"><header><small>CLUB CHAMPIONS · DIA DE JOGO</small><h2>{home.name} × {away.name}</h2><p>{nf.competitionName??"Campeonato"} · {nf.venueOverride?.name??home.stadium}</p></header><SportCinematic career={career} scene="entrance" opponent={isHome?nf.away:nf.home} homeId={nf.home} competition={nf.competitionName}/><footer><button onClick={()=>setEntrance(false)}>IR PARA PARTIDA</button></footer></section></div>;
+  if(entrance)return <div className="cc-moment-overlay ae-moment-overlay" role="dialog" aria-modal="true" aria-label="Entrada em campo"><section className="cc-moment cc-cinematic-shell"><header><small>CLUB CHAMPIONS · DIA DE JOGO</small><h2>{home.name} × {away.name}</h2><p>{nf.competitionName??"Campeonato"} · {nf.venueOverride?.name??home.stadium}</p></header><SportCinematic career={career} scene="entrance" opponent={isHome?nf.away:nf.home} homeId={nf.home} {...(nf.competitionName?{competition:nf.competitionName}:{})}/><footer><button onClick={()=>setEntrance(false)}>IR PARA PARTIDA</button></footer></section></div>;
   return <LiveMatch
     home={{ id:home.id, name: home.name, short: home.short, color: home.color, color2: home.color2, rating: teamRating(hs), supporters:supportersFor(home) }}
     away={{ id:away.id, name: away.name, short: away.short, color: away.color, color2: away.color2, rating: teamRating(as), supporters:supportersFor(away) }}
@@ -433,6 +449,6 @@ function ConsoleDepartment({tab,career,goto}:{tab:Tab;career:CareerV2;goto:(t:Ta
  {title:"Desenvolvimento",value:"Plano de treino",detail:"Acompanhe a evolução do elenco",target:"treino",Icon:Shirt},
  {title:"Comissão técnica",value:(career.staff?.length??0)+" profissionais",detail:"Monte sua equipe",target:"equipe",Icon:Briefcase}
  ];
- return <div className="cc-fc-department-hub ae-department-hub" data-aether-department="profile"><header className="cc-fc-department-heading"><div><small>MODO CARREIRA · {career.season}</small><h2>{tab==="plantel"?"Gestão do elenco":tab==="temporada"?"Temporada":tab==="manager"?"Perfil do técnico":"Clube"}</h2></div><Crest club={club} size={32}/><span>{club.name}</span></header><div className="ccw-department-grid cc-fc-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small profile={career.managerProfile}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div></div>;
+ return <div className="cc-fc-department-hub ae-department-hub" data-aether-department="profile"><header className="cc-fc-department-heading"><div><small>MODO CARREIRA · {career.season}</small><h2>{tab==="plantel"?"Gestão do elenco":tab==="temporada"?"Temporada":tab==="manager"?"Perfil do técnico":"Clube"}</h2></div><Crest club={club} size={32}/><span>{club.name}</span></header><div className="ccw-department-grid cc-fc-department-grid">{tab==="manager"&&<section className="ccw-panel ccw-manager-banner"><ManagerAvatar small {...(career.managerProfile?{profile:career.managerProfile}:{})}/><div><small>TREINADOR · TEMPORADA {career.season}</small><h2>{career.manager}</h2><p>{managerProfile(career.managerProfile).nationality} · {managerProfile(career.managerProfile).age} anos · {managerProfile(career.managerProfile).style}</p></div><Crest club={club} size={42}/></section>}{items.map(({title,value,detail,target,Icon})=><button className="ccw-panel ccw-department-card" key={title} onClick={()=>goto(target)}><span><Icon size={20}/>{title}</span><b>{value}</b><small>{detail}</small><i>›</i></button>)}</div></div>;
 }
 
