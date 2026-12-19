@@ -4,6 +4,7 @@ import {useMemo,useState,useEffect,useRef} from "react";
 import {createPortal} from "react-dom";
 import {ArrowLeft,ArrowRight,Search,CheckCircle2} from "lucide-react";
 import "./competition-centre.css";
+import "../eclipse/competitions.css";
 import {Trophy,CalendarDays,Shuffle,ChevronLeft,ChevronRight,ChartNoAxesColumn,Flag,Target,Layers} from "lucide-react";
 import {computeTable,DEFAULT_TIEBREAKERS,IMPLEMENTED_TIEBREAKERS,type CareerV2,type Fixture,type Row} from "@/lib/game/career";
 import {allFixtures,careerClub,competitionRules,leaders} from "@/lib/game/seasons";
@@ -48,11 +49,19 @@ export function LeagueOffice({career,update}:{career:CareerV2;update?:(c:CareerV
  const all=useMemo(()=>allFixtures(career),[career]);
  const comps=useMemo(()=>confirmedCompetitionGroups(career,all),[career,all]);
  const [selected,setSelected]=useState("");
+ const [filter,setFilter]=useState<"all"|"pending"|"draw">("all");
  const [view,setView]=useState<View|null>(null);
  const [directory,setDirectory]=useState(true),[query,setQuery]=useState("");
  const [localReveal,setLocalReveal]=useState<Record<string,number>>({});
  const reveals={...localReveal,...career.drawReveal};
  const backRef=useRef<HTMLButtonElement>(null);
+ const triggerRef=useRef<HTMLButtonElement|null>(null);
+ useEffect(()=>{
+   if(directory&&triggerRef.current){
+     triggerRef.current.focus({preventScroll:true});
+     triggerRef.current=null;
+   }
+ },[directory]);
  const [chosenGroup,setChosenGroup]=useState("");
  const [round,setRound]=useState(0);
  const [stat,setStat]=useState<"goals"|"assists">("goals");
@@ -88,14 +97,45 @@ export function LeagueOffice({career,update}:{career:CareerV2;update?:(c:CareerV
  const back=()=>{if(view){setView(null);}else setDirectory(true);};
  useEffect(()=>{if(directory)return;backRef.current?.focus();const handler=(e:Event)=>{e.preventDefault();back();};const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){e.preventDefault();back();}};window.addEventListener("ccw-android-back",handler);window.addEventListener("keydown",key);return()=>{window.removeEventListener("ccw-android-back",handler);window.removeEventListener("keydown",key);};},[directory,view]);
  const sorted=[...comps].sort(([a],[b])=>Number(b===divisionOf(career))-Number(a===divisionOf(career)));
- const filtered=sorted.filter(([key,fs])=>titleFor(key,fs).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").includes(query.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
+ const catalog=sorted.map(([key,fs])=>{
+   const m=meta.find(x=>x.id===key);
+   const own=fs.filter(f=>owns(f,career.clubId)&&f.home!=="BYE"&&f.away!=="BYE");
+   const done=own.filter(played).length;
+   const upcoming=own.filter(f=>!played(f)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+   const title=titleFor(key,fs);
+   const draw=!!pendingDrawEvent(career.season,key,title,fs,career.clubId,reveals,m);
+   const rival=upcoming?careerClub(career,upcoming.home===career.clubId?upcoming.away:upcoming.home):null;
+   return {key,title,draw,done,total:own.length,upcoming,rival};
+ });
+ const normalize=(s:string)=>s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+ const filtered=catalog.filter(item=>(filter==="all"||(filter==="pending"?item.upcoming:item.draw))&&normalize(item.title+" "+(item.rival?.name??"")).includes(normalize(query)));
  const latest=[...ownGames].filter(played).sort((a,b)=>b.date.localeCompare(a.date))[0],next=[...ownGames].filter(f=>!played(f)).sort((a,b)=>a.date.localeCompare(b.date))[0];
  const ownRank=table.findIndex(r=>r.clubId===career.clubId),ownRow=table[ownRank];
  const descriptions:Record<View,string>={table:"Classificação, grupos e vagas",games:"Calendário, resultados e relatórios",knockout:"Árvore completa das fases eliminatórias",draw:"Cerimônia pendente · "+(drawEvent?.phase??""),stats:"Artilharia e assistências",rules:"Formato e critérios de desempate"};
  const screenName=view?nav.find(([key])=>key===view)?.[1]:"Visão geral";
- return <><section className="sg-competition-index lo-office sc-league cc-comp-directory" data-sharingan-screen="competitions" aria-label="Competições do clube">
- <header className="cc-comp-directory-head sg-competition-heading"><div><small>TEMPORADA {career.season} / SHARINGAN</small><h2>Competições</h2><span>{comps.length} torneios confirmados</span></div><label><Search size={17}/><input aria-label="Buscar competição" placeholder="Buscar competição" value={query} onChange={e=>setQuery(e.target.value)}/></label></header>
- <div className="sg-comp-index-body"><aside className="sg-comp-season-card"><Trophy size={35}/><small>UNIVERSO COMPETITIVO</small><strong>{career.season}</strong><span>{comps.length} competições</span><span>{comps.filter(([,fs])=>fs.some(f=>owns(f,career.clubId)&&!played(f))).length} com jogos pendentes</span><p>Selecione uma competição para consultar tabela, partidas, sorteios e regulamentos.</p></aside><div className="cc-comp-directory-scroll">{filtered.map(([key,fs])=>{const m=meta.find(x=>x.id===key),own=fs.filter(f=>owns(f,career.clubId)&&f.home!=="BYE"&&f.away!=="BYE"),done=own.filter(played),upcoming=[...own].filter(f=>!played(f)).sort((a,b)=>a.date.localeCompare(b.date))[0],kind=m?.type==="league"||fs.some(f=>f.competition!=="cup")?"Liga / fases":fs.length?"Copa / mata-mata":"Aguardando calendário";return <button className="cc-comp-card sg-comp-ticket" key={key} onClick={()=>switchComp(key)}><span className="cc-comp-emblem"><Trophy size={26}/></span><div><small>{kind}{pendingDrawEvent(career.season,key,titleFor(key,fs),fs,career.clubId,reveals,m)?" · SORTEIO PENDENTE":""}</small><h3>{titleFor(key,fs)}</h3><span>{upcoming?upcoming.formatPhase??"Rodada "+upcoming.round:own.length&&done.length===own.length?"Jogos definidos concluídos":"Aguardando próximos jogos"}</span></div><div className="cc-comp-card-progress"><b>{done.length}/{own.length}</b><small>JOGOS DO CLUBE</small><i><b style={{width:(own.length?done.length/own.length*100:0)+"%"}}/></i></div><ArrowRight size={19}/></button>;})}{!filtered.length&&<div className="sg-audit-empty"><Trophy size={28}/><h3>{comps.length?"Nenhuma competição encontrada":"Nenhuma competição confirmada"}</h3><p>{comps.length?"Use outro termo na busca para localizar uma competição.":"O calendário será preenchido quando a participação do clube for confirmada."}</p></div>}</div></div>
+ return <><section inert={!directory&&!!active} aria-hidden={!directory&&!!active} className="be-cups lo-office" data-sharingan-screen="competitions" aria-label="Competições do clube">
+   <header className="be-cup-tools">
+     <h2><Trophy size={20}/>Temporada {career.season}</h2>
+     <label className="be-search"><Search size={16}/><input aria-label="Buscar competição" placeholder="Torneio ou adversário" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+   </header>
+   <div className="be-cups-body">
+     <nav aria-label="Filtrar competições">
+       {([["all","Todas",catalog.length],["pending","Com jogos",catalog.filter(item=>item.upcoming).length],["draw","Sorteios",catalog.filter(item=>item.draw).length]] as const).map(([key,label,count])=>
+         <button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}<b>{count}</b></button>)}
+     </nav>
+     <div className="be-scroll" key={filter+query} tabIndex={0}>
+       {filtered.map(({key,title,draw,done,total,upcoming,rival})=><button key={key} className="cc-comp-card be-tournament" onClick={event=>{triggerRef.current=event.currentTarget;switchComp(key)}}>
+         <div><small>{draw?"Sorteio pendente":upcoming?upcoming.formatPhase??"Rodada "+upcoming.round:total?"Jogos disputados":"Aguardando calendário"}</small><h3>{title}</h3></div>
+         {upcoming&&rival?<div className="be-tournament-next"><Crest club={rival} size={28}/><span><b>{rival.name}</b><small>{upcoming.date.slice(5).split("-").reverse().join("/")} · {upcoming.home===career.clubId?"Casa":"Fora"}</small></span></div>:<span>Sem jogo marcado</span>}
+         <div className="be-played"><b>{done}/{total}</b><small>Jogos do clube</small></div>
+         <ArrowRight size={17}/>
+       </button>)}
+       {!filtered.length&&<div className="be-clear">
+         <h3>{comps.length?"Nenhuma competição encontrada":"Nenhuma competição confirmada"}</h3>
+         {(query||filter!=="all")&&<button onClick={()=>{setFilter("all");setQuery("")}}>Mostrar todas</button>}
+       </div>}
+     </div>
+   </div>
  </section>
  {!directory&&active&&typeof document!=="undefined"&&createPortal(<section className="cc-comp-screen sg-comp-detail" data-sharingan-screen="competition-detail" data-competition-screen={view??"overview"} role="dialog" aria-modal="true" aria-label={view?screenName:titleFor(id,rows)}>
  <header className="cc-comp-screen-head"><button ref={backRef} onClick={back} aria-label={view?"Voltar à competição":"Voltar às competições"}><ArrowLeft size={19}/> <span>Voltar</span></button><div><small>{titleFor(id,rows)} · {career.season}</small><h1>{view?screenName:titleFor(id,rows)}</h1></div><Trophy size={23}/></header>

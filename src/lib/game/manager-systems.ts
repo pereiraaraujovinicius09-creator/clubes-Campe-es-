@@ -1,3 +1,4 @@
+import {MAX_PLAYER_OVERALL} from "./player-economy";
 import type {CareerV2,Player,Pos} from "./career";
 import {seeded} from "./player-traits";
 export const clamp=(v:number,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -16,7 +17,7 @@ export function scoutRange(p:Player,reports:number,quality=65,potential=false):S
  const value=p.rating;const n=Math.max(0,reports);
  const margin=Math.max(2,Math.round((potential?13:10)*Math.pow(.66,n)*(1.2-clamp(quality/100)*.4)));
  const jitter=Math.round((seeded("scout-band:"+p.id+":"+potential)()-.5)*margin);
- return {low:clamp(value+jitter-margin,1,99),high:clamp(value+jitter+margin,1,99),confidence:Math.min(94,Math.round(25+n*19+quality*.12)),reports:n};
+ return {low:clamp(value+jitter-margin,1,MAX_PLAYER_OVERALL),high:clamp(value+jitter+margin,1,MAX_PLAYER_OVERALL),confidence:Math.min(94,Math.round(25+n*19+quality*.12)),reports:n};
 }
 export function scoutingIntel(c:CareerV2,p:Player,potential=false){const reports=(c.clubPlan?.missions??[]).filter(m=>m.playerId===p.id&&m.status==="ready").length;const quality=Math.max(45,...(c.staff??[]).map(s=>s.attributes.scouting));return scoutRange(p,reports,quality,potential);}
 export function playerIntel(c:CareerV2,p:Player,potential=false){if(p.clubId===c.clubId)return String(p.rating);const r=scoutingIntel(c,p,potential);return r.low+"–"+r.high;}

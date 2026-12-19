@@ -1,5 +1,5 @@
 /* Presentation only: keep the tested layout and scroll ownership unchanged. */
-:root{--ccx-bg:#0c0c0c;--ccx-surface:#1b1b1b;--ccx-raised:#292929;--ccx-line:#56156e;--ccx-ice:#ee89ff;--ccx-text:#f5f5f5;--ccx-muted:#bfbfbf;--ccx-warn:#e883ff;--ccx-urgent:#d06bff;--ccx-success:#f691ff;--ccx-radius:7px;--ccx-quick:110ms;--ccx-normal:220ms}
+:root{--ccx-bg:#0c0c0c;--ccx-surface:#1b1b1b;--ccx-raised:#292929;--ccx-line:#56156e;--ccx-ice:var(--be-sky);--ccx-text:#f5f5f5;--ccx-muted:#bfbfbf;--ccx-warn:#e883ff;--ccx-urgent:#d06bff;--ccx-success:var(--be-sky);--ccx-radius:7px;--ccx-quick:110ms;--ccx-normal:220ms}
 .ccx-boundary{display:contents}
 .cc86-frame{font-variant-numeric:tabular-nums;--ccx-scene:var(--ccx-ice)}
 .cc86-frame[data-mood=pressure]{--ccx-scene:var(--ccx-warn)}

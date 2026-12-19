@@ -17,6 +17,7 @@ import {AcademyTab} from "./academy-tab";
 import {Crest} from "./onboarding";
 type Props={career:CareerV2;update:(c:CareerV2)=>void};
 type View="plantel"|"escalacao"|"condicao"|"base";
+const normalizeName=(text:string)=>text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").trim();
 const positions=["GOL","DEF","MEI","ATA"] as const;
 export function FootballMetric({label,value,detail,tone}:{label:string;value:string|number;detail?:string;tone?:"good"|"bad"}){return <div className="fo-metric" data-tone={tone}><small>{label}</small><b>{value}</b>{detail&&<span>{detail}</span>}</div>;}
 export function FootballBar({value}:{value:number}){return <div className="fo-bar"><i style={{width:Math.max(0,Math.min(100,value))+"%"}}/></div>;}
@@ -24,7 +25,7 @@ const status=(p:Player,xi:Player[],eligible:Set<string>)=>p.injured?"Lesionado":
 export function SquadOffice({career:c,update,initialView="plantel",onViewChange,onMedical}:Props&{initialView?:View;onViewChange?:(view:View)=>void;onMedical?:()=>void}){
  const [view,setView]=useState<View>(initialView),[query,setQuery]=useState(""),[filter,setFilter]=useState<"all"|Pos>("all"),[sort,setSort]=useState<"pos"|"rating"|"energy"|"age">("pos"),[selected,setSelected]=useState<string|null>(null),[detail,setDetail]=useState<"perfil"|"atributos"|"contrato">("perfil"),[replacement,setReplacement]=useState("");
  const xi=matchEleven(c),eligible=new Set(eligiblePlayers(c).map(p=>p.id)),club=careerClub(c,c.clubId),energy=Math.round(xi.reduce((s,p)=>s+(p.energy??100),0)/Math.max(1,xi.length)),injured=c.squad.filter(p=>p.injured).length;
- const filtered=useMemo(()=>c.squad.filter(p=>(filter==="all"||p.pos===filter)&&p.name.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))).sort((a,b)=>sort==="energy"?(a.energy??100)-(b.energy??100):sort==="age"?a.age-b.age:sort==="rating"?b.rating-a.rating:positions.indexOf(a.pos)-positions.indexOf(b.pos)||b.rating-a.rating),[c.squad,filter,query,sort]);
+ const filtered=useMemo(()=>c.squad.filter(p=>(filter==="all"||p.pos===filter)&&normalizeName(p.name).includes(normalizeName(query))).sort((a,b)=>sort==="energy"?(a.energy??100)-(b.energy??100):sort==="age"?a.age-b.age:sort==="rating"?b.rating-a.rating:positions.indexOf(a.pos)-positions.indexOf(b.pos)||b.rating-a.rating),[c.squad,filter,query,sort]);
  const p=filtered.find(p=>p.id===selected)??filtered[0],starter=!!p&&xi.some(x=>x.id===p.id),replace=xi.find(x=>x.id===replacement)??xi.find(x=>x.pos===p?.pos)??xi[0];
  const choose=(id:string)=>{setSelected(id);setDetail("perfil");setReplacement("");};
  const switchView=(v:View)=>{if(onViewChange){onViewChange(v);return;}setView(v);setDetail("perfil");setReplacement("");};

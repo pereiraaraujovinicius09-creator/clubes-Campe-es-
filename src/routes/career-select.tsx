@@ -6,7 +6,7 @@ import "@/components/ui/console-layout.css";
 import "@/components/ui/aether-departments.css";
 import {AetherMark} from "@/components/ui/aether-brand";
 import { createFileRoute,useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { motion } from "motion/react";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 import { Shield } from "lucide-react";
@@ -30,6 +30,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/career-select")({
+  validateSearch:(s:Record<string,unknown>):{newCareer?:boolean} =>
+    s["newCareer"]===true||s["newCareer"]==="true"?{newCareer:true}:{},
   head: () => ({
     meta: [
       { title: "Clube Campeão World | Carreiras" },
@@ -155,6 +157,15 @@ export function CareerSelect() {
     } catch(error) { console.warn("Falha ao carregar mundo:",error); setCreating(false); toast.error("Não foi possível carregar a base oficial. Tente novamente."); } finally { setPickerLoading(false); }
   };
 
+  // Consume the launcher intent once. Closing the creator must return to the library.
+  const {newCareer}=Route.useSearch();
+  const started=useRef(false);
+  useEffect(()=>{
+    if(!ready||!newCareer||started.current)return;
+    started.current=true;
+    void openCreator();
+  },[ready,newCareer]);
+
   const refresh = () => setSlots(listSlots(user?.id ?? null));
 
   useEffect(() => {
@@ -219,7 +230,7 @@ export function CareerSelect() {
   };
 
   const handleRename = async (id: string) => {
-    if (!renameName.trim()) return toast.error("Informe um nome válido para a carreira.");
+    if (!renameName.trim()) {toast.error("Informe um nome válido para a carreira.");return;}
     try{const c=await getSlotDurable(id,user?.id??null);if(!c)throw Error("Carreira indisponível");await saveSlotCareer(id,user?.id??null,{...c,manager:renameName.trim()});}catch{toast.error("Não foi possível renomear a carreira.");return;}
     setOpenRename(null);
     setRenameName("");

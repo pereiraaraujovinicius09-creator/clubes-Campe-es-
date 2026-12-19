@@ -4,7 +4,7 @@ import "./aether-departments.css";
 import "@/components/aether/sharingan-shell.css";
 import "@/components/aether/matchday-departments.css";
 export function NexusDepartment({navigation,children,label}:{navigation:ReactNode;children:ReactNode;label:string}){
- return <div className="sg-department nx-department"><aside className="sg-department-rail nx-department-rail"><div className="sg-department-label"><AetherMark size={20}/><div><small>DEPARTAMENTO</small><b>{label}</b></div></div>{navigation}<div className="sg-department-end" aria-hidden="true"><i/><span>SHARINGAN</span></div></aside><div className="sg-department-body nx-department-content">{children}</div></div>;
+ return <div className="sg-department nx-department"><aside className="sg-department-rail nx-department-rail"><div className="sg-department-label"><AetherMark size={20}/><div><small>DEPARTAMENTO</small><b>{label}</b></div></div>{navigation}<div className="sg-department-end" aria-hidden="true"><i/><span>BLUE ECLIPSE</span></div></aside><div className="sg-department-body nx-department-content">{children}</div></div>;
 }
 export function NexusStat({label,value,detail}:{label:string;value:ReactNode;detail?:ReactNode}){
  return <div className="nx-stat ae-stat"><small>{label}</small><strong>{value}</strong>{detail!=null&&<span>{detail}</span>}</div>;

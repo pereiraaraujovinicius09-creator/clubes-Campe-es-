@@ -37,7 +37,7 @@ export function MatchSheet({initial,world,side,dispatch,onClose}:{initial:SheetV
  const title={plan:"Plano de jogo",individual:"Funções individuais",subs:"Substituições",field:"Escalação",stats:"Estatísticas",events:"Histórico de lances"}[view];
  const nav=(v:DraftView)=>{setView(v);setSelected(null);};
  return <div className="al-sheet-backdrop" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section className="al-sheet sg-match-sheet" data-sharingan-screen={"match-"+view} role="dialog" aria-modal="true" aria-label={title}>
- <header><div><small>SHARINGAN / {world.minute}′</small><h2>{title}</h2></div><button ref={closeRef} aria-label="Fechar painel" onClick={onClose}><X size={22}/></button></header>
+ <header><div><small>BLUE ECLIPSE / {world.minute}′</small><h2>{title}</h2></div><button ref={closeRef} aria-label="Fechar painel" onClick={onClose}><X size={22}/></button></header>
  {(view==="plan"||view==="individual"||view==="subs"||view==="field")&&<nav>{([["plan","Tática"],["individual","Funções"],["subs","Trocas"],["field","Campo"]] as const).map(([v,label])=><button key={v} aria-pressed={view===v} onClick={()=>nav(v)}>{label}</button>)}</nav>}
  <main className="al-sheet-body">
  {view==="plan"&&<PlanControls value={draft} change={setDraft}/>}

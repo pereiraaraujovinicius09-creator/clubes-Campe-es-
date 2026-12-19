@@ -40,8 +40,13 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
  <section className="sg-screen sg-tactics ft-tactics cc-command-career" data-aether-department="tactics" data-sharingan-screen="tactics">
   <header className="sg-top sg-tactics-head">
    <Crest club={club} size={23}/>
-   <div><small>ESTRATÉGIA / PRIMEIRA EQUIPE</small><h1>Seu plano de jogo</h1></div>
+   <div className="be-plan-label"><h1>Seu plano de jogo</h1><small>{xi.length}/11 titulares · {MENTALITY_LABEL[edited.mentality]}</small></div>
    <div className="ft-save-state" data-dirty={dirty} role="status">{dirty?"Não salvo":"Plano salvo"}</div>
+   <div className="be-plan-reset">
+    <button className="fo-action secondary" onClick={()=>setEdited({...DEFAULT_TACTICS,formation:career.formation,playerInstructions:{}})}><RotateCcw size={13}/> Restaurar</button>
+    <button className="fo-action secondary" onClick={()=>setEdited(structuredClone(original))}>Desfazer</button>
+
+   </div>
    <button className="sg-primary" onClick={apply}><Save size={14}/> Aplicar táticas</button>
   </header>
   <nav className="sg-work-nav" aria-label="Setores da tática">
@@ -50,15 +55,11 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
   <div className="sg-tactical-workspace">
    <div className="sg-tactical-desk">
     <section className="sg-pane ft-pitch-panel">
-     <div className="sg-pitch-heading">
-      <div><small>PLANO DE JOGO</small><h3>{edited.formation} · {MENTALITY_LABEL[edited.mentality]}</h3></div>
-      <span>{xi.length}/11 titulares</span>
-     </div>
      <div className="ft-field" aria-label="Campo tático">
       <div className="ft-field-lines"><i/><i/><i/><i/></div>
       {xi.map(x=>{
        const point=coords[x.id]??{x:50,y:50};
-       return <button key={x.id} className="ft-pitch-player" aria-label={"Instruções de "+x.name} aria-pressed={view==="individual"&&p?.id===x.id} style={{left:point.x+"%",top:point.y+"%"}} onClick={()=>{setSelected(x.id);setView("individual");}}><span>{x.rating}</span><b>{x.name.split(" ").at(-1)}</b></button>;
+       return <button key={x.id} className="ft-pitch-player" aria-label={"Instruções de "+x.name} aria-pressed={view==="individual"&&p?.id===x.id} style={{left:"clamp(23px, "+point.x+"%, 100% - 23px)",top:"clamp(15px, "+point.y+"%, 100% - 15px)"}} onClick={()=>{setSelected(x.id);setView("individual");}}><span>{x.rating}</span><b>{x.name.split(" ").at(-1)}</b></button>;
       })}
      </div>
      <div className="sg-formation">
@@ -79,11 +80,7 @@ export function TacticsTab({career,update,initialView="estrategia"}:Props&{initi
      {view==="individual" ? <IndividualControls players={xi} value={edited} change={setEdited} selected={p?.id} onSelect={setSelected}/> : null}</div>
     </section>
    </div>
-   <footer className="sg-tactical-footer">
-    <button className="fo-action secondary" onClick={()=>setEdited({...DEFAULT_TACTICS,formation:career.formation,playerInstructions:{}})}><RotateCcw size={13}/> Restaurar padrão</button>
-    <button className="fo-action secondary" onClick={()=>setEdited(structuredClone(original))}>Cancelar alterações</button>
-    <small>As alterações são aplicadas ao salvar.</small>
-   </footer>
+
   </div>
  </section>
  );

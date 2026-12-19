@@ -1,0 +1,438 @@
+/* Landscape space is shared by the utility bar, a single active view and the dock. */
+.sg-career-shell.cc86-frame[data-interface="blue-eclipse"] {
+  --cc86-bg: var(--be-night);
+  --cc86-surface: var(--be-panel);
+  --cc86-line: var(--be-rule);
+  --cc86-accent: var(--be-blue);
+  --cc86-text: var(--be-text);
+  --cc86-muted: var(--be-dim);
+  font-family: var(--be-body);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left) !important;
+}
+body .sg-career-shell.cc86-frame > .sg-career-header.cc86-top {
+  background: var(--be-night) !important;
+  border-bottom: 1px solid var(--be-rule) !important;
+  padding: 3px 1vw !important;
+  min-height: clamp(38px, 10.5dvh, 68px) !important;
+}
+.sg-career-shell .sg-career-header .cc86-identity {
+  gap: 9px;
+}
+.sg-career-shell .sg-career-header .cc86-identity b {
+  font: 700 clamp(16px, 4.5dvh, 24px)/1 var(--be-display);
+  letter-spacing: 0.015em;
+  color: white;
+}
+.sg-career-shell .sg-career-header .cc86-identity small {
+  color: var(--be-dim);
+  font-size: clamp(10px, 2.55dvh, 14px);
+}
+body .sg-career-shell .sg-career-header .sg-career-tools {
+  gap: 3px;
+}
+body .sg-career-shell .sg-career-header .sg-career-tools > :is(button, span) {
+  min-height: clamp(31px, 8.8dvh, 48px) !important;
+  min-width: clamp(30px, 4.2vw, 48px);
+  color: var(--be-dim) !important;
+  border: 1px solid transparent !important;
+  background: none !important;
+  padding: 0 0.6vw !important;
+  justify-content: center;
+  font-size: clamp(11px, 2.7dvh, 15px);
+}
+body
+  .sg-career-shell
+  .sg-career-header
+  .sg-career-tools
+  :is(.cc86-cash, button[aria-pressed="true"], button[aria-label="Todas as funções"]) {
+  color: var(--be-sky) !important;
+  background: var(--be-raised) !important;
+  border-color: var(--be-rule) !important;
+}
+body .sg-career-shell .sg-career-header .sg-career-tools span[data-save-state="error"] {
+  color: var(--be-danger) !important;
+}
+body .sg-career-shell .sg-career-header .sg-career-tools span[data-save-state="pending"] {
+  color: var(--be-gold) !important;
+}
+body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav {
+  padding: 0 0.75vw !important;
+  gap: 1px !important;
+  min-height: clamp(38px, 11dvh, 66px) !important;
+  background: var(--be-panel) !important;
+}
+body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav > button {
+  border: none !important;
+  border-radius: 0 !important;
+  color: var(--be-dim) !important;
+  font: 650 clamp(10px, 1.38vw, 16px)/1.15 var(--be-body) !important;
+}
+body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav > button[aria-current="page"] {
+  color: var(--be-blue) !important;
+  background: linear-gradient(180deg, #67ceff26, transparent) !important;
+  box-shadow: inset 0 3px var(--be-blue) !important;
+}
+body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav button svg {
+  color: inherit !important;
+}
+body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav button::before {
+  display: none !important;
+}
+body .sg-career-shell .sg-career-content.cc86-content {
+  background: var(--be-night) !important;
+}
+body .sg-career-shell .sg-career-content .ao-table :is(th, td) {
+  height: 25px;
+  line-height: 1.15;
+  font-size: 11px;
+}
+@media (max-width: 860px) {
+  body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav > button {
+    flex-direction: column !important;
+    gap: 2px !important;
+    padding: 3px 0 !important;
+  }
+  body .sg-career-shell .sg-career-nav.cc86-main-nav.cc-fc-nav {
+    min-height: 42px !important;
+  }
+}
+@media (max-width: 700px) {
+  body .sg-career-shell .sg-career-header .sg-career-tools > .cc86-date svg {
+    display: none;
+  }
+  body .sg-career-shell .sg-career-header .sg-career-tools > :is(button, span) {
+    padding: 0 3px !important;
+  }
+}
+
+/* Embedded forms share the controller height, even under the old mobile reset. */
+body
+  .sg-career-shell.cc86-frame
+  .cc86-content
+  :is(.be-search, .be-roster-tools, .be-cup-tools)
+  :is(input, select) {
+  margin: 0 !important;
+  outline-offset: -1px;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: clamp(30px, 8.5dvh, 46px) !important;
+  padding: 0 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--be-text) !important;
+  font: 500 clamp(11px, 2.9dvh, 16px)/1.25 var(--be-body) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+body
+  .sg-career-shell.cc86-frame
+  .cc86-content
+  :is(.be-hub, .be-directory)
+  button:not(.sg-primary, .be-expand, .be-more) {
+  border-radius: 0;
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-hub :is(.be-story, .be-standing) {
+  border-bottom: 1px solid var(--be-rule);
+}
+body
+  .sg-career-shell.cc86-frame
+  .cc86-content
+  .be-hub
+  :is(.be-shortcuts, .be-stats)
+  button
+  + button {
+  border-left: 1px solid var(--be-rule);
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-hub .be-focus nav [aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--be-blue);
+  background: #67ceff12;
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-hub .be-standing[data-own="true"] {
+  background: var(--be-active);
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-hub .be-match footer button:not(.sg-primary) {
+  border: 1px solid #5484b0;
+  border-radius: 6px;
+  background: var(--be-raised);
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-directory .sg-directory-grid button {
+  background: var(--be-raised);
+  border-radius: 6px;
+  border: 1px solid var(--be-rule);
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-directory > nav button[aria-pressed="true"] {
+  background: var(--be-blue);
+  border-radius: 5px;
+}
+body .sg-career-shell .sg-career-content .be-roster .sg-roster-list {
+  gap: 4px !important;
+  display: flex;
+  min-height: 0;
+}
+.be-roster-tools,
+.be-status-filter {
+  display: grid;
+  gap: 5px;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+}
+.be-roster-tools {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.92fr) minmax(0, 1fr);
+}
+.be-roster-tools > label,
+.be-roster-tools > select {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  padding-inline: 6px;
+  border: 1px solid var(--be-rule);
+  color: var(--be-dim);
+  background: var(--be-night);
+  border-radius: 5px;
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-roster-tools > select {
+  background: var(--be-night) !important;
+  border: 1px solid var(--be-rule) !important;
+  height: calc(clamp(30px, 8.5dvh, 46px) + 2px) !important;
+}
+.be-roster-tools select option {
+  color: white;
+  background: var(--be-panel);
+}
+.be-roster-tools label :is(select, input) {
+  flex: 1;
+  width: 100%;
+}
+.be-roster-tools label svg {
+  flex: none;
+}
+.be-roster-tools label button {
+  min-height: 26px;
+  padding: 0 2px;
+}
+.be-status-filter {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.be-roster .be-status-filter button {
+  height: clamp(29px, 7.8dvh, 42px);
+  min-height: 0;
+  padding: 1px 0;
+  font-size: clamp(10px, 1.3vw, 15px);
+  font-weight: 650;
+}
+.be-roster .be-status-filter button[aria-pressed="true"] {
+  background: var(--be-active);
+  border-color: var(--be-blue);
+  color: var(--be-sky);
+}
+body .sg-career-shell.cc86-frame .cc86-content .be-roster .fo-player-row.sg-roster-row {
+  min-height: clamp(39px, 10.7dvh, 62px) !important;
+  flex: none !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--be-rule) !important;
+  background: var(--be-panel) !important;
+}
+body
+  .sg-career-shell.cc86-frame
+  .cc86-content
+  .be-roster
+  .fo-player-row.sg-roster-row[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--be-blue) !important;
+  background: var(--be-active) !important;
+}
+body .sg-career-shell .be-roster .sg-row-energy i > b {
+  background: var(--be-blue) !important;
+}
+body .sg-career-shell .be-roster .sg-row-energy[data-energy="low"] i > b {
+  background: var(--be-gold) !important;
+}
+body .sg-career-shell .be-roster [data-tier="ouro"] strong,
+body .sg-career-shell .be-roster strong[data-tier="ouro"] {
+  color: var(--be-gold) !important;
+}
+body .sg-career-shell .be-roster .sg-player-header {
+  background: radial-gradient(ellipse at 0% 30%, #194f7c, transparent 90%), var(--be-panel);
+  padding: 6px;
+}
+body .sg-career-shell .be-roster .sg-player-header .sg-player-rating {
+  background: var(--be-night);
+}
+body .sg-career-shell .be-roster .sg-player-header .sg-player-rating > svg {
+  display: none;
+}
+body .sg-career-shell .be-roster .sg-player-header h2 {
+  font: 700 clamp(18px, 5dvh, 28px)/1.1 var(--be-display);
+}
+body .sg-career-shell .be-roster .sg-player-nav button {
+  min-height: 30px !important;
+}
+body
+  .sg-career-shell
+  .cc86-content
+  :is(.fo-metric, .fs-heading, .fo-info-line, .sg-player-nav, .fo-department-nav, .cc-simple-tabs) {
+  background: var(--be-panel) !important;
+  border-color: var(--be-rule) !important;
+}
+body .sg-career-shell .cc86-content .fo-metric {
+  background: var(--be-raised) !important;
+}
+@media (orientation: landscape) {
+  body
+    .sg-career-shell
+    .cc86-content
+    :is(
+      [data-market-view="central"],
+      [data-academy-view="resumo"],
+      [data-club-view="diretoria"],
+      [data-club-view="bux"]
+    )
+    > .sg-detail-heading {
+    display: none !important;
+  }
+  body .sg-career-shell .sg-detail-office .sg-department-rail .sg-department-end {
+    display: none !important;
+  }
+  body .sg-career-shell .sg-department.nx-department {
+    grid-template-columns: clamp(124px, 18.5vw, 236px) minmax(0, 1fr) !important;
+  }
+  body .sg-career-shell .sg-market .sg-dept-rating {
+    min-width: 54px !important;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  body .sg-career-shell .sg-dept .sg-dept-head h2 {
+    font: 700 clamp(16px, 4.8dvh, 25px)/1.12 var(--be-display) !important;
+  }
+  body .sg-career-shell .bx-office .nx-bux-overview {
+    display: none !important;
+  }
+  body .sg-career-shell .bx-office .bx-item {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  body .sg-career-shell .bx-office .bx-item > footer {
+    min-height: 33px;
+  }
+  body .sg-career-shell .bx-office .bx-item > header {
+    min-height: 28px;
+  }
+  body .sg-career-shell .bx-office .bx-symbol {
+    width: 30px;
+    height: 30px;
+  }
+  body .sg-career-shell .bx-office .bx-item-body {
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 720px) {
+  .be-roster-tools label > svg {
+    display: none;
+  }
+  .be-roster-tools > label {
+    padding: 0 2px;
+  }
+  .be-roster .be-status-filter button {
+    font-size: 10px;
+    letter-spacing: -0.25px;
+  }
+  .be-roster .sg-roster-columns {
+    font-size: 9px;
+  }
+}
+/* The formation control and pitch divide the space below the two toolbars. */
+body .sg-career-shell .cc86-content .ft-tactics.sg-tactics {
+  background: var(--be-night) !important;
+  padding: 2px !important;
+  gap: 4px;
+}
+.sg-tactics .sg-tactics-head .be-plan-label {
+  margin-right: auto;
+}
+.sg-tactics .sg-tactics-head .be-plan-reset {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+body .sg-career-shell .cc86-content .sg-tactics-head .be-plan-reset button {
+  width: auto !important;
+  min-height: 30px !important;
+  padding: 0 0.9vw !important;
+  background: var(--be-raised) !important;
+  color: var(--be-sky) !important;
+  border: 1px solid var(--be-rule) !important;
+  font-size: 11px !important;
+}
+body .sg-career-shell .cc86-content .sg-tactics-head .ft-save-state:not([data-dirty="true"]) {
+  color: var(--be-blue) !important;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-panel {
+  display: grid !important;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 4px;
+  min-height: 0 !important;
+  background: var(--be-panel) !important;
+  padding: 4px !important;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-panel .ft-field,
+body .sg-career-shell .cc86-content .tactical-editor .te-field {
+  background: repeating-linear-gradient(
+    90deg,
+    #15466a 0,
+    #15466a 12.5%,
+    #123d60 12.5%,
+    #123d60 25%
+  ) !important;
+  border: 1px solid #72a8c9 !important;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-panel .ft-field {
+  min-height: 0 !important;
+  height: 100% !important;
+  width: 100%;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-panel .ft-pitch-player {
+  height: 28px !important;
+  min-height: 0 !important;
+  width: 47px !important;
+  line-height: 1;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+  background: none !important;
+  border: 0 !important;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-player span {
+  width: 19px;
+  height: 19px;
+}
+body .sg-career-shell .cc86-content .sg-tactics .ft-pitch-player b {
+  font: 700 9px/1 var(--be-body);
+  max-width: 46px;
+}
+body .sg-career-shell .cc86-content .sg-tactics .sg-formation .ft-choice select {
+  margin: 0 !important;
+  height: 29px !important;
+  min-height: 0 !important;
+  padding: 0 6px !important;
+  color: var(--be-text) !important;
+  background: var(--be-raised) !important;
+  border: 1px solid var(--be-rule) !important;
+}
+@media (max-width: 735px) {
+  .sg-tactics .sg-tactics-head > .g-crest,
+  .sg-tactics .sg-tactics-head .be-plan-label small {
+    display: none !important;
+  }
+  .sg-tactics .sg-tactics-head .be-plan-label h1 {
+    font-size: 15px;
+  }
+}

@@ -1,0 +1,150 @@
+body .sg-career-shell .sg-newsroom.be-press {
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) !important;
+  gap: clamp(4px, 1.35dvh, 9px) !important;
+  padding: 4px !important;
+  color: var(--be-text);
+}
+.be-press > header,
+.be-press article header,
+.be-reader footer,
+.be-reader button,
+.be-no-news,
+.be-press h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.be-press > header > svg {
+  color: var(--be-blue);
+}
+.be-press > header > span,
+.be-reader small {
+  font: 600 clamp(10px, 1.2vw, 15px)/1.25 var(--be-body);
+  color: var(--be-dim);
+}
+body .sg-career-shell .be-press h2 {
+  font: 700 clamp(19px, 5.3dvh, 28px)/1 var(--be-display);
+  margin: 0;
+}
+.be-press .be-search {
+  margin-left: auto;
+  flex: 0 1 38%;
+}
+body .sg-career-shell .be-press > .sg-news-filters {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+body .sg-career-shell .be-press > .sg-news-filters button,
+.sg-career-shell .be-reader button {
+  border: 1px solid var(--be-rule) !important;
+  border-radius: 6px !important;
+  font: 600 clamp(11px, 1.35vw, 16px)/1.2 var(--be-body) !important;
+  background: var(--be-raised) !important;
+  color: var(--be-text) !important;
+  min-height: clamp(30px, 8.3dvh, 44px) !important;
+  padding: 4px !important;
+  min-width: 0;
+}
+body .sg-career-shell .be-press > .sg-news-filters button[aria-pressed="true"] {
+  background: var(--be-blue) !important;
+  color: var(--be-ink) !important;
+  font-weight: 750 !important;
+}
+.be-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
+  min-height: 0;
+  gap: 7px;
+}
+.be-reader aside {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body .sg-career-shell .be-reader aside button {
+  padding: 7px 9px !important;
+  width: 100%;
+  flex: none;
+  text-align: left;
+  justify-content: space-between;
+  min-height: clamp(44px, 12.6dvh, 66px) !important;
+}
+.be-reader aside button svg {
+  flex: none;
+  color: var(--be-sky);
+}
+.be-reader aside span {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.be-reader aside b {
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body .sg-career-shell .be-reader aside button[aria-pressed="true"] {
+  background: var(--be-active) !important;
+  box-shadow: inset 3px 0 var(--be-blue);
+  border-color: var(--be-blue) !important;
+}
+.be-reader aside button[aria-pressed="true"] small,
+.be-reader article header small {
+  color: var(--be-sky);
+}
+.be-reader article {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--be-panel);
+  border: 1px solid var(--be-rule);
+  border-radius: 8px;
+}
+.be-reader article header {
+  background:
+    linear-gradient(104deg, #051424fa, #05336099),
+    url("../../assets/career-stadium.jpg") center/cover,
+    #1687bd;
+  background-blend-mode: normal, luminosity;
+  min-height: clamp(65px, 19dvh, 135px);
+  padding: 9px 1.5vw;
+  gap: 12px;
+}
+body .sg-career-shell .be-reader h3 {
+  font: 700 clamp(19px, 5.6dvh, 32px)/1.05 var(--be-display);
+  margin: 3px 0 0;
+}
+.be-reader p {
+  margin: 0;
+  font: 470 clamp(12px, 1.55vw, 18px)/1.5 var(--be-body);
+  padding: 2dvh 1.5vw;
+  white-space: pre-line;
+}
+.be-reader footer {
+  justify-content: space-between;
+  padding: 4px 1.3vw;
+  border-top: 1px solid var(--be-rule);
+}
+body .sg-career-shell .be-reader footer button {
+  font-weight: 700 !important;
+  padding: 4px 10px !important;
+  color: var(--be-sky) !important;
+}
+.be-no-news {
+  justify-content: center;
+  flex-direction: column;
+  color: var(--be-dim);
+}
+@media (max-width: 680px) {
+  .be-press > header > span {
+    display: none;
+  }
+  body .sg-career-shell .be-press > .sg-news-filters button {
+    font-size: 10px !important;
+    padding: 0 !important;
+  }
+}

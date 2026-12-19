@@ -1,21 +1,151 @@
-import {ArrowRight,Plus,Play,Settings,Target,Shield} from "lucide-react";
-import {AetherMark} from "@/components/ui/aether-brand";
-import {Crest} from "@/components/game/onboarding";
-import {clubById} from "@/lib/game/clubs";
+import { ArrowRight, Plus, Play, Shield, FolderOpen, ChevronRight, Trophy } from "lucide-react";
+import { Crest } from "@/components/game/onboarding";
+import { clubById } from "@/lib/game/clubs";
 import "./sharingan-launcher.css";
-type Slot={id:string;clubName:string;manager:string;season:string|number;clubId?:string;division?:string;updatedAt?:string};
-export function StudioLauncher({slots,activeId,onOpen,onCreate,onSettings,onChallenges}:{slots:Slot[];activeId?:string;onOpen:(id?:string)=>void;onCreate:()=>void;onSettings:()=>void;onChallenges:()=>void}){
- const active=slots.find(s=>s.id===activeId)??slots[0];
- function crest(slot:Slot,size:number){if(slot.clubId){try{return <Crest club={clubById(slot.clubId)} size={size}/>;}catch{}}return <Shield size={size} aria-hidden="true"/>;}
- return <section className="sg-launcher" data-elite="launcher" data-studio="launcher" data-sharingan-screen="launcher">
- <header className="sg-launch-top"><div><small>SEU FUTEBOL. SEU LEGADO.</small><h1>Central do jogo</h1></div><span className="sg-launch-edition"><AetherMark size={23}/> SHARINGAN</span></header>
- <div className="sg-launch-body"><article className="sg-active"><div className="sg-active-kicker"><span>{active?"CARREIRA ATIVA":"NOVA JORNADA"}</span><span>01 / COMANDO</span></div>
- <div className="sg-active-identity"><div className="sg-active-crest">{active?crest(active,64):<AetherMark size={64}/>}</div><div><h2>{active?active.clubName:"Seu próximo capítulo"}</h2><p>{active?active.manager:"Técnico, presidente ou ambos."}</p></div></div>
- <div className="sg-active-metrics"><div><small>TEMPORADA</small><strong>{active?.season??"—"}</strong></div><div><small>DIVISÃO</small><strong>{active?.division?("Série "+active.division):"—"}</strong></div></div>
- <button className="sg-action sg-action-primary" onClick={()=>active?onOpen(active.id):onCreate()}>{active?<Play size={18}/>:<Plus size={18}/>}<span>{active?"Continuar carreira":"Começar carreira"}</span><ArrowRight size={17}/></button></article>
- <section className="sg-saves"><header><div><small>ARQUIVO</small><h2>Minhas carreiras</h2></div><span>{slots.length}</span></header>
- <div className="sg-save-scroll">{slots.map((slot,i)=><button key={slot.id} className="sg-save-row" aria-current={slot.id===active?.id?"true":undefined} aria-label={String(i+1).padStart(2,"0")+" "+slot.clubName+" · "+slot.manager+" · Temporada "+slot.season} onClick={()=>onOpen(slot.id)}><span className="sg-save-index">{String(i+1).padStart(2,"0")}</span>{crest(slot,32)}<span className="sg-save-label"><b>{slot.clubName}</b><small>{slot.manager} · Temporada {slot.season}</small></span><ArrowRight size={15}/></button>)}{!slots.length&&<div className="sg-empty"><Shield size={26}/><p>Nenhuma carreira salva.</p><small>Comece uma nova história.</small></div>}</div>
- <button className="sg-action" onClick={onCreate}><Plus size={17}/><span>Nova carreira</span><ArrowRight size={15}/></button></section></div>
- <footer className="sg-launch-bottom"><button className="sg-action" onClick={onChallenges}><Target size={17}/><span>Desafios diários</span></button><button className="sg-action" onClick={onSettings}><Settings size={17}/><span>Configurações</span></button></footer>
- </section>;
+
+type Slot = {
+  id: string;
+  clubName: string;
+  manager: string;
+  season: string | number;
+  clubId?: string;
+  division?: string;
+  updatedAt?: string;
+};
+type Props = {
+  slots: Slot[];
+  activeId?: string | undefined;
+  onOpen: (id?: string) => void;
+  onCreate: () => void;
+  onSettings?: () => void;
+  onChallenges?: () => void;
+  onManage?: () => void;
+};
+
+function Emblem({ slot, size }: { slot: Slot; size: number }) {
+  const club = slot.clubId ? clubById(slot.clubId) : null;
+  return club && club.id === slot.clubId ? (
+    <Crest club={club} size={size} />
+  ) : (
+    <Shield size={size} aria-hidden="true" />
+  );
+}
+
+export function StudioLauncher({ slots, activeId, onOpen, onCreate, onManage }: Props) {
+  const active = slots.find((s) => s.id === activeId) ?? slots[0];
+  return (
+    <section
+      className="be-start"
+      data-studio="launcher"
+      data-sharingan-screen="launcher"
+      aria-label="Início"
+    >
+      <div className="be-night-game" aria-hidden="true" />
+      <div className="be-lead">
+        <div className="be-kicker">
+          <i /> {active ? "Carreira ativa" : "Modo carreira"}
+        </div>
+        {active ? (
+          <>
+            <div className="be-next-save">
+              <Emblem slot={active} size={76} />
+              <h1 title={active.clubName}>{active.clubName}</h1>
+            </div>
+            <p className="be-clip">
+              {active.manager} <span>·</span> {active.season}
+              {active.division && "  /  Série " + active.division}
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>
+              Club
+              <br />
+              <em>Champions</em>
+            </h1>
+            <p>Assuma o clube como treinador, presidente ou ambos.</p>
+          </>
+        )}
+        <div className="be-start-actions">
+          <button className="be-play" onClick={() => (active ? onOpen(active.id) : onCreate())}>
+            {active ? <Play size={17} fill="currentColor" /> : <Plus size={20} />}
+            {active ? "Continuar carreira" : "Começar carreira"}
+            <ArrowRight size={19} />
+          </button>
+          {active && (
+            <button onClick={onCreate}>
+              <Plus size={18} />
+              Nova carreira
+            </button>
+          )}
+        </div>
+      </div>
+      {active ? (
+        <aside className="be-saved">
+          <header>
+            <FolderOpen size={16} />
+            <h2>Minhas carreiras</h2>
+            <span>{slots.length}</span>
+          </header>
+          <div className="be-scroll">
+            {slots.map((slot, i) => (
+              <button
+                key={slot.id}
+                aria-current={slot.id === active.id || undefined}
+                aria-label={
+                  String(i + 1).padStart(2, "0") +
+                  " " +
+                  slot.clubName +
+                  " · " +
+                  slot.manager +
+                  " · Temporada " +
+                  slot.season
+                }
+                onClick={() => onOpen(slot.id)}
+              >
+                <Emblem slot={slot} size={32} />
+                <span>
+                  <b className="be-clip">{slot.clubName}</b>
+                  <small className="be-clip">
+                    {slot.manager} · {slot.season}
+                  </small>
+                </span>
+                <ChevronRight size={17} />
+              </button>
+            ))}
+          </div>
+          {onManage && (
+            <button className="be-manage" onClick={onManage}>
+              Gerenciar carreiras <ArrowRight size={16} />
+            </button>
+          )}
+        </aside>
+      ) : (
+        <div className="be-orbit" aria-hidden="true">
+          <svg viewBox="0 0 320 320" fill="none" stroke="currentColor">
+            <circle cx="160" cy="160" r="156" strokeDasharray="1 6" />
+            <circle cx="160" cy="160" r="136" opacity=".4" />
+            <path d="M55 246A136 136 0 0 1 251 59" strokeWidth="5" />
+            <path d="M240 48a137 137 0 0 1 29 195" strokeDasharray="4 5" strokeWidth="9" />
+            <path
+              d="M50 92h220l-12 98-98 71-98-71Z"
+              fill="#0a284a"
+              fillOpacity=".8"
+              strokeWidth="3"
+            />
+            <path d="m65 106 10 75 85 62 85-62 10-75" opacity=".5" />
+            {[130, 160, 190].map((x, i) => (
+              <path
+                key={x}
+                transform={"translate(" + x + " " + (i === 1 ? 68 : 73) + ")"}
+                d="M0-11 3-3 12-3 5 2 8 11 0 6-8 11-5 2-12-3-3-3Z"
+                fill="currentColor"
+              />
+            ))}
+          </svg>
+          <Trophy strokeWidth={1.4} />
+        </div>
+      )}
+    </section>
+  );
 }

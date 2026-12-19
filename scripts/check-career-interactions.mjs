@@ -32,13 +32,25 @@ await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
 await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
 async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>height+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));const frame=await page.locator(".cc86-frame").evaluate(el=>({scroll:el.scrollTop,body:document.scrollingElement.scrollTop,rect:el.getBoundingClientRect().toJSON(),nav:el.querySelector(".cc86-main-nav").getBoundingClientRect().toJSON()}));if(frame.scroll!==0||frame.body!==0||Math.abs(frame.rect.height-height)>2||frame.nav.top<box.y+box.height-3)throw Error("Fixed viewport failed "+JSON.stringify(frame));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+width+"x"+height+"-"+label+".png"});}
-async function sharinganAccent(selector){const el=page.locator(selector).first();await el.waitFor({state:"visible"});const color=await el.evaluate(e=>getComputedStyle(e).backgroundColor);if(color!=="rgb(240, 82, 101)")throw Error("Legacy accent on "+selector+": "+color);}
+async function blueEclipseAccent(selector){const el=page.locator(selector).first();await el.waitFor({state:"visible"});const color=await el.evaluate(e=>getComputedStyle(e).backgroundColor);if(color!=="rgb(103, 206, 255)")throw Error("Legacy accent on "+selector+": "+color);}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
 await go("Notícias",".sg-newsroom","news");
+const newsSearch=page.getByRole("textbox",{name:"Buscar notícia"});
+await newsSearch.fill("zz-test-no-match");
+await page.getByText("Nenhuma notícia encontrada.",{exact:true}).waitFor();
+await newsSearch.fill("");
+await page.locator(".be-reader aside button").first().waitFor();
 await page.locator(".sg-news-filters").getByRole("button",{name:"Resultados",exact:true}).click();
-await go("Elenco",".fo-squad","squad");await sharinganAccent(".fo-department-nav button[aria-selected=true]");
+await go("Elenco",".fo-squad","squad");await blueEclipseAccent(".fo-department-nav button[aria-selected=true]");
 async function footballGeometry(child,parent){const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<14)throw Error("Football clipped "+child+" "+JSON.stringify({a,b}));}
 await footballGeometry(".fo-player-row",".fo-player-list");
+const statusFilter=page.getByRole("navigation",{name:"Disponibilidade"});
+for (const [label,status] of [["Titulares","Titular"],["Reservas","Reserva"]]){
+  await statusFilter.getByRole("button",{name:label,exact:true}).click();
+  const labels = await page.locator(".fo-player-list [data-player-status]").evaluateAll(rows=>rows.map(row=>row.dataset.playerStatus));
+  if(!labels.length||labels.some(value=>value!==status))throw Error("Incorrect player filter "+label);
+}
+await statusFilter.getByRole("button",{name:"Todos",exact:true}).click();
 const roster=page.locator(".fo-player-list");const before=await top.boundingBox();const metrics=await roster.evaluate(el=>({height:el.clientHeight,scrollHeight:el.scrollHeight,overflow:getComputedStyle(el).overflowY,children:el.children.length}));if(metrics.scrollHeight<=metrics.height||metrics.overflow!=="auto")throw Error("Roster has no independent scrollport "+JSON.stringify(metrics));await roster.hover();await page.mouse.wheel(0,600);await page.waitForFunction(()=>document.querySelector(".fo-player-list").scrollTop>0,{},{timeout:2500}).catch(()=>{throw Error("Roster wheel failed "+JSON.stringify(metrics))});const after=await top.boundingBox();const outer=await page.locator(".cc86-content").evaluate(el=>({main:el.scrollTop,stage:el.parentElement.scrollTop,body:document.scrollingElement.scrollTop}));if(!before||!after||Math.abs(before.y-after.y)>1||Object.values(outer).some(v=>v!==0))throw Error("Roster scroll moved the navigation "+JSON.stringify({before,after,outer,metrics}));await roster.evaluate(el=>el.scrollTop=0);
 await page.locator(".fo-tabs").getByRole("tab",{name:"Atributos"}).click();
 await page.locator(".fo-department-nav").getByRole("tab",{name:"Escalação",exact:true}).click();await verify("lineup",".fo-squad");
@@ -61,6 +73,12 @@ await go("Transferências",".mx-office","market");
 await overviewGeometry("market");
 async function checkDepartment(){const r=await page.locator(".nx-department").evaluate(el=>({outer:el.getBoundingClientRect().toJSON(),rail:el.querySelector(".nx-department-rail").getBoundingClientRect().toJSON(),content:el.querySelector(".nx-department-content").getBoundingClientRect().toJSON()}));if(r.rail.width<80||r.content.width<r.outer.width*.65||r.rail.right>r.content.left||r.content.bottom>r.outer.bottom+2)throw Error("Nexus department geometry "+JSON.stringify(r));}
 await checkDepartment();
+const attackers=page.locator(".be-sector-grid").getByRole("button",{name:/Atacantes/});
+const total=Number(await attackers.locator("strong").innerText());
+await attackers.click();
+const filteredCount=Number((await page.locator(".mc-search-meta span").innerText()).split(" ")[0]);
+if(filteredCount!==total||await page.locator(".mc-search-meta select").inputValue()!=="ATA")throw Error("Budget filter and striker count disagree");
+await page.locator(".mx-nav").getByRole("button",{name:"Central",exact:true}).click();
 await page.locator('[data-sharingan-screen="market"] .sg-market-command').getByRole("button",{name:/Encontrar reforços/}).click();await verify("market-search",".mx-office");
 async function marketControl(sel,parent){const a=await page.locator(sel).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.y<b.y-2||a.y+a.height>b.y+b.height+2||a.height<15)throw Error("Market control clipped "+sel+" "+JSON.stringify({a,b}));}
 await marketControl(".mc-pane-footer .mx-action",".mc-pane:nth-child(2)");
@@ -68,7 +86,7 @@ await marketControl(".mx-results .mx-row",".mc-pane:first-child .mc-pane-scroll"
 await page.getByRole("button",{name:"Filtros de mercado",exact:true}).click();
 await page.getByRole("dialog",{name:"Filtros de mercado"}).getByRole("button",{name:"Aplicar filtros"}).click();
 await page.getByRole("button",{name:"Fazer proposta",exact:true}).click();
-await verify("market-wizard",".mc-office");await sharinganAccent(".mc-pane-footer .mx-action:not(.secondary)");await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
+await verify("market-wizard",".mc-office");await blueEclipseAccent(".mc-pane-footer .mx-action:not(.secondary)");await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:/Avançar para contrato/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:/Revisar acordo/}).click();await marketControl(".mc-pane-footer .mx-action",".mc-pane:first-child");
 await page.getByRole("button",{name:"Voltar",exact:true}).click();
@@ -84,7 +102,7 @@ await page.locator(".ao-nav").getByRole("button",{name:"Atletas",exact:true}).cl
 await inPane(".ao-roster .ao-athlete-row",".ao-roster .ac-pane-scroll");
 await inPane(".ac-pane-footer .ao-action",".ao-roster .ac-pane:nth-child(2)");
 await page.locator(".ao-roster").getByRole("button",{name:"Evolução",exact:true}).click();
-await page.locator(".ao-nav").getByRole("button",{name:"Treino e CT",exact:true}).click();await verify("academy-training",".ao-office");await sharinganAccent(".ao-choices button[aria-pressed=true]");
+await page.locator(".ao-nav").getByRole("button",{name:"Treino e CT",exact:true}).click();await verify("academy-training",".ao-office");await blueEclipseAccent(".ao-choices button[aria-pressed=true]");
 await inPane("select[aria-label=Intensidade]",".ac-pane:first-child .ac-pane-scroll");
 await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
 await page.locator(".ao-nav").getByRole("button",{name:"Olheiros",exact:true}).click();await verify("academy-scouts",".ao-office");
@@ -97,6 +115,10 @@ await page.locator(".ao-nav").getByRole("button",{name:"Promoção",exact:true})
 await inPane(".ac-pane-footer .ao-action",".ac-pane:nth-child(2)");
 
 await go("Temporada","[data-sharingan-screen=season]","season");await overviewGeometry("season");
+const fixturesMenu=page.getByRole("navigation",{name:"Partidas do clube"});
+await fixturesMenu.getByRole("button",{name:"Resultados"}).click();
+await page.locator(".be-games .be-scroll").getByText("Nenhum jogo disputado.",{exact:true}).waitFor();
+await fixturesMenu.getByRole("button",{name:"Próximos jogos"}).click();
 await page.getByRole("button",{name:"Calendário",exact:true}).click();await verify("calendar",".cc-console-calendar");
 const calendar=page.locator(".sc-month-grid");await calendar.waitFor();
 async function checkMonth(){const r=await calendar.evaluate(el=>{const a=el.getBoundingClientRect();const days=[...el.querySelectorAll(".sc-day:not(:disabled)")];return {count:days.length,visible:days.filter(x=>{const b=x.getBoundingClientRect();return b.top>=a.top-1&&b.bottom<=a.bottom+1&&b.height>=17}).length,height:a.height}});if(r.count<28||r.visible!==r.count)throw Error("Calendar clipped: "+JSON.stringify(r));}
@@ -145,7 +167,7 @@ await page.getByRole("button",{name:"Abrir calendário",exact:true}).click();awa
 await go("Central",".sg-career-hub","home");
 for(const selector of [".sg-fixture",".sg-focus",".sg-hub-indicators",".sg-hub-shortcuts",".sg-directory"]){const pane=await page.locator(selector).boundingBox(),hub=await page.locator("[data-elite=career]").boundingBox();if(!pane||!hub||pane.height<28||pane.x<hub.x-1||pane.y<hub.y-1||pane.y+pane.height>hub.y+hub.height+1||pane.x+pane.width>hub.x+hub.width+1)throw Error("Nexus panel clipped "+selector+" "+JSON.stringify({pane,hub}));}
 const action=await page.locator(".sg-fixture .sg-primary").boundingBox(),command=await page.locator(".sg-fixture").boundingBox();if(!action||!command||action.height<28||action.y<command.y||action.y+action.height>command.y+command.height+1)throw Error("Primary action clipped");
-await page.locator(".sg-directory").waitFor();await page.getByRole("textbox",{name:"Buscar função na central"}).fill("seleções nacionais");await page.locator(".sg-directory-grid").getByRole("button",{name:/Seleções nacionais/}).click();await verify("national-empty",".ccw-national-fit");const nat=page.locator(".ccw-national-fit");for(const selector of [".md26-national-head","nav",".md26-national-body","footer"]){const a=await nat.locator(selector).boundingBox(),b=await nat.boundingBox();if(!a||!b||a.y<b.y-1||a.y+a.height>b.y+b.height+1||a.x<b.x-1||a.x+a.width>b.x+b.width+1)throw Error("National panel cut "+selector+JSON.stringify({a,b}));}await top.getByRole("button",{name:"Central",exact:true}).click();await verify("all-functions",".sg-career-hub");await page.getByRole("textbox",{name:"Buscar função na central"}).fill("logística");await page.locator(".sg-directory-grid").getByRole("button",{name:/Logística/}).click();await page.getByRole("button",{name:"Logística",exact:true}).waitFor();if(await page.getByRole("button",{name:"Logística",exact:true}).getAttribute("aria-pressed")!=="true")throw Error("Direct mechanic navigation failed");await verify("operations-travel",".sg-admin-operations");const ops=page.locator(".sg-admin-operations");const travel=await ops.locator(".sg-ops-grid").evaluate(el=>({root:el.getBoundingClientRect().toJSON(),panes:[...el.children].map(p=>p.getBoundingClientRect().toJSON())}));if(travel.panes.length!==2||travel.panes.some(p=>p.width<travel.root.width*.35||p.bottom>travel.root.bottom+2||p.height<65))throw Error("Operations workspace clipped "+JSON.stringify(travel));for(const [label,heading] of [["Observação","Dossiês de atletas"],["Imprensa e TV","Direitos de transmissão"],["Federações","Inscrição e histórico"]]){await ops.getByRole("button",{name:label,exact:true}).click();await ops.getByRole("heading",{name:heading,exact:true}).waitFor();await verify("operations-"+label.replaceAll(/[^a-zA-Z]/g,""),".sg-admin-operations");}await sharinganAccent(".sg-admin-operations nav button[aria-pressed=true]");
+await page.locator(".sg-directory").waitFor();await page.getByRole("textbox",{name:"Buscar função na central"}).fill("seleções nacionais");await page.locator(".sg-directory-grid").getByRole("button",{name:/Seleções nacionais/}).click();await verify("national-empty",".ccw-national-fit");const nat=page.locator(".ccw-national-fit");for(const selector of [".md26-national-head","nav",".md26-national-body","footer"]){const a=await nat.locator(selector).boundingBox(),b=await nat.boundingBox();if(!a||!b||a.y<b.y-1||a.y+a.height>b.y+b.height+1||a.x<b.x-1||a.x+a.width>b.x+b.width+1)throw Error("National panel cut "+selector+JSON.stringify({a,b}));}await top.getByRole("button",{name:"Central",exact:true}).click();await verify("all-functions",".sg-career-hub");await page.getByRole("textbox",{name:"Buscar função na central"}).fill("logística");await page.locator(".sg-directory-grid").getByRole("button",{name:/Logística/}).click();await page.getByRole("button",{name:"Logística",exact:true}).waitFor();if(await page.getByRole("button",{name:"Logística",exact:true}).getAttribute("aria-pressed")!=="true")throw Error("Direct mechanic navigation failed");await verify("operations-travel",".sg-admin-operations");const ops=page.locator(".sg-admin-operations");const travel=await ops.locator(".sg-ops-grid").evaluate(el=>({root:el.getBoundingClientRect().toJSON(),panes:[...el.children].map(p=>p.getBoundingClientRect().toJSON())}));if(travel.panes.length!==2||travel.panes.some(p=>p.width<travel.root.width*.35||p.bottom>travel.root.bottom+2||p.height<65))throw Error("Operations workspace clipped "+JSON.stringify(travel));for(const [label,heading] of [["Observação","Dossiês de atletas"],["Imprensa e TV","Direitos de transmissão"],["Federações","Inscrição e histórico"]]){await ops.getByRole("button",{name:label,exact:true}).click();await ops.getByRole("heading",{name:heading,exact:true}).waitFor();await verify("operations-"+label.replaceAll(/[^a-zA-Z]/g,""),".sg-admin-operations");}await blueEclipseAccent(".sg-admin-operations nav button[aria-pressed=true]");
 await top.getByRole("button",{name:"Central",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Mercado de treinadores");
 await page.locator(".sg-directory-grid").getByRole("button",{name:/Mercado de treinadores/}).click();
@@ -162,7 +184,7 @@ await verify("strategy-main",".sg-heritage-strategy");
 const strategy=page.locator(".sg-heritage-strategy");
 for(const label of ["Relações","Gabinete de crise","DNA do clube","Legado","Simulador"]){await strategy.getByRole("button",{name:label,exact:true}).click();await verify("strategy-"+label.replace(/[^a-zA-Z]/g,""),".sg-heritage-strategy");}
 await top.getByRole("button",{name:"Central",exact:true}).click();
-await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Departamento médico");await page.locator(".sg-directory-grid").getByRole("button",{name:/Departamento médico/}).click();await page.locator(".cm-office[data-club-view=medico]").waitFor();await page.getByRole("button",{name:"Todas as funções"}).click();await verify("all-functions-return",".sg-career-hub");await page.getByRole("textbox",{name:"Buscar função na central"}).fill("bolas paradas");await page.locator(".sg-directory-grid").getByRole("button",{name:/Bolas paradas/}).click();await page.getByRole("switch",{name:"Preparação automática"}).waitFor();if(await page.getByRole("switch",{name:"Preparação automática"}).getAttribute("aria-checked")!=="true")throw Error("Routine preparation not delegated by default");await verify("setpieces",".ft-tactics");
+await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Departamento médico");await page.locator(".sg-directory-grid").getByRole("button",{name:/Departamento médico/}).click();await page.locator(".cm-office[data-club-view=medico]").waitFor();await page.getByRole("button",{name:"Todas as funções"}).click();await verify("all-functions",".be-directory[data-full=true]");await page.getByRole("textbox",{name:"Buscar função do jogo"}).fill("bolas paradas");await page.locator(".sg-directory-grid").getByRole("button",{name:/Bolas paradas/}).click();await page.getByRole("switch",{name:"Preparação automática"}).waitFor();if(await page.getByRole("switch",{name:"Preparação automática"}).getAttribute("aria-checked")!=="true")throw Error("Routine preparation not delegated by default");await verify("setpieces",".ft-tactics");
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
 await page.locator("[data-sharingan-screen=settings]").waitFor();
@@ -193,6 +215,12 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
  const inside=async(child,parent,label)=>{const a=await page.locator(child).first().boundingBox(),b=await page.locator(parent).first().boundingBox();if(!a||!b||a.width<=0||a.height<=0||a.x<b.x-2||a.y<b.y-2||a.x+a.width>b.x+b.width+2||a.y+a.height>b.y+b.height+2)throw Error(label+" clipped "+JSON.stringify({a,b,width,height}));};
  for(const child of [".sg-fixture",".sg-fixture footer",".sg-directory",".sg-hub-indicators",".sg-focus",".sg-hub-shortcuts"])await inside(child,".sg-career-hub","Dashboard "+child);
  await page.screenshot({path:"/tmp/ccw-layout-screens/dashboard-"+width+"x"+height+".png"});
+ for(const [tab,link] of [["Agenda","Abrir calendário"],["Tabela","Todas as competições"]]){
+   await page.locator(".be-focus").getByRole("button",{name:tab,exact:true}).click();
+   await page.locator(".be-focus").getByRole("button",{name:link,exact:true}).waitFor({state:"attached"});
+   await inside(".be-focus nav", ".sg-directory",tab);
+ }
+ await page.locator(".be-focus").getByRole("button",{name:/Hoje/}).click();
  await page.getByRole("textbox",{name:"Buscar função na central"}).fill("seleções nacionais");
  await page.locator(".sg-directory-grid").getByRole("button",{name:/Seleções nacionais/}).click();
  const nat=page.locator(".ccw-national-fit");await nat.waitFor();

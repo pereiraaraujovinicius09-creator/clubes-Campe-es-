@@ -1,0 +1,186 @@
+/* Shared dimensions keep the primary actions in reach on a short phone. */
+body .sg-career-shell :is(.be-season, .be-scout) .be-office-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 7px !important;
+}
+body .sg-career-shell .be-season .be-office-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) !important;
+}
+body .sg-career-shell .be-office-grid > .sg-dept-pane {
+  display: grid !important;
+  background: var(--be-panel);
+  border: 1px solid var(--be-rule);
+  min-width: 0;
+  overflow: hidden;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(4px, 1.5dvh, 10px) !important;
+  gap: clamp(4px, 1.35dvh, 9px) !important;
+  border-radius: 9px;
+  font: 600 clamp(11px, 1.35vw, 17px)/1.16 var(--be-body);
+}
+body .sg-career-shell .be-office-grid button {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  padding: 3px 7px;
+  color: var(--be-text);
+  border: 1px solid var(--be-rule);
+  background: var(--be-raised);
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 5px;
+}
+body .sg-career-shell .be-office-grid button:hover {
+  border-color: var(--be-sky);
+}
+body .sg-career-shell .be-office-grid button:is(.be-scout-search, [aria-pressed="true"]) {
+  background: var(--be-blue) !important;
+  color: var(--be-ink) !important;
+  border-color: transparent;
+  font-weight: 700;
+}
+body .sg-career-shell .be-office-grid h3 {
+  font: 700 clamp(15px, 4.3dvh, 23px)/1.08 var(--be-display);
+  margin: 0;
+}
+body .sg-career-shell .be-office-grid small {
+  color: var(--be-dim);
+  font: 500 clamp(10px, 1.2vw, 15px)/1.2 var(--be-body);
+}
+body .sg-career-shell .be-office-grid .be-scroll {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+body .sg-career-shell .be-office-grid .be-scroll button {
+  width: 100%;
+  flex: none;
+  min-height: clamp(36px, 10dvh, 54px);
+  text-align: left;
+}
+.be-office-grid .be-scroll button > span:has(small) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+.be-office-grid .be-scroll :is(small, b) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.be-office-grid .be-scroll strong {
+  white-space: nowrap;
+  color: var(--be-sky);
+}
+body .sg-career-shell .be-office-grid .be-positions {
+  grid-template-rows: minmax(31px, 1fr) auto minmax(66px, 2.4fr) minmax(30px, 0.9fr) !important;
+}
+.be-scout-search > span,
+.be-market-links b {
+  margin-left: auto;
+}
+.be-sector-grid,
+.be-market-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.be-sector-grid {
+  grid-template-rows: 1fr 1fr;
+}
+body .sg-career-shell .be-sector-grid button {
+  justify-content: space-between;
+  background: linear-gradient(102deg, var(--be-raised), var(--be-active));
+}
+.be-sector-grid strong {
+  font: 700 clamp(17px, 4.6dvh, 24px)/1 var(--be-display);
+  color: var(--be-blue);
+}
+.be-market-links b {
+  color: var(--be-sky);
+}
+body .sg-career-shell .be-office-grid .be-radar {
+  grid-template-rows: auto minmax(0, 1fr) auto !important;
+}
+.be-radar button > span:first-child {
+  font: 700 clamp(14px, 3.8dvh, 21px)/1 var(--be-display);
+  color: var(--be-blue);
+  white-space: nowrap;
+}
+body .sg-career-shell .be-office-grid .be-games {
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+.be-games > nav {
+  display: flex;
+  gap: 5px;
+}
+body .sg-career-shell .be-games > nav button {
+  flex: auto;
+  justify-content: center;
+  min-height: clamp(30px, 8dvh, 44px);
+  padding: 3px 4px;
+}
+.be-games time {
+  font-variant-numeric: tabular-nums;
+  color: var(--be-sky);
+}
+body .sg-career-shell .be-office-grid .be-campaign {
+  grid-template-rows: minmax(57px, 1.85fr) repeat(3, minmax(29px, 1fr)) !important;
+}
+.be-campaign > div {
+  background:
+    linear-gradient(95deg, #031932f5, #0b3663b9),
+    url("../../assets/career-stadium.jpg") center/cover,
+    #075396;
+  background-blend-mode: normal, luminosity;
+  display: grid;
+  align-content: center;
+  gap: 1.1dvh;
+  padding: 6px 10px;
+  border-radius: 5px;
+}
+.be-campaign > div > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.be-campaign progress {
+  height: 6px;
+  width: 100%;
+  accent-color: var(--be-blue);
+}
+.be-campaign button span {
+  flex: 1;
+  text-align: left;
+}
+.be-campaign button svg:first-child {
+  color: var(--be-blue);
+}
+@media (max-width: 800px) {
+  .be-market-links svg,
+  .be-games nav svg,
+  .be-radar .be-scroll svg {
+    display: none;
+  }
+  body .sg-career-shell .be-office-grid button {
+    padding: 3px 5px;
+    gap: 4px;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 700px) {
+  body .sg-career-shell .sg-department.nx-department .sg-department-label {
+    display: none !important;
+  }
+  body .sg-career-shell .sg-market-detail .sg-department-rail > .mx-nav {
+    grid-row: 1 / -1 !important;
+    max-height: 100% !important;
+  }
+}

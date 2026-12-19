@@ -78,7 +78,7 @@ export function AuthPage() {
 
   return (
     <main className="sg-access" data-sharingan-screen="access" data-aether="access">
-      <header className="sg-access-top"><AetherMark size={24}/><b>CLUB CHAMPIONS <small>SHARINGAN</small></b><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo</button></header>
+      <header className="sg-access-top"><AetherMark size={24}/><b>CLUB CHAMPIONS <small>BLUE ECLIPSE</small></b><button type="button" onClick={()=>void navigate({to:"/"})}>Voltar ao jogo</button></header>
       <div className="sg-access-grid"><aside className="sg-access-intro"><small>CONTA / 01</small><h2>Seu clube.<br/>Sua história.</h2><p>Carreiras e recompensas sincronizadas com sua conta.</p><div className="sg-access-mark"><AetherMark size={76}/></div></aside>
       <form className="sg-access-form" onSubmit={submit}><nav aria-label="Acesso à conta">{([["signin","Entrar"],["signup","Cadastrar"],["forgot","Recuperar"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>{setMode(id);setMsg(null);}}>{label}</button>)}</nav>
       <div className="sg-access-scroll"><h1>{mode==="signup"?"Crie sua conta":mode==="forgot"?"Recuperar senha":"Bem-vindo de volta"}</h1><p>{mode==="signup"?"Proteja suas carreiras e recompensas.":mode==="forgot"?"Informe o e-mail para receber o link.":"Entre para sincronizar seu progresso."}</p>

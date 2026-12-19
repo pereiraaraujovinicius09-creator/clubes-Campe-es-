@@ -1,12 +1,358 @@
-
 /* Sharingan international workspace: maximize the roster, keep paging fixed. */
-.sg-career-shell[data-sharingan-generation="3"] .sg-national.ccw-national-fit{grid-template-rows:auto auto minmax(0,1fr) auto!important;gap:3px!important}
-.sg-career-shell .sg-national>.md26-national-head{min-height:32px!important;height:auto!important;display:flex!important;align-items:center;gap:6px;padding:3px 7px!important;background:#1c1418!important}
-.sg-national>.md26-national-head>div{display:flex;align-items:baseline;gap:9px;min-width:0}.sg-national>.md26-national-head h2{font-size:17px!important;line-height:1.15!important}.sg-national>.md26-national-head small{font-size:10px!important;letter-spacing:0!important;white-space:nowrap}.sg-national>.md26-national-head>span{font-size:10px!important}
-.sg-career-shell .sg-national>nav{gap:4px!important}.sg-career-shell .sg-national>nav>button{min-height:29px!important;height:29px!important;padding:3px 4px!important;font-size:11px!important;border-radius:5px!important;background:#2a1c22!important;border:1px solid #4b3039!important}.sg-career-shell .sg-national>nav>button[aria-pressed=true]{background:#f05265!important;color:#100b0e!important;border-color:#f05265!important}
-.sg-career-shell .sg-national[data-national-view=squad]>.md26-national-body{padding:2px!important}
-.sg-national[data-national-view=squad] .md26-national-tools{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:4px!important;padding:2px 0 4px!important;min-height:0!important}.sg-national[data-national-view=squad] .md26-national-tools label{flex:none;gap:3px;font-size:11px}.sg-national[data-national-view=squad] .md26-national-tools :is(input,select,button){height:30px!important;min-height:30px!important;max-height:30px!important;padding:3px 6px!important;font-size:11px!important;line-height:1.15!important}.sg-national[data-national-view=squad] .md26-national-tools>input{flex:1 1 80px;min-width:60px!important}.sg-national .sg-national-count{flex:none;font-size:12px;color:#faf4f5}.sg-national[data-national-view=squad] .md26-national-tools>button{flex:none;white-space:nowrap!important}
-.sg-national[data-national-view=squad] .md26-national-table{font-size:12px!important;line-height:1.15!important;border-collapse:collapse!important}.sg-national[data-national-view=squad] .md26-national-table th{height:22px!important;padding:2px 5px!important;line-height:1.1!important;font-size:11px!important;background:#39222b!important;color:#faf4f5!important}.sg-national[data-national-view=squad] .md26-national-table td{height:27px!important;padding:2px 5px!important;line-height:1.15!important;vertical-align:middle!important}.sg-national[data-national-view=squad] .md26-national-table th:first-child{width:42px!important;text-align:center}.sg-national[data-national-view=squad] .md26-national-table td:first-child{text-align:center}.sg-national[data-national-view=squad] .md26-national-table :is(th,td):nth-child(3){width:64px!important}.sg-national[data-national-view=squad] .md26-national-table :is(th,td):nth-child(4){width:52px!important;text-align:right}.sg-national[data-national-view=squad] .md26-national-table input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;margin:0!important;vertical-align:middle;accent-color:#f05265}.sg-national[data-national-view=squad] .md26-national-table tr[data-called=true]{background:#39222b!important}.sg-national-rating{font-variant-numeric:tabular-nums;color:#faf4f5}
-.sg-career-shell .sg-national>footer.sg-national-squad-footer{height:auto!important;max-height:none!important;min-height:28px!important;padding:0!important;display:block!important;overflow:visible!important}.sg-national-squad-footer .sg-national-pagination{display:flex;align-items:center;gap:5px;padding:2px 4px;margin:0;min-height:28px;border:0;background:#1c1418}.sg-national-squad-footer .sg-national-pagination>span{flex:1;color:#c6b5bb;font-size:11px}.sg-national-squad-footer .sg-national-pagination>button{display:flex;align-items:center;gap:4px;min-height:26px!important;height:26px!important;padding:2px 7px!important;line-height:1.1}.sg-national-squad-footer .sg-national-pagination>button span{flex:none;color:inherit}
-.sg-national .md26-national-summary>section{background:#1c1418!important;border:1px solid #4b3039!important;border-radius:6px;padding:8px!important}.sg-national .md26-national-summary small{font-size:11px;color:#c6b5bb}.sg-national .md26-national-competition{gap:7px}.sg-national .ccw-national-games{background:#1c1418;border:1px solid #4b3039;border-radius:6px;padding:5px}.sg-national .ccw-national-games h4{font-size:12px;color:#faf4f5;margin:0 0 4px}.sg-national .ccw-national-games p{padding:5px;border-top:1px solid #4b3039;color:#c6b5bb;font-size:11px}
-@media(max-width:500px){.sg-national>.md26-national-head>div{display:grid;gap:2px}.sg-national>.md26-national-head small{font-size:9px!important}.sg-national[data-national-view=squad] .md26-national-tools{flex-wrap:wrap!important}.sg-national[data-national-view=squad] .md26-national-tools>input{flex:1 1 100px}.sg-national[data-national-view=squad] .md26-national-tools>button{white-space:normal!important}}
+.sg-career-shell[data-sharingan-generation="3"] .sg-national.ccw-national-fit {
+  grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  gap: 3px !important;
+}
+.sg-career-shell .sg-national > .md26-national-head {
+  min-height: 32px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px !important;
+  background: var(--be-panel) !important;
+}
+.sg-national > .md26-national-head > div {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  min-width: 0;
+}
+.sg-national > .md26-national-head h2 {
+  font-size: 17px !important;
+  line-height: 1.15 !important;
+}
+.sg-national > .md26-national-head small {
+  font-size: 10px !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+}
+.sg-national > .md26-national-head > span {
+  font-size: 10px !important;
+}
+.sg-career-shell .sg-national > nav {
+  gap: 4px !important;
+}
+.sg-career-shell .sg-national > nav > button {
+  min-height: 29px !important;
+  height: 29px !important;
+  padding: 3px 4px !important;
+  font-size: 11px !important;
+  border-radius: 5px !important;
+  background: var(--be-raised) !important;
+  border: 1px solid var(--be-rule) !important;
+}
+.sg-career-shell .sg-national > nav > button[aria-pressed="true"] {
+  background: var(--be-blue) !important;
+  color: var(--be-night) !important;
+  border-color: var(--be-blue) !important;
+}
+.sg-career-shell .sg-national[data-national-view="squad"] > .md26-national-body {
+  padding: 2px !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-tools {
+  display: flex !important;
+  align-items: center;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  padding: 2px 0 4px !important;
+  min-height: 0 !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-tools label {
+  flex: none;
+  gap: 3px;
+  font-size: 11px;
+}
+.sg-national[data-national-view="squad"] .md26-national-tools :is(input, select, button) {
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  padding: 3px 6px !important;
+  font-size: 11px !important;
+  line-height: 1.15 !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-tools > input {
+  flex: 1 1 80px;
+  min-width: 60px !important;
+}
+.sg-national .sg-national-count {
+  flex: none;
+  font-size: 12px;
+  color: var(--be-text);
+}
+.sg-national[data-national-view="squad"] .md26-national-tools > button {
+  flex: none;
+  white-space: nowrap !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-table {
+  font-size: 12px !important;
+  line-height: 1.15 !important;
+  border-collapse: collapse !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-table th {
+  height: 22px !important;
+  padding: 2px 5px !important;
+  line-height: 1.1 !important;
+  font-size: 11px !important;
+  background: var(--be-raised) !important;
+  color: var(--be-text) !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-table td {
+  height: 27px !important;
+  padding: 2px 5px !important;
+  line-height: 1.15 !important;
+  vertical-align: middle !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-table th:first-child {
+  width: 42px !important;
+  text-align: center;
+}
+.sg-national[data-national-view="squad"] .md26-national-table td:first-child {
+  text-align: center;
+}
+.sg-national[data-national-view="squad"] .md26-national-table :is(th, td):nth-child(3) {
+  width: 64px !important;
+}
+.sg-national[data-national-view="squad"] .md26-national-table :is(th, td):nth-child(4) {
+  width: 52px !important;
+  text-align: right;
+}
+.sg-national[data-national-view="squad"] .md26-national-table input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  vertical-align: middle;
+  accent-color: var(--be-blue);
+}
+.sg-national[data-national-view="squad"] .md26-national-table tr[data-called="true"] {
+  background: var(--be-raised) !important;
+}
+.sg-national-rating {
+  font-variant-numeric: tabular-nums;
+  color: var(--be-text);
+}
+.sg-career-shell .sg-national > footer.sg-national-squad-footer {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  display: block !important;
+  overflow: visible !important;
+}
+.sg-national-squad-footer .sg-national-pagination {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  margin: 0;
+  min-height: 28px;
+  border: 0;
+  background: var(--be-panel);
+}
+.sg-national-squad-footer .sg-national-pagination > span {
+  flex: 1;
+  color: var(--be-dim);
+  font-size: 11px;
+}
+.sg-national-squad-footer .sg-national-pagination > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px !important;
+  height: 26px !important;
+  padding: 2px 7px !important;
+  line-height: 1.1;
+}
+.sg-national-squad-footer .sg-national-pagination > button span {
+  flex: none;
+  color: inherit;
+}
+.sg-national .md26-national-summary > section {
+  background: var(--be-panel) !important;
+  border: 1px solid var(--be-rule) !important;
+  border-radius: 6px;
+  padding: 8px !important;
+}
+.sg-national .md26-national-summary small {
+  font-size: 11px;
+  color: var(--be-dim);
+}
+.sg-national .md26-national-competition {
+  gap: 7px;
+}
+.sg-national .ccw-national-games {
+  background: var(--be-panel);
+  border: 1px solid var(--be-rule);
+  border-radius: 6px;
+  padding: 5px;
+}
+.sg-national .ccw-national-games h4 {
+  font-size: 12px;
+  color: var(--be-text);
+  margin: 0 0 4px;
+}
+.sg-national .ccw-national-games p {
+  padding: 5px;
+  border-top: 1px solid var(--be-rule);
+  color: var(--be-dim);
+  font-size: 11px;
+}
+@media (max-width: 500px) {
+  .sg-national > .md26-national-head > div {
+    display: grid;
+    gap: 2px;
+  }
+  .sg-national > .md26-national-head small {
+    font-size: 9px !important;
+  }
+  .sg-national[data-national-view="squad"] .md26-national-tools {
+    flex-wrap: wrap !important;
+  }
+  .sg-national[data-national-view="squad"] .md26-national-tools > input {
+    flex: 1 1 100px;
+  }
+  .sg-national[data-national-view="squad"] .md26-national-tools > button {
+    white-space: normal !important;
+  }
+}
+.be-country {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 7px;
+  height: 100%;
+  min-height: 135px;
+  color: var(--be-text);
+}
+.be-country > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(7px, 2dvh, 18px) 1.4vw;
+  border: 1px solid var(--be-rule);
+  border-radius: 8px;
+  gap: 1.6dvh;
+}
+.be-international {
+  justify-content: center;
+  background:
+    linear-gradient(95deg, #01152df7, #08274aaa),
+    url("../../assets/career-stadium.jpg") center/cover,
+    #0a4c88;
+  background-blend-mode: normal, luminosity;
+}
+.be-international h3 {
+  font: italic 800 clamp(19px, 6.2dvh, 41px)/1.04 var(--be-display);
+  text-transform: uppercase;
+  margin: 0;
+}
+.be-international h3 i {
+  color: var(--be-blue);
+}
+.be-international > div:last-child,
+.be-job-numbers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+body .sg-career-shell .cc86-content .be-international button,
+body .sg-career-shell .cc86-content .be-national-job > button {
+  flex: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: clamp(10px, 1.37vw, 16px);
+  font-weight: 700;
+  line-height: 1.2;
+  min-height: clamp(32px, 8.6dvh, 46px);
+  padding: 4px;
+  border: 1px solid var(--be-rule);
+  border-radius: 6px;
+  background: var(--be-raised);
+  color: var(--be-sky);
+}
+.be-national-job {
+  background: var(--be-panel);
+}
+.be-national-job p,
+.be-national-job summary {
+  font-size: clamp(11px, 2.7dvh, 16px);
+  color: var(--be-dim);
+  margin: 0;
+}
+.be-national-job summary {
+  cursor: pointer;
+  padding-block: 5px;
+}
+.be-job-numbers span {
+  display: grid;
+  gap: 2px;
+  color: var(--be-dim);
+  font-size: clamp(10px, 2.7dvh, 15px);
+}
+.be-job-numbers b {
+  color: white;
+  font: 700 clamp(17px, 5dvh, 27px)/1 var(--be-display);
+}
+body .sg-career-shell .cc86-content .be-national-job > button {
+  flex: none;
+  color: var(--be-ink);
+  background: var(--be-blue);
+}
+body .sg-career-shell .cc86-content .sg-national .md26-national-tools > select {
+  max-width: clamp(82px, 15vw, 150px);
+  background: var(--be-raised) !important;
+  color: var(--be-text);
+}
+@media (max-width: 700px) {
+  .be-international button svg {
+    display: none;
+  }
+  .sg-national[data-national-view="squad"] .md26-national-tools label {
+    font-size: 0;
+  }
+}
+@media (orientation: portrait) {
+  .be-country {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}
+
+/* Keep the team and its navigation in the same row on short landscape screens. */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  body .sg-career-shell[data-sharingan-generation="3"] .sg-national.ccw-national-fit {
+    grid-template-columns: minmax(94px, 21%) minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) auto !important;
+  }
+  .sg-career-shell .sg-national.ccw-national-fit > .md26-national-head {
+    grid-area: 1 / 1;
+    min-width: 0;
+    min-height: 34px !important;
+  }
+  .sg-national.ccw-national-fit > .md26-national-head :is(small, span) {
+    display: none !important;
+  }
+  .sg-national.ccw-national-fit > .md26-national-head h2 {
+    font-size: clamp(13px, 2.2vw, 18px) !important;
+    overflow-wrap: anywhere;
+  }
+  .sg-career-shell .sg-national.ccw-national-fit > nav {
+    grid-area: 1 / 2;
+    align-items: stretch;
+  }
+  .sg-career-shell .sg-national.ccw-national-fit > nav > button {
+    height: 100% !important;
+    min-height: 34px !important;
+  }
+  .sg-national.ccw-national-fit > :is(.md26-national-body, footer) {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (max-width: 610px) {
+  .sg-national.ccw-national-fit > nav > button svg {
+    display: none;
+  }
+}

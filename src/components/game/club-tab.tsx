@@ -19,7 +19,9 @@ import {toast} from "sonner";
 import {confirmAction,handleExternalLink} from "@/lib/platform-services";
 import {clubById} from "@/lib/game/clubs";
 import {allFixtures,careerClub} from "@/lib/game/seasons";
-import {clubNews,worldNews,marketRumors} from "@/lib/game/club-news";
+import {ClubNews} from "../eclipse/newsroom";
+export {ClubNews};
+import {clubNews} from "@/lib/game/club-news";
 import {dataPackClubCatalog} from "@/lib/game/datapack";
 import {EXPANSION,SPONSOR_EXIT_FEE,acceptSponsor,cancelSponsor,counterSponsor,expandStadium,gateIncome,nextHomeFixture,money,payDebt,sponsorExitFee,type CareerV2} from "@/lib/game/career";
 import {cashReserve,injectClubCapital,requestDebtNegotiation,CAPITAL_LIMIT,CATEGORY_LABEL,EXPENSE,INCOME,LOAN_OPTIONS,OVERDRAFT_RATE,STRUCTURAL_DEBT,finance,installment,loanCapacity,monthStatement,monthlyInstallments,payroll,reallocateBudget,takeLoan,transferRemaining,weeklyFixed} from "@/lib/game/finance";
@@ -152,12 +154,4 @@ function Sources({ career }: { career: CareerV2 }) {
       </section>
     </>
   );
-}
-
-export function ClubNews({career}:{career:CareerV2}){
- const [filter,setFilter]=useState("all"),[selected,setSelected]=useState<string|null>(null);
- const all=clubNews(career),world=worldNews(career),items=filter==="rumors"?marketRumors(career):filter==="world"?world:all.filter(n=>filter==="all"||filter==="medical"&&n.id.startsWith("medical-")||n.kind===filter);
- const article=items.find(n=>n.id===selected)??items[0],club=careerClub(career,career.clubId);
- const kind=(k:string)=>filter==="rumors"?"RUMOR SIMULADO":k==="result"?"PARTIDA":k==="offer"?"PROPOSTA":k==="transfer"?"MERCADO":"CLUBE";
- return <section className="sg-screen sg-newsroom" data-aether-department="news" data-sharingan-screen="news"><header className="sg-top"><div><small>REDAÇÃO / UNIVERSO DO FUTEBOL</small><h1>Central de imprensa</h1></div><small>{fmtDate(career.date)} · {items.length} notícias</small></header><div className="sg-news-desk"><aside className="sg-pane sg-news-list"><header><h2>Últimas notícias</h2></header><nav className="sg-news-filters" aria-label="Categorias de notícias">{[["all","Todas"],["result","Resultados"],["info","Clube"],["offer","Propostas"],["transfer","Mercado"],["world","Mundo"],["rumors","Bastidores"],["medical","Lesões"]].map(([key,label])=><button key={key} aria-selected={filter===key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSelected(null);}}>{label}</button>)}</nav><div className="sg-scroll">{items.map(n=><button className="sg-news-item" key={n.id} aria-pressed={article?.id===n.id} onClick={()=>setSelected(n.id)} aria-label={"Ler notícia: "+n.title}><span><small>{kind(n.kind)} · {fmtDate(n.date)}</small><b>{n.title}</b></span><ChevronRight size={15}/></button>)}{!items.length&&<p>Nenhuma notícia nesta categoria.</p>}</div></aside><article className="sg-pane sg-news-story" aria-label="Notícia selecionada">{article?<><header className="sg-news-headline">{filter==="world"?<Building2 size={36}/>:<Crest club={club} size={44}/>}<div><small>{kind(article.kind)} / {fmtDate(article.date)}</small><h2>{article.title}</h2></div></header><div className="sg-scroll sg-news-copy"><small>REDAÇÃO CCW · ACONTECIMENTOS DA CARREIRA</small><p>{article.body}</p></div><footer><small>Notícia do universo simulado · {fmtDate(article.date)}</small></footer></>:<div className="sg-empty-state"><h2>Sem notícias</h2><p>Novos acontecimentos aparecerão aqui conforme sua carreira avança.</p></div>}</article></div></section>;
 }
