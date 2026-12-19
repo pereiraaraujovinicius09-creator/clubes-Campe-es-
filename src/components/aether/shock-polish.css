@@ -83,3 +83,18 @@ html[data-ccw-effects=on] :is([data-aether],[data-studio],.aether-live,.cc86-lib
 .ccw-setpieces{display:flex;flex-direction:column;gap:8px;padding:6px;min-width:0;overflow:auto;max-height:100%;font-size:12px}.ccw-automation-summary{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ccw-automation-summary>div{display:grid;gap:2px;background:#292630;border:1px solid #50465d;border-radius:5px;padding:6px}.ccw-automation-summary small{font-size:9px;color:#cec2db}.ccw-automation-summary b{font-size:20px;color:#fff}.ccw-auto-toggle{display:flex;align-items:center;gap:8px;text-align:left;padding:7px;border:1px solid #67517e;background:#282332;color:white;border-radius:5px;min-height:40px}.ccw-auto-toggle>span{flex:1;min-width:0}.ccw-auto-toggle b,.ccw-auto-toggle small{display:block}.ccw-auto-toggle small{font-size:10px;color:#cfc5d9}.ccw-auto-toggle i{width:28px;height:15px;background:#51515c;border-radius:12px;position:relative;flex:none}.ccw-auto-toggle i:before{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:white}.ccw-auto-toggle i[data-on=true]{background:#7c39c0}.ccw-auto-toggle i[data-on=true]:before{left:15px}.ccw-setpieces label{display:grid;grid-template-columns:72px minmax(0,1fr);gap:5px;align-items:center}.ccw-setpieces select{width:100%;min-width:0;background:#262630;color:#fff;border:1px solid #5b5269;border-radius:4px;padding:4px;min-height:30px}.ccw-setpieces p,.ccw-setpieces>small{font-size:10px;line-height:1.35;margin:0;color:#d0c8d8}.ccw-registration-advanced{border:1px solid #51455e;border-radius:6px;padding:8px}.ccw-registration-advanced summary{cursor:pointer;font-weight:700;padding:4px}.ccw-registration-advanced label{padding:3px}
 @media(orientation:landscape) and (max-height:365px){.cc26-frame .as-content>.ccw-career-dashboard[data-studio=career]{grid-template-rows:23px minmax(0,1fr) 42px 29px!important;gap:3px!important}.ccw-dashboard-departments{padding:3px!important}.ccw-dashboard-departments h2{font-size:13px!important}.ccw-dashboard-directory-grid button{min-height:37px;padding:3px!important}.ccw-dashboard-directory-grid b{font-size:11px!important}.ccw-dashboard-directory-grid small{font-size:9px!important}.ccw-dashboard-departments>nav button{min-height:26px}}
 @media(orientation:portrait){.cc26-frame .as-content>.ccw-career-dashboard[data-studio=career]{grid-template-columns:1fr!important;grid-template-rows:28px 160px minmax(150px,1fr) 49px 49px 31px!important}}
+
+/* Keep the automatic set-piece switch legible inside the tactical panel. */
+.ccw-setpieces button.ccw-auto-toggle[role=switch] {
+  color:#f6fbff!important;background:#102a44!important;border:1px solid #355b7e!important;
+  line-height:1.35!important;height:auto!important;min-height:44px;padding:7px 10px!important;
+}
+.ccw-setpieces button.ccw-auto-toggle[role=switch] small {color:#c7def0!important}
+.ccw-setpieces button.ccw-auto-toggle[role=switch] i[data-on=true] {background:#1684ba}
+.ccw-setpieces .ccw-automation-summary>div {background:#10233b;border-color:#244866}
+@media (max-height:400px) and (orientation:landscape) {
+  .ccw-setpieces {padding:3px 5px;gap:5px}
+  .ccw-setpieces .ccw-automation-summary>div {padding:3px 6px;display:flex;align-items:center;justify-content:space-between}
+  .ccw-setpieces .ccw-automation-summary b {font-size:14px}
+  .ccw-setpieces button.ccw-auto-toggle[role=switch] {min-height:40px;padding:4px 8px!important}
+}

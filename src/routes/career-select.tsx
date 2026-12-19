@@ -1,5 +1,6 @@
 import {initializeProfession} from "@/lib/game/professional-career";
 import {StudioCreator} from "@/components/aether/studio-creator";
+import {CloudCareers} from "@/components/game/cloud-careers";
 import {StudioLibrary} from "@/components/aether/studio-library";
 import "@/components/ui/future-console.css";
 import "@/components/ui/console-layout.css";
@@ -52,6 +53,7 @@ export function CareerSelect() {
   const { user, ready, signOut } = useAuth();
   const [accountBusy, setAccountBusy] = useState(false);
   const [slots, setSlots] = useState<ReturnType<typeof listSlots>>([]);
+  const [cloudUser, setCloudUser] = useState<string | null>(null);
   const [openDelete, setOpenDelete] = useState<string | null>(null);
   const [openRename, setOpenRename] = useState<string | null>(null);
   const [renameName, setRenameName] = useState("");
@@ -241,7 +243,15 @@ export function CareerSelect() {
 
   return (
     <div className="cc95-library cc86-library reboot-library cc-mobile-library cc-fc-library aether-library" data-aether="library">
-      <StudioLibrary connected={!!user} slots={slots.map(s=>({id:s.id,clubName:s.clubName,manager:s.manager,season:s.season,division:s.division,cash:money(s.balance),open:()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});},rename:()=>{setOpenRename(s.id);setRenameName(s.name);},remove:()=>setOpenDelete(s.id)}))} onBack={()=>navigate({to:"/",replace:true})} onCreate={()=>void openCreator()}/>
+      {user && cloudUser===user.id && <CloudCareers key={user.id} user={user.id}
+        close={()=>setCloudUser(null)} onRestored={(id,copy)=>{
+          setActiveSlot(id,user.id);
+          setCloudUser(null);
+          refresh();
+          toast.success(copy?"Cópia aberta. A carreira local foi preservada.":"Carreira restaurada neste aparelho.");
+          void navigate({to:"/career"});
+        }}/>}
+      <StudioLibrary key={user?.id??"guest"} onCloud={()=>setCloudUser(user?.id??null)} connected={!!user} slots={slots.map(s=>({id:s.id,clubName:s.clubName,manager:s.manager,season:s.season,division:s.division,cash:money(s.balance),open:()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});},rename:()=>{setOpenRename(s.id);setRenameName(s.name);},remove:()=>setOpenDelete(s.id)}))} onBack={()=>navigate({to:"/",replace:true})} onCreate={()=>void openCreator()}/>
       {creating&&<StudioCreator step={step} loading={pickerLoading} busy={busy} profile={profile} managerName={managerName} onName={setManagerName} onProfile={patch=>setProfile(p=>({...p,...patch}))} countries={countryCatalog.map(x=>({name:x.name,code:x.code}))} country={selectedCountry} onCountry={name=>{setSelectedCountry(name);setSelectedClubId("");setSelectedDivision("");setPickerSearch("");}} query={pickerSearch} onQuery={setPickerSearch} logosLoading={clubLogosLoading} divisions={divisionGroups.map(([name,entries])=>({name,clubs:entries.map(({club})=>{const unlocked=isOwner||dataPackClubIds.has(club.id)||isClubAvailable(buxAccount?.unlocked??[],club.id);return {id:club.id,name:club.name,short:club.short,color:club.color,color2:club.color2,logo:clubLogoUrls[club.id],rating:club.rating,unlocked,lockLabel:(buxItem(clubUnlockId(club.id))?.amount??"—")+" Bux"};})}))} selectedClub={selectedClubId} onClub={(id,division)=>{setSelectedClubId(id);setSelectedDivision(division);setPreparedCareer(null);}} summary={(()=>{const c=clubCatalog.find(x=>x.id===selectedClubId);return c?{name:c.name,division:selectedDivision,country:selectedCountry,cash:money(c.budget),debt:money(c.debt),stadium:c.stadium}:undefined})()} financeMode={financeMode} onFinanceMode={mode=>{setFinanceMode(mode);if(mode==="realistic")setCapital(0);}} capital={capital} onCapital={setCapital} onStep={setStep} onClose={()=>setCreating(false)} onStart={()=>void startCareer(managerName.trim(),selectedClubId)} disabled={pickerLoading||busy||(step===0&&(!managerName.trim()||!profile.nationality.trim()||!Number.isFinite(profile.age)||profile.age<18||profile.age>80))||(step>0&&!selectedClubId)}/>}
       {busy&&<ProgressLoading title="CRIANDO SUA CARREIRA" description="Configurando o treinador, a temporada e seu save." stage={creationStage} progress={creationProgress}/>}
       {/* Renomear */}
@@ -271,7 +281,7 @@ export function CareerSelect() {
           <div className="cs-panel cs-panel-danger" onClick={(e) => e.stopPropagation()}>
             <Button variant="ghost" size="icon" className="cs-modal-close" onClick={() => setOpenDelete(null)}><X size={20} /></Button>
             <h3 className="cs-panel-title">EXCLUIR CARREIRA?</h3>
-            <p className="cs-panel-sub">Esta ação não pode ser desfeita. Todo o elenco, finanças e histórico desta carreira serão apagados.</p>
+            <p className="cs-panel-sub">{user?"Você vai remover esta carreira do aparelho. Se existir uma cópia na nuvem, ela será mantida.":"Você vai apagar a carreira local, incluindo o elenco, as finanças e o histórico. Esta ação não pode ser desfeita."}</p>
             <div className="cs-form-actions">
               <Button type="button" variant="outline" className="cs-btn-cancel" onClick={() => setOpenDelete(null)}>CANCELAR</Button>
               <Button className="cs-btn-danger" onClick={() => handleDelete(openDelete)}>EXCLUIR DE FORMA</Button>

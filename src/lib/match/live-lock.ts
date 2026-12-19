@@ -4,6 +4,10 @@ import type { MatchWorld } from "@/lib/match-new/model";
 export function liveSeed(season: number | string, competition: string | undefined, round: number, home: string, away: string): string {
   return [season, competition, round, home, away].join(":");
 }
+/** Keep existing guest keys and separate authenticated accounts even if two slots have the same local name. */
+export function liveCareerScope(userId: string | null, slot: string | null, manager: string, club: string) {
+  return JSON.stringify(userId ? ["account",userId,slot,manager,club] : [slot ?? "guest",manager,club]);
+}
 export function liveStorageKey(seed: string, scope: string): string {
   return [seed, scope].join(":");
 }

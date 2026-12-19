@@ -21,7 +21,7 @@ export function newSlotId() {
     ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
   return "slot-" + id;
 }
-function isCareerSnapshot(value: unknown): value is CareerV2 {
+export function isCareerSnapshot(value: unknown): value is CareerV2 {
   if (!value || typeof value !== "object") return false;
   const career = value as Partial<CareerV2>;
   return career.version === 2 && typeof career.manager === "string" && typeof career.clubId === "string"

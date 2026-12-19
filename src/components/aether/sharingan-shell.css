@@ -23,7 +23,7 @@ body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is(.fo-playe
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is(.fo-player-row,.mx-row,.ao-athlete-row)[aria-pressed=true] :is(b,strong,small){color:var(--be-text)!important}
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is(.ft-focus-toggle,.cc-command-option button,.cc-individual nav button)[aria-pressed=true]{background:var(--be-blue)!important;color:var(--be-night)!important;border-color:var(--be-blue)!important}
 body .sg-career-shell[data-sharingan-generation="3"] .cc86-content :is([role=switch][aria-checked=true],input[type=checkbox],input[type=radio],progress){accent-color:var(--be-blue)}
-body .sg-career-shell[data-sharingan-generation="3"] .cc86-content [role=switch][aria-checked=true]{background:var(--be-blue)!important}
+body .sg-career-shell[data-sharingan-generation="3"] .cc86-content [role=switch][aria-checked=true]:not(.ccw-auto-toggle){background:var(--be-blue)!important}
 
 /* Shared button variants used by professional, national, logistics and planning. */
 .sg-career-shell.cc86-frame.g-shell[data-interface=blue-eclipse] .cc86-content [data-cc-button=default]:not(:disabled){background:var(--be-blue)!important;color:var(--be-night)!important;border-color:var(--be-blue)!important}

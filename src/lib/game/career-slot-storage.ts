@@ -5,7 +5,7 @@ import {supabase} from "@/integrations/supabase/client";
 import type {Json} from "@/integrations/supabase/types";
 import {careerClub} from "./seasons";
 import type {SaveStatus,Loaded} from "./storage";
-import {getSlotDurable,saveSlotDurable,migrateLegacySave,setActiveSlot} from "./career-slots";
+import {getSlotDurable,saveSlotDurable,migrateLegacySave,setActiveSlot,isCareerSnapshot,newSlotId} from "./career-slots";
 export {deleteSlot,renameSlot,createSlot,getSlot,listSlots,setActiveSlot,getActiveSlot,migrateLegacySave,type CareerSlot} from "./career-slots";
 export type {SaveStatus} from "./storage";
 export const GUEST_LEGACY_KEY="ccw-career-v2";
@@ -60,9 +60,9 @@ export async function loadSlotCareer(slot:string|null,user:string|null):Promise<
  if(!user)return {career:local,rowId:slot};
  const w=state(slot,user);
  if(local){
-   // Local progress is authoritative on this device; retry unsynced or legacy slots.
+   // A simple read must never upload a stale snapshot over a save from another device.
    const stamp=dirty(slot,user);
-   if(stamp||w.status==="idle"){w.pending={career:local,updatedAt:stamp??new Date().toISOString()};setDirty(slot,user,w.pending.updatedAt);void flush(slot,user,w);}
+   if(stamp&&!w.pending){w.pending={career:local,updatedAt:stamp};void flush(slot,user,w);}
    return {career:local,rowId:slot};
  }
  try{
@@ -70,7 +70,7 @@ export async function loadSlotCareer(slot:string|null,user:string|null):Promise<
    const {data,error}=await supabase.from("careers").select("data").eq("user_id",user).eq("id",id).maybeSingle();
    if(error)throw error;
    const c=data?.data as unknown as CareerV2|null;
-   if(c?.version===2&&Array.isArray(c.squad)&&Array.isArray(c.fixtures)){await saveSlotDurable(slot,c,user);status(w,"saved");return {career:c,rowId:slot};}
+   if(isCareerSnapshot(c)){await saveSlotDurable(slot,c,user);status(w,"saved");return {career:c,rowId:slot};}
  }catch(e){throw Error("Não foi possível recuperar a carreira da nuvem: "+(e instanceof Error?e.message:String(e)));}
  return {career:null,rowId:null};
 }
@@ -93,3 +93,35 @@ export async function saveSlotCareer(slot:string|null,user:string|null,c:CareerV
 export function getSlotSaveStatus(slot:string|null,user:string|null):SaveStatus{return slot?state(slot,user).status:"idle";}
 export function subscribeSlotSave(slot:string|null,user:string|null,cb:()=>void){const w=state(slot,user);w.listeners.add(cb);return()=>{w.listeners.delete(cb);};}
 export function retrySlotSave(slot:string|null,user:string|null,c:CareerV2|null){return slot&&c?saveSlotCareer(slot,user,c):Promise.resolve(null);}
+
+/** Read only the account's save headers. Fetch the full career only on explicit restore. */
+export async function listRemoteCareers(user: string) {
+  if (!user) throw Error("Entre na conta para consultar a nuvem.");
+  const {data, error} = await supabase.from("careers")
+    .select("id,user_id,club_name,season,current_date,updated_at,manager:data->>manager")
+    .eq("user_id", user)
+    .order("updated_at", {ascending:false});
+  if (error) throw Error("Não foi possível consultar a nuvem. Seus dados locais estão preservados.");
+  return (data ?? []).filter(row => row.user_id === user && row.id).map(row => ({
+    id: row.id, user: row.user_id, club: row.club_name, season: row.season,
+    date: row.current_date.slice(0,10), updatedAt: row.updated_at,
+    manager: typeof row.manager === "string" ? row.manager : "Treinador",
+  }));
+}
+export type RemoteCareer = Awaited<ReturnType<typeof listRemoteCareers>>[number];
+
+export async function restoreRemoteCareer(user: string, entry: RemoteCareer) {
+  if (!user || user !== entry.user) throw Error("Esta carreira pertence a outra conta.");
+  const {data,error} = await supabase.from("careers").select("id,user_id,updated_at,data")
+    .eq("user_id",user).eq("id",entry.id).maybeSingle();
+  if (error || !data || data.user_id !== user || data.id !== entry.id)
+    throw Error("Não foi possível abrir essa carreira. Confira a conexão e tente de novo.");
+  if (data.updated_at !== entry.updatedAt)
+    throw Error("A carreira mudou em outro aparelho. Atualize a lista antes de restaurar.");
+  if (!isCareerSnapshot(data.data)) throw Error("Os dados desta carreira estão incompletos.");
+  const original = "slot-" + entry.id;
+  const copy = !!(await getSlotDurable(original,user)) || !!dirty(original,user);
+  const id = copy ? newSlotId() : original;
+  await saveSlotDurable(id, data.data, user);
+  return {id, copy};
+}
