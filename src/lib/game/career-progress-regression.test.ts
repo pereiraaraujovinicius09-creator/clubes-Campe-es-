@@ -44,7 +44,7 @@ describe("career progression",()=>{
   });
   it("keeps fixed slot order after live swaps and tactical changes",()=>{
     const club={name:"Teste",short:"TST",color:"#111111",rating:70};
-    const world=createWorld(buildClub(club,buildSquad("h",70),"4-3-3"),buildClub(club,buildSquad("a",70),"4-4-2"),"layout");
+    const world=createWorld(buildClub(club,buildSquad("h",70),"4-3-3"),buildClub(club,buildSquad("a",70),"4-4-2"),"layout","home");
     const [a,b]=world.clubs.home.starters.slice(1,3);
     const next=swapMatchSlots(world,"home",a!.id,b!.id);
     expect(next.clubs.home.starters[1]!.id).toBe(b!.id);
@@ -97,7 +97,7 @@ describe("career progression",()=>{
   });
   it("uses match performance and minutes, including regression after poor form",()=>{
     const p={...createCareer("Teste","chapecoense").squad[0]!,age:21,rating:70,developmentXP:0};
-    let good=p as typeof p,bad=p as typeof p;
+    let good:import("./career").Player=p,bad:import("./career").Player=p;
     for(let i=0;i<20;i++){good=developPlayer(good,9,90);bad=developPlayer(bad,5,90);}
     expect(good.rating).toBeGreaterThan(p.rating);
     expect(bad.rating).toBeLessThan(p.rating);
@@ -243,12 +243,12 @@ describe("career discipline and training load",()=>{
    let p=applyDiscipline(player,"A",{yellow:true,red:false});
    p=applyDiscipline(p,"A",{yellow:true,red:false});
    p=applyDiscipline(p,"A",{yellow:true,red:false});
-   expect(p.discipline?.A?.ban).toBe(1);
+   expect(p.discipline?.["A"]?.ban).toBe(1);
    p=applyDiscipline(p,"cup");
-   expect(p.discipline?.A?.ban).toBe(1);
+   expect(p.discipline?.["A"]?.ban).toBe(1);
    p=applyDiscipline(p,"A");
-   expect(p.discipline?.A?.ban).toBe(0);
-   expect(applyDiscipline(p,"A",{red:true,yellow:false}).discipline?.A?.ban).toBe(1);
+   expect(p.discipline?.["A"]?.ban).toBe(0);
+   expect(applyDiscipline(p,"A",{red:true,yellow:false}).discipline?.["A"]?.ban).toBe(1);
  });
  it("high workload increases training time while reducing recovery",()=>{
    const c=initializeSeason(createCareer("Carga","chapecoense"));const id=c.squad[0]!.id;

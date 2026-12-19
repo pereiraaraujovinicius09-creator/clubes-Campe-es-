@@ -63,7 +63,7 @@ export function createYouthCup(id:string,key:YouthRuleId,year:number,groups:stri
 }
 function finishCup(c:YouthCup,ranked:string[],hostIds:string[]=[]){
  const r=YOUTH_RULES[c.rule];if(!uniq(ranked))throw Error("Classificação duplicada");
- c.ranked=ranked;c.champion=r.mode==="leaders"?undefined:ranked[0];c.qualified=ranked.filter(id=>!hostIds.includes(id)).slice(0,r.berths);
+ c.ranked=ranked;if(r.mode==="leaders"||!ranked[0])delete c.champion;else c.champion=ranked[0];c.qualified=ranked.filter(id=>!hostIds.includes(id)).slice(0,r.berths);
 }
 function addRound(c:YouthCup,name:string,pairs:string[][]){
  if(!uniq(pairs.flat())||pairs.some(p=>p.length!==2))throw Error("Chave inválida");

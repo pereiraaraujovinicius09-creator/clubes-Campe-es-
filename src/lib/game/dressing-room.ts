@@ -11,7 +11,7 @@ const datePlus=(d:string,n:number)=>new Date(Date.parse(d)+n*86400000).toISOStri
 export const fixtureKey=(f:Fixture)=>JSON.stringify([f.competitionId??f.division??f.competition??"league",f.id??f.round,f.home,f.away]);
 export function dressingRoom(c:CareerV2):DressingRoom{
  const prior=c.dressingRoom;if(prior?.season===c.season)return prior;
- return {season:c.season,winBonus:prior?.winBonus,captainId:c.squad.some(p=>p.id===prior?.captainId)?prior?.captainId:undefined,matches:[],promises:[],talked:{}};
+ return {season:c.season,...(prior?.winBonus!=null?{winBonus:prior.winBonus}:{}),...(prior?.captainId&&c.squad.some(p=>p.id===prior.captainId)?{captainId:prior.captainId}:{}),matches:[],promises:[],talked:{}};
 }
 export function currentCaptain(c:CareerV2){return c.squad.find(p=>p.id===c.dressingRoom?.captainId);}
 export function setCaptain(c:CareerV2,id:string):CareerV2{
@@ -29,7 +29,7 @@ export function promiseMinutes(c:CareerV2,id:string,kind:NonNullable<PlayerPromi
  if(kind==="reinforcement"&&!position)return {career:c,error:"Escolha o setor a reforçar."};
  const last=room.promises.find(x=>x.playerId===id);
  if(last&&c.date<datePlus(last.created,21))return {career:c,error:"Aguarde 21 dias desde a última promessa."};
- return {career:{...c,dressingRoom:{...room,promises:[{playerId:id,name:p.name,created:c.date,kind,position:kind==="position"?p.pos:position,initialIds:kind==="reinforcement"?c.squad.map(x=>x.id):undefined,remaining:kind==="reinforcement"?6:3,target:kind==="minutes"?120:kind==="position"?2:1,minutes:0,status:"active"},...room.promises].slice(0,30)}}};
+ return {career:{...c,dressingRoom:{...room,promises:[{playerId:id,name:p.name,created:c.date,kind,...(kind==="position"?{position:p.pos}:position?{position}:{}),...(kind==="reinforcement"?{initialIds:c.squad.map(x=>x.id)}:{}),remaining:kind==="reinforcement"?6:3,target:kind==="minutes"?120:kind==="position"?2:1,minutes:0,status:"active" as const},...room.promises].slice(0,30)}}};
 }
 export function playerTalk(c:CareerV2,id:string,kind:"encourage"|"praise"):{career:CareerV2;error?:string}{
  const player=c.squad.find(p=>p.id===id),room=dressingRoom(c);
@@ -57,7 +57,7 @@ export function trackDressingRoom(c:CareerV2,f:Fixture,minutes:Record<string,num
   else if(promise.kind==="reinforcement")promise.minutes=c.squad.some(p=>p.pos===promise.position&&!promise.initialIds?.includes(p.id))?1:0;
   else if(promise.kind==="position"){if(startingPositions[promise.playerId]===promise.position&&(logged[promise.playerId]??0)>=45)promise.minutes++;}
   else promise.minutes+=logged[promise.playerId]??0;promise.remaining=Math.max(0,promise.remaining-1);
-  if(promise.remaining===0){const ok=promise.minutes>=promise.target;promise.status=ok?"fulfilled":"missed";morale.set(promise.playerId,(morale.get(promise.playerId)??0)+(ok?6:-8));c.news=[{id:"promise-"+promise.playerId+"-"+promise.created,date:c.date,kind:"info",title:ok?"Compromisso cumprido":"Compromisso não cumprido",body:promise.name+" · "+promiseLabel(promise)+" · "+promise.minutes+"/"+promise.target+". "+(ok?"A confiança aumentou.":"O jogador ficou insatisfeito.")},...(c.news??[])].slice(0,40);}
+  if(promise.remaining===0){const ok=promise.minutes>=promise.target;promise.status=ok?"fulfilled":"missed";morale.set(promise.playerId,(morale.get(promise.playerId)??0)+(ok?6:-8));c.news=[{id:"promise-"+promise.playerId+"-"+promise.created,date:c.date,kind:"info" as const,title:ok?"Compromisso cumprido":"Compromisso não cumprido",body:promise.name+" · "+promiseLabel(promise)+" · "+promise.minutes+"/"+promise.target+". "+(ok?"A confiança aumentou.":"O jogador ficou insatisfeito.")},...(c.news??[])].slice(0,40);}
  }
  const last=room.matches.slice(-3);if(last.length===3)for(const p of c.squad){const played=last.reduce((n,m)=>n+(m.minutes[p.id]??0),0);if(!p.injured&&p.age>=23&&p.rating>=Math.max(65,...c.squad.filter(x=>x.pos===p.pos).map(x=>x.rating))-3&&played<45)morale.set(p.id,(morale.get(p.id)??0)-(hierarchy(p).group==="Líder"?3:2));}
  if(morale.size)c.squad=c.squad.map(p=>{if(!morale.has(p.id))return p;const x=ensureTraits(p);return {...x,traits:{...x.traits!,morale:clamp(x.traits!.morale+morale.get(p.id)!)}};});

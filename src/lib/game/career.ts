@@ -24,7 +24,7 @@ import { negotiationActive, negotiationPlayer, processMarketDay, transferPlayer,
 import { amortize, book, createFinance, finance, ledgerWeek, processFinanceDay, type FinanceState } from './finance';
 import { SECTOR_WEIGHTS_2025, SPONSOR_COMPANIES, SPONSOR_MAP_2025, startingDebt, type DataStatus } from './finance-data';
 import { academy, processAcademyDay, type AcademyState } from './academy';
-import { DEFAULT_STAFF } from './staff';
+import { DEFAULT_STAFF, fitnessRecoveryBonus } from './staff';
 import {encounterInterest} from "./supporters";
 import {clubLife,tickClubLife,recordClubLife,supporterDemand,type ClubLife} from "./club-life";
 import {isRetired,ageUnstoredPlayer} from './world-retirement';
@@ -403,9 +403,10 @@ export function* advanceDaySteps(c: CareerV2, inPlace = false): Generator<void,{
   if (nf && c.date >= nf.date) return { career: c, blocked: "Hoje é dia de jogo! Jogue a partida para continuar." };
   const next: CareerV2 = inPlace ? c : structuredClone(c);
   next.date = addDays(c.date, 1);
+  const fitnessBonus = fitnessRecoveryBonus(next.staff ?? []);
   next.squad = next.squad.map(p => p.injured
     ? { ...medicalDay(p,next), energy: dailyEnergy(p,protectedTraining(p,next)?"recovery":next.trainingIntensity) }
-    : { ...p, energy: dailyEnergy(p,protectedTraining(p,next)?"recovery":next.trainingIntensity) });
+    : { ...p, energy: dailyEnergy(p,protectedTraining(p,next)?"recovery":next.trainingIntensity,fitnessBonus) });
   const weekday = new Date(next.date+"T00:00:00Z").getUTCDay();
   if(weekday===1)next.squad=next.squad.map(p=>{if(!p.traits||p.traits.adaptation>=90)return p;const peers=p.nationality?next.squad.filter(x=>x.id!==p.id&&x.nationality===p.nationality).length:0;return {...p,traits:{...p.traits,adaptation:Math.min(90,p.traits.adaptation+(peers?4:2)),chemistry:Math.min(90,p.traits.chemistry+1)}};});
   next.squad=next.squad.map(p=>({...p,fatigue:recoveryLoad(p,protectedTraining(p,next)?"recovery":next.trainingIntensity,weekday>=1&&weekday<=5)}));
@@ -628,7 +629,10 @@ export function sellPlayer(c: CareerV2, playerId: string, fee: number, toClub?: 
 // ---------- finances ----------
 export function ensureFields(c: CareerV2): CareerV2 {
   const formation=normalizeFormation(c.formation);
-  if(formation!==c.formation)c={...c,formation,lineupIds:undefined,lineupPositions:undefined,...(c.teamTactics?{teamTactics:{...c.teamTactics,formation}}:{})};
+  if(formation!==c.formation){
+    c={...c,formation,...(c.teamTactics?{teamTactics:{...c.teamTactics,formation}}:{})};
+    delete c.lineupIds; delete c.lineupPositions;
+  }
   const club = careerClub(c,c.clubId);
   const next = initializeSeason({
     ...c,
@@ -651,7 +655,19 @@ export function ensureFields(c: CareerV2): CareerV2 {
   const register=(p:Player)=>{if(!wanted.has(p.id))return;const previous=source.get(p.id);if(!previous||(!previous.role&&p.role)||previous.positionUnknown&&!p.positionUnknown)source.set(p.id,p);};
   for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)register(p);
   for(const squad of Object.values(loadDataPack()?.squads??{}))for(const p of squad)if(wanted.has(p.id))register(restorePosition(p));
-  const repair=(p:Player)=>{const original=source.get(p.id);const restored=repairPlayerValue(restorePosition(original&&!original.positionUnknown&&!p.positionVerified?{...p,pos:original.pos,role:original.role??(original.pos===p.pos?p.role:undefined),secondaryRoles:original.secondaryRoles??(original.pos===p.pos?p.secondaryRoles:undefined),positionSource:original.positionSource??p.positionSource,positionUnknown:false}:p));return ensurePotential(verifiedPosition(restored,careerClub(next,original?.clubId??p.clubId).name,next.season));};
+  const repair=(p:Player)=>{
+    const original=source.get(p.id);
+    if(original&&!original.positionUnknown&&!p.positionVerified){
+      const sameGroup=original.pos===p.pos;
+      const {role,secondaryRoles,...base}=p;
+      const main=original.role??(sameGroup?role:undefined);
+      const secondary=original.secondaryRoles??(sameGroup?secondaryRoles:undefined);
+      p={...base,pos:original.pos,positionUnknown:false,
+         ...(main?{role:main}:{}),...(secondary?{secondaryRoles:secondary}:{}),
+         ...(original.positionSource?{positionSource:original.positionSource}:{})};
+    }
+    const restored=repairPlayerValue(restorePosition(p));
+    return ensurePotential(verifiedPosition(restored,careerClub(next,original?.clubId??p.clubId).name,next.season));};
   next.squad=next.squad.map(repair);
   next.market=(next.market??[]).map(repair);
   if(next.otherSquads)next.otherSquads=Object.fromEntries(Object.entries(next.otherSquads).map(([id,players])=>[id,players.map(repair)]));
@@ -660,7 +676,7 @@ export function ensureFields(c: CareerV2): CareerV2 {
   if(next.positionRevision!==4){
     next.positionRevision=4;
     next.lineupIds=bestEleven(eligiblePlayers(next),next.formation).map(p=>p.id);
-    next.teamTactics=next.teamTactics?{...next.teamTactics,playerInstructions:{}}:next.teamTactics;
+    if(next.teamTactics)next.teamTactics={...next.teamTactics,playerInstructions:{}};
   }
   if(next.lineupPositions)next.lineupPositions=Object.fromEntries(matchEleven(next).map((p,i)=>[p.id,formationSlots(next.formation)[i]!.point]));
   next.clubLife=clubLife(next,club.rating);
@@ -688,7 +704,7 @@ export function useMedicalKit(c: CareerV2): { career: CareerV2; error?: string }
   if (!injured.length) return { career: c, error: "Nenhum jogador está lesionado." };
   const next = structuredClone(c);
   next.consumables = { ...stock, medicalKit: stock.medicalKit - 1 };
-  next.squad = next.squad.map(p => p.injured ? { ...p, injured: false, injuryDays:0, medical:p.medical?{...p.medical,recoveryUntil:addDays(c.date,14)}:undefined } : p);
+  next.squad = next.squad.map(p => p.injured ? { ...p, injured: false, injuryDays:0, ...(p.medical?{medical:{...p.medical,recoveryUntil:addDays(c.date,14)}}:{}) } : p);
   return { career: next };
 }
 

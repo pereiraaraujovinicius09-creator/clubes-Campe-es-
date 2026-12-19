@@ -160,9 +160,16 @@ function playYouthRound(c: CareerV2, a: AcademyState) {
       y.initialOverall??=y.history[0]?.overall??overall(y);
       y.matchesPlayed=(y.matchesPlayed??0)+1;y.minutesPlayed=(y.minutesPlayed??0)+90;
       const score=6.5+(myGoals>against?.6:myGoals<against?-.5:0)+(y.pos==="DEF"||y.pos==="GOL"?against===0?.6:-Math.max(0,against-1)*.2:myGoals*.12)+(r()-.5)*1.8;
-      const change=score>=7.1?1:score<5.8?-1:0;
-      const keys=Object.keys(y.attrs) as (keyof Attrs)[];
-      const key=keys[Math.floor(r()*keys.length)]!;
+      // O plano orienta a evolução de quem atuou. Uma sessão sozinha não dá GER.
+      const plan = a.training[y.category];
+      const keys = Object.keys(y.attrs) as (keyof Attrs)[];
+      const pick = r();
+      const sample = plan.focus === "equilibrado" ? pick : (pick - 0.65) / 0.35;
+      const key = plan.focus !== "equilibrado" && pick < 0.65
+        ? plan.focus : keys[Math.floor(sample * keys.length)]!;
+      const trained = (y.trainingSessions ?? 0) > 0;
+      const threshold = trained ? 6.6 - 0.4 * INTENSITY[plan.intensity].gain : 6.6;
+      const change = score >= threshold ? 1 : score < 5.2 ? -1 : 0;
       if(change)y.attrs[key]=clamp(y.attrs[key]+change);
       if(y.history.at(-1)?.overall!==overall(y))y.history=[...y.history,{date:c.date,overall:overall(y)}].slice(-20);
     }}

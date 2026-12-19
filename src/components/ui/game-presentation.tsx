@@ -6,7 +6,7 @@ import {emitFeedback,pauseFeedback,readFeedback,setFeedback,unlockFeedback} from
 import "./game-presentation.css";
 export function DynamicTask({title,detail,priority=50,onClick}:{title:string;detail:string;priority?:number;onClick:()=>void}){
  const reduced=useReducedMotion()||!readGameSettings().effects;
- return <motion.button type="button" className="ccx-task" data-urgency={priority>=90?"high":priority>=75?"medium":"normal"} initial={false} animate={{opacity:1}} whileTap={reduced?undefined:{scale:.985}} transition={{duration:.12}} onClick={onClick}><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={16}/></motion.button>;
+ return <motion.button type="button" className="ccx-task" data-urgency={priority>=90?"high":priority>=75?"medium":"normal"} initial={false} animate={{opacity:1}} {...(!reduced?{whileTap:{scale:.985}}:{})} transition={{duration:.12}} onClick={onClick}><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={16}/></motion.button>;
 }
 export function AnimatedMeter({value,label,severity="normal"}:{value:number;label:string;severity?:"normal"|"warning"|"urgent"}){
  const reduced=useReducedMotion()||!readGameSettings().effects,n=Math.max(0,Math.min(100,Number.isFinite(value)?value:0));
@@ -21,5 +21,5 @@ export function PresentationBoundary({page,children}:{page:string;children:React
  useEffect(()=>applyGameSettings(readGameSettings()),[]);
  useEffect(()=>{const visibility=()=>{if(document.hidden)pauseFeedback();};window.addEventListener("pagehide",pauseFeedback);document.addEventListener("visibilitychange",visibility);return()=>{window.removeEventListener("pagehide",pauseFeedback);document.removeEventListener("visibilitychange",visibility);pauseFeedback();};},[]);
  useEffect(()=>{if(previous.current!==page){previous.current=page;emitFeedback("navigate");}},[page]);
- return <div className="ccx-boundary" onPointerDownCapture={()=>unlockFeedback()} onClickCapture={e=>{const node=e.target instanceof Element?e.target.closest("button"):null;if(!node||node.disabled||node.dataset.feedback==="off"||node.closest(".cc86-main-nav"))return;emitFeedback(node.dataset.feedback==="tactic"?"tactic":"tap");}}>{children}</div>;
+ return <div className="ccx-boundary" onPointerDownCapture={()=>unlockFeedback()} onClickCapture={e=>{const node=e.target instanceof Element?e.target.closest("button"):null;if(!node||node.disabled||node.dataset["feedback"]==="off"||node.closest(".cc86-main-nav"))return;emitFeedback(node.dataset["feedback"]==="tactic"?"tactic":"tap");}}>{children}</div>;
 }

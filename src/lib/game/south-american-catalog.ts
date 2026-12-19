@@ -6,7 +6,7 @@ export const libName=(s:string)=>/libertadores/.test(norm(s))&&!/sub17|sub20|fem
 export const sulName=(s:string)=>/sulamericana|sudamericana/.test(norm(s))&&!/recopa|sub17|sub20|feminin/.test(norm(s));
 const southCountries=[["brasil","brazil"],["argentina"],["bolivia"],["chile"],["colombia"],["ecuador","equador"],["paraguay","paraguai"],["peru"],["uruguay","uruguai"],["venezuela"]];
 const unique=(ids:string[])=>[...new Set(ids)];
-const tier=(c:DataPackCompetition)=>Number(String(c.raw.code??"").match(/^D([1-9][0-9]*)$/i)?.[1]??({"1410":1,"1420":2,"1424":3,"13200":4}[c.id]??0));
+const tier=(c:DataPackCompetition)=>Number(String(c.raw["code"]??"").match(/^D([1-9][0-9]*)$/i)?.[1]??({"1410":1,"1420":2,"1424":3,"13200":4}[c.id]??0));
 export function repairSouthAmericanCatalog(input:DataPackCompetition[],clubs:Club[]):DataPackCompetition[]{
  const valid=new Map(clubs.map(c=>[c.id,c])),result=input.map(c=>({...c,teamIds:unique(c.teamIds.filter(id=>valid.has(id)))}));
  const byRating=(a:string,b:string)=>(valid.get(b)?.rating??0)-(valid.get(a)?.rating??0)||a.localeCompare(b);

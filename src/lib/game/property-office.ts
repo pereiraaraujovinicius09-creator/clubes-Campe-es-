@@ -15,7 +15,7 @@ const days=(a:string,b:string)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(
 export function propertyOffice(c:CareerV2):PropertyOffice{
  if(c.propertyOffice)return c.propertyOffice;
  const club=careerClub(c,c.clubId),ref=facilityReference(c.clubId);
- const names:Partial<Record<PropertyKind,string>>={stadium:club.stadium,training:ref?.training,academy:ref?.academy};
+ const names:Partial<Record<PropertyKind,string>>={stadium:club.stadium,...(ref?.training?{training:ref.training}:{}),...(ref?.academy?{academy:ref.academy}:{})};
  const assets=(Object.keys(PROPERTY_LABEL) as PropertyKind[]).map(kind=>({id:"initial-"+kind,kind,name:names[kind]??PROPERTY_LABEL[kind]+" (cadastro não verificado)",verifiedName:kind!=="stadium"&&!!names[kind],tenure:"unknown" as const,status:"operating" as const,value:0,rent:0}));
  return {assets,projects:[]};
 }
@@ -31,7 +31,7 @@ export function requestBuild(c:CareerV2,kind:PropertyKind){
  const cost=buildQuote(c,kind),entry=Math.ceil(cost*.05);if(c.balance<entry)return {career:c,error:"Caixa insuficiente para estudo e projeto."};
  const n=structuredClone(c),s=store(n),r=seeded("work:"+kind+":"+c.date),id="build-"+kind+"-"+c.date;
  book(n,"obras","Estudo e projeto · "+PROPERTY_LABEL[kind],-entry);consumeFacilityAllocation(n,entry);
- s.projects.unshift({capacity:kind==="stadium"?c.stadium.capacity:undefined,id,kind,name:PROPERTY_LABEL[kind]+" novo",stage:"engineering",created:c.date,nextDate:add(c.date,15),duration:kind==="stadium"?540:kind==="training"||kind==="academy"?180:90,cost,paid:entry,progress:0,contractor:"Construtora fictícia "+["Horizonte","Vértice","Atlas"][Math.floor(r()*3)],permitRequired:true,delay:0,lastDate:c.date});return{career:n};
+ s.projects.unshift({...(kind==="stadium"?{capacity:c.stadium.capacity}:{}),id,kind,name:PROPERTY_LABEL[kind]+" novo",stage:"engineering",created:c.date,nextDate:add(c.date,15),duration:kind==="stadium"?540:kind==="training"||kind==="academy"?180:90,cost,paid:entry,progress:0,contractor:"Construtora fictícia "+["Horizonte","Vértice","Atlas"][Math.floor(r()*3)],permitRequired:true,delay:0,lastDate:c.date});return{career:n};
 }
 export function decideBuild(c:CareerV2,id:string,approve:boolean){
  const n=structuredClone(c),p=store(n).projects.find(x=>x.id===id);
@@ -60,7 +60,7 @@ export function tickProperty(c:CareerV2){
  if(due){book(c,"obras","Medição · "+p.name,-due);consumeFacilityAllocation(c,due);}p.paid+=due;p.progress=next;p.lastDate=c.date;p.nextDate=add(c.date,1);
  if(next>=100){p.stage="inspection";p.nextDate=add(c.date,10);}
  continue;}
- if(p.stage==="inspection"){p.stage="completed";s.assets.push({capacity:p.kind==="stadium"?(p.capacity??c.stadium.capacity):undefined,id:p.id,kind:p.kind,name:p.name,tenure:"owned",status:"operating",verifiedName:false,value:p.cost,rent:0});
+ if(p.stage==="inspection"){p.stage="completed";s.assets.push({...(p.kind==="stadium"?{capacity:p.capacity??c.stadium.capacity}:{}),id:p.id,kind:p.kind,name:p.name,tenure:"owned",status:"operating",verifiedName:false,value:p.cost,rent:0});
  const q=facilities(c);const key=p.kind==="medical"?"medical":p.kind==="stadium"?"pitch":"training";(c.facilities??={})[c.clubId]={...q,quality:{...q.quality,[key]:Math.max(q.quality[key],90)}};news(c,p.id+"-done","Nova instalação inaugurada",p.name);}
  }
 }
@@ -80,6 +80,6 @@ export function propertyNaming(c:CareerV2,id:string){
  a.commercial={name:"Grupo Fictício Horizonte · "+PROPERTY_LABEL[a.kind],until:add(c.date,365),monthly:Math.max(5000,Math.round(a.value*.004))};return{career:n};
 }
 
-export function activateStadium(c:CareerV2,id:string){const a=propertyOffice(c).assets.find(x=>x.id===id);if(!a||a.kind!=="stadium"||a.status!=="operating"||a.tenure!=="owned"||!a.capacity)return{career:c,error:"Estádio precisa estar concluído e vistoriado."};const n=structuredClone(c);n.stadium={...n.stadium,name:a.name,propertyId:a.id,capacity:a.capacity,building:undefined};return{career:n};}
+export function activateStadium(c:CareerV2,id:string){const a=propertyOffice(c).assets.find(x=>x.id===id);if(!a||a.kind!=="stadium"||a.status!=="operating"||a.tenure!=="owned"||!a.capacity)return{career:c,error:"Estádio precisa estar concluído e vistoriado."};const n=structuredClone(c);n.stadium={...n.stadium,name:a.name,propertyId:a.id,capacity:a.capacity};delete n.stadium.building;return{career:n};}
 
 function consumeFacilityAllocation(c:CareerV2,amount:number){const s=c.institutions?.[c.clubId];if(s?.facilityAllocation)s.facilityAllocation=Math.max(0,s.facilityAllocation-amount);}

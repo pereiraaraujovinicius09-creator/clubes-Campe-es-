@@ -7,11 +7,11 @@ type Actor={id:string;side:MatchSide;x:number;y:number;number:number};
 type Hit={id:string;side:MatchSide;x:number;y:number;r:number};
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 export function discColor(value:string,fallback:string){return /^#[0-9a-f]{6}$/i.test(value)?value:fallback;}
-const rgb=(c:string)=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const rgb=(c:string):[number,number,number]=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
 const brightness=(c:string)=>{const [r,g,b]=rgb(c);return .299*r+.587*g+.114*b;};
 export function discPalette(home:string,away:string,awaySecondary:string){
  const h=discColor(home,"#eeeeee"),a=discColor(away,"#a100ff"),b=discColor(awaySecondary,"#a100ff");
- const distance=(x:string,y:string)=>Math.hypot(...rgb(x).map((v,i)=>v-rgb(y)[i]));
+ const distance=(x:string,y:string)=>Math.hypot(...rgb(x).map((v,i)=>v-rgb(y)[i]!));
  return {home:h,away:distance(h,a)>105?a:distance(h,b)>105?b:brightness(h)>140?"#59249a":"#f0f0f0"};
 }
 export function interpolatePosition(current:number,target:number,dt:number){return current+(target-current)*(1-Math.exp(-clamp(dt,0,50)/42));}
@@ -143,7 +143,7 @@ export function ButtonPitch({world,onPlayer}:Props){
    const sphere=ctx!.createRadialGradient(q.x-ballR*.3,ballY-ballR*.4,.1,q.x,ballY,ballR);sphere.addColorStop(0,"#ffffff");sphere.addColorStop(.65,"#dce5e7");sphere.addColorStop(1,"#7d929c");ctx!.fillStyle=sphere;ctx!.beginPath();ctx!.arc(q.x,ballY,ballR,0,Math.PI*2);ctx!.fill();
    if(w.score.home+w.score.away>score){score=w.score.home+w.score.away;goalUntil=now+2300;}
    if(settings.effects&&now<goalUntil){const goal=w.goals.at(-1),club=goal?w.clubs[goal.side]:null;led(ctx!,club?discColor(club.color,"#1689b9"):"#1689b9","GOL!  "+(club?.short??""));ctx!.fillStyle="#081524e8";ctx!.fillRect(W*.32,H*.08,W*.36,Math.max(18,H*.084));ctx!.font="900 "+Math.max(11,Math.min(21,H*.064))+"px system-ui";ctx!.fillStyle="#fff";ctx!.textAlign="center";ctx!.textBaseline="middle";ctx!.fillText("GOL • "+(club?.short??""),W/2,H*.12);}
-   hits.current=nextHits;el!.dataset.playerCount=String(active.size);if(settings.showFps){const value=counter.sample(now);if(value!==null&&fps.current)fps.current.textContent=value+" FPS";}
+   hits.current=nextHits;el!.dataset["playerCount"]=String(active.size);if(settings.showFps){const value=counter.sample(now);if(value!==null&&fps.current)fps.current.textContent=value+" FPS";}
    raf=requestAnimationFrame(frame);
   }
   const visibility=()=>{cancelAnimationFrame(raf);raf=0;last=0;nextDraw=0;counter.reset();if(!document.hidden&&!disposed)raf=requestAnimationFrame(frame);};

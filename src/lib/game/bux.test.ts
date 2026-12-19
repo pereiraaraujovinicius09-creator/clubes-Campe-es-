@@ -173,7 +173,9 @@ describe('Bux · catálogo e consistência com o SQL', () => {
   it('a migração da economia existe', () => { expect(file).toBeDefined(); });
   it('o catálogo do SQL é idêntico ao do TypeScript (ids, tipos, preços, prazos, clubes)', () => {
     expect(rows).toHaveLength(BUX_CATALOG.length);
-    expect(rows).toEqual(BUX_CATALOG.map(i => ({ id: i.id, kind: i.kind, name: i.name, amount: i.amount, duration: i.durationDays, club: i.clubId })));
+    const byId = (a:{id:string}, b:{id:string}) => a.id.localeCompare(b.id);
+    expect(new Set(rows.map(item => item.id)).size).toBe(rows.length);
+    expect([...rows].sort(byId)).toEqual(BUX_CATALOG.map(i => ({ id: i.id, kind: i.kind, name: i.name, amount: i.amount, duration: i.durationDays, club: i.clubId })).sort(byId));
   });
   it('o limite diário e o fuso são os mesmos nos dois lados', () => {
     expect(sql).toContain(`v_earned + v_item.amount > ${BUX_DAILY_CAP}`);

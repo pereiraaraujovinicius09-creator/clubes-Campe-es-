@@ -14,8 +14,8 @@ export function trackAnnualMatch(c:CareerV2,f:Fixture,home:Participant[],away:Pa
   const clubId=f[side],gf=side==="home"?f.hg:f.ag,ga=side==="home"?f.ag:f.hg;
   for(const {player:p,minutes} of players){
    if(minutes<=0)continue;
-   const stat=state.players[p.id]??{id:p.id,name:p.name,clubId,pos:p.pos,role:p.role,rating:p.rating,apps:0,minutes:0,wins:0,goals:0,assists:0,cleanSheets:0,conceded:0};
-   stat.clubId=clubId;stat.rating=p.rating;stat.pos=p.pos;stat.role=p.role;stat.apps++;stat.minutes+=Math.min(90,minutes);if(gf>ga)stat.wins++;
+   const stat=state.players[p.id]??{id:p.id,name:p.name,clubId,pos:p.pos,...(p.role?{role:p.role}:{}),rating:p.rating,apps:0,minutes:0,wins:0,goals:0,assists:0,cleanSheets:0,conceded:0};
+   stat.clubId=clubId;stat.rating=p.rating;stat.pos=p.pos;if(p.role)stat.role=p.role;else delete stat.role;stat.apps++;stat.minutes+=Math.min(90,minutes);if(gf>ga)stat.wins++;
    if(p.pos==="GOL"&&minutes>=60){stat.conceded+=ga;if(ga===0)stat.cleanSheets++;}
    if(p.pos==="DEF"&&minutes>=60&&ga===0)stat.cleanSheets++;
    state.players[p.id]=stat;
@@ -34,7 +34,7 @@ export function calculateAwards(c:CareerV2,fixtures:Fixture[]):AnnualAwards{
  const statsById=new Map(stats.map(p=>[p.id,{...p}]));
  for(const f of fixtures)for(const g of f.goals??[]){
   const existing=statsById.get(g.playerId);
-  if(!existing){const p=[...c.squad,...(c.otherSquads?.[g.clubId]??[])].find(x=>x.id===g.playerId);if(p)statsById.set(g.playerId,{id:p.id,name:p.name,clubId:g.clubId,pos:p.pos,role:p.role,rating:p.rating,apps:0,minutes:0,wins:0,goals:0,assists:0,cleanSheets:0,conceded:0});}
+  if(!existing){const p=[...c.squad,...(c.otherSquads?.[g.clubId]??[])].find(x=>x.id===g.playerId);if(p)statsById.set(g.playerId,{id:p.id,name:p.name,clubId:g.clubId,pos:p.pos,...(p.role?{role:p.role}:{}),rating:p.rating,apps:0,minutes:0,wins:0,goals:0,assists:0,cleanSheets:0,conceded:0});}
  }
  const recorded=new Map<string,{goals:number;assists:number}>();
  for(const f of fixtures)for(const g of f.goals??[]){const a=recorded.get(g.playerId)??{goals:0,assists:0};a.goals++;recorded.set(g.playerId,a);if(g.assistId){const b=recorded.get(g.assistId)??{goals:0,assists:0};b.assists++;recorded.set(g.assistId,b);}}
@@ -48,5 +48,5 @@ export function calculateAwards(c:CareerV2,fixtures:Fixture[]):AnnualAwards{
   const options=ranked.filter(p=>p.apps>0&&p.pos===slot.group&&!used.has(p.id)).sort((a,b)=>roleFit(a,slot)-roleFit(b,slot)||b.score-a.score||a.id.localeCompare(b.id));
   const winner=slot.group==="GOL"&&keeper&&!used.has(keeper.id)?keeper:options[0];if(winner){team.push({...winner,slot:slot.role});used.add(winner.id);}
  }
- return {year:c.season,scope:"Competições simuladas nesta carreira",ball,boot,keeper,team,matches:c.annualStats?.matches??0};
+ return {year:c.season,scope:"Competições simuladas nesta carreira",...(ball?{ball}:{}),...(boot?{boot}:{}),...(keeper?{keeper}:{}),team,matches:c.annualStats?.matches??0};
 }

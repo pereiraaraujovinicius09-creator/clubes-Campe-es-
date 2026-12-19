@@ -20,7 +20,7 @@ export function registerOverdue(c:CareerV2,clubId:string,creditor:string,amount:
  const list=((c.financialClaims??={})[clubId]??=[]);
  const id=clubId+"|"+kind+"|"+creditor+"|"+due+(reference?"|"+reference:"");
  if(list.some(x=>x.id===id))return;
- const x:FinancialClaim={id,clubId,creditor,kind,amount:value,remaining:value,due,noticeUntil:datePlus(due,30),decisionOn:datePlus(due,60),payUntil:datePlus(due,105),stage:"notice",creditorClub};
+ const x:FinancialClaim={id,clubId,creditor,kind,amount:value,remaining:value,due,noticeUntil:datePlus(due,30),decisionOn:datePlus(due,60),payUntil:datePlus(due,105),stage:"notice",...(creditorClub?{creditorClub}:{})};
  list.push(x);notice(c,x,"Cobrança contratual em atraso");
 }
 export function advanceClaims(c:CareerV2,id=c.clubId){

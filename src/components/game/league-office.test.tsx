@@ -33,7 +33,7 @@ describe("Mobile competition office",()=>{
  expect(screen.getByText("Sorteio concluído")).toBeTruthy();expect(Object.values(saved.drawReveal??{})).toEqual([32]);first.unmount();
  saved=JSON.parse(JSON.stringify(saved));render(<Harness/>);fireEvent.click(screen.getByRole("button",{name:/Libertadores/}));
  expect(screen.queryByRole("button",{name:/Sorteio/})).toBeNull();
- expect(saved.seasonState?.competitionFixtures?.lib).toEqual(rows);
+ expect(saved.seasonState?.competitionFixtures?.["lib"]).toEqual(rows);
  });
 });
 
@@ -52,24 +52,24 @@ import {nextFormat} from "@/lib/game/matchday-formats";
 it("offers a group draw only before the groups start, never for the following knockout",()=>{
  const ids=["corinthians",...Array.from({length:31},(_,i)=>"club"+i)],comp={id:"lib",name:"Libertadores",type:"international" as const,teamIds:ids,raw:{}};
  const rows=initialFormat(comp,ids,"2027","2027-01-01")!;
- const pending=pendingDrawEvent("2027","lib",comp.name,rows,ids[0],{},comp)!;expect(pending.total).toBe(32);
- expect(pendingDrawEvent("2027","lib",comp.name,rows,ids[0],{[pending.key]:32},comp)).toBeUndefined();
+ const pending=pendingDrawEvent("2027","lib",comp.name,rows,ids[0]!,{},comp)!;expect(pending.total).toBe(32);
+ expect(pendingDrawEvent("2027","lib",comp.name,rows,ids[0]!,{[pending.key]:32},comp)).toBeUndefined();
  const played=rows.map(f=>({...f,hg:1,ag:0,winner:f.home}));
- expect(pendingDrawEvent("2027","lib",comp.name,played,ids[0],{},comp)).toBeUndefined();
+ expect(pendingDrawEvent("2027","lib",comp.name,played,ids[0]!,{},comp)).toBeUndefined();
  const next=nextFormat(comp,played,"2027","2027-05-01");
- expect(next.length).toBeGreaterThan(0);expect(pendingDrawEvent("2027","lib",comp.name,[...played,...next],ids[0],{},comp)).toBeUndefined();
+ expect(next.length).toBeGreaterThan(0);expect(pendingDrawEvent("2027","lib",comp.name,[...played,...next],ids[0]!,{},comp)).toBeUndefined();
 });
 it("opens a separate Copa do Brasil draw for each newly generated round until the final",()=>{
  const ids=["corinthians",...Array.from({length:15},(_,i)=>"club"+i)],comp={id:"brcup",name:"Copa do Brasil",type:"cup" as const,teamIds:ids,raw:{}};
  let rows=initialFormat(comp,ids,"2027","2027-03-01")!,seen:Record<string,number>={};
  for(let stage=0;stage<3;stage++){
-  const event=pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0],seen,comp)!;
+  const event=pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0]!,seen,comp)!;
   expect(event.kind).toBe("ties");expect(event.total).toBe(8/2**stage);seen[event.key]=event.total;
-  expect(pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0],seen,comp)).toBeUndefined();
+  expect(pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0]!,seen,comp)).toBeUndefined();
   rows=rows.map(f=>f.hg!=null?f:{...f,hg:1,ag:0,winner:f.home===ids[0]||f.away===ids[0]?ids[0]:f.home});
   // Keep aggregate winner consistent for the managed team, independent of venue.
   rows=rows.map(f=>f.home===ids[0]||f.away===ids[0]?{...f,hg:f.home===ids[0]?2:0,ag:f.away===ids[0]?2:0,winner:ids[0]}:f);
   const next=nextFormat(comp,rows,"2027","2027-05-01");expect(next.length).toBeGreaterThan(0);rows=[...rows,...next];
  }
- expect(pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0],seen,comp)).toBeUndefined();
+ expect(pendingDrawEvent("2027",comp.id,comp.name,rows,ids[0]!,seen,comp)).toBeUndefined();
 });

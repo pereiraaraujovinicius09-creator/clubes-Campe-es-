@@ -39,7 +39,7 @@ const numberValue = (value: unknown, fallback: number) => {
   const n=Number(raw);return Number.isFinite(n)?n:fallback;
 };
 const keyOf = (value: unknown) => String(value ?? "").trim();
-const nestedKey = (value: unknown) => { if (value && typeof value === "object") { const row = value as Record<string, unknown>; return keyOf(row.name ?? row.nome ?? row.code ?? row.isoCode ?? row.id ?? row.slug); } return keyOf(value); };
+const nestedKey = (value: unknown) => { if (value && typeof value === "object") { const row = value as Record<string, unknown>; return keyOf(row["name"] ?? row["nome"] ?? row["code"] ?? row["isoCode"] ?? row["id"] ?? row["slug"]); } return keyOf(value); };
 const normalizedName = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 const canonicalClubId = (value: unknown) => {
   const raw = keyOf(value);
@@ -67,7 +67,7 @@ function rowsFromCsv(text: string): Record<string, unknown>[] {
 
 function positionFromRow(row:Record<string,unknown>,dictionary:Map<string,unknown>){
  const fields=Object.fromEntries(Object.entries(row).map(([k,v])=>[normalizedName(k),v]));
- const resolve=(x:unknown):unknown=>{if(Array.isArray(x))return x.map(resolve);if(x&&typeof x==="object"){const r=x as Record<string,unknown>;return r.name??r.nome??r.label??r.code??dictionary.get(String(r.id??""))??x;}return dictionary.get(String(x))??x;};
+ const resolve=(x:unknown):unknown=>{if(Array.isArray(x))return x.map(resolve);if(x&&typeof x==="object"){const r=x as Record<string,unknown>;return r["name"]??r["nome"]??r["label"]??r["code"]??dictionary.get(String(r["id"]??""))??x;}return dictionary.get(String(x))??x;};
  const inputs=["primaryposition","mainposition","positionname","position","posicao","positionid","role","pos","positions","posicoes","playerposition","preferredposition","naturalposition"].map(k=>resolve(fields[k])).filter(v=>v!=null&&v!=="");
  const known=inputs.find(x=>parseGroup(x));
  const main=known??inputs[0];
@@ -79,25 +79,27 @@ function positionFromRow(row:Record<string,unknown>,dictionary:Map<string,unknow
  const extra=["secondarypositions","secondaryposition","alternatepositions","otherpositions","positions","posicoes","posicoessecundarias"].flatMap(k=>positionRoles(resolve(fields[k])));
  return {...parsed,secondaryRoles:[...new Set([...(parsed.secondaryRoles??[]),...extra])].filter(r=>r!==parsed.role)};
 }
-function positionDictionary(root:Record<string,unknown>){const map=new Map<string,unknown>();for(const key of ["positions","positionTypes","playerPositions","posicoes","positionDefinitions"]){const obj=root[key];if(Array.isArray(obj)){for(const item of obj){if(item&&typeof item==="object"){const x=item as Record<string,unknown>;const id=x.id??x.code??x.value;if(id!=null)map.set(String(id),x.name??x.nome??x.label??x.description??x.code);}}}else if(obj&&typeof obj==="object"){for(const [id,value] of Object.entries(obj))map.set(id,value);}}return map;}
+function positionDictionary(root:Record<string,unknown>){const map=new Map<string,unknown>();for(const key of ["positions","positionTypes","playerPositions","posicoes","positionDefinitions"]){const obj=root[key];if(Array.isArray(obj)){for(const item of obj){if(item&&typeof item==="object"){const x=item as Record<string,unknown>;const id=x["id"]??x["code"]??x["value"];if(id!=null)map.set(String(id),x["name"]??x["nome"]??x["label"]??x["description"]??x["code"]);}}}else if(obj&&typeof obj==="object"){for(const [id,value] of Object.entries(obj))map.set(id,value);}}return map;}
 function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string,unknown>()) {
   const squads: Record<string, Player[]> = {};
   for (const row of rows) {
-    const clubId = canonicalClubId(row.clubId ?? row.clubid ?? row.club_id ?? row.clubeId ?? row.clubeid ?? row.clube_id ?? row.club ?? row.clube);
-    const name = keyOf(row.name ?? row.nome ?? row.player ?? row.jogador);
+    const clubId = canonicalClubId(row["clubId"] ?? row["clubid"] ?? row["club_id"] ?? row["clubeId"] ?? row["clubeid"] ?? row["clube_id"] ?? row["club"] ?? row["clube"]);
+    const name = keyOf(row["name"] ?? row["nome"] ?? row["player"] ?? row["jogador"]);
     if (!clubId || !name) continue;
-    const id = keyOf(row.id ?? row.playerId ?? row.playerid ?? row.player_id) || clubId + "-dp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const age = Math.max(15, Math.min(60, numberValue(row.age ?? row.idade, 24)));
-    const rating = Math.max(1, Math.min(MAX_PLAYER_OVERALL, numberValue(row.rating ?? row.ovr ?? row.ger ?? row.overall ?? row.overallRating ?? row.general ?? row.ability, 60)));
+    const id = keyOf(row["id"] ?? row["playerId"] ?? row["playerid"] ?? row["player_id"]) || clubId + "-dp-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const age = Math.max(15, Math.min(60, numberValue(row["age"] ?? row["idade"], 24)));
+    const rating = Math.max(1, Math.min(MAX_PLAYER_OVERALL, numberValue(row["rating"] ?? row["ovr"] ?? row["ger"] ?? row["overall"] ?? row["overallRating"] ?? row["general"] ?? row["ability"], 60)));
+    const transfermarktId=keyOf(row["transfermarktId"]??row["transfermarktid"]??row["transfermarkt_id"]??row["tmId"]??row["tm_id"]);
+    const nationality=nestedKey(row["nationality"] ?? row["nationalityName"] ?? row["country"] ?? row["countryName"] ?? row["pais"] ?? row["nacao"] ?? row["nationality_code"] ?? row["nationalityCode"] ?? row["nation"]);
     const player: Player = {
       id, name, clubId, ...positionFromRow(row,dictionary),
-      age, ageUnknown: !Number.isFinite(Number(row.age ?? row.idade)) || Number(row.age ?? row.idade)<=0, rating,
-      value: Math.max(0, numberValue(row.value ?? row.marketValue??row.marketvalue??row.market_value??row.valor, marketValue(rating,age))),
-      wage: Math.max(0, numberValue(row.wage ?? row.salary ?? row.salario, Math.round(rating * 1000))),
+      age, ageUnknown: !Number.isFinite(Number(row["age"] ?? row["idade"])) || Number(row["age"] ?? row["idade"])<=0, rating,
+      value: Math.max(0, numberValue(row["value"] ?? row["marketValue"]??row["marketvalue"]??row["market_value"]??row["valor"], marketValue(rating,age))),
+      wage: Math.max(0, numberValue(row["wage"] ?? row["salary"] ?? row["salario"], Math.round(rating * 1000))),
       real: true,
-      ...(row.potential != null && Number.isFinite(Number(row.potential)) ? {potential: Math.max(1,Math.min(99,Number(row.potential)))} : {}),
-      transfermarktId: keyOf(row.transfermarktId??row.transfermarktid??row.transfermarkt_id??row.tmId??row.tm_id) || undefined,
-      nationality: nestedKey(row.nationality ?? row.nationalityName ?? row.country ?? row.countryName ?? row.pais ?? row.nacao ?? row.nationality_code ?? row.nationalityCode ?? row.nation) || undefined,
+      ...(row["potential"] != null && Number.isFinite(Number(row["potential"])) ? {potential: Math.max(1,Math.min(99,Number(row["potential"])))} : {}),
+      ...(transfermarktId?{transfermarktId}:{}),
+      ...(nationality?{nationality}:{}),
     };
     (squads[clubId] ??= []).push(repairPlayerValue(player));
   }
@@ -114,16 +116,16 @@ function packFromText(text: string, fileName: string): DataPackImport {
     rootData = parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : null;
     if (!parsed || typeof parsed !== "object") throw new Error("O JSON não contém um DataPack válido.");
     const root = parsed as Record<string, unknown>;
-    const source = root.squads ?? root.rosters ?? root.clubs ?? root.teams ?? root.elencos ?? root.clubes ?? root.players ?? root.jogadores ?? root.squadsByClub ?? root.playersByTeam;
+    const source = root["squads"] ?? root["rosters"] ?? root["clubs"] ?? root["teams"] ?? root["elencos"] ?? root["clubes"] ?? root["players"] ?? root["jogadores"] ?? root["squadsByClub"] ?? root["playersByTeam"];
     if (Array.isArray(source)) {
       const rows: Record<string, unknown>[] = [];
       for (const entry of source) {
         if (!entry || typeof entry !== "object") continue;
         const club = entry as Record<string, unknown>;
-        const players = club.players ?? club.squad ?? club.roster ?? club.jogadores ?? club.elenco ?? club.athletes ?? club.squadPlayers;
+        const players = club["players"] ?? club["squad"] ?? club["roster"] ?? club["jogadores"] ?? club["elenco"] ?? club["athletes"] ?? club["squadPlayers"];
         if (Array.isArray(players)) {
-          const clubId = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
-          for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
+          const clubId = club["clubId"] ?? club["club_id"] ?? club["id"] ?? club["slug"] ?? club["name"] ?? club["nome"];
+          for (const player of players) if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>)["clubId"] ?? clubId });
         } else rows.push(club);
       }
       squads = normalizeRows(rows,positionDictionary(root));
@@ -131,9 +133,9 @@ function packFromText(text: string, fileName: string): DataPackImport {
       const rows: Record<string, unknown>[] = [];
       for (const [clubId, value] of Object.entries(source as Record<string, unknown>)) {
         const players = Array.isArray(value) ? value : value && typeof value === "object"
-          ? ((value as Record<string, unknown>).players ?? (value as Record<string, unknown>).squad ?? (value as Record<string, unknown>).roster ?? (value as Record<string, unknown>).jogadores) : [];
+          ? ((value as Record<string, unknown>)["players"] ?? (value as Record<string, unknown>)["squad"] ?? (value as Record<string, unknown>)["roster"] ?? (value as Record<string, unknown>)["jogadores"]) : [];
         if (Array.isArray(players)) for (const player of players) {
-          if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>).clubId ?? clubId });
+          if (player && typeof player === "object") rows.push({ ...(player as Record<string, unknown>), clubId: (player as Record<string, unknown>)["clubId"] ?? clubId });
         }
       }
       squads = normalizeRows(rows,positionDictionary(root));
@@ -146,7 +148,7 @@ function packFromText(text: string, fileName: string): DataPackImport {
     countries: list("countries","countriesList","countryList","paises","nations","nationalities"),
     competitions: list("competitions","competitionList","tournaments","tournamentList","leagues","leagueList","cups","competicoes","campeonatos","ligas","copas"),
     clubs: list("clubs","clubList","allClubs","clubes","teams","teamsList","times","nationalTeams","national_teams"),
-    metadata: rootData && typeof rootData === "object" ? Object.fromEntries(Object.entries(rootData as Record<string, unknown>).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key))) : undefined
+    ...(rootData && typeof rootData === "object" ? {metadata: Object.fromEntries(Object.entries(rootData as Record<string, unknown>).filter(([key]) => !["squads","rosters","players","jogadores"].includes(key)))} : {})
   };
 }
 
@@ -183,10 +185,11 @@ export function dataPackClubCatalog() {
     const capacityValue = firstValue(row, ["capacity","stadiumCapacity","stadium_capacity","seats","attendance","capacidade","capacidadeEstadio"])
       ?? (stadiumObject ? firstValue(stadiumObject, ["capacity","seats","capacidade"]) : undefined);
     const debtValue = firstValue(row, ["debt","debtValue","totalDebt","financialDebt","divida","dividaTotal","dividaFinanceira"]);
+    const supporterGroup=asText(firstValue(row,["supporterGroup","supportersGroup","fanGroup","torcidaOrganizada","torcida_organizada","torcidaPrincipal"]),known?.supporterGroup??"");
     return {
       ...(known ?? { id, name, short: name.slice(0, 3).toUpperCase(), city: "", stadium: "Estádio não informado", color: "#222222", color2: "#ffffff", rating: 65, budget: 10_000_000, apiId: -Math.abs(id.split("").reduce((n,ch)=>n+ch.charCodeAt(0),0)), capacity: 15000, debt: 0 }),
       id, name,
-      supporterGroup:asText(firstValue(row,["supporterGroup","supportersGroup","fanGroup","torcidaOrganizada","torcida_organizada","torcidaPrincipal"]),known?.supporterGroup??"")||undefined,
+      ...(supporterGroup?{supporterGroup}:{}),
       short: asText(firstValue(row, ["short","code","abbreviation","sigla"]), known?.short ?? name.slice(0,3).toUpperCase()),
       city: asText(firstValue(row, ["city","cidade"]), known?.city ?? ""),
       // Preserve known club metadata when the pack omits it.
@@ -233,38 +236,38 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
   const stagesByCompetition = new Map<string, DataPackStage[]>();
   const stagesById = new Map<string, DataPackStage>();
   const membersByCompetition = new Map<string, string[]>();
-  for (const item of Array.isArray(pack.metadata?.stages) ? pack.metadata.stages : []) {
+  for (const item of Array.isArray(pack.metadata?.["stages"]) ? pack.metadata["stages"] : []) {
     const stage = asRecord(item); if (!stage) continue;
-    const id = asText(stage.id), competition = asText(stage.competition);
+    const id = asText(stage["id"]), competition = asText(stage["competition"]);
     stageToCompetition.set(id, competition);
-    const format: DataPackStage = { id, name: asText(stage.phaseName ?? stage.name), type: asNumber(stage.type, 0), legs: asNumber(stage.legs, 1), cycles: asNumber(stage.cycles, 1), groups: asNumber(stage.groups, 0), teamIds: [], raw: stage };
+    const format: DataPackStage = { id, name: asText(stage["phaseName"] ?? stage["name"]), type: asNumber(stage["type"], 0), legs: asNumber(stage["legs"], 1), cycles: asNumber(stage["cycles"], 1), groups: asNumber(stage["groups"], 0), teamIds: [], raw: stage };
     stagesById.set(id, format);
     const list = stagesByCompetition.get(competition) ?? []; list.push(format); stagesByCompetition.set(competition, list);
   }
-  for (const item of Array.isArray(pack.metadata?.members) ? pack.metadata.members : []) {
+  for (const item of Array.isArray(pack.metadata?.["members"]) ? pack.metadata["members"] : []) {
     const member = asRecord(item); if (!member) continue;
-    const competition = stageToCompetition.get(asText(member.stage));
-    const stage = stagesById.get(asText(member.stage));
-    const clubId = canonicalClubId(member.club);
+    const competition = stageToCompetition.get(asText(member["stage"]));
+    const stage = stagesById.get(asText(member["stage"]));
+    const clubId = canonicalClubId(member["club"]);
     if (stage && clubId && !stage.teamIds.includes(clubId)) stage.teamIds.push(clubId);
-    if (competition) { const ids = membersByCompetition.get(competition) ?? []; ids.push(asText(member.club)); membersByCompetition.set(competition, ids); }
+    if (competition) { const ids = membersByCompetition.get(competition) ?? []; ids.push(asText(member["club"])); membersByCompetition.set(competition, ids); }
   }
   const rows = Array.isArray(pack.competitions) ? pack.competitions : [];
-  const countryById = new Map((pack.countries ?? []).map(asRecord).filter((row): row is Record<string, unknown> => !!row).map(row => [asText(row.id), asText(row.name)]));
+  const countryById = new Map((pack.countries ?? []).map(asRecord).filter((row): row is Record<string, unknown> => !!row).map(row => [asText(row["id"]), asText(row["name"])]));
   const clubs = dataPackClubCatalog();
   const clubsById = new Map(clubs.map(club => [club.id, club]));
   const clubsByName = new Map(clubs.flatMap(club => [[normalizedName(club.name), club] as const, [normalizedName(club.short), club] as const]));
-  const result = rows.map((item, index) => {
+  const result = rows.map((item, index):DataPackCompetition|null => {
     const row = asRecord(item);
     if (!row) return null;
     // Exclude only the fictional Brazilian fifth division; retain clubs and assets.
-    if (asText(row.id) === "93290" && asText(row.country) === "28" && asText(row.code).toUpperCase() === "D5") return null;
+    if (asText(row["id"]) === "93290" && asText(row["country"]) === "28" && asText(row["code"]).toUpperCase() === "D5") return null;
     const name = asText(firstValue(row, ["realName","name","title","competitionName","leagueName","cupName","nome"]), "Competição " + (index + 1));
     const rawId = firstValue(row, ["id","competitionId","competition_id","slug","code"]);
     const id = canonicalClubId(rawId ?? name) || "competition-" + (index + 1);
     const kind = asText(firstValue(row, ["type","kind","format","competitionType"]), "").toLowerCase();
-    const numericKind=row.kind==null?NaN:Number(row.kind);
-    const type: DataPackCompetition["type"] = brazilCupName(name)?"cup":Number(row.country)===0&&(libName(name)||sulName(name))?"international": numericKind === 2 ? "national" : numericKind === 0 ? "league" : numericKind === 1 ? (Number(row.country) === 0 ? "international" : "cup") : numericKind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
+    const numericKind=row["kind"]==null?NaN:Number(row["kind"]);
+    const type: DataPackCompetition["type"] = brazilCupName(name)?"cup":Number(row["country"])===0&&(libName(name)||sulName(name))?"international": numericKind === 2 ? "national" : numericKind === 0 ? "league" : numericKind === 1 ? (Number(row["country"]) === 0 ? "international" : "cup") : numericKind === 4 ? "cup" : /cup|cop|knockout|mata/.test(kind + " " + name.toLowerCase()) ? "cup"
       : /national|international|continental|world|sele[cç]|national team/.test(kind) ? "international"
       : "league";
     // 2027 national membership snapshot, matched against the installed pack IDs.
@@ -273,10 +276,10 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       "1420": "396 9180 400 5385 403 4182 3909 406 5382 6971 413 416 7012 9187 421 5549 427 429 8532 433".split(" "),
       "1424": "395 397 8907 8908 417 399 9179 5379 6655 7066 409 6861 432 418 50007 6704 5215 7587 7588 4180 425 8538 5388 5389".split(" "),
     };
-    const updatedTeams = asText(row.country)==="28" ? brazil2027[asText(row.id)] : undefined;
+    const updatedTeams = asText(row["country"])==="28" ? brazil2027[asText(row["id"])] : undefined;
     const rawTeams = updatedTeams ?? firstValue(row, ["teamIds","team_ids","clubIds","club_ids","teams","clubs","participants","entries","times","clubes"], []);
     const teamEntries = Array.isArray(rawTeams) ? rawTeams : rawTeams && typeof rawTeams === "object" ? Object.entries(rawTeams as Record<string, unknown>).map(([id, entry]) => entry && typeof entry === "object" ? { id, ...(entry as Record<string, unknown>) } : id) : [];
-    const sourceEntries=updatedTeams?teamEntries:[...teamEntries,...(membersByCompetition.get(asText(row.id))??[])];
+    const sourceEntries=updatedTeams?teamEntries:[...teamEntries,...(membersByCompetition.get(asText(row["id"]))??[])];
     const teamIds = sourceEntries.map((entry) => {
       const value = asRecord(entry);
       const raw = value ? firstValue(value, ["id","clubId","club_id","teamId","team_id","slug","name","nome"]) : entry;
@@ -286,7 +289,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
       return found?.id ?? canonicalClubId(text);
     }).filter((x): x is string => !!x);
     if(updatedTeams && teamIds.some(id=>!clubsById.has(id))) throw new Error("Participante brasileiro ausente no DataPack: "+name);
-    if(asText(row.country)==="28" && asText(row.id)==="13200"){
+    if(asText(row["country"])==="28" && asText(row["id"])==="13200"){
       const upper = new Set(Object.values(brazil2027).flat());
       const replacements = "5380 6974 3908 5381 4293 4294".split(" ");
       const unique = [...new Set(teamIds)].filter(id=>!upper.has(id)&&clubsById.has(id));
@@ -295,7 +298,7 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     }
     const continental = normalizedName(name);
     const entrants = /libertadores/.test(continental) ? ["Flamengo","Palmeiras","Cruzeiro","Fluminense","Bahia","Grêmio","Santos","Athletico-PR"] : /sulamericana|sudamericana/.test(continental) ? ["Corinthians","São Paulo","Vasco","Atlético-MG","Coritiba","Red Bull Bragantino"] : undefined;
-    if (entrants && Number(row.country)===0) {
+    if (entrants && Number(row["country"])===0) {
       const aliases:Record<string,string[]> = {"athleticopr":["athleticoparanaense","atleticopr"],"vasco":["vascodagama"],"atleticomg":["atleticomineiro"],"redbullbragantino":["bragantino","rbbragantino"]};
       const resolved=entrants.map(n=>[normalizedName(n),...(aliases[normalizedName(n)]??[])].map(key=>clubsByName.get(key)).find(Boolean)?.id).filter((id):id is string=>!!id);
       // Keep all pack-confirmed clubs. The old Brazilian override replaced
@@ -304,9 +307,9 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     }
     const rules: CompetitionRules = { points: [3,1,0], tiebreakers: [], verified: false };
     const label = normalizedName(name);
-    const nation = normalizedName(countryById.get(asText(row.country)) || asText(firstValue(row, ["countryName","country","nation","pais"])));
+    const nation = normalizedName(countryById.get(asText(row["country"])) || asText(firstValue(row, ["countryName","country","nation","pais"])));
     if(type==="league" && /^(brazil|brasil)$/.test(nation)){
-      const division = asText(row.code).toUpperCase();
+      const division = asText(row["code"]).toUpperCase();
       const national = /brasileir|campeonato brasileiro/.test(label);
       if(national){
         const tier = /serie d/.test(label)?4:/serie c/.test(label)?3:/serie b/.test(label)?2:/serie a/.test(label)?1:Number(division.match(/^D([1-4])$/)?.[1]??0);
@@ -331,7 +334,10 @@ export function dataPackCompetitionCatalog(): DataPackCompetition[] {
     if(type==="international" && /champions league|europa league|conference league/.test(label) && !/afc|caf|concacaf|ofc|asia|africa/.test(label)){
       Object.assign(rules,{leaguePhase:{teams:36,matchesPerClub:label.includes("conference")?6:8,directRoundOf16:8,playoffThrough:24,knockoutLegs:2,finalLegs:1},referenceSeason:"2026/27",source:"https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27-Online",accessList:"https://www.uefa.com/nationalassociations/uefarankings/accesslist/allcompetitions/"});
     }
-    return { id, name, type, rules, stages: stagesByCompetition.get(asText(rawId)) ?? [], country: countryById.get(asText(row.country)) || (asText(row.country) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"]))) || undefined, season: asText(firstValue(row, ["season","year","temporada"])) || undefined, teamIds: [...new Set(teamIds)], raw: row };
+    const country=countryById.get(asText(row["country"])) || (asText(row["country"]) === "0" ? "Internacionais" : asText(firstValue(row, ["countryName","country","nation","pais"])));
+    const season=asText(firstValue(row, ["season","year","temporada"]));
+    return { id, name, type, rules, stages:stagesByCompetition.get(asText(rawId))??[],
+      ...(country?{country}:{}),...(season?{season}:{}),teamIds:[...new Set(teamIds)],raw:row };
   }).filter((x): x is DataPackCompetition => !!x);
   competitionCatalogCachePack = pack;
   competitionCatalogCache = repairSouthAmericanCatalog(result,clubs);
@@ -348,12 +354,12 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
   const catalog = dataPackClubCatalog();
   const rawClubs = (pack?.clubs ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
   const countries = (pack?.countries ?? []).map(asRecord).filter((x): x is Record<string, unknown> => !!x);
-  const competitions: Record<string, unknown>[] = dataPackCompetitionCatalog().filter(comp => comp.type === "league").sort((a,b) => Number(String(a.raw.code ?? "").match(/^D(\d+)/)?.[1] ?? 999) - Number(String(b.raw.code ?? "").match(/^D(\d+)/)?.[1] ?? 999)).map(comp => ({ ...comp.raw, name: comp.name, teamIds: comp.teamIds }));
+  const competitions: Record<string, unknown>[] = dataPackCompetitionCatalog().filter(comp => comp.type === "league").sort((a,b) => Number(String(a.raw["code"] ?? "").match(/^D(\d+)/)?.[1] ?? 999) - Number(String(b.raw["code"] ?? "").match(/^D(\d+)/)?.[1] ?? 999)).map(comp => ({ ...comp.raw, name: comp.name, teamIds: comp.teamIds }));
   const countryNames = new Map<string, { name: string; code?: string }>();
   for (const row of countries) {
     const name = asText(firstValue(row, ["name","countryName","nome","country","nationality","pais","label"]));
     const code = asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase();
-    if (name) { const meta = { name, code: /^[A-Z]{2}$/.test(code) ? code : undefined }; countryNames.set(normalizedName(name), meta); if (row.id != null) countryNames.set(asText(row.id), meta); }
+    if (name) { const meta = { name, ...(/^[A-Z]{2}$/.test(code)?{code}:{}) }; countryNames.set(normalizedName(name), meta); if (row["id"] != null) countryNames.set(asText(row["id"]), meta); }
   }
   // Indexa clubes e participantes uma única vez. Evita procurar em todos os
   // clubes/competições para cada clube durante a abertura da tela.
@@ -401,7 +407,7 @@ export function dataPackClubDirectory(): DataPackClubDirectoryEntry[] {
     let division = raw ? nestedKey(firstValue(raw, ["divisionName","division","leagueName","league","competitionName","competition","tierName","levelName","divisao","liga","campeonato"])) : "";
     if (!division && comp) division = asText(firstValue(comp, ["name","title","competitionName","leagueName","cupName","nome"]));
     if (!division) division = "Outros clubes";
-    result.push({ id: club.id, name: club.name, country, countryCode: /^[A-Z]{2}$/.test(countryCode) ? countryCode : undefined, division, club });
+    result.push({ id: club.id, name: club.name, country, ...(/^[A-Z]{2}$/.test(countryCode)?{countryCode}:{}), division, club });
   }
   clubDirectoryCachePack = pack;
   clubDirectoryCache = result;
@@ -415,9 +421,9 @@ export function dataPackCountryCatalog(directory?: DataPackClubDirectoryEntry[])
     const row = asRecord(item);
     const name = row ? asText(firstValue(row, ["name","countryName","nome","country","nationality","pais","label"])) : asText(item);
     const code = row ? asText(firstValue(row, ["code","iso2","isoCode","alpha2","countryCode"])).toUpperCase() : "";
-    if (name) values.push({ name, code: /^[A-Z]{2}$/.test(code) ? code : undefined });
+    if (name) values.push({ name, ...(/^[A-Z]{2}$/.test(code)?{code}:{}) });
   }
-  for (const entry of directory ?? dataPackClubDirectory()) values.push({ name: entry.country, code: entry.countryCode });
+  for (const entry of directory ?? dataPackClubDirectory()) values.push({ name: entry.country, ...(entry.countryCode?{code:entry.countryCode}:{}) });
   const unique = new Map<string, { name: string; code?: string }>();
   for (const value of values) if (value.name && !unique.has(normalizedName(value.name))) unique.set(normalizedName(value.name), value);
   const counts = new Map<string, number>();
@@ -454,7 +460,7 @@ export async function getDataPackLogo(clubId: string): Promise<Blob | null> {
   if (pack?.name === "Club Champions — base oficial") {
     if (officialLogoPack !== pack) {
       officialLogoPaths = new Map((pack.clubs ?? []).flatMap(item=>{
-        const row=asRecord(item);return row && typeof row.logoPath==="string" ? [[canonicalClubId(row.id),row.logoPath] as const] : [];
+        const row=asRecord(item);return row && typeof row["logoPath"]==="string" ? [[canonicalClubId(row["id"]),row["logoPath"]] as const] : [];
       }));
       officialLogoPack=pack;
     }
@@ -543,7 +549,9 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
     for (const [clubId, players] of Object.entries(incoming)) {
       const current = target[clubId] ?? [];
       const seen=new Map(current.map(player=>[player.id,player]));
-      for(const player of players){const old=seen.get(player.id);if(!old||(!old.role&&player.role)||(old.positionUnknown&&!player.positionUnknown))seen.set(player.id,old?{...old,pos:player.pos,role:player.role,secondaryRoles:player.secondaryRoles,positionSource:player.positionSource,positionUnknown:player.positionUnknown}:player);}
+      for(const player of players){const old=seen.get(player.id);if(!old||(!old.role&&player.role)||(old.positionUnknown&&!player.positionUnknown))seen.set(player.id,old?{...old,pos:player.pos,...(player.role?{role:player.role}:{}),
+        secondaryRoles:player.secondaryRoles??[],...(player.positionSource?{positionSource:player.positionSource}:{}),
+        positionUnknown:!!player.positionUnknown}:player);}
       target[clubId]=[...seen.values()];
     }
   };
@@ -558,7 +566,7 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
     try {
       const text = await entry.blob.text();
       const raw = JSON.parse(text) as Record<string, unknown>;
-      const nested = raw.data ?? raw.database ?? raw.world ?? raw.gameData ?? raw.game;
+      const nested = raw["data"] ?? raw["database"] ?? raw["world"] ?? raw["gameData"] ?? raw["game"];
       const normalizedRoot = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...raw, ...(nested as Record<string, unknown>) } : raw;
       roots.push(normalizedRoot);
       try {
@@ -584,13 +592,13 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
   }
   if (!pack) throw new Error("Não achei um datapack.json, outro JSON de elencos ou um CSV válido dentro do ZIP.");
   const logos: Record<string, Blob> = {};
-  const manifest: Record<string, unknown> = sourceRoot?.logos && typeof sourceRoot.logos === "object" ? { ...(sourceRoot.logos as Record<string, unknown>) } : {};
-  const clubEntries = sourceRoot?.clubs ?? sourceRoot?.clubes ?? sourceRoot?.teams ?? sourceRoot?.elencos;
+  const manifest: Record<string, unknown> = sourceRoot?.["logos"] && typeof sourceRoot["logos"] === "object" ? { ...(sourceRoot["logos"] as Record<string, unknown>) } : {};
+  const clubEntries = sourceRoot?.["clubs"] ?? sourceRoot?.["clubes"] ?? sourceRoot?.["teams"] ?? sourceRoot?.["elencos"];
   if (Array.isArray(clubEntries)) for (const item of clubEntries) {
     if (!item || typeof item !== "object") continue;
     const club = item as Record<string, unknown>;
-    const id = club.clubId ?? club.club_id ?? club.id ?? club.slug ?? club.name ?? club.nome;
-    const logo = club.logo ?? club.crest ?? club.escudo ?? club.badge;
+    const id = club["clubId"] ?? club["club_id"] ?? club["id"] ?? club["slug"] ?? club["name"] ?? club["nome"];
+    const logo = club["logo"] ?? club["crest"] ?? club["escudo"] ?? club["badge"];
     if (id && typeof logo === "string") manifest[String(id)] = logo;
   }
   for (const [club, path] of Object.entries(manifest)) {
@@ -620,21 +628,21 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 // The release catalog is authoritative. Never merge legacy/editor snapshots or
 // locally imported catalogs into new careers.
 export function parseOfficialWorldCatalog(root: Record<string, unknown>): DataPackImport {
-  if (!Array.isArray(root.clubs) || !Array.isArray(root.players) || !Array.isArray(root.countries) || !Array.isArray(root.competitions)) throw new Error("Base oficial inválida.");
+  if (!Array.isArray(root["clubs"]) || !Array.isArray(root["players"]) || !Array.isArray(root["countries"]) || !Array.isArray(root["competitions"])) throw new Error("Base oficial inválida.");
   const roles: Record<string, Role> = {"1":"GOL","2":"LD","3":"LE","4":"ZAG","5":"VOL","6":"PE","7":"PD","8":"MC","9":"CA"};
-  const countries = root.countries as Record<string, unknown>[];
-  const clubs = root.clubs as Record<string, unknown>[];
-  const countryNames = new Map(countries.map(c=>[String(c.id),String(c.name)]));
-  const clubIds = new Set(clubs.map(c=>String(c.id)));
-  const players = (root.players as Record<string, unknown>[]).filter(p=>clubIds.has(String(p.club)) && p.name).map(p=>{
-    const dob = Number(p.dob);
+  const countries = root["countries"] as Record<string, unknown>[];
+  const clubs = root["clubs"] as Record<string, unknown>[];
+  const countryNames = new Map(countries.map(c=>[String(c["id"]),String(c["name"])]));
+  const clubIds = new Set(clubs.map(c=>String(c["id"])));
+  const players = (root["players"] as Record<string, unknown>[]).filter(p=>clubIds.has(String(p["club"])) && p["name"]).map(p=>{
+    const dob = Number(p["dob"]);
     const year = Math.floor(dob / 10000);
     const age = year>=1960 && year<=2012 ? 2027-year-(dob%10000>101?1:0) : undefined;
-    return {...p,clubId:p.club,age,primaryPosition:roles[String(p.role)],role:roles[String(p.role)],secondaryPositions:roles[String(p.secondary)],nationality:countryNames.get(String(p.nationality)),potential:p.potential};
+    return {...p,clubId:p["club"],age,primaryPosition:roles[String(p["role"])],role:roles[String(p["role"])],secondaryPositions:roles[String(p["secondary"])],nationality:countryNames.get(String(p["nationality"])),potential:p["potential"]};
   });
   const squads=normalizeRows(players);
   if (!Object.keys(squads).length) throw new Error("A base oficial não contém elencos válidos.");
-  return {version:1,importedAt:"2026-12-14T00:00:00.000Z",name:"Club Champions — base oficial",squads,countries,clubs,competitions:root.competitions,logoCount:clubs.filter(c=>typeof c.logoPath==="string").length,metadata:Object.fromEntries(Object.entries(root).filter(([key])=>!["players","clubs","countries","competitions"].includes(key)))};
+  return {version:1,importedAt:"2026-12-14T00:00:00.000Z",name:"Club Champions — base oficial",squads,countries,clubs,competitions:root["competitions"],logoCount:clubs.filter(c=>typeof c["logoPath"]==="string").length,metadata:Object.fromEntries(Object.entries(root).filter(([key])=>!["players","clubs","countries","competitions"].includes(key)))};
 }
 
 export function parseDataPack(text: string, fileName: string): DataPackImport {
@@ -653,8 +661,7 @@ function openPackDb(): Promise<IDBDatabase> {
 }
 function compactPack(pack: DataPackImport): StoredDataPack {
   return {
-    version: pack.version, importedAt: pack.importedAt, name: pack.name, logoCount: pack.logoCount,
-    countries: pack.countries, competitions: pack.competitions, clubs: pack.clubs, metadata: pack.metadata,
+    ...pack,
     squads: Object.fromEntries(Object.entries(pack.squads).map(([clubId, players]) => [
       clubId, players.map(player => [player.id, player.name, player.pos, player.age, player.rating, player.value, player.wage, player.clubId, player.real, player.nationality,player.role,player.positionSource,player.secondaryRoles,player.positionUnknown,player.transfermarktId,player.positionVerified] as CompactPlayer),
     ])),
@@ -664,7 +671,10 @@ function expandPack(value: StoredDataPack): DataPackImport {
   const dictionary=positionDictionary(value.metadata??{});
   const restore=(player:Player)=>{const raw=player.positionSource;const known=raw!=null?dictionary.get(raw):undefined;return restorePosition(known!==undefined?{...player,...parsePosition(known)}:player);};
   const squads = Object.fromEntries(Object.entries(value.squads ?? {}).map(([clubId, rows]) => [
-    clubId, rows.map(row => repairPlayerValue(restore({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], real: row[8], nationality: row[9],role:row[10],positionSource:row[11],secondaryRoles:row[12],positionUnknown:row[13],transfermarktId:row[14],positionVerified:row[15] }))),
+    clubId, rows.map(row => repairPlayerValue(restore({ id: row[0], name: row[1], pos: row[2], age: row[3], rating: row[4], value: row[5], wage: row[6], clubId: row[7], ...(row[8]!=null?{real:row[8]}:{}),...(row[9]?{nationality:row[9]}:{}),
+      ...(row[10]?{role:row[10]}:{}),...(row[11]?{positionSource:row[11]}:{}),
+      ...(row[12]?{secondaryRoles:row[12]}:{}),...(row[13]!=null?{positionUnknown:row[13]}:{}),
+      ...(row[14]?{transfermarktId:row[14]}:{}),...(row[15]?{positionVerified:row[15]}:{}) }))),
   ]));
   return { ...value, squads } as DataPackImport;
 }
@@ -732,17 +742,17 @@ export function dataPackSquad(clubId: string): Player[] {
   const extraClub = dataPackClubCatalog().find(item => item.id === clubId);
   const extraRows: [string,string[],string][] = [["cascavel",["fccascavel","cascavelfc","futebolclubecascavel","fccascavelpr"],"Sidnei:23,André Luiz:30|Flávio Ramos:32,Geovane:29,Borech:24,Renan Cosenza:21,Zé Rodrigues:21,Ian Barreto:29,Paim:25,Libano:37,Cleiton:22|Pedro Peçanha:24,Vanderlei:21,Antony:21,Pedrinho:21,Vitor Amaral:21,Vitor Braga:31,Kevin Malthus:23,Choco:21,Robinho:32,Luiz Henrique:27,Willian Santos:26,Kauhe Galdino:20,Gustavo Andrade:20,Gustavo Amaro:20|Gabryel Freitas:23,Luizinho:21,Vitor Saci:28,João Victor:22,Haruna Hassan:21,Jonathan Palacios:21,Zé Carlos:22,Samuel Guedes:25,Cirilo:24"],["realnoroeste",["realnoroeste","realnoroestecfc","realnoroestees"],"Alexandre Castro:22,Giovani:29,Bruno Vale:20|Antonio Junior:23,Rômulo:29,Ismael:26,Thurran:26,Sorriso:27,Felipe Affonso:21,Gabriel Lisboa:24,Lucas Salvador:24,Ryan:22|Balbino:28,Darlan:37,Iranildo:29,Di Stefano:22,Mateus:22,Jaquison:26,Guila:25,Yuri:25,Erlon:29,GB:21,Edgar Neto:25,Matheus Recife:25,Lucas Farias:22|Léo Pará:31,Magno Costa:32,David Lima:26,Italo:23,Gilbert:20,Mauricio:22,Renato:22,Jorge Eduardo:23,Caça Rato Júnior:16"],["sousa",["sousa","sousaec","sousapb","sousaesporteclube"],"|Guizão:23,Neto Lisboa:21,Yan:27,Pedro Costa:23,Marcelo:27,Fernando Ceará:30,Julio César:18,Gilmar:32,Crystian:33,Iranilson:32,Gustavinho:21,João Pedro:18|Everton Heleno:35,Tássio:33,Hebert:28,Felipe Jacaré:29,Nathan:23,Ciro:22,Pereira:19,Guimarães:30,Diego Viana:31,Gianlucas:31,Natalício:25|Veraldo:26,Luis Henrique:27,Kiko:29,Mateuzinho:32,Lucas Zanatelli:27,Bambam:32,Matheus Bambu:23,Estevan:21,Marcos Papa:26"],["mixto",["mixto","mixtoec","mixtomt","mixtoesporteclube"],"Gustavo:37,Glaycon:37,Lucas Gomes:24|Jackson:36,Romércio:29,Lucas Straub:31,Guilherme Cerqueira:24,Rael:27,Joazi:29,Índio:23|Henrique Lordelo:25,Vinicius Yuji:22,Robson Lopes:34,Esquerdinha:23,Filipe Fraga:26,Gustavo Xuxa:33,Flávio Mendonça:23,Maurício Oliveira:24|Luidy:29,Dionathã:28,Gabriel Justino:27,Jenison:35,Di María:27,Wanderson:23"]];
   const extraRoster = extraRows.find(([key,aliases])=>extraClub && ([extraClub.name,extraClub.short].some(name=>aliases.includes(normalizedName(name))) || (key==="cascavel" && normalizedName(extraClub.name)==="cascavel" && normalizedName(extraClub.city??"")==="cascavel")));
-  if(extraRoster) return extraRoster[2].split("|").flatMap((group,p)=>group.split(",").filter(Boolean).map((entry,i):Player=>{const [name,ageText]=entry.split(":");const age=Number(ageText), special=name==="Caça Rato Júnior", fictional=extraRoster[0]==="realnoroeste"&&["Bruno Vale","Lucas Farias","Caça Rato Júnior"].includes(name);const rating=special?58:age<21?56:61;return {id:clubId+"-extra2026-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:!fictional,nationality:name==="Haruna Hassan"?"Nigéria":name==="Jonathan Palacios"?"Colômbia":"Brasil",...(special?{potential:99}:fictional?{potential:65}:{})};}));
+  if(extraRoster) return extraRoster[2].split("|").flatMap((group,p)=>group.split(",").filter(Boolean).map((entry,i):Player=>{const [name="Atleta da base", ageText]=entry.split(":");const age=Number(ageText), special=name==="Caça Rato Júnior", fictional=extraRoster[0]==="realnoroeste"&&["Bruno Vale","Lucas Farias","Caça Rato Júnior"].includes(name);const rating=special?58:age<21?56:61;return {id:clubId+"-extra2026-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:!fictional,nationality:name==="Haruna Hassan"?"Nigéria":name==="Jonathan Palacios"?"Colômbia":"Brasil",...(special?{potential:99}:fictional?{potential:65}:{})};}));
   // Transfermarkt 2026: CRAC 12602; Ferroviário CE 11931.
   const batchClub = dataPackClubCatalog().find(item => item.id === clubId);
   const batchRows: [string,string[],string][] = [["crac",["crac","cracgo","cluberecreativoeatleticocatalano"],"Vinícius Almeida:26,Cleriston:34,Hudson Gabriel:21|Gustavo Henrique:34,Da Silva:25,Joanderson:27,Vitor Mota:21,Arthur:17,Marcílio:30,Romário:32,Gabriel Fontes:26,Raí:18,Luan Sales:25,Raphinha:32,Lucas Lima:25|Eduardo Vinícius:21,Jefferson:33,Eduardo Menezes:28,Robson Alemão:31,João Felipe:24,Jair:25,Caio Cunha:24,Talison:28,Misael Xavier:24|Luiz Fernando:28,Valter Bala:28,Iago Martins:32,Ruan Freitas:24,Vitor Hugo:22,Robinho:22,Vanderson:25,Rafhael Lucas:33,Lorran:31,Alex Choco:24,Reidiner Cairú:22,Lucão:26"],["ferroviarioce",["ferroviarioce","ferroviarioac","ferroviarioatleticoclubece"],"Sivaldo Júnior:25,Victor Brasil:33|Pablo Maldini:26,Tiago Santana:28,Iago Reis:26,Bruno Miranda:27,Reginaldo:24,Pedro Gomes:24,Thomas Luciano:24,Geo:22|Fernando Portel:26,Raphael Freitas:24,Luan:21,Victor Diotti:21,Paulo Rodrigo:23,Lucas Black:26,Caio Bahia:24,Thálisson:23,Brayan:21|Pablinho:22,Thiago Pulga:21,Carlinhos:28,Yair Mena:26,Felipe Hulk:30,Kiuan:22,Ciel:44,Jefinho:32,Camilo:28,Iago Honorato:21"]];
   const batchRoster = batchRows.find(([key,aliases]) => batchClub && ([batchClub.name,batchClub.short].some(name=>aliases.includes(normalizedName(name))) || (key==="ferroviarioce" && normalizedName(batchClub.name)==="ferroviario" && normalizedName(batchClub.city??"")==="fortaleza")));
-  if(batchRoster) return batchRoster[2].split("|").flatMap((group,p)=>group.split(",").map((entry,i):Player=>{const [name,ageText]=entry.split(":");const age=Number(ageText),rating=age<21?56:61;return {id:clubId+"-tm2026-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:true,nationality:name==="Yair Mena"?"Colômbia":"Brasil"};}));
+  if(batchRoster) return batchRoster[2].split("|").flatMap((group,p)=>group.split(",").map((entry,i):Player=>{const [name="Atleta da base", ageText]=entry.split(":");const age=Number(ageText),rating=age<21?56:61;return {id:clubId+"-tm2026-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:true,nationality:name==="Yair Mena"?"Colômbia":"Brasil"};}));
   // Central SC historical 2026 roster: https://www.transfermarkt.com.br/central-sport-club-pe-/kader/verein/21409
   const centralClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (centralClub && ([centralClub.name, centralClub.short].some(name => ["centralpe","centralsc","centralsportclub","centralcaruaru","centralsportclubpe"].includes(normalizedName(name))) || (normalizedName(centralClub.name)==="central" && normalizedName(centralClub.city ?? "").includes("caruaru")))) {
     return "Milton Raphael:35,Lucas Ferreira:28,Luiz Ricardo:24|Luizão:35,Tiago Bettim:26,Hitalo Rogério:37,Lazarini:31,Janelson:29,Filipe Ramon:33,Jackson:32,Guilherme Lucena:32,Augusto Potiguar:30|Pedro Bambu:38,Diego Aragão:39,Tauan:34,Wanderson:27,Henrique Lucena:19,Natan:26,Kauê:29,Gabriel Pires:27,Ewerton:32,Tomás Dias:26,Marcelinho:27,Thiaguinho:25|Pingo:35,Erick Cunha:25,Bruninho:30,Leozynho:24,Ruan:24,Yuri Mamute:31,Luiz Paulo:35,Caio Vinicius:27,Flavio:20".split("|").flatMap((group,p) => group.split(",").map((entry,i): Player => {
-      const [name,ageText] = entry.split(":"); const age=Number(ageText), rating=age<21?56:61;
+      const [name="Atleta da base", ageText] = entry.split(":"); const age=Number(ageText), rating=age<21?56:61;
       return {id:clubId+"-central2026-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:true,nationality:"Brasil"};
     }));
   }
@@ -751,7 +761,7 @@ export function dataPackSquad(clubId: string): Player[] {
   const dRows: [string,string[],string][] = [["juazeirense",["juazeirense","sdjuazeirense","sdjuazeirenseba"],"Pedro Campanelli:30,Thiago Santos:35|Victor Ramos:37,Fernando Dias:26,Eduardo Rosado:27,Zé Romário:32,Murilo Rian:20,Daniel Nazaré:37,Felipe Vasconcelos:25,Leandro:26,Rafael Mandacaru:27,Breno:24|Elivélton:34,Bruno Sena:33,Waguinho:42,Thierry:21,Douglas Nathan:23,Bino:26,Wanderson:20,Breno Rayck:21,Juninho Tardelli:42,Romarinho:26,Arthur Caculé:34|Luan Davidson:21,Marlon:21,Diki:25,Alex Oliveira:26,Adriano Pardal:38,Bravo:31,Ceará:29,Edson Pernambucano:30"],["jacuipense",["jacuipense","ecjacuipense"],"Italo Vinicius:24,Eric Santos:22,Marcelo:30|Talisca:23,Matheus Cabral:27,Jhones Germano:21,Daniel Costa:20,Railon:31,Weverton:26,Geferson:31,Vicente:31,Vicente:26,Hugo Moura:26|Guilherme Rend:27,Vinícius Amaral:24,Romário Mota:19,Gabriel Pereira:29,Thiago:24,Mizael Junior:21,David:25|Thiaguinho:32,Ruan Nascimento:25,Alison Daniel:26,Thiaguinho:28,William:23,Flavinho:27,João Pedro:18,Pedro Henrique:28"],["cianorte",["cianorte","cianortefc"],"Felipe Garcia:38,Igor:37,Alesson Brotto:22,Luiz Fabiano:20,Guilherme Lopes:22|Jackson:25,Iago:23,Ramom Soares:23,Allan Passos:22,Diogo Marezi:21,Evilazaro:19,Sony:22,Didi:20,David Cabeça:20,Paulo Roberto:20,Cristovam:35,Nicolas Rizzardi:20|Dener:31,Luciano:23,Caíke:21,Wagner Manaus:27,Ibson:22,Ygor Ortega:20,Arthur Rafael:19,André:18,Netto:19,David Kauã:21,Hiago Monteiro:23,Luan:18|Bruno Dentinho:25,Guilherme Beléa:24,Lucas Aruba:22,Alessandro Vinícius:27,Reifit:24,Felipe Laurindo:21,Pedoca:23,Robinho:22,Carlito Thiago:21,Crysthyan Lucas:21,Daniel Adisa:21"],["brasiliense",["brasiliense","brasiliensefc","brasiliensedf"],"Matheus Kayser:31,Agenor:29,Guilherme:21,Jeferson Hermes:30,Murilo:24|David Braz:39,Genílson:35,Fábio Sanches:35,Victor Sallinas:34,Igor Carmino:21,Vitor Lucena:22,Daniel Vançan:29,Jhonathan Moc:35,Hugo Mendes:22,Netinho:32,Vitor Marinho:24,Dharllyson:22,Caetano:23|Hippólito:26,Tartá:34,Regino Sousa:27,Matheus Tavares:21,Vítor Lucas:18,Marcos Júnior:31,Gustavo Lila:24,Serginho:35,Júnior Timbó:35,Marlone:34,Jean Pyerre:28,Matheus Nolasco:31,Geovani:34,Pedro Talisca:28,Gabriel Kersul:22|Matheuzinho:31,Marcelo Cirino:34,Caio Hones:24,Gabryel Martins:24,Renê:26"]];
   const dRoster = dRows.find(([,aliases]) => dClub && [dClub.name,dClub.short].some(name => aliases.includes(normalizedName(name))));
   if (dRoster) return dRoster[2].split("|").flatMap((group,p) => group.split(",").map((entry,i): Player => {
-    const [name, ageText] = entry.split(":");
+    const [name="Atleta da base", ageText] = entry.split(":");
     const age = Number(ageText), rating = age < 21 ? 56 : 61;
     return {id: clubId+"-tm-"+p+"-"+i,clubId,name,age,rating,pos:(["GOL","DEF","MEI","ATA"] as Pos[])[p]!,value:rating*10000,wage:rating*100,real:true,nationality:name==="Daniel Adisa"?"Nigéria":"Brasil"};
   }));
@@ -759,7 +769,7 @@ export function dataPackSquad(clubId: string): Player[] {
   const nacionalClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (nacionalClub && ([nacionalClub.name, nacionalClub.short].some(name => ["nacionalam","nacionalfcam","nacionalmanaus","nacionalfcmanaus"].includes(normalizedName(name))) || (["nacional","nacionalfc","nacionalfutebolclube"].includes(normalizedName(nacionalClub.name)) && normalizedName(nacionalClub.city).includes("manaus")))) {
     return "Caio Alan|GOL|28|62;Igor Rayan|GOL|32|61;Lucas Rhuan|GOL|19|55;Anderson Alagoano|DEF|34|62;Anderson Salles|DEF|38|64;Caio Callyman|DEF|27|61;Michel|DEF|24|60;Fredson|DEF|34|63;João Barbieri|DEF|24|60;Luan|DEF|21|57;Mateus Müller|DEF|30|63;Miliano|DEF|30|62;Thiago Oliveira|DEF|23|59;Wendel|DEF|27|61;Adenilson|MEI|31|62;Erick Varão|MEI|29|64;Ícaro Alves|MEI|29|61;Kaio Wilker|MEI|33|63;Mardley|MEI|31|61;Philippe Guimarães|MEI|34|62;Rafa Marcos|MEI|26|60;Rodrigo|MEI|23|59;Caio Mancha|ATA|33|63;Cocote|ATA|21|59;Giva|ATA|32|63;Hernane|ATA|39|64;Kevin Mercado|ATA|30|63;Renanzinho|ATA|24|61;Ryan Luka|ATA|22|60;Sassá|ATA|31|65;Vitinho|ATA|23|60".split(";").map((row, index): Player => {
-      const [name, pos, ageText, ratingText] = row.split("|");
+      const [name="Atleta da base", pos, ageText, ratingText] = row.split("|");
       const age = Number(ageText), rating = Number(ratingText);
       return { id: clubId + "-nacionalam2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: name === "Kevin Mercado" ? "Equador" : "Brasil" };
     });
@@ -768,7 +778,7 @@ export function dataPackSquad(clubId: string): Player[] {
   const goiatubaClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (goiatubaClub && [goiatubaClub.name, goiatubaClub.short].some(name => ["goiatuba","goiatubaec","goiatubago","goiatubaesporteclube","goiatubaesporteclubego"].includes(normalizedName(name)))) {
     return "Omar|GOL|36|62;Marcos Daniel|GOL|28|61;José Catula|GOL|22|56;Victor Hugo|DEF|17|53;Euller|DEF|31|63;Renato Vischi|DEF|28|62;Lucas Balardin|DEF|31|62;Erik Henrique|DEF|28|61;Davi Cristovão|DEF|23|60;Roger Henrique|DEF|26|61;Frank|DEF|25|61;Rafael Castro|DEF|21|57;Felipe Alves|DEF|25|60;Fabio Sá|DEF|31|62;Renan Silva|DEF|22|59;Vinícius Tsumita|MEI|28|63;Fagner|MEI|37|60;Matheus Obina|MEI|23|60;Davi Alves|MEI|18|54;Jaqueta|MEI|18|53;Daniel de Pauli|MEI|26|65;Daniel Costa|MEI|38|62;Thalles|MEI|28|63;Alef Leite|MEI|32|61;Julio Vitor|ATA|25|62;Marcos Nunes|ATA|36|60;Higor|ATA|21|58;Vini Hora|ATA|20|59;Jean Silva|ATA|37|61;Gabriel Silva|ATA|22|60;Alex Henrique|ATA|41|59;Bruno Nunes|ATA|35|62;Gui Sales|ATA|25|63;Erick Monteiro|ATA|22|58;Enzo Gabriel|ATA|18|54".split(";").map((row, index): Player => {
-      const [name, pos, ageText, ratingText] = row.split("|");
+      const [name="Atleta da base", pos, ageText, ratingText] = row.split("|");
       const age = Number(ageText), rating = Number(ratingText);
       return { id: clubId + "-goiatuba2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: "Brasil" };
     });
@@ -777,7 +787,7 @@ export function dataPackSquad(clubId: string): Player[] {
   const gamaClub = dataPackClubCatalog().find(item => item.id === clubId);
   if (gamaClub && [gamaClub.name, gamaClub.short].some(name => ["gama","gamadf","segama","sociedadeesportivadogama","sociedadeesportivadogamadf"].includes(normalizedName(name)))) {
     return "Renan Rinaldi|GOL|33|63;Leandro|GOL|37|59;Leonardo|GOL|22|56;Wellington|DEF|34|61;Zulu|DEF|28|63;PV|DEF|28|60;Darlan|DEF|23|62;Lucas Piauí|DEF|31|62;Gabriel Lima|DEF|23|60;Jonathan|DEF|22|58;Lucão|DEF|24|59;Toninho|DEF|34|60;Michel|DEF|31|63;Iranilson|DEF|33|60;Moisés Ribeiro|MEI|35|63;Lúcio|MEI|30|62;David Lucas|MEI|27|63;Gabriel Galhardo|MEI|32|61;Russo|MEI|30|60;Renato Soares|MEI|27|64;Lucas Lourenço|MEI|25|64;Danilinho|MEI|27|61;Willian Júnior|MEI|27|63;Luan|ATA|37|60;Kennedy|ATA|29|62;De Paula|ATA|27|62;Klenisson|ATA|31|61;Henrique Almeida|ATA|35|65;Felipe Clemente|ATA|27|66;Ramon|ATA|25|64;Daniel Guerreiro|ATA|32|60".split(";").map((row, index): Player => {
-      const [name, pos, ageText, ratingText] = row.split("|");
+      const [name="Atleta da base", pos, ageText, ratingText] = row.split("|");
       const age = Number(ageText), rating = Number(ratingText);
       return { id: clubId + "-gama2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: "Brasil" };
     });
@@ -785,7 +795,7 @@ export function dataPackSquad(clubId: string): Player[] {
   const club = dataPackClubCatalog().find(item => item.id === clubId);
   if (!club || ![club.name, club.short].some(name => ["asa","asaal","asaarapiraca","asade arapiraca".replace(/ /g,""),"agremiacaosportivaarapiraquense"].includes(normalizedName(name)))) return [];
   return asaRoster2026.split(";").map((row, index): Player => {
-    const [name, pos, ageText, ratingText] = row.split("|");
+    const [name="Atleta da base", pos, ageText, ratingText] = row.split("|");
     const age = Number(ageText), rating = Number(ratingText);
     return { id: clubId + "-asa2026-" + index, clubId, name, pos: pos as Pos, age, rating, value: rating * 10000, wage: rating * 100, real: true, nationality: name === "Richard Franco" ? "Paraguai" : "Brasil" };
   });

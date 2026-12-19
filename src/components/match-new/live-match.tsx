@@ -1,3 +1,4 @@
+import {clearLive} from "@/lib/match/live-lock";
 import "@/components/aether/sharingan-results.css";
 import "@/components/aether/sharingan-matchday.css";
 import {useState,useEffect,useRef} from "react";
@@ -30,14 +31,14 @@ type Props={
 const periodText={PRE_MATCH:"PRÉ",FIRST_HALF:"1ºT",HALF_TIME:"INT",SECOND_HALF:"2ºT",FULL_TIME:"FIM"} as const;
 export function LiveMatch(props:Props){
  const {home,away,seed,storageKey=seed,managedSide="home",onFinish,onClose}=props;
- const {world,update,dispatch,ready,state,saveKey}=useLiveSession({...props,storageKey,managedSide});
+ const {world,update,dispatch,ready,state}=useLiveSession({...props,storageKey,managedSide});
  const [sheet,setSheet]=useState<SheetView|null>(null),[selected,setSelected]=useState<{side:MatchSide;id:string}|null>(null),[replayError,setReplayError]=useState("");
  const wasRunning=useRef(false),finished=useRef(false),feedbackScore=useRef<number|null>(null),frames=useRef<ReplayFrame[]>([]);
  const interval=halfTimePending(world);
  const play=()=>{if(sheet||interval)return;dispatch({type:"TOGGLE"});};
  const open=(view:SheetView)=>{wasRunning.current=world.running;dispatch({type:"SPEED",speed:0});setSheet(view);};
  const closeSheet=()=>{setSheet(null);if(wasRunning.current&&!interval)dispatch({type:"SPEED",speed:1});wasRunning.current=false;};
- const close=()=>{if(!world.finished&&(world.elapsed>0||world.running))return;if(world.finished)try{localStorage.removeItem(saveKey);}catch{}onClose();};
+ const close=()=>{if(!world.finished&&(world.elapsed>0||world.running))return;if(world.finished)clearLive(storageKey);onClose();};
  useEffect(()=>{if(!ready)return;const n=world.score.home+world.score.away;if(feedbackScore.current!==null&&n>feedbackScore.current)emitFeedback("goal",storageKey+":"+n);feedbackScore.current=n;},[ready,world.score.home,world.score.away,storageKey]);
  useEffect(()=>{if(!ready)return;const frame=captureReplayFrame(world);if(frames.current.at(-1)?.tick===frame.tick)frames.current[frames.current.length-1]=frame;else {frames.current.push(frame);if(frames.current.length>100)frames.current.shift();}},[ready,world]);
  useEffect(()=>{if(ready&&world.finished&&!finished.current){finished.current=true;const result=matchResult(world,managedSide);if(frames.current.length>=2)result.report.clip={home:{name:world.clubs.home.name,color:world.clubs.home.color},away:{name:world.clubs.away.name,color:world.clubs.away.color},frames:frames.current.slice(-60)};onFinish(result);}},[ready,world.finished,onFinish,managedSide]);

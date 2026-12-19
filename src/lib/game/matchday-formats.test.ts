@@ -47,7 +47,7 @@ describe("MATCHDAY competition formats",()=>{
  expect(lib.teamIds.slice(0,6)).toEqual(league.teamIds.slice(0,6));expect(sul.teamIds.slice(0,6)).toEqual(league.teamIds.slice(6,12));expect(lib.teamIds.length).toBe(47);expect(sul.teamIds.length).toBe(44);expect(lib.teamIds.filter(id=>sul.teamIds.includes(id))).toEqual([]);
  });
  it("uses three relegation places for Premier League and four for League One",()=>{const lower={...comp("Championship",24),country:"Inglaterra"};expect(directExchangeCount({...comp("Premier League",20),country:"Inglaterra"},lower)).toBe(3);expect(directExchangeCount({...comp("League One",24),country:"Inglaterra"},lower)).toBe(4);});
- it("resolves aggregate champions from the second leg rather than the first",()=>{const p=comp("Cup",2,"cup"),rows=[{home:p.teamIds[0],away:p.teamIds[1],round:1,date:"2027-01-01",id:"final-ida",formatPhase:"Final",competition:"cup" as const,hg:1,ag:0,winner:p.teamIds[0]},{home:p.teamIds[1],away:p.teamIds[0],round:2,date:"2027-01-08",id:"final-volta",formatPhase:"Final",competition:"cup" as const,hg:2,ag:0,winner:p.teamIds[1]}];expect(championOf(rows)).toBe(p.teamIds[1]);});
+ it("resolves aggregate champions from the second leg rather than the first",()=>{const p=comp("Cup",2,"cup"),rows=[{home:p.teamIds[0]!,away:p.teamIds[1]!,round:1,date:"2027-01-01",id:"final-ida",formatPhase:"Final",competition:"cup" as const,hg:1,ag:0,winner:p.teamIds[0]!},{home:p.teamIds[1]!,away:p.teamIds[0]!,round:2,date:"2027-01-08",id:"final-volta",formatPhase:"Final",competition:"cup" as const,hg:2,ag:0,winner:p.teamIds[1]!}];expect(championOf(rows)).toBe(p.teamIds[1]!);});
  it("plays two Argentine tournaments without ending the season after Apertura",()=>{
  const p={...comp("Primera División",30),country:"Argentina"},rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
  expect(rows.length).toBe(210);
@@ -64,8 +64,8 @@ describe("MATCHDAY competition formats",()=>{
  const meta=[upper,lower],fixtures={[upper.id]:ar,[lower.id]:br};
  const pair=accessPairs(meta,fixtures)[0]!;expect(pair.ready).toBe(true);
  const rows=accessPlayoffFixtures(meta,fixtures,"2027-11-01")[pair.id]!;expect(rows.length).toBe(2);
- rows.forEach(f=>{f.hg=1;f.ag=0;});rows[1].winner=pair.b[2];
- expect(accessExchange(pair,rows)?.up.length).toBe(3);rows[1].winner=pair.a[15];expect(accessExchange(pair,rows)?.up.length).toBe(2);
+ rows.forEach(f=>{f.hg=1;f.ag=0;});rows[1]!.winner=pair.b[2]!;
+ expect(accessExchange(pair,rows)?.up.length).toBe(3);rows[1]!.winner=pair.a[15]!;expect(accessExchange(pair,rows)?.up.length).toBe(2);
  });
  it("plays the full EFL cup with 92 clubs, two-leg semis and a single final",()=>{
  const p=comp("Carabao Cup",92,"cup"),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
@@ -87,8 +87,8 @@ describe("MATCHDAY competition formats",()=>{
  const p={...comp("Brasileirão Série A",20),id:"1410",country:"Brasil"},rows=repeatedLeague(p.teamIds,"2027",p.id,"2027-01-01",2);
  const c={clubId:"team0",seasonState:{competitionMeta:[p],divisions:{[p.id]:p.teamIds}}} as unknown as CareerV2;
  const table=computeTable(rows,p.teamIds);let marks=standingZones(c,p.id,table,rows);
- expect(marks[table[0].clubId].map(x=>x.zone)).toEqual(["lib"]);expect(marks[table[4].clubId][0].zone).toBe("pre");expect(marks[table[6].clubId][0].zone).toBe("sul");expect(marks[table[16].clubId][0].zone).toBe("reb");
- rows.forEach(f=>{f.hg=1;f.ag=0;});marks=standingZones(c,p.id,table,rows);expect(marks[table[0].clubId].map(x=>x.zone)).toEqual(["champion","lib"]);
+ expect(marks[table[0]!.clubId]!.map(x=>x.zone)).toEqual(["lib"]);expect(marks[table[4]!.clubId]![0]!.zone).toBe("pre");expect(marks[table[6]!.clubId]![0]!.zone).toBe("sul");expect(marks[table[16]!.clubId]![0]!.zone).toBe("reb");
+ rows.forEach(f=>{f.hg=1;f.ag=0;});marks=standingZones(c,p.id,table,rows);expect(marks[table[0]!.clubId]!.map(x=>x.zone)).toEqual(["champion","lib"]);
  });
  it("does not mark non-South-American top leagues with Libertadores colors",()=>{
  const p={...comp("Premier League",20),country:"England"},rows=repeatedLeague(p.teamIds,"2027",p.id,"2027-01-01",2);
@@ -104,7 +104,7 @@ describe("MATCHDAY competition formats",()=>{
  it("recovers old unlabeled groups and preserves existing scores",()=>{
  const p=comp("Brasileirão Série D",96),rows=initialFormat(p,p.teamIds,"2027","2027-01-01")!;
  expect(fixtureGroups(rows).length).toBe(16);expect(fixtureGroups(rows).every(g=>g.ids.length===6)).toBe(true);
- const legacy=rows.map(f=>({...f,formatGroup:undefined,hg:2,ag:1}));
+ const legacy=rows.map(({formatGroup,...f})=>({...f,hg:2,ag:1}));
  const groups=fixtureGroups(legacy);expect(groups.length).toBe(16);expect(groups.every(g=>g.ids.length===6&&g.fixtures.every(f=>f.hg===2))).toBe(true);
  });
  it("keeps inter-group points in split league standings",()=>{
@@ -123,13 +123,13 @@ describe("MATCHDAY competition formats",()=>{
  const leagues=countries.map((country,n)=>({...comp("Top "+country,20),id:n===0?"1410":"league"+n,country,raw:{code:"D1"},teamIds:Array.from({length:20},(_,i)=>"nation"+n+"-"+i)}));
  const lower=[{...comp("Brasileirão Série B",20),id:"1420",country:"Brasil",raw:{code:"D2"},teamIds:Array.from({length:20},(_,i)=>"brB"+i)},{...comp("Brasileirão Série C",24),id:"1424",country:"Brasil",raw:{code:"D3"},teamIds:Array.from({length:24},(_,i)=>"brC"+i)},{...comp("Brasileirão Série D",96),id:"13200",country:"Brasil",raw:{code:"D4"},teamIds:Array.from({length:96},(_,i)=>"brD"+i)}];
  const clubs=[...leagues,...lower].flatMap(l=>l.teamIds.map((id,i)=>({id,rating:90-i%45} as Club)));
- const lib={...comp("Libertadores",8,"international"),id:"lib",teamIds:leagues[0].teamIds.slice(0,8)};
- const sul={...comp("Sul-Americana",6,"international"),id:"sul",teamIds:leagues[0].teamIds.slice(8,14)};
+ const lib={...comp("Libertadores",8,"international"),id:"lib",teamIds:leagues[0]!.teamIds.slice(0,8)};
+ const sul={...comp("Sul-Americana",6,"international"),id:"sul",teamIds:leagues[0]!.teamIds.slice(8,14)};
  const fixed=repairSouthAmericanCatalog([...leagues,...lower,lib,sul],clubs);
  const a=fixed.find(x=>x.id==="lib")!,b=fixed.find(x=>x.id==="sul")!,cup=fixed.find(x=>x.name==="Copa do Brasil")!;
  expect(a.teamIds.length).toBe(47);expect(b.teamIds.length).toBe(44);expect(a.teamIds.filter(id=>b.teamIds.includes(id))).toEqual([]);
  expect(b.teamIds.slice(0,6)).toEqual(sul.teamIds);expect(cup.teamIds.length).toBe(128);expect(cup.teamIds.every(id=>clubs.some(c=>c.id===id))).toBe(true);
- expect(cup.teamIds.includes(leagues[0].teamIds[0])).toBe(true);expect(initialFormat(cup,cup.teamIds,"2027","2027-01-01")?.length).toBe(64);
+ expect(cup.teamIds.includes(leagues[0]!.teamIds[0]!)).toBe(true);expect(initialFormat(cup,cup.teamIds,"2027","2027-01-01")?.length).toBe(64);
  expect(initialFormat(b,b.teamIds,"2027","2027-01-01",true)?.length).toBe(16);
  const again=repairSouthAmericanCatalog(fixed,clubs);expect(again.find(x=>x.id==="lib")?.teamIds).toEqual(a.teamIds);expect(again.find(x=>x.id==="sul")?.teamIds).toEqual(b.teamIds);
  });
@@ -186,9 +186,9 @@ describe("MATCHDAY competition formats",()=>{
  });
  it("repairs missing and zero imported values and retains natural fullback roles",()=>{
  const pack=parseDataPack(JSON.stringify({players:[{id:"p",clubId:"c",name:"Lateral",position:"Lateral direito",rating:75,value:0,age:24},{id:"q",clubId:"c",name:"Volante",position:"Volante"}]}),"pack.json");
- expect(pack.squads.c[0]).toMatchObject({pos:"DEF",role:"LD"});
- expect(pack.squads.c[0]!.value).toBeGreaterThan(0);expect(pack.squads.c[1]).toMatchObject({pos:"MEI",role:"VOL",rating:60,age:24});
- expect(repairPlayerValue({...pack.squads.c[0]!,clubId:"livre",value:0}).value).toBe(0);
+ expect(pack.squads["c"]![0]).toMatchObject({pos:"DEF",role:"LD"});
+ expect(pack.squads["c"]![0]!.value).toBeGreaterThan(0);expect(pack.squads["c"]![1]).toMatchObject({pos:"MEI",role:"VOL",rating:60,age:24});
+ expect(repairPlayerValue({...pack.squads["c"]![0]!,clubId:"livre",value:0}).value).toBe(0);
  expect(parsePosition("Left-back")).toMatchObject({pos:"DEF",role:"LE"});
  });
  it("assigns specialists to their natural slots rather than selecting eleven by reputation",()=>{
@@ -206,9 +206,9 @@ describe("MATCHDAY competition formats",()=>{
  });
  it("preserves the real source position, alternatives and explicit numeric dictionaries",()=>{
  const pack=parseDataPack(JSON.stringify({positions:[{id:7,name:"Centre-Back"},{id:8,name:"Right Back"}],players:[{id:"a",clubId:"c",name:"Zagueiro",pos:"MEI",position:7,secondaryPositions:[8]},{id:"b",clubId:"c",name:"Incerto",position:99}]}),"roles.json");
- const z=pack.squads.c[0]!;expect(z.pos).toBe("DEF");expect(z.role).toBe("ZAG");expect(z.secondaryRoles).toEqual(["LD"]);
+ const z=pack.squads["c"]![0]!;expect(z.pos).toBe("DEF");expect(z.role).toBe("ZAG");expect(z.secondaryRoles).toEqual(["LD"]);
  expect(roleFit(z,formationSlots("4-3-3")[4]!)).toBe(1);
- expect(pack.squads.c[1]!.positionUnknown).toBe(true);
+ expect(pack.squads["c"]![1]!.positionUnknown).toBe(true);
  expect(restorePosition({...z,pos:"MEI"}).pos).toBe("DEF");
  expect(parsePosition("ZAG/LE")).toMatchObject({pos:"DEF",role:"ZAG",secondaryRoles:["LE"]});
  });
@@ -218,7 +218,7 @@ describe("MATCHDAY competition formats",()=>{
  expect(players.find(p=>p.name==="Erick Pulgar")).toMatchObject({pos:"MEI",role:"VOL"});
  expect(players.find(p=>p.name==="Alex Sandro")).toMatchObject({pos:"DEF",role:"LE"});
  for(const team of Object.values(BRASILEIRAO_2026))for(const p of team.players)if(p.role)expect(p.positionUnknown).toBe(false);
- expect(restorePosition({...players[0]!,role:undefined,positionSource:"99",pos:"MEI"}).positionUnknown).toBe(true);
+ const {role,...unknown}=players[0]!;expect(restorePosition({...unknown,positionSource:"99",pos:"MEI"}).positionUnknown).toBe(true);
  });
  it("corrects a real defender incorrectly imported as a midfielder using Transfermarkt and does not match another club's namesake",()=>{
  const c=createCareer("Teste","corinthians"),p={...c.squad[0]!,id:"test-tm",name:"Gustavo Henrique",age:33,real:true,academy:false,pos:"MEI" as const,role:"MC" as const};
@@ -244,7 +244,7 @@ describe("MATCHDAY competition formats",()=>{
 });
 
 it("runs a 32-club world cup with 48 group and 15 knockout matches",()=>{const p=comp("FIFA Club World Cup",32,"international");const rows=initialFormat(p,p.teamIds,"2029","2029-06-01")!;expect(rows).toHaveLength(48);for(let i=0;i<5;i++){for(const f of rows){f.hg=1;f.ag=0;if(f.competition==="cup")f.winner=f.home;}const next=nextFormat(p,rows,"2029","2029-06-01");if(!next.length)break;rows.push(...next);}expect(rows).toHaveLength(63);expect(formatFinished(p,rows)).toBe(true);});
-it("requires six identified confederation champions for intercontinental bracket",()=>{const p=comp("FIFA Intercontinental Cup",6,"international");expect(initialFormat(p,p.teamIds,"2027","2027-09-01")).toEqual([]);const [afc,caf,ofc,conmebol,concacaf,uefa]=p.teamIds;p.raw.intercontinentalSlots={afc,caf,ofc,conmebol,concacaf,uefa};const rows=initialFormat(p,p.teamIds,"2027","2027-09-01")!;for(let i=0;i<5;i++){for(const f of rows){f.hg=1;f.ag=0;f.winner=f.home;}const next=nextFormat(p,rows,"2027","2027-09-01");if(!next.length)break;rows.push(...next);}expect(rows).toHaveLength(5);expect(rows.at(-1)?.away).toBe(uefa);expect(formatFinished(p,rows)).toBe(true);});
+it("requires six identified confederation champions for intercontinental bracket",()=>{const p=comp("FIFA Intercontinental Cup",6,"international");expect(initialFormat(p,p.teamIds,"2027","2027-09-01")).toEqual([]);const [afc,caf,ofc,conmebol,concacaf,uefa]=p.teamIds;p.raw["intercontinentalSlots"]={afc,caf,ofc,conmebol,concacaf,uefa};const rows=initialFormat(p,p.teamIds,"2027","2027-09-01")!;for(let i=0;i<5;i++){for(const f of rows){f.hg=1;f.ag=0;f.winner=f.home;}const next=nextFormat(p,rows,"2027","2027-09-01");if(!next.length)break;rows.push(...next);}expect(rows).toHaveLength(5);expect(rows.at(-1)?.away).toBe(uefa);expect(formatFinished(p,rows)).toBe(true);});
 
 it("does not create a club world cup in a non-edition season",()=>{const p=comp("FIFA Club World Cup",32,"international");expect(initialFormat(p,p.teamIds,"2028","2028-01-01")).toEqual([]);});
-it("alternates African and Asian champions in the Intercontinental opening",()=>{const p=comp("FIFA Intercontinental Cup",6,"international");const [afc,caf,ofc,conmebol,concacaf,uefa]=p.teamIds;p.raw.intercontinentalSlots={afc,caf,ofc,conmebol,concacaf,uefa};expect(initialFormat(p,p.teamIds,"2027","2027-09-01")?.[0]?.home).toBe(caf);expect(initialFormat(p,p.teamIds,"2028","2028-09-01")?.[0]?.home).toBe(afc);});
+it("alternates African and Asian champions in the Intercontinental opening",()=>{const p=comp("FIFA Intercontinental Cup",6,"international");const [afc,caf,ofc,conmebol,concacaf,uefa]=p.teamIds;p.raw["intercontinentalSlots"]={afc,caf,ofc,conmebol,concacaf,uefa};expect(initialFormat(p,p.teamIds,"2027","2027-09-01")?.[0]?.home).toBe(caf);expect(initialFormat(p,p.teamIds,"2028","2028-09-01")?.[0]?.home).toBe(afc);});

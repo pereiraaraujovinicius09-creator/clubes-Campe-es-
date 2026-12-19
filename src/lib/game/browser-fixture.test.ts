@@ -8,10 +8,10 @@ import {makeLiveWorld,reduceLive} from "../match-new/live-session";
 it("generates a guest career and a real in-progress fixture for bundled-app browser smoke tests",()=>{
  const c=createCareer("Teste de interface","corinthians");
  expect(c.squad.length).toBeGreaterThan(10);
- if(!process.env.CCW_BROWSER_FIXTURE)return;
- writeFileSync(process.env.CCW_BROWSER_FIXTURE,JSON.stringify(c));
- const national=structuredClone(c);national.squad=national.squad.map(p=>({...p,nationality:"Brasil"}));national.moments={initialized:true,pending:[],seen:[]};national.nationalCareer={past:[],job:{country:"Brasil",since:c.date,until:"2030-12-31",formation:"4-3-3",selected:national.squad.slice(0,11).map(p=>p.id),fixtures:[{date:"2027-03-24",opponent:"Argentina",status:"scheduled"}],history:[],tournament:createNationalTournament("2027","Brasil",["Brasil","Argentina","Uruguai","Chile"],"Copa de teste")}};
- writeFileSync(process.env.CCW_BROWSER_FIXTURE.replace(/\.json$/,"-national.json"),JSON.stringify(national));
+ if(!process.env["CCW_BROWSER_FIXTURE"])return;
+ writeFileSync(process.env["CCW_BROWSER_FIXTURE"],JSON.stringify(c));
+ const national=structuredClone(c);national.squad=national.squad.map(p=>({...p,nationality:"Brasil"}));national.moments={initialized:true,pending:[],seen:[]};national.nationalCareer={past:[],job:{country:"Brasil",since:c.date,until:"2030-12-31",formation:"4-3-3",selected:national.squad.slice(0,11).map(p=>p.id),fixtures:[{date:"2027-03-24",opponent:"Argentina",status:"scheduled"}],history:[],tournament:createNationalTournament("2027","Brasil",["Brasil","Argentina","Uruguai","Chile"],"Copa de teste")!}};
+ writeFileSync(process.env["CCW_BROWSER_FIXTURE"].replace(/\.json$/,"-national.json"),JSON.stringify(national));
  const nf=nextFixture(c);expect(nf).toBeTruthy();if(!nf)return;
  const home=careerClub(c,nf.home),away=careerClub(c,nf.away),managedSide=nf.home===c.clubId?"home":"away";
  const own=[...matchEleven(c),...eligiblePlayers(c).filter(p=>!matchEleven(c).some(x=>x.id===p.id)).slice(0,7)];
@@ -22,5 +22,5 @@ it("generates a guest career and a real in-progress fixture for bundled-app brow
  for(let i=0;i<180;i++)w=reduceLive(w,{type:"TICK"});
  w=reduceLive(w,{type:"SPEED",speed:0});
  expect(w.elapsed).toBeGreaterThan(0);
- writeFileSync(process.env.CCW_BROWSER_FIXTURE.replace(/\.json$/,"-live.json"),JSON.stringify({key,world:w,career:{...c,moments:{initialized:true,pending:[],seen:[]}}}));
+ writeFileSync(process.env["CCW_BROWSER_FIXTURE"].replace(/\.json$/,"-live.json"),JSON.stringify({key,world:w,career:{...c,moments:{initialized:true,pending:[],seen:[]}}}));
 });

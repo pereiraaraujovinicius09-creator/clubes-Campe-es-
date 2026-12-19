@@ -1,7 +1,7 @@
 // Comissão técnica e funcionários do clube.
 // Cada profissional tem atributos, especialidade, salário, reputação e influência nos resultados.
 // Os auxiliares oferecem recomendações contextualizadas.
-import { type Player } from './career';
+import { type Player, type CareerV2 } from './career';
 import { seeded, type PlayerTraits } from './player-traits';
 
 export type StaffRole =
@@ -175,7 +175,10 @@ export function assistantRecommendation(career: CareerV2, nextFixture: { home: s
 export function fitnessRecoveryBonus(staff: StaffMember[]): number {
   const prep = staff.find(s => s.role === 'Preparador Físico');
   if (!prep) return 0;
-  return Math.round((prep.attributes.fitness - 50) / 2);
+  // A qualificação da função conta junto com a especialidade. Sem equipe
+  // dedicada a recuperação padrão continua disponível.
+  const readiness = (prep.rating + prep.attributes.fitness) / 2;
+  return Math.max(0, Math.round((readiness - 50) / 2));
 }
 
 /** Influência do departamento médico na redução de lesões. */

@@ -5,7 +5,7 @@ import {roundRobin} from "./seasons";
 import {brazilCupName} from "./south-american-catalog";
 // Profiles from the supplied MATCHDAY 2026/27 guide. Match counts gate activation;
 // incomplete memberships retain their existing calendar instead of inventing clubs.
-type Format={turns:number;intercontinental?:boolean;clubWorld?:boolean;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:number[][];direct?:number;singleAccess?:boolean;preliminary?:number[][];sixAccess?:boolean;regionalSwiss?:boolean;prelimCup?:boolean;finalGroupLegs?:number;seasonal?:"argentina"|"colombia"|"paraguay"|"peru"|"mexico"|"costa-rica"|"guatemala"|"uruguay";playoffTop?:number;semifinalLegs?:number;quarterLegs?:number;plainCup?:boolean;entryByes?:number;mls?:boolean;splitHalf?:boolean};
+type Format={turns:number;intercontinental?:boolean;clubWorld?:boolean;groups?:number;split?:number[];splitTurns?:number;qualify?:number;swiss?:number;advance?:number;legs?:number;finalLegs?:number;promotionPairs?:[number,number][];direct?:number;singleAccess?:boolean;preliminary?:[number,number][];sixAccess?:boolean;regionalSwiss?:boolean;prelimCup?:boolean;finalGroupLegs?:number;seasonal?:"argentina"|"colombia"|"paraguay"|"peru"|"mexico"|"costa-rica"|"guatemala"|"uruguay";playoffTop?:number;semifinalLegs?:number;quarterLegs?:number;plainCup?:boolean;entryByes?:number;mls?:boolean;splitHalf?:boolean};
 const norm=(v:string)=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function matchdayFormat(comp:DataPackCompetition,ids=comp.teamIds):Format|undefined{
  const n=norm(comp.name),country=norm(comp.country??""),size=ids.length;
@@ -136,7 +136,7 @@ function drawPartition(comp:DataPackCompetition,ids:string[],count:number,year:s
  const n=norm(comp.name),drawn=comp.type!=="league"||/brasileir.*serie d|serie d.*brasileir|primera division|liga profesional/.test(n);
  if(!drawn)return Array.from({length:count},(_,i)=>ids.filter((_,j)=>j%count===i));
  const clubs=new Map(dataPackClubCatalog().map(c=>[c.id,c])),countries=new Map(dataPackClubDirectory().map(x=>[x.id,x.country]));
- return balancedGroupDraw(ids.map(id=>({id,rating:clubs.get(id)?.rating??50,city:clubs.get(id)?.city,country:countries.get(id)})),count,year+"|"+comp.id+"|"+phase,comp.type==="international");
+ return balancedGroupDraw(ids.map(id=>({id,rating:clubs.get(id)?.rating??50,city:clubs.get(id)?.city??"",country:countries.get(id)??""})),count,year+"|"+comp.id+"|"+phase,comp.type==="international");
 }
 function drawGroups(comp:DataPackCompetition,ids:string[],count:number,year:string,start:string,round=1,turns=2,phase="Fase regular"):Fixture[]{
  const groups=drawPartition(comp,ids,count,year,phase);
@@ -154,7 +154,7 @@ export function initialFormat(comp:DataPackCompetition,ids:string[],year:string,
  if(inter&&ids.length!==6)return [];
  const p=matchdayFormat(comp,ids);if(!p)return;
  if(p.intercontinental){
-  const roles=comp.raw.intercontinentalSlots as {afc?:string;caf?:string;ofc?:string;conmebol?:string;concacaf?:string;uefa?:string}|undefined;
+  const roles=comp.raw["intercontinentalSlots"] as {afc?:string;caf?:string;ofc?:string;conmebol?:string;concacaf?:string;uefa?:string}|undefined;
   if(!roles||new Set(Object.values(roles)).size!==6||Object.values(roles).some(id=>!ids.includes(id)))return [];
   const first=Number(year)%2===0?roles.afc!:roles.caf!;
   return knockout(comp,[[first,roles.ofc!]],"Playoff África-Ásia-Pacífico",1,start,1);
@@ -223,7 +223,9 @@ function seasonalNext(comp:DataPackCompetition,p:Format,rows:Fixture[],year:stri
   }
   if(p.seasonal==="argentina"){
    const groups=groupRanks(comp,stage);
-   const pairs=groups[0].slice(0,8).map((id,i)=>[groups[1][7-i]!,id] as [string,string]);
+   const [first,second]=groups;
+   if(!first||!second||first.length<8||second.length<8)return [];
+   const pairs=first.slice(0,8).map((id,i)=>[second[7-i]!,id] as [string,string]);
    return knockout(comp,pairs,half+" · Oitavas",round,start,1);
   }
   const ids=rank(stage,comp.teamIds,comp).slice(0,p.playoffTop);
@@ -266,7 +268,7 @@ export function nextFormat(comp:DataPackCompetition,rows:Fixture[],year:string,n
  const stage=rows.filter(f=>f.formatPhase===last),round=Math.max(...rows.map(f=>f.round))+1,start=addDays([now,...rows.map(f=>f.date)].sort().at(-1)??now,3);
  const table=rank(rows.filter(f=>f.competition!=="cup"),comp.teamIds,comp);
  if(p.intercontinental){
-  const r=comp.raw.intercontinentalSlots as {afc:string;caf:string;ofc:string;conmebol:string;concacaf:string;uefa:string}|undefined;
+  const r=comp.raw["intercontinentalSlots"] as {afc:string;caf:string;ofc:string;conmebol:string;concacaf:string;uefa:string}|undefined;
   const won=winners(stage)[0];if(!r||!won)return [];
   if(last==="Playoff África-Ásia-Pacífico")return knockout(comp,[[Number(year)%2===0?r.caf:r.afc,won]],"Copa África-Ásia-Pacífico",round,start,1);
   if(last==="Copa África-Ásia-Pacífico")return knockout(comp,[[r.conmebol,r.concacaf]],"Dérbi das Américas",round,start,1);

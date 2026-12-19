@@ -29,7 +29,7 @@ export function PlayerCondition({player:p}:{player:MatchAthlete}){
 type DraftView="plan"|"individual"|"subs"|"field"|"stats"|"events";
 export type SheetView=DraftView;
 const draftFor=(w:MatchWorld,s:MatchSide):TeamTactics=>({...DEFAULT_TACTICS,...w.clubs[s].tactics,formation:w.clubs[s].formation,mentality:w.clubs[s].mentality,pressing:w.clubs[s].pressing===2?"alta":w.clubs[s].pressing===0?"baixa":"media"});
-const toPlayer=(p:MatchAthlete):Player=>({id:p.id,name:p.name,pos:p.role,role:p.naturalRole,secondaryRoles:p.secondaryRoles,positionUnknown:p.positionUnknown,rating:p.rating,age:25,value:0,wage:0,clubId:"live",energy:p.energy,injured:p.injured});
+const toPlayer=(p:MatchAthlete):Player=>({id:p.id,name:p.name,pos:p.role,...(p.naturalRole?{role:p.naturalRole}:{}),secondaryRoles:p.secondaryRoles??[],positionUnknown:!!p.positionUnknown,rating:p.rating,age:25,value:0,wage:0,clubId:"live",energy:p.energy,injured:p.injured});
 export function MatchSheet({initial,world,side,dispatch,onClose}:{initial:SheetView;world:MatchWorld;side:MatchSide;dispatch:(a:LiveAction)=>void;onClose:()=>void}){
  const [view,setView]=useState(initial),[draft,setDraft]=useState(()=>draftFor(world,side)),[selected,setSelected]=useState<string|null>(null),[out,setOut]=useState<string|null>(null),[incoming,setIncoming]=useState<string|null>(null);
  const closeRef=useRef<HTMLButtonElement>(null);useEffect(()=>{closeRef.current?.focus();},[]);

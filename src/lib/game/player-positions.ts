@@ -12,7 +12,7 @@ export const roleGroup=(r:Role):Pos=>r==="GOL"?"GOL":["ZAG","LD","LE"].includes(
 const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim();
 export function parseRole(raw:unknown):Role|undefined{
  if(Array.isArray(raw))return raw.map(parseRole).find(Boolean);
- if(raw&&typeof raw==="object"){const x=raw as Record<string,unknown>;return [x.name,x.nome,x.label,x.description,x.abbreviation,x.code,x.position,x.role].map(parseRole).find(Boolean);}
+ if(raw&&typeof raw==="object"){const x=raw as Record<string,unknown>;return [x["name"],x["nome"],x["label"],x["description"],x["abbreviation"],x["code"],x["position"],x["role"]].map(parseRole).find(Boolean);}
  const p=norm(raw);
  if(typeof raw==="string"&&/\s[-–]\s/.test(raw)){const tail=raw.split(/\s[-–]\s/).at(-1);const role=parseRole(tail);if(role)return role;}
  if(typeof raw==="string"&&/[/;,|]/.test(raw))return raw.split(/[/;,|]/).map(parseRole).find(Boolean);

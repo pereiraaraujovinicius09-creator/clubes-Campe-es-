@@ -1,45 +1,47 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createMatch, createTeam, makeSquad, setTactics, step, substitute } from './engine';
-import { clearLive, liveSeed, liveStorageKey, loadLive, pendingLiveSeed, saveLive } from './live-lock';
+import { advanceMatch,advanceMatchBatch,substituteMatch,setMatchTactic } from '../match-new/simulation';
+import { makeLiveWorld,restoreLiveWorld } from '../match-new/live-session';
+import { clearLive, liveSeed, liveStorageKey, loadLive, saveLive } from './live-lock';
 
-const fresh = () => createMatch(createTeam('Corinthians', 'COR', 'home-kit', 80, makeSquad('home', 80)), createTeam('Santos', 'SAN', 'away-kit', 75, makeSquad('away', 75)), 'recovery');
+const fresh = () => makeLiveWorld({home:{id:'cor',name:'Corinthians',short:'COR',color:'#fff',rating:80},away:{id:'san',name:'Santos',short:'SAN',color:'#222',rating:75},seed:'recovery',managedSide:'home'});
 beforeEach(() => localStorage.clear());
 describe('Started match recovery', () => {
   it('preserves the clock, score, formation, substitutions and random state across reloads', () => {
-    let m = setTactics(fresh(), 'home', { formation: '5-3-2' });
-    const out = m.home.lineup[1], incoming = m.home.bench[0];
-    if (!out || !incoming) throw Error('Missing fixture player');
-    m = substitute(m, 'home', out.id, incoming.id);
-    for (let i = 0; i < 15; i++) m = step(m);
-    saveLive('recovery', { match: m, started: true });
-    const saved = loadLive('recovery');
-    expect(saved?.match).toEqual(m);
-    expect(saved?.match.home.formation).toBe('5-3-2');
-    expect(saved?.match.home.subsLeft).toBe(4);
-    if (!saved) throw Error('Missing recovery');
-    expect(step(saved.match)).toEqual(step(m));
+    let m = setMatchTactic(fresh(), 'home', { formation: '5-3-2' });
+    const home=m.clubs.home;
+    m = substituteMatch(m, 'home', home.starters[1]!.id, home.bench[1]!.id);
+    m=advanceMatchBatch({...m,running:true},15);
+    expect(saveLive('recovery',m)).toBe(true);
+    const saved = loadLive('recovery')?.match;
+    expect(saved).toEqual({...m,running:false});
+    expect(saved?.clubs.home.formation).toBe('5-3-2');
+    expect(saved?.clubs.home.substitutions).toBe(4);
+    const resumed=restoreLiveWorld(localStorage.getItem("cc-match-v3:recovery"),fresh())
+    expect(advanceMatch({...resumed,running:true})).toEqual(advanceMatch(m));
   });
   it('does not lock pre-game fixtures and clears finished fixtures on return', () => {
-    saveLive('pre-game', { match: fresh(), started: false });
+    saveLive('pre-game',fresh());
     expect(loadLive('pre-game')).toBeNull();
-    saveLive('finished', { match: { ...fresh(), finished: true }, started: true });
+    saveLive('finished',{...fresh(),elapsed:1620,finished:true});
     expect(loadLive('finished')?.match.finished).toBe(true);
-    expect(pendingLiveSeed(['finished'])).toBeNull();
     clearLive('finished');
     expect(loadLive('finished')).toBeNull();
   });
   it('isolates identical fixtures between accounts and careers', () => {
-    const seed = liveSeed('2025', 'league', 1, 'corinthians', 'santos');
+    const seed = liveSeed('2026', 'league', 1, 'corinthians', 'santos');
     const key = liveStorageKey(seed, 'account-a:career-a');
-    saveLive(key, { match: fresh(), started: true });
-    expect(loadLive(liveStorageKey(seed, 'account-b:career-a'))).toBeNull();
-    expect(loadLive(liveStorageKey(seed, 'account-a:career-b'))).toBeNull();
-    expect(pendingLiveSeed([key])).toBe(key);
+    saveLive(key,advanceMatch({...fresh(),running:true}));
+    expect(loadLive(key)).not.toBeNull();
+    for(const scope of ['account-b:career-a','account-a:career-b']) expect(loadLive(liveStorageKey(seed,scope))).toBeNull();
   });
   it('ignores malformed snapshots instead of crashing recovery', () => {
-    localStorage.setItem('ccw:live:broken', '{');
-    expect(loadLive('broken')).toBeNull();
-    localStorage.setItem('ccw:live:broken', JSON.stringify({ started: true, match: { minute: 8 } }));
-    expect(loadLive('broken')).toBeNull();
+    const base=fresh();
+    for(const bad of ['{',JSON.stringify({minute:8}),JSON.stringify({...base,elapsed:200,positions:{}})]){
+      localStorage.setItem('cc-match-v3:broken',bad);
+      expect(loadLive('broken')).toBeNull();
+      expect(restoreLiveWorld(bad,base)).toBe(base);
+    }
+    const other=fresh();other.clubs.away.id="other";
+    expect(restoreLiveWorld(JSON.stringify(other),base)).toBe(base);
   });
 });

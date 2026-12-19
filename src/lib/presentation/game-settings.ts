@@ -12,8 +12,8 @@ export function readGameSettings(){try{return normalizeSettings(JSON.parse(local
 type NativeDisplay={setDisplay(args:{fps:number}):Promise<unknown>};
 export function applyGameSettings(s:GameSettings){
  if(typeof window==="undefined")return;
- document.documentElement.dataset.ccwEffects=s.effects?"on":"off";
- document.documentElement.dataset.ccwQuality=s.quality;
+ document.documentElement.dataset["ccwEffects"]=s.effects?"on":"off";
+ document.documentElement.dataset["ccwQuality"]=s.quality;
  const cap=(window as unknown as {Capacitor?:{Plugins?:{GameFeedback?:NativeDisplay}}}).Capacitor;
  void cap?.Plugins?.GameFeedback?.setDisplay?.({fps:s.fps}).catch(()=>{});
 }

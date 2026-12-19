@@ -76,7 +76,7 @@ function LegacySeasonTab({ career, calendar = false,onSimulateUntil }: { career:
         <div className="g-table">
           <div className="g-tr g-th"><span>#</span><span>Clube</span><span>J</span><span>V</span><span>E</span><span>D</span><span>SG</span><span>P</span></div>
           {table.map((row, i) => <div key={row.clubId} className={`g-tr ${row.clubId === career.clubId ? 'g-tr-me' : ''}`} data-zone={zones[row.clubId]?.[0]?.zone}>
-            <Position rank={i+1} marks={zones[row.clubId]}/><span className="g-club-cell"><Crest club={careerClub(career, row.clubId)} size={22} /><b>{careerClub(career, row.clubId).name}</b></span><span>{row.p}</span><span>{row.w}</span><span>{row.d}</span><span>{row.l}</span><span>{row.gf - row.ga}</span><span className="g-pts">{row.pts}</span>
+            <Position rank={i+1} marks={zones[row.clubId]??[]}/><span className="g-club-cell"><Crest club={careerClub(career, row.clubId)} size={22} /><b>{careerClub(career, row.clubId).name}</b></span><span>{row.p}</span><span>{row.w}</span><span>{row.d}</span><span>{row.l}</span><span>{row.gf - row.ga}</span><span className="g-pts">{row.pts}</span>
           </div>)}
         </div>
         <ZoneLegend zones={zones}/>

@@ -9,13 +9,13 @@ export type WorldCondition={date:string;energy:number;fatigue:number;injuryDays:
 const elapsed=(a:string,b:string)=>Math.max(0,Math.floor((Date.parse(b)-Date.parse(a))/86400000));
 export function conditionAt(c:CareerV2,p:Player,date=c.date):Player{
  const x=c.worldLife?.conditions?.[p.id];if(!x)return p;
- const delta=elapsed(x.date,date);let n={...p,energy:x.energy,fatigue:x.fatigue,injuryDays:x.injuryDays,injured:x.injuryDays>0,medical:x.medical};
+ const delta=elapsed(x.date,date);const {medical,...base}=p;let n={...base,energy:x.energy,fatigue:x.fatigue,injuryDays:x.injuryDays,injured:x.injuryDays>0,...(x.medical?{medical:x.medical}:{})};
  for(let d=0;d<Math.min(delta,30);d++){const left=Math.max(0,n.injuryDays-1);n={...n,energy:dailyEnergy(n,"normal"),fatigue:recoveryLoad(n,"normal",false),injuryDays:left,injured:left>0};}
  if(delta>30){n.injuryDays=Math.max(0,x.injuryDays-delta);n.injured=n.injuryDays>0;n.energy=100;n.fatigue=0;}
  return n;
 }
 export function storeWorldCondition(c:CareerV2,p:Player,date=c.date){
- const state=worldState(c);(state.conditions??={})[p.id]={date,energy:p.energy??100,fatigue:p.fatigue??0,injuryDays:p.injured?p.injuryDays??1:0,medical:p.medical};
+ const state=worldState(c);(state.conditions??={})[p.id]={date,energy:p.energy??100,fatigue:p.fatigue??0,injuryDays:p.injured?p.injuryDays??1:0,...(p.medical?{medical:p.medical}:{})};
 }
 export function recordWorldCondition(c:CareerV2,f:Fixture,id:string,players:Participant[]){
  if(id===c.clubId||id==="BYE")return;

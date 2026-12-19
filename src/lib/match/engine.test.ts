@@ -1,50 +1,23 @@
-import { describe, expect, it } from 'vitest';
-import { createMatch, createTeam, step, type MatchPlayer } from './engine';
-import { applyTraits } from '@/lib/game/player-traits';
+import { describe, expect, it } from "vitest";
+import { makeLiveWorld } from "../match-new/live-session";
+import { advanceMatchBatch, simulateFullMatch, buildSquad } from "../match-new/simulation";
 
-const basePlayer: MatchPlayer = {
-  id: 'p1', name: 'Jogador', pos: 'ATA', number: 9, rating: 80, energy: 100,
-  yellow: false, sentOff: false, goals: 0, form: 6.5,
-};
-
-const teamWithTraits = (rating: number, traitsOverride: any = {}) => ({
-  name: 'Time A', short: 'A', color: '#ff0000', baseRating: rating,
-  formation: '4-3-3', mentality: 'equilibrada', pressing: 1,
-  lineup: Array.from({ length: 11 }, (_, i) => {
-    const p: MatchPlayer = {
-      ...basePlayer, id: `p${i}`, name: `Jogador ${i}`, pos: i === 0 ? 'GOL' : i < 5 ? 'DEF' : i < 8 ? 'MEI' : 'ATA',
-      number: i + 1, rating,
-      traits: applyTraits({ id: `p${i}`, name: `Jogador ${i}`, pos: 'ATA', age: 24, rating, value: 1_000_000, wage: 10_000, clubId: 'c' }, `t:${i}`).traits,
-      ...traitsOverride,
-    };
-    return p;
-  }),
-  bench: [], subsLeft: 5,
-});
-
-describe('match engine with traits', () => {
-  it('jogador com alta consistência tem desempenho mais estável', () => {
-    const consistent = teamWithTraits(80, { traits: { personality: 'EQUILIBRADO', mentality: 'REGULAR', consistency: 95, leadership: 50, tacticalIQ: 50, experience: 50, morale: 80, fitness: 90, adaptation: 80, chemistry: 80 } });
-    const unstable = teamWithTraits(80, { traits: { personality: 'INSTÁVEL', mentality: 'REGULAR', consistency: 30, leadership: 50, tacticalIQ: 50, experience: 50, morale: 80, fitness: 90, adaptation: 80, chemistry: 80 } });
-
-    const results: number[] = [];
-    for (let s = 0; s < 20; s++) {
-      const h = createMatch(createTeam('A', 'A', '#f00', 80, consistent.lineup, '4-3-3'), createTeam('B', 'B', '#00f', 80, unstable.lineup, '4-3-3'), `seed-${s}`);
-      let st = h;
-      for (let i = 0; i < 270 && !st.finished; i++) st = step(st);
-      results.push(st.score.home);
-    }
-    const avg = results.reduce((a, b) => a + b, 0) / results.length;
-    expect(avg).toBeGreaterThanOrEqual(0);
-    expect(results.some(r => r > 0)).toBe(true);
-  });
-
-  it('o motor não quebra com traços ausentes (saves antigos)', () => {
-    const h = createTeam('A', 'A', '#f00', 80, [basePlayer], '4-3-3');
-    const a = createTeam('B', 'B', '#00f', 80, [{ ...basePlayer, id: 'p2' }], '4-3-3');
-    const st = createMatch(h, a, 'seed-old');
-    let cur = st;
-    for (let i = 0; i < 10 && !cur.finished; i++) cur = step(cur);
-    expect(cur.finished || cur.minute > 0).toBe(true);
-  });
+const fixture = {home:{name:"Casa",short:"CAS",color:"#eee",rating:80},away:{name:"Fora",short:"FOR",color:"#222",rating:80}, managedSide:"home" as const};
+const player={id:"p1",name:"Jogador",rating:80,pos:"ATA" as const};
+describe("match engine with traits", () => {
+ it('jogador com alta consistência tem desempenho mais estável',()=>{
+   const variation=(consistency:number)=>Array.from({length:32},(_,i)=>buildSquad("fixture-"+i,80,[{...player,traits:{consistency}}]).find(p=>p.id==="p1")!.shooting);
+   const range=(values:number[])=>Math.max(...values)-Math.min(...values);
+   expect(range(variation(95))).toBeLessThan(range(variation(30)));
+   expect(variation(30)).toEqual(variation(30));
+   const scores=Array.from({length:6},(_,i)=>simulateFullMatch(makeLiveWorld({...fixture,seed:"traits"+i,homeSquad:[{...player,traits:{consistency:95}}]})).score.home);
+   expect(scores.every(n=>n>=0)).toBe(true);
+   expect(scores.some(n=>n>0)).toBe(true);
+ });
+ it('o motor não quebra com traços ausentes (saves antigos)',()=>{
+   const w=makeLiveWorld({...fixture,seed:"old",homeSquad:[player],awaySquad:[{...player,id:"p2"}]});
+   const result=advanceMatchBatch({...w,running:true},36);
+   expect(result.minute).toBeGreaterThan(0);
+   expect(result.clubs.home.starters.find(p=>p.id==="p1")?.rating).toBe(80);
+ });
 });

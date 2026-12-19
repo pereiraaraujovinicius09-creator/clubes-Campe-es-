@@ -19,7 +19,7 @@ export function clubLife(c:CareerV2,rating=70):ClubLife{
  return {version:1,season:c.season,trust:old?Math.round(old.trust*.55+65*.45):65,fans:old?.fans??65,reputation:old?.reputation??40,matches:0,points:0,cleanSheets:0,youthMinutes:0,targetPPG:targetFor(rating),recent:[],pending:[],history:old?.history??[],lastEvent:{},past:old?[...old.past,{season:old.season,matches:old.matches,points:old.points,trust:old.trust,fans:old.fans}].slice(-12):[]};
 }
 function append(state:ClubLife,entry:LifeLog){state.history=[entry,...state.history].slice(0,40);}
-function pushNews(c:CareerV2,id:string,title:string,body:string){c.news=[{id:"life-"+id,date:c.date,kind:"info",title,body},...(c.news??[])].slice(0,40);}
+function pushNews(c:CareerV2,id:string,title:string,body:string){c.news=[{id:"life-"+id,date:c.date,kind:"info" as const,title,body},...(c.news??[])].slice(0,40);}
 function event(c:CareerV2,state:ClubLife,kind:LifeKind,title:string,detail:string,choices:LifeChoice[]){
  const last=state.lastEvent[kind];
  if(state.pending.some(e=>e.kind===kind)||state.pending.length>=3||last&&c.date<datePlus(last,21))return;
@@ -88,7 +88,7 @@ export function resolveLifeEvent(c:CareerV2,id:string,choiceId:string):{career:C
  const next=structuredClone(c),state=next.clubLife!;
  if(choice.cost)book(next,"salarios_jogadores","Premiação especial do elenco", -choice.cost);
  state.trust=clamp(state.trust+(choice.trust??0));state.fans=clamp(state.fans+(choice.fans??0));
- next.squad=next.squad.map((p:Player)=>{if(choice.youth&&p.age>21)return p;if(!choice.morale&&!choice.energy&&!choice.chemistry)return p;const withTraits=ensureTraits(p);return {...withTraits,energy:p.injured?p.energy:clamp((p.energy??100)+(choice.energy??0)),traits:{...withTraits.traits!,morale:clamp(withTraits.traits!.morale+(choice.morale??0)),chemistry:clamp(withTraits.traits!.chemistry+(choice.chemistry??0))}};});
+ next.squad=next.squad.map((p:Player)=>{if(choice.youth&&p.age>21)return p;if(!choice.morale&&!choice.energy&&!choice.chemistry)return p;const withTraits=ensureTraits(p);return {...withTraits,...(!p.injured?{energy:clamp((p.energy??100)+(choice.energy??0))}:{}),traits:{...withTraits.traits!,morale:clamp(withTraits.traits!.morale+(choice.morale??0)),chemistry:clamp(withTraits.traits!.chemistry+(choice.chemistry??0))}};});
  if(event.kind==="fatigue"&&choice.id==="recover")next.trainingIntensity="recovery";
  state.pending=state.pending.filter(e=>e.id!==id);append(state,{id,date:c.date,title:event.title,detail:choice.label+" · "+choice.detail});pushNews(next,id+"-resolved",event.title,choice.label+". "+choice.detail);
  return {career:next};

@@ -55,12 +55,12 @@ export function tickClubPlan(c:CareerV2){
   if(mission.status!=="pending"||mission.due>c.date)continue;
   const p=c.market.find(x=>x.id===mission.playerId&&x.clubId!==c.clubId);
   if(!p||c.squad.some(x=>x.id===mission.playerId)){mission.status="unavailable";continue;}
-  mission.status="ready";mission.report={date:c.date,rating:p.rating,age:p.age,role:p.role??p.pos,fee:p.clubId==="livre"?0:askingFee(c,p),wage:p.wage,contract:p.contractUntil,morale:p.traits?.morale,leadership:p.traits?.leadership};
-  c.news=[{id:mission.id,date:c.date,kind:"info",title:"Relatório de observação pronto",body:mission.name+" · consulte o planejamento do clube."},...(c.news??[])].slice(0,40);
+  mission.status="ready";mission.report={date:c.date,rating:p.rating,age:p.age,role:p.role??p.pos,fee:p.clubId==="livre"?0:askingFee(c,p),wage:p.wage,...(p.contractUntil?{contract:p.contractUntil}:{}),...(p.traits?{morale:p.traits.morale,leadership:p.traits.leadership}:{})};
+  c.news=[{id:mission.id,date:c.date,kind:"info" as const,title:"Relatório de observação pronto",body:mission.name+" · consulte o planejamento do clube."},...(c.news??[])].slice(0,40);
  }
  if(plan.lastReview&&days(plan.lastReview,c.date)<7)return;
  plan.lastReview=c.date;const critical=contractRadar(c,30).filter(x=>x.days>=0);
- if(critical.length)c.news=[{id:"contracts-"+c.date,date:c.date,kind:"info",title:"Alerta de contratos",body:critical.length+" jogador(es) com vínculo vencendo em até 30 dias. Confira o planejamento."},...(c.news??[])].slice(0,40);
+ if(critical.length)c.news=[{id:"contracts-"+c.date,date:c.date,kind:"info" as const,title:"Alerta de contratos",body:critical.length+" jogador(es) com vínculo vencendo em até 30 dias. Confira o planejamento."},...(c.news??[])].slice(0,40);
 }
 export function fixtureLoad(c:CareerV2,horizon=30){
  const until=plus(c.date,horizon),games=allFixtures(c).filter(f=>f.hg==null&&f.date>=c.date&&f.date<=until&&f.home!=="BYE"&&f.away!=="BYE"&&(f.home===c.clubId||f.away===c.clubId));

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { advanceDay, advanceToMatch, completeRound, createCareer, ensureFields, nextFixture, type CareerV2 } from './career';
+import { aiSquad, advanceDay, advanceToMatch, completeRound, createCareer, ensureFields, nextFixture, type CareerV2 } from './career';
 import { allFixtures, applySeasonReference, divisionOf, initializeSeason, leaders, recordFixture, roundRobin, seasonFinished, seasonTable, simulateDue, startNextSeason, type SeasonReference } from './seasons';
-import { createMatch, createTeam, makeSquad, step } from '@/lib/match/engine';
+import { makeLiveWorld } from '@/lib/match-new/live-session';
+import { simulateFullMatch } from '@/lib/match-new/simulation';
 
 function fresh() { return ensureFields(createCareer('Temporadas','flamengo')); }
 function finish(c: CareerV2) {
   for (const f of c.fixtures) recordFixture(c,f,f.home === c.clubId ? 0 : 2,f.away === c.clubId ? 0 : 2);
-  for (let i=0;i<4;i++) { for (const f of c.seasonState?.cup ?? []) recordFixture(c,f,1,1); simulateDue(c,'2026-12-31'); }
+  for (let i=0;i<4;i++) { for (const f of c.seasonState?.cup ?? []) recordFixture(c,f,1,1); simulateDue(c,c.season+'-12-31'); }
   return c;
 }
 describe('Functional seasons', () => {
@@ -50,24 +51,43 @@ describe('Functional seasons', () => {
     expect(c.seasonState?.cup.every(f=>f.winner&&f.penalties)).toBe(true); expect(seasonFinished(c)).toBe(true);
   });
   it('relegates 4, promotes 4, archives scores and keeps the manager at the same club', () => {
-    const c=finish(fresh()); const result=startNextSeason(c).career;
-    expect(result.season).toBe('2026'); expect(result.clubId).toBe('flamengo'); expect(result.manager).toBe('Temporadas');
+    const c=finish(fresh());
+    // AI squads are lazy. Exercise both the stored roster and the on-demand pathway.
+    const ai = "corinthians";
+    c.otherSquads = {...c.otherSquads,[ai]:aiSquad(c,ai)};
+    const player = c.otherSquads[ai]!.find(p=>p.age<27)!;
+    const result=startNextSeason(c).career;
+    expect(result.season).toBe(String(Number(c.season)+1)); expect(result.clubId).toBe('flamengo'); expect(result.manager).toBe('Temporadas');
     expect(result.seasonState?.history[0]?.relegated).toHaveLength(4); expect(result.seasonState?.history[0]?.promoted).toHaveLength(4);
-    expect(result.seasonState?.history[0]?.fixtures).toEqual(c.fixtures);
+    // Archives retain the complete match data in chronological order across divisions.
+    expect(result.seasonState?.history[0]?.fixtures).toEqual(allFixtures(c).filter(f=>f.competition!=="cup"));
     expect(divisionOf(result)).toBe('B'); expect(result.seasonState?.divisions['A']).toHaveLength(20);
     expect(result.fixtures.every(f=>f.hg==null)).toBe(true); expect(result.squad[0]?.age).toBe((c.squad[0]?.age??0)+1);
-    const ai=Object.keys(c.otherSquads??{})[0]; if (!ai) throw Error('AI'); expect(result.otherSquads?.[ai]?.[0]?.age).toBe((c.otherSquads?.[ai]?.[0]?.age??0)+1);
+    // A club can sell a player before rollover. Identify him after the AI market opens.
+    const afterTransfer = (id:string, from:string) => {
+      const destination = result.transferHistory?.find(t=>t.playerId===id)?.to ?? from;
+      return aiSquad(result,destination).find(p=>p.id===id);
+    };
+    expect(afterTransfer(player.id,ai)?.age).toBe(player.age+1);
+    const rival=aiSquad(c,"santos").find(p=>p.age<27)!;
+    expect(afterTransfer(rival.id,"santos")?.age).toBe(rival.age+1);
   });
   it('refuses rollover before all competitions finish', () => { expect(startNextSeason(fresh()).error).toBeDefined(); });
   it('does not overwrite simulated scores with official references', () => {
-    const c=finish(fresh()); const reference:SeasonReference={year:'2025',source:'API-Football',verifiedAt:null,fixtures:[],standings:[],scorers:[],assists:[],unavailable:['fixtures']};
+    const c=finish(fresh()); const reference:SeasonReference={year:c.season,source:'API-Football',verifiedAt:null,fixtures:[],standings:[],scorers:[],assists:[],unavailable:['fixtures']};
     const next=applySeasonReference(c,reference); expect(next.fixtures).toEqual(c.fixtures); expect(next.seasonState?.reference?.unavailable).toEqual(['fixtures']);
   });
   it('manages the away side while AI changes only the home opponent, retaining every live goal', () => {
-    let m=createMatch(createTeam('Home','H','',80,makeSquad('h',80)),createTeam('Away','A','',80,makeSquad('a',80)),'away-test','away');
-    for(let i=0;i<400&&!m.finished;i++) { if(m.paused)m={...m,paused:false}; m=step(m); }
-    expect(m.finished).toBe(true); expect(m.managedSide).toBe('away'); expect(m.away.mentality).toBe('equilibrada');
-    expect(m.goals.length).toBe(m.score.home+m.score.away); expect(m.events.filter(e=>e.type==='tactic').every(e=>e.side==='home')).toBe(true);
+    const m = simulateFullMatch(makeLiveWorld({
+      home: {name:"Home",short:"H",rating:80,color:"#eee"},
+      away: {name:"Away",short:"A",rating:80,color:"#222"},
+      seed:"away-test", managedSide:"away"
+    }));
+    expect(m.finished).toBe(true);
+    expect(m.managed).toBe("away");
+    expect(m.clubs.away.mentality).toBe("equilibrada");
+    expect(m.goals.length).toBe(m.score.home+m.score.away);
+    expect(m.events.filter(e=>e.kind==="tactic").every(e=>e.side==="home")).toBe(true);
   });
 });
 describe('Metas diárias de Bux na carreira', () => {

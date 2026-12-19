@@ -94,4 +94,4 @@ export function CharacterPitch(props:Props){
 }
 
 // Live matches use the lightweight moving-token presentation. No simulation changes.
-export function NewPitch(props:Props){return <ButtonPitch world={props.world} onPlayer={props.onPlayer}/>;}
+export function NewPitch(props:Props){return <ButtonPitch world={props.world} {...(props.onPlayer?{onPlayer:props.onPlayer}:{})}/>;}

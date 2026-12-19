@@ -10,7 +10,7 @@ export function withoutPotential(p:Player):Player{
  const rating=clamp(p.rating,1,MAX_PLAYER_OVERALL);
  if(p.potential===undefined&&rating===p.rating)return p;
  const {potential: _legacy,...rest}=p;
- return {...rest,rating,value:rating!==p.rating&&p.clubId!=="livre"?marketValue(rating,p.age):p.value,developmentXP:rating===MAX_PLAYER_OVERALL?Math.min(0,p.developmentXP??0):p.developmentXP};
+ return {...rest,rating,value:rating!==p.rating&&p.clubId!=="livre"?marketValue(rating,p.age):p.value,...(rating===MAX_PLAYER_OVERALL?{developmentXP:Math.min(0,p.developmentXP??0)}:{})};
 }
 
 /** A position-sensitive estimate from recorded match events, not a real-world player rating. */
@@ -72,6 +72,6 @@ export function recordAiDevelopment(c:CareerV2,f:Fixture,id:string,participants:
  }
  if(stored&&updates.size)c.otherSquads![id]=stored.map(p=>{
   const n=updates.get(p.id);if(!n)return p;
-  return {...withoutPotential(p),rating:n.rating,developmentXP:n.developmentXP,formAverage:n.formAverage,lastMatchRating:n.lastMatchRating,formMatches:n.formMatches,minutesPlayed:(p.minutesPlayed??0)+(participants.find(x=>x.player.id===p.id)?.minutes??0),value:n.value};
+  return {...withoutPotential(p),rating:n.rating,...(n.developmentXP!=null?{developmentXP:n.developmentXP}:{}),...(n.formAverage!=null?{formAverage:n.formAverage}:{}),...(n.lastMatchRating!=null?{lastMatchRating:n.lastMatchRating}:{}),...(n.formMatches!=null?{formMatches:n.formMatches}:{}),minutesPlayed:(p.minutesPlayed??0)+(participants.find(x=>x.player.id===p.id)?.minutes??0),value:n.value};
  });
 }

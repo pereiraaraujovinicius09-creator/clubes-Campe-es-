@@ -61,10 +61,10 @@ export function advanceNationalBracket(t:NationalTournament){
   if(upper.some(a=>!assign(a,new Set()))){t.stage="incomplete";return;}
   add(stage,upper.map(a=>[a,[...match].find(([,v])=>v===a)![0]]));return;
  }
- if(rows.some(f=>!f.winner)){t.stage="incomplete";return;}
- if(t.stage==="third"){t.thirdPlace=rows[0]!.winner;const semis=t.fixtures.filter(f=>f.stage==="semi");add("final",[[semis[0]!.winner!,semis[1]!.winner!]]);return;}
- if(t.stage==="final"){const final=rows[0]!;t.champion=final.winner;t.runnerUp=final.winner===final.home?final.away:final.home;t.stage="completed";return;}
+ if(!rows.length||rows.some(f=>!f.winner)){t.stage="incomplete";return;}
+ if(t.stage==="third"){t.thirdPlace=rows[0]!.winner!;const semis=t.fixtures.filter(f=>f.stage==="semi");add("final",[[semis[0]!.winner!,semis[1]!.winner!]]);return;}
+ if(t.stage==="final"){const final=rows[0]!;t.champion=final.winner!;t.runnerUp=final.winner===final.home?final.away:final.home;t.stage="completed";return;}
  if(t.stage==="semi"&&t.format?.bronze){const losers=rows.map(f=>f.winner===f.home?f.away:f.home);add("third",[losers]);return;}
  const ids=rows.map(f=>f.winner!),stage=stages[ids.length];if(!stage){t.stage="incomplete";return;}add(stage,Array.from({length:ids.length/2},(_,i)=>ids.slice(i*2,i*2+2)));
 }
-export function finishNationalCupFixture(f:NationalCupFixture,score:[number,number],tieWinner?:NationalCountry){if(f.status!=="scheduled")return;const [h,a]=score;if(f.stage!=="group"&&h===a&&tieWinner!==f.home&&tieWinner!==f.away)return;f.score=score;f.status="played";if(f.stage!=="group")f.winner=h>a?f.home:a>h?f.away:tieWinner;}
+export function finishNationalCupFixture(f:NationalCupFixture,score:[number,number],tieWinner?:NationalCountry){if(f.status!=="scheduled")return;const [h,a]=score;if(f.stage!=="group"&&h===a&&tieWinner!==f.home&&tieWinner!==f.away)return;f.score=score;f.status="played";if(f.stage!=="group")f.winner=h>a?f.home:a>h?f.away:tieWinner!;}

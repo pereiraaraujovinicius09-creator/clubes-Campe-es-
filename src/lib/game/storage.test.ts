@@ -103,14 +103,15 @@ describe("Career persistence", () => {
   });
   it('persists promotion, archives, knockout results and player development across a fresh sign-in', async () => {
     let c = initializeSeason(createCareer('Temporadas', 'flamengo'));
+    const nextYear = String(Number(c.season) + 1);
     for (const f of c.fixtures) recordFixture(c, f, 2, 1);
-    for (let i=0;i<4;i++) { for (const f of c.seasonState?.cup ?? []) recordFixture(c,f,1,1); simulateDue(c,'2026-12-31'); }
+    for (let i=0;i<4;i++) { for (const f of c.seasonState?.cup ?? []) recordFixture(c,f,1,1); simulateDue(c,c.season+'-12-31'); }
     expect(seasonFinished(c)).toBe(true);
     c = startNextSeason(c).career;
     const s = await storage(); const id = await s.saveCareer('owner',null,c); localStorage.clear(); vi.resetModules();
     const restored = await (await storage()).loadCareer('owner');
     expect(restored.rowId).toBe(id); expect(restored.career).toEqual(c);
-    expect(restored.career?.season).toBe('2026');
+    expect(restored.career?.season).toBe(nextYear);
     expect(restored.career?.seasonState?.history[0]?.relegated).toHaveLength(4);
     expect(restored.career?.seasonState?.history[0]?.cup).toHaveLength(15);
   });

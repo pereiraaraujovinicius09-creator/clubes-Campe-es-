@@ -9,7 +9,7 @@ export type CoachStyle='press'|'possession'|'counter'|'balanced';
 export const COACH_STYLE:Record<CoachStyle,string>={press:'Pressão alta',possession:'Posse e controle',counter:'Contra-ataque',balanced:'Equilíbrio'};
 export type AiCoach={identity?:string;name:string;style:CoachStyle;formation:CareerV2['formation'];since:string;generation:number;recent:number[];matches:number;pressure:number};
 export type CoachStint={clubId:string;since:string;until:string;matches:number;points:number};
-export type CoachCareer={tenurePoints?:number;identity:string;name:string;style:CoachStyle;formation:CareerV2['formation'];availableSince?:string;activeClub?:string;stints:CoachStint[];matches:number;points:number};
+export type CoachCareer={tenurePoints?:number;identity:string;name:string;style:CoachStyle;formation:CareerV2['formation'];availableSince?:string|undefined;activeClub?:string|undefined;stints:CoachStint[];matches:number;points:number};
 const first=['Daniel','André','Felipe','Rafael','Caio','Alex','Bruno','Marcos','Vítor','Mateus','Adrián','Nicolas','Gabriel','Diego','Hugo','Paulo'];
 const last=['Valente','Duarte','Rocha','Montenegro','Ferraz','Ribeiro','Moraes','Lopes','Santos','Mendes','Varela','Farias','Almeida','Campos','Pereira','Navarro'];
 const styles:CoachStyle[]=['press','possession','counter','balanced'];
@@ -48,7 +48,7 @@ export function recordAiResult(c:CareerV2,id:string,gf:number,ga:number,date:str
  const pressure=Math.max(0,Math.min(100,Math.round(old.pressure+(pts===3?-14:pts===0?17:4)+(recent.length>=4&&sum/recent.length<target?4:-2))));
  let next:AiCoach={...old,recent,matches:old.matches+1,pressure};
  const currentPoints=(record as CoachCareer & {tenurePoints?:number}).tenurePoints??old.recent.reduce((a,b)=>a+b,0);
- careers[identity]={...record,activeClub:id,availableSince:undefined,matches:record.matches+1,points:record.points+pts,tenurePoints:currentPoints+pts} as CoachCareer;
+ careers[identity]={...record,activeClub:id,availableSince:undefined,matches:record.matches+1,points:record.points+pts,tenurePoints:currentPoints+pts};
  const severe=recent.length===6&&recent.slice(-5).every(x=>x===0),eligible=next.matches>=6&&date>=addDays(old.since,21)&&pressure>=80;
  if(eligible&&(severe||seeded('sack:'+id+':'+date+':'+next.matches)()<.20)){
   const leaving=careers[identity]!;careers[identity]={...leaving,activeClub:undefined,availableSince:date,tenurePoints:0,stints:[...leaving.stints,{clubId:id,since:old.since,until:date,matches:next.matches,points:currentPoints+pts}]};

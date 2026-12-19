@@ -42,10 +42,12 @@ export function careerAlerts(c:CareerV2):UIAlertCard[]{
 // Energy is immediate readiness; fatigue is accumulated match load.
 // Recovery is daily and limited to 100; ordinary three-day gaps should
 // permit a fit starter to play again without requiring consumables.
-export function dailyEnergy(p:Player,load:CareerV2["trainingIntensity"]){
+export function dailyEnergy(p:Player,load:CareerV2["trainingIntensity"],fitnessBonus=0){
  const stamina=clamp(p.stamina??75,50,99);
  const base=p.injured?4:load==="recovery"?14:load==="high"?8:11;const ageFactor=p.age>=34?.85:p.age>=30?.94:1;
- return clamp((p.energy??100)+base*ageFactor+(stamina-75)*.08-(fatigue(p)*.025),0,100);
+ const recovery=base*ageFactor+(stamina-75)*.08-(fatigue(p)*.025);
+ const multiplier=p.injured||!Number.isFinite(fitnessBonus)?1:1+clamp(fitnessBonus,0,25)/100;
+ return clamp((p.energy??100)+recovery*multiplier,0,100);
 }
 export function quickMatchEnergy(p:Player,minutes:number,pressing=1){
  const stamina=clamp(p.stamina??75,50,99),pos=p.pos==="GOL"?.35:p.pos==="DEF"?.92:1;

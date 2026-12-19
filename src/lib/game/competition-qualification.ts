@@ -4,7 +4,7 @@ import type {DataPackCompetition} from "./datapack";
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function countryLeagueTier(comp:DataPackCompetition):number{
  if(comp.type!=="league")return 0;
- const code=String(comp.raw.code??"").match(/^D([1-9][0-9]*)$/i);if(code)return Number(code[1]);
+ const code=String(comp.raw["code"]??"").match(/^D([1-9][0-9]*)$/i);if(code)return Number(code[1]);
  const n=norm(comp.name);
  if(/brasileir.*serie a|^premier league$|^bundesliga$|^laliga$|^serie a$|^ligue 1$|^j1 league$|^saudi pro league$|^thai league 1$|^chinese super league$|^persian gulf pro league$/.test(n))return 1;
  if(/brasileir.*serie b|championship|2 bundesliga|laliga hypermotion|^serie b$|^ligue 2$|^j2 league$|^yelo league$|^thai league 2$|^china league one$|^azadegan league$/.test(n))return 2;

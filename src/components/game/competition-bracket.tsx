@@ -18,7 +18,7 @@ export function bracketStages(fixtures:Fixture[]){
  for(const t of groups.values()){
   const final=t.legs.find(f=>f.id?.endsWith("-volta"))??t.legs.find(f=>!f.id?.endsWith("-ida"));
   const done=!!final&&t.legs.every(f=>f.hg!=null&&f.ag!=null);
-  if(done){t.hg=t.legs.reduce((n,f)=>n+(f.home===t.home?f.hg!:f.ag!),0);t.ag=t.legs.reduce((n,f)=>n+(f.home===t.home?f.ag!:f.hg!),0);t.winner=final?.winner??(t.hg>t.ag?t.home:t.ag>t.hg?t.away:undefined);}
+  if(done){t.hg=t.legs.reduce((n,f)=>n+(f.home===t.home?f.hg!:f.ag!),0);t.ag=t.legs.reduce((n,f)=>n+(f.home===t.home?f.ag!:f.hg!),0);const winner=final?.winner??(t.hg>t.ag?t.home:t.ag>t.hg?t.away:undefined);if(winner)t.winner=winner;}
   const a=stages.get(t.phase)??[];a.push(t);stages.set(t.phase,a);
  }
  return [...stages].map(([name,ties])=>({name,ties}));

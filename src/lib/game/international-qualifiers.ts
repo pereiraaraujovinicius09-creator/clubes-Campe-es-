@@ -44,7 +44,7 @@ export function recordQualifierResult(f:QualifierMatch,score:[number,number],win
  if(f.score||score.some(x=>!Number.isInteger(x)||x<0))return false;
  if(winner&&winner!==f.home&&winner!==f.away)return false;
  if(winner&&score[0]!==score[1]&&winner!==(score[0]>score[1]?f.home:f.away))return false;
- f.score=[...score];f.winner=score[0]>score[1]?f.home:score[0]<score[1]?f.away:winner;return true;
+ f.score=[...score];const victor=score[0]>score[1]?f.home:score[0]<score[1]?f.away:winner;if(victor)f.winner=victor;return true;
 }
 export function qualifierTable(p:GroupPhase,group:number,exclude:string[]=[]):QualifierRow[]{
  const rows=(p.groups[group]??[]).filter(id=>!exclude.includes(id)).map(id=>({id,played:0,points:0,gf:0,ga:0}));

@@ -108,6 +108,7 @@ export function generateTraits(seed: string, rating: number, age: number): Playe
 
 /** Aplica traços a um Player existente sem apagar campos. */
 export function applyTraits(player: Player, seed?: string): Player {
+  if (player.traits && seed === undefined) return player;
   const s = seed ?? `traits:${player.id}:${player.age}:${player.rating}`;
   const traits = generateTraits(s, player.rating, player.age);
   return { ...player, traits };

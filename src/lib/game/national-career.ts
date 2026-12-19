@@ -54,12 +54,12 @@ function tickNationalTournament(c:CareerV2,j:NationalJob){
  const year=c.date.slice(0,4);
  if(j.cupAttemptYear!==year&&c.date>=year+"-02-01"){
   j.cupAttemptYear=year;
-  if(j.tournament){const old=j.tournament;(j.tournamentHistory??=[]).push({year:old.year,name:old.name,champion:old.champion,stage:old.stage==="completed"?"completed":"incomplete"});delete j.tournament;}
+  if(j.tournament){const old=j.tournament;(j.tournamentHistory??=[]).push({year:old.year,name:old.name,...(old.champion?{champion:old.champion}:{}),stage:old.stage==="completed"?"completed":"incomplete"});delete j.tournament;}
   if(c.date<=year+"-03-01"){
    const south:NationalCountry[]=["Brasil","Argentina","Uruguai","Colômbia","Bolívia","Chile","Equador","Paraguai","Peru","Venezuela"],regional=south.includes(j.country)?south:COUNTRIES.filter(x=>!south.includes(x));
    const global=Number(year)%4===2, candidates=global?[...COUNTRIES]:regional;
    const eligible=candidates.filter(country=>bestEleven(nationalPool(c,country)).length===11);
-   j.tournament=createNationalTournament(year,j.country,eligible,global?"Copa mundial simulada":"Copa continental simulada");
+   const upcoming=createNationalTournament(year,j.country,eligible,global?"Copa mundial simulada":"Copa continental simulada");if(upcoming)j.tournament=upcoming;
    if(j.tournament)j.fixtures=j.fixtures.filter(f=>f.status!=="scheduled"||!f.date.startsWith(year));
   }
  }
@@ -80,5 +80,5 @@ function tickNationalTournament(c:CareerV2,j:NationalJob){
   if(f.home===j.country||f.away===j.country){const own=f.home===j.country?score:[score[1],score[0]] as [number,number],opp=f.home===j.country?f.away:f.home;j.history.push({date:c.date,opponent:opp,score:own});const p=c.profession??=profession(c);p.coachRep=Math.max(0,Math.min(100,p.coachRep+(own[0]>own[1]?.8:own[0]===own[1]?.1:-.3)));c.news.unshift({id:f.id,date:c.date,kind:"result",title:f.home+" "+score.join(" x ")+" "+f.away,body:t.name+" · "+nationalStageLabel[f.stage]+(score[0]===score[1]&&f.winner?" · Desempate: "+f.winner:"")});}
  }
  advanceNationalBracket(t);
- if(t.stage==="completed")c.news.unshift({id:t.id+"-champion",date:c.date,kind:"result",title:"Campeão internacional: "+t.champion,body:t.name+" · Competição fictícia da carreira."});
+ if(j.tournament?.stage==="completed")c.news.unshift({id:t.id+"-champion",date:c.date,kind:"result",title:"Campeão internacional: "+t.champion,body:t.name+" · Competição fictícia da carreira."});
 }

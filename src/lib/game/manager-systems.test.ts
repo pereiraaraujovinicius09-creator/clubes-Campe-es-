@@ -4,6 +4,12 @@ import {matchLoad,recoveryLoad,injuryProbability,scoutRange,buyerUtility,playerS
 import {actionUtilities} from "../match-new/utility-ai";
 const player:Player={id:"test",name:"Teste",pos:"ATA",age:21,rating:75,potential:86,wage:10000,value:1000000,clubId:"a",stamina:75,energy:80};
 describe("Manager systems",()=>{
+ it("aplica o bônus do preparador apenas à recuperação diária de atletas saudáveis",()=>{
+   expect(dailyEnergy(player,"normal",20)).toBeCloseTo(93.2);
+   expect(dailyEnergy({...player,energy:95},"normal",20)).toBe(100);
+   const injured={...player,injured:true};
+   expect(dailyEnergy(injured,"normal",20)).toBe(dailyEnergy(injured,"normal"));
+ });
  it("accumulates load and recovers without exceeding bounds",()=>{const p={...player,fatigue:matchLoad(player,90)};expect(p.fatigue).toBeGreaterThan(20);expect(recoveryLoad(p,"recovery",true)).toBeLessThan(recoveryLoad(p,"high",true));expect(injuryProbability({...p,fatigue:80,energy:35},90)).toBeGreaterThan(injuryProbability(player,90));expect(playerStatus({...p,fatigue:70}).severity).toBe("urgent");});
  it("keeps the scouting interval within the maximum overall",()=>{
    const intel=scoutRange({...player,rating:95},0);

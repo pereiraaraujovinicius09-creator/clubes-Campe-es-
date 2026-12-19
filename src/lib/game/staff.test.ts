@@ -16,7 +16,7 @@ describe('staff', () => {
 
   it('custo mensal soma os salários', () => {
     const staff = [generateStaff('a', 'Auxiliar Técnico', 70), generateStaff('b', 'Preparador Físico', 65)];
-    expect(staffMonthlyCost(staff)).toBe(staff[0].salary + staff[1].salary);
+    expect(staffMonthlyCost(staff)).toBe(staff[0]!.salary + staff[1]!.salary);
   });
 
   it('preparador físico dá bônus de recuperação', () => {

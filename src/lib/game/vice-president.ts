@@ -11,7 +11,7 @@ export function boardAdvice(c:CareerV2):BoardAdvice[]{
  if(!canPreside(c))return [];
  // finance() may initialize missing legacy state: use a shallow copy, never write to the live save.
  const read={...c},out:BoardAdvice[]=[];
- const add=(id:string,category:string,priority:BoardAdvice["priority"],title:string,reason:string,recommendation:string,tab:MechanicRoute["tab"],detail?:string)=>out.push({id,category,priority,title,reason,recommendation,route:{tab,detail}});
+ const add=(id:string,category:string,priority:BoardAdvice["priority"],title:string,reason:string,recommendation:string,tab:MechanicRoute["tab"],detail?:string)=>out.push({id,category,priority,title,reason,recommendation,route:detail?{tab,detail}:{tab}});
  const days=(date:string)=>Math.round((Date.parse(date+"T00:00:00Z")-Date.parse(c.date+"T00:00:00Z"))/86400000);
  const reserve=cashReserve(read),fixed=weeklyFixed(read),installments=monthlyInstallments(read);
  if(c.balance<reserve)add("cash","Finanças",c.balance<0?"urgent":"soon","Proteja o caixa","Saldo "+money(c.balance)+" · reserva recomendada "+money(reserve)+".","Revise despesas e orçamento antes de assumir novos compromissos.","financas");

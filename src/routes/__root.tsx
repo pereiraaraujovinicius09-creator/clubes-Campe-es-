@@ -112,7 +112,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/apple-icon.png" },
     ],
   }),
-  shellComponent: import.meta.env.MODE === 'android' ? undefined : RootShell,
+  ...(import.meta.env.MODE === 'android' ? {} : {shellComponent: RootShell}),
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,

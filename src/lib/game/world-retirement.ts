@@ -30,7 +30,7 @@ export function retireRoster(c:CareerV2,id:string,roster:Player[]):Player[]{
   c.offers=c.offers.filter(x=>x.playerId!==p.id);
   if(c.marketWatchlist)c.marketWatchlist=c.marketWatchlist.filter(x=>x.playerId!==p.id);
   if(c.marketSaleList)c.marketSaleList=c.marketSaleList.filter(x=>x.playerId!==p.id);
-  if(own){c.lineupIds=c.lineupIds?.filter(x=>x!==p.id);if(c.lineupPositions)delete c.lineupPositions[p.id];}
+  if(own){if(c.lineupIds)c.lineupIds=c.lineupIds.filter(x=>x!==p.id);if(c.lineupPositions)delete c.lineupPositions[p.id];}
   else{
    // Replace a retired AI player with a distinct, fictional youth prospect at the same position.
    const junior=generateSquad(id,Math.max(50,careerClub(c,id).rating-8),'retirement-'+p.id+'-'+c.season).find(x=>x.pos===p.pos);

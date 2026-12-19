@@ -30,7 +30,9 @@ describe("Youth academy", () => {
     expect(a.players.reduce((s, y) => s + overall(y), 0)).toBeGreaterThan(before);
     expect(a.competitions[0]?.rounds).toBe(8);
     expect(Object.values(finance(later).months).some((m) => (m.categorias_base ?? 0) < 0)).toBe(true);
-    expect(monthStatement(later, "2025-04").rows.categorias_base).toBeLessThan(0);
+    const firstMonth = c.date.slice(0, 7);
+    expect(monthStatement(later, firstMonth).rows.categorias_base).toBeLessThan(0);
+    expect(a.players.some(y => (y.minutesPlayed ?? 0) > 0 && (y.trainingSessions ?? 0) > 0)).toBe(true);
   });
 
   it("promotes only players aged 16+ into the professional squad", () => {
@@ -68,7 +70,7 @@ describe("Youth academy", () => {
     const a = academy(c);
     const old = a.players.filter((y) => y.age === 20).length;
     const total = a.players.length;
-    const next = structuredClone(c); next.season = "2026";
+    const next = structuredClone(c); next.season = String(Number(c.season) + 1);
     processAcademyDay(next);
     const b = academy(next);
     expect(b.players.length).toBe(total - old + 4 + b.level);
