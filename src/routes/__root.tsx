@@ -17,6 +17,7 @@ import "../components/game/mobile-game.css";
 import "../components/ui/aether.css";
 import "../components/aether/shock-console.css";
 import "../components/aether/shock-polish.css";
+import "../components/game/landscape-controls.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 

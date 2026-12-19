@@ -10,7 +10,8 @@ if "org.godotengine:godot" not in source or "applicationIdSuffix" in source:
 source = source.replace("defaultConfig {", """defaultConfig {
         applicationIdSuffix ".blue"
         ndk { abiFilters "arm64-v8a" }""", 1)
-source = re.sub(r"versionName \"1.0\"", 'versionName "1.0-blue.1"', source, count=1)
+source = re.sub(r"versionCode 1\b", "versionCode 2", source, count=1)
+source = re.sub(r'versionName "1\.0"', 'versionName "1.0-blue.2"', source, count=1)
 source = source.replace("android {", 'android {\n    buildToolsVersion "35.0.0"', 1)
 # Use the 16 KB aligned ARM64 player on recent Android devices.
 source = source.replace("minSdkVersion rootProject.ext.minSdkVersion", "minSdkVersion 24")

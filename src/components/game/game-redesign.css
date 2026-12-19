@@ -71,7 +71,7 @@
 .g-shell .g-btn-play {background:linear-gradient(120deg,var(--be-sky),#bb4df5)!important;color:#121212!important;border:0!important;box-shadow:0 8px 24px #ce69ff35}
 .g-shell button:not(.g-side-nav button):not(.g-tile):not(.fcm-row) {transition:filter .16s,transform .16s,border-color .16s}
 .g-shell button:active {transform:translateY(1px)}
-.g-shell input,.g-shell select,.g-shell textarea {min-height:40px;border:1px solid rgb(233 132 255 / .17)!important;border-radius:10px!important;background:#121212!important;color:#f2f2f2!important;padding:9px 12px!important;font-size:12px!important}
+.g-shell input,.g-shell textarea {min-height:40px;border:1px solid rgb(233 132 255 / .17)!important;border-radius:10px!important;background:#121212!important;color:#f2f2f2!important;padding:9px 12px!important;font-size:12px!important}
 .g-shell input:focus,.g-shell select:focus,.g-shell textarea:focus {outline:2px solid rgb(226 125 255 / .28);border-color:rgb(226 125 255 / .55)!important}
 .g-shell label {color:#b6b6b6}
 .g-shell .g-progress {height:8px;overflow:hidden;border-radius:99px;background:#431156}

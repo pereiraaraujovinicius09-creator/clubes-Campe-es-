@@ -1,10 +1,11 @@
+import {checkSelectText,checkTouchPanels} from "./check-touch-panels.mjs";
 import {readFileSync,statSync,mkdirSync} from "node:fs";
 import {resolve,extname,sep} from "node:path";
 import {createServer} from "node:http";
 import {createRequire} from "node:module";
 const require=createRequire("/tmp/ccw-layout-test/package.json");
 const {chromium}=require("playwright");
-const root=resolve("native/www"),career=readFileSync("/tmp/ccw-browser-career.json","utf8");
+const root=resolve(process.env.CCW_UI_ROOT||"native/www"),career=readFileSync("/tmp/ccw-browser-career.json","utf8");
 const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".png":"image/png",".jpg":"image/jpeg",".svg":"image/svg+xml",".zip":"application/zip",".woff2":"font/woff2"};
 const server=createServer((req,res)=>{try{let p=resolve(root,"."+decodeURIComponent(new URL(req.url,"http://localhost").pathname));if(p!==root&&!p.startsWith(root+sep)){res.writeHead(403).end();return;}try{if(!statSync(p).isFile())p=resolve(root,"index.html");}catch{if(extname(p)){res.writeHead(404).end();return;}p=resolve(root,"index.html");}res.writeHead(200,{"Content-Type":mime[extname(p)]??"application/octet-stream"});res.end(readFileSync(p));}catch{res.writeHead(500).end();}});
 await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port;
@@ -31,7 +32,7 @@ const firstAnswer=intro.locator(".cc-interview-options button").first();await fi
 await intro.getByRole("button",{name:/PULAR COLETIVA/}).click();
 await intro.waitFor({state:"hidden",timeout:15000});
 const top=page.locator(".cc-fc-nav");
-async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>height+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));console.log("REAL UI",label,JSON.stringify(box));const frame=await page.locator(".cc86-frame").evaluate(el=>({scroll:el.scrollTop,body:document.scrollingElement.scrollTop,rect:el.getBoundingClientRect().toJSON(),nav:el.querySelector(".cc86-main-nav").getBoundingClientRect().toJSON()}));if(frame.scroll!==0||frame.body!==0||Math.abs(frame.rect.height-height)>2||frame.nav.top<box.y+box.height-3)throw Error("Fixed viewport failed "+JSON.stringify(frame));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+width+"x"+height+"-"+label+".png"});}
+async function verify(label,selector){const node=page.locator(selector).first();await node.waitFor({state:"visible",timeout:15000});const box=await node.boundingBox(),stage=await page.locator(".cc-fc-stage").boundingBox();if(!box||!stage||box.width<stage.width*.75||box.height<60||box.x<0||box.y<0||box.y+box.height>height+2)throw Error(label+" invalid department viewport "+JSON.stringify({box,stage}));if(errors.length)throw Error(label+" JS error "+errors.join("; "));await checkSelectText(page,label);console.log("REAL UI",label,JSON.stringify(box));const frame=await page.locator(".cc86-frame").evaluate(el=>({scroll:el.scrollTop,body:document.scrollingElement.scrollTop,rect:el.getBoundingClientRect().toJSON(),nav:el.querySelector(".cc86-main-nav").getBoundingClientRect().toJSON()}));if(frame.scroll!==0||frame.body!==0||Math.abs(frame.rect.height-height)>2||frame.nav.top<box.y+box.height-3)throw Error("Fixed viewport failed "+JSON.stringify(frame));await page.screenshot({path:"/tmp/ccw-layout-screens/actual-"+width+"x"+height+"-"+label+".png"});}
 async function blueEclipseAccent(selector){const el=page.locator(selector).first();await el.waitFor({state:"visible"});const color=await el.evaluate(e=>getComputedStyle(e).backgroundColor);if(color!=="rgb(103, 206, 255)")throw Error("Legacy accent on "+selector+": "+color);}
 async function go(label,selector,name){await top.getByRole("button",{name:label,exact:true}).click();await verify(name??label,selector);}
 await go("Notícias",".sg-newsroom","news");
@@ -213,6 +214,7 @@ const strategy=page.locator(".sg-heritage-strategy");
 for(const label of ["Relações","Gabinete de crise","DNA do clube","Legado","Simulador"]){await strategy.getByRole("button",{name:label,exact:true}).click();await verify("strategy-"+label.replace(/[^a-zA-Z]/g,""),".sg-heritage-strategy");}
 await top.getByRole("button",{name:"Central",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Departamento médico");await page.locator(".sg-directory-grid").getByRole("button",{name:/Departamento médico/}).click();await page.locator(".cm-office[data-club-view=medico]").waitFor();await page.getByRole("button",{name:"Todas as funções"}).click();await verify("all-functions",".be-directory[data-full=true]");await page.getByRole("textbox",{name:"Buscar função do jogo"}).fill("bolas paradas");await page.locator(".sg-directory-grid").getByRole("button",{name:/Bolas paradas/}).click();await page.getByRole("switch",{name:"Preparação automática"}).waitFor();if(await page.getByRole("switch",{name:"Preparação automática"}).getAttribute("aria-checked")!=="true")throw Error("Routine preparation not delegated by default");await verify("setpieces",".ft-tactics");
+await checkTouchPanels(page);
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
 await page.locator("[data-sharingan-screen=settings]").waitFor();
@@ -345,6 +347,7 @@ for(const [width,height] of [[640,360],[768,354],[867,400],[932,430]]){
    const r=b.getBoundingClientRect();return r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1||r.height<32;
   }).map(b=>b.textContent));
   if(clipped.length)throw Error("Ação cortada no intervalo "+clipped);
+  await checkSelectText(page,"intervalo "+view);
   await page.screenshot({path:"/tmp/ccw-layout-screens/half-"+view+"-"+width+".png"});
  };
  await expectPanel("advice");
