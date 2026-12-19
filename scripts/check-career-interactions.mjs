@@ -1,3 +1,4 @@
+import {checkGamePicker} from "./check-game-picker.mjs";
 import {checkSelectText,checkTouchPanels} from "./check-touch-panels.mjs";
 import {readFileSync,statSync,mkdirSync} from "node:fs";
 import {resolve,extname,sep} from "node:path";
@@ -215,6 +216,7 @@ for(const label of ["Relações","Gabinete de crise","DNA do clube","Legado","Si
 await top.getByRole("button",{name:"Central",exact:true}).click();
 await page.getByRole("textbox",{name:"Buscar função na central"}).fill("Departamento médico");await page.locator(".sg-directory-grid").getByRole("button",{name:/Departamento médico/}).click();await page.locator(".cm-office[data-club-view=medico]").waitFor();await page.getByRole("button",{name:"Todas as funções"}).click();await verify("all-functions",".be-directory[data-full=true]");await page.getByRole("textbox",{name:"Buscar função do jogo"}).fill("bolas paradas");await page.locator(".sg-directory-grid").getByRole("button",{name:/Bolas paradas/}).click();await page.getByRole("switch",{name:"Preparação automática"}).waitFor();if(await page.getByRole("switch",{name:"Preparação automática"}).getAttribute("aria-checked")!=="true")throw Error("Routine preparation not delegated by default");await verify("setpieces",".ft-tactics");
 await checkTouchPanels(page);
+await checkGamePicker(page);
 await page.goto(origin+"/",{waitUntil:"domcontentloaded"});await page.locator(".cc86-launch-rail").waitFor();const launcher=await page.locator(".cc86-launch").boundingBox();if(!launcher||Math.abs(launcher.height-height)>2)throw Error("Launcher not fixed");await page.screenshot({path:"/tmp/ccw-layout-screens/launcher-"+width+".png"});
 await page.locator(".cc86-launch-rail").getByRole("button",{name:"Configurações",exact:true}).click();
 await page.locator("[data-sharingan-screen=settings]").waitFor();

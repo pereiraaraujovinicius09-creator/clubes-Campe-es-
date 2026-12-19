@@ -1,0 +1,317 @@
+/* The dialog lives in the top layer, clear of scaled screens and scroll containers. */
+dialog.be-picker {
+  position: fixed;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--be-text, #f3f8ff);
+  background: transparent;
+  border: none;
+  font: 500 14px/1.25 var(--be-body, system-ui);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  pointer-events: auto;
+}
+dialog.be-picker[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.be-picker::backdrop {
+  background: #010a19c2;
+}
+.be-picker-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: min(100%, 386px);
+  max-height: 100%;
+  border-radius: 16px;
+  border: 1px solid #386289;
+  box-shadow:
+    0 20px 60px #0008,
+    0 0 42px #1372b219,
+    inset 0 1px #bfeaff21;
+  background: linear-gradient(152deg, #102742, #08172b 62%);
+  overflow: hidden;
+}
+.be-picker-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, #61d6ff00, #61d6ff 18%, #61d6ff55 65%, transparent);
+}
+.be-picker-card header {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  flex: none;
+  min-height: 55px;
+  padding: 4px 8px 4px 17px;
+  background:
+    radial-gradient(ellipse at 5% 0%, #175b8d77, transparent 80%),
+    linear-gradient(
+      117deg,
+      transparent 63%,
+      #81cfff08 63% 68%,
+      transparent 68% 70%,
+      #81cfff08 70% 72%,
+      transparent 72%
+    ),
+    #102842;
+  border-bottom: 1px solid #295071;
+}
+.be-picker-card header > svg {
+  flex-shrink: 0;
+  color: #75daff;
+}
+.be-picker-card h2 {
+  font: 700 23px/1.05 var(--be-display, system-ui);
+  margin: 0 auto 0 0;
+  overflow-wrap: anywhere;
+  color: white;
+}
+.be-picker-card button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+  color: #ccdef1;
+  font: inherit;
+  touch-action: manipulation;
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 9px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+}
+.be-picker-card button:focus-visible {
+  outline: 2px solid #d2f5ff;
+  outline-offset: -3px;
+}
+.be-picker-list {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 9px;
+  scroll-padding-block: 9px;
+  scrollbar-width: thin;
+  scrollbar-color: #659ac4 transparent;
+}
+.be-picker-list:empty {
+  display: none;
+}
+.be-picker-list button {
+  gap: 11px;
+  width: 100%;
+  min-height: 45px;
+  height: auto;
+  padding: 9px 13px;
+  justify-content: space-between;
+  text-align: left;
+  color: #e7f1ff;
+  font-size: 15px;
+  font-weight: 550;
+  background: #112842;
+  border-color: #203e5c;
+  overflow-wrap: anywhere;
+}
+.be-picker-list button[aria-selected="true"] {
+  border-color: #58c7ff;
+  color: #e7f9ff;
+  font-weight: 700;
+  background: linear-gradient(104deg, #1a537d, #143654);
+  box-shadow: inset 3px 0 #6bd6ff;
+}
+.be-picker-check {
+  flex: none;
+  color: #031a2e;
+  background: #77daff;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  padding: 3px;
+}
+.be-picker-card button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (hover: hover) {
+  .be-picker-card button:enabled:hover {
+    background-color: #204767;
+    border-color: #579dcc;
+  }
+}
+.be-picker-card button:enabled:active {
+  background: #246493;
+}
+.be-picker-search {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  background: #061427;
+  color: #8fb9db;
+  border: 1px solid #335979;
+  border-radius: 9px;
+  padding: 0 0 0 11px;
+  gap: 9px;
+  margin: 9px 9px 0;
+}
+.be-picker-search:focus-within {
+  border-color: #65d2ff;
+}
+.be-picker-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  height: 100%;
+  outline: none;
+  border: none;
+  font-size: 16px;
+  font-weight: 500;
+  user-select: text;
+  background: transparent;
+  color: white;
+  caret-color: #7cdfff;
+}
+.be-picker-search input::placeholder {
+  color: #9fbad0;
+  font-size: 14px;
+}
+.be-picker-search span {
+  font: 600 12px/1 var(--be-body, system-ui);
+  color: #a8dfff;
+}
+.be-picker-search span:last-child {
+  margin-right: 13px;
+}
+.be-picker-card p {
+  text-align: center;
+  margin: 0;
+  padding: 20px 8px;
+  color: #c3d8eb;
+  overflow-y: auto;
+}
+.be-picker-formations {
+  width: min(100%, 594px);
+}
+.be-picker-formations .be-picker-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.be-picker-formations .be-picker-list button {
+  justify-content: start;
+  padding: 8px 10px;
+}
+.be-picker-pitch {
+  width: clamp(46px, 7.2vw, 62px);
+  flex-shrink: 0;
+  color: #8fb9d6;
+}
+.be-picker-formations [aria-selected="true"] .be-picker-pitch {
+  color: #8ae6ff;
+}
+.be-picker-formations strong {
+  display: block;
+  font: 700 21px/1.05 var(--be-display, system-ui);
+  letter-spacing: 0.025em;
+}
+.be-picker-formations small {
+  display: block;
+  margin-top: 3px;
+  color: #b7cfe6;
+  font: 500 12px/1.2 var(--be-body, system-ui);
+}
+.be-picker-formations [aria-selected="true"] small {
+  color: #d2f6ff;
+}
+.be-picker-formations .be-picker-check {
+  margin-left: auto;
+}
+@media (max-width: 554px) {
+  .be-picker-formations .be-picker-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-height: 280px) {
+  dialog.be-picker {
+    padding-block: 4px;
+  }
+  .be-picker-card header {
+    min-height: 40px;
+    padding-block: 0;
+  }
+  .be-picker-search {
+    margin-top: 4px;
+    height: 36px;
+  }
+  .be-picker-list {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ccw-effects="off"]) .be-picker[open] .be-picker-card {
+    animation: be-picker-in 0.15s cubic-bezier(0.18, 0.74, 0.25, 1);
+  }
+}
+@keyframes be-picker-in {
+  from {
+    opacity: 0.55;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.be-picker-card[data-searchable="true"] {
+  height: min(100%, 460px);
+}
+.be-picker-card .be-picker-search input:focus-visible {
+  outline: none;
+}
+.be-picker-search button {
+  width: 40px;
+  height: 40px;
+}
+.be-picker-club {
+  flex: 1;
+  font-weight: 650;
+}
+.be-picker-club small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #b9d3ea;
+  font-weight: 500;
+}
+.be-picker-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+}
+.be-picker-list button:has(.be-picker-club) {
+  padding-block: 7px;
+}
+.be-picker-card[data-searchable="true"] > p {
+  margin: auto;
+}

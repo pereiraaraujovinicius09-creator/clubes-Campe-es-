@@ -16,7 +16,7 @@ html[data-ccw-app] #root {
   overflow: clip;
 }
 
-/* Keep the native picker for Android and keyboards. Compact selects had
+/* Use the original form field as the trigger for the shared game picker. Compact selects had
    18px of vertical padding inside a 25px field. Reserve that space for text. */
 body :is(.g-shell, .sg-screen, .aether-frame, .cc86-frame, #root) select:not([multiple]) {
   box-sizing: border-box;
