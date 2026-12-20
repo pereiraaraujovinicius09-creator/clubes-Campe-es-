@@ -90,4 +90,17 @@ if(Capacitor.isNativePlatform()){
     if(launch?.url) await receive(launch.url);
   }).catch(()=>toast.error('Não foi possível preparar o retorno do login.'));
 }
-createRoot(document.getElementById('root')!).render(<RouterProvider router={router}/>);
+// The router may first commit an empty tree. Keep the cold-start art on top
+// until the game has rendered its first real screen.
+const rootNode = document.getElementById("root")!;
+const boot = rootNode.querySelector(".aether-boot");
+if (boot) {
+  rootNode.after(boot);
+  const painted = new MutationObserver(() => {
+    if (!rootNode.childElementCount) return;
+    painted.disconnect();
+    boot.remove();
+  });
+  painted.observe(rootNode, {childList: true});
+}
+createRoot(rootNode).render(<RouterProvider router={router}/>);

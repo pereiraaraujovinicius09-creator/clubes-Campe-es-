@@ -198,7 +198,7 @@ export function CareerSelect() {
     }
     setBusy(true);setCreationProgress(0);setCreationStage("Preparando dados do clube");
     try {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       const base = preparedCareer && selectedClubId === clubId ? structuredClone(preparedCareer) : createCareer(manager, clubId);
       setCreationProgress(25);setCreationStage("Configurando treinador");
       base.manager = manager;
@@ -241,6 +241,7 @@ export function CareerSelect() {
     toast.success("Carreira renomeada.");
   };
 
+  if (busy) return <ProgressLoading club={clubCatalog.find(c=>c.id===selectedClubId)} title="Criando sua carreira" description="Preparando seu primeiro dia no clube." stage={creationStage} progress={creationProgress}/>;
   return (
     <div className="cc95-library cc86-library reboot-library cc-mobile-library cc-fc-library aether-library" data-aether="library">
       {user && cloudUser===user.id && <CloudCareers key={user.id} user={user.id}
@@ -253,7 +254,6 @@ export function CareerSelect() {
         }}/>}
       <StudioLibrary key={user?.id??"guest"} onCloud={()=>setCloudUser(user?.id??null)} connected={!!user} slots={slots.map(s=>({id:s.id,clubName:s.clubName,manager:s.manager,season:s.season,division:s.division,cash:money(s.balance),open:()=>{setActiveSlot(s.id,user?.id??null);void navigate({to:"/career"});},rename:()=>{setOpenRename(s.id);setRenameName(s.name);},remove:()=>setOpenDelete(s.id)}))} onBack={()=>navigate({to:"/",replace:true})} onCreate={()=>void openCreator()}/>
       {creating&&<StudioCreator step={step} loading={pickerLoading} busy={busy} profile={profile} managerName={managerName} onName={setManagerName} onProfile={patch=>setProfile(p=>({...p,...patch}))} countries={countryCatalog.map(x=>({name:x.name,code:x.code}))} country={selectedCountry} onCountry={name=>{setSelectedCountry(name);setSelectedClubId("");setSelectedDivision("");setPickerSearch("");}} query={pickerSearch} onQuery={setPickerSearch} logosLoading={clubLogosLoading} divisions={divisionGroups.map(([name,entries])=>({name,clubs:entries.map(({club})=>{const unlocked=isOwner||dataPackClubIds.has(club.id)||isClubAvailable(buxAccount?.unlocked??[],club.id);return {id:club.id,name:club.name,short:club.short,color:club.color,color2:club.color2,logo:clubLogoUrls[club.id],rating:club.rating,unlocked,lockLabel:(buxItem(clubUnlockId(club.id))?.amount??"—")+" Bux"};})}))} selectedClub={selectedClubId} onClub={(id,division)=>{setSelectedClubId(id);setSelectedDivision(division);setPreparedCareer(null);}} summary={(()=>{const c=clubCatalog.find(x=>x.id===selectedClubId);return c?{name:c.name,division:selectedDivision,country:selectedCountry,cash:money(c.budget),debt:money(c.debt),stadium:c.stadium}:undefined})()} financeMode={financeMode} onFinanceMode={mode=>{setFinanceMode(mode);if(mode==="realistic")setCapital(0);}} capital={capital} onCapital={setCapital} onStep={setStep} onClose={()=>setCreating(false)} onStart={()=>void startCareer(managerName.trim(),selectedClubId)} disabled={pickerLoading||busy||(step===0&&(!managerName.trim()||!profile.nationality.trim()||!Number.isFinite(profile.age)||profile.age<18||profile.age>80))||(step>0&&!selectedClubId)}/>}
-      {busy&&<ProgressLoading title="CRIANDO SUA CARREIRA" description="Configurando o treinador, a temporada e seu save." stage={creationStage} progress={creationProgress}/>}
       {/* Renomear */}
       {openRename && (
         <div className="cs-modal" onClick={() => setOpenRename(null)}>

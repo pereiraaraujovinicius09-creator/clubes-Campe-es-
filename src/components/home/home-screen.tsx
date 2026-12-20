@@ -22,6 +22,7 @@ import { BUX_DAILY_CAP, BUX_GOALS, BUX_NOTICE, brDay, goalProgress, type BuxAcco
 import { BUX_ERROR_TEXT, buxClaimGoal, loadBuxAccount } from "@/lib/game/bux-storage";
 import { getActiveSlot, getSlot, listSlots, setActiveSlot } from "@/lib/game/career-slots";
 import type { CareerV2 } from "@/lib/game/career";
+import { loadDataPack, initializeDataPackStorage } from "@/lib/game/datapack";
 import { ProgressLoading } from "@/components/ui/progress-loading";
 
 type HubTab = "inicio" | "carreira" | "bux" | "desafios" | "configuracoes";
@@ -31,6 +32,16 @@ export function HomeScreen() {
   useEffect(()=>applyGameSettings(readGameSettings()),[]);
   const navigate = useNavigate();
   const { user, ready, signOut } = useAuth();
+  const [opening, setOpening] = useState(() => import.meta.env.MODE === "android" && !loadDataPack());
+  useEffect(() => {
+    if (!opening) return;
+    // Share the root's read. Release the main menu even on a slow or failed read.
+    let active = true;
+    const finish = () => { if (active) setOpening(false); };
+    const release = window.setTimeout(finish, 2000);
+    void initializeDataPackStorage().then(finish, finish);
+    return () => { active = false; window.clearTimeout(release); };
+  }, [opening]);
   const [tab, setTab] = useState<HubTab>("inicio");
   const [slots, setSlots] = useState(() => listSlots(null));
   const [activeId, setActiveId] = useState<string | null>(() => getActiveSlot(null) ?? listSlots(null)[0]?.id ?? null);
@@ -95,7 +106,7 @@ export function HomeScreen() {
     finally { setBusy(null); setAttempt(n => n + 1); }
   };
 
-  if (!ready) return <ProgressLoading title="INICIANDO CLUBE CAMPEÃO" description="Conectando sua sessão e preparando o painel..." />;
+  if (!ready || opening) return <ProgressLoading launch world stage={opening ? "Preparando os clubes" : "Confirmando acesso"}/>;
 
   const navItems = [
     { id: "inicio" as const, label: "Início", icon: Gamepad2 },

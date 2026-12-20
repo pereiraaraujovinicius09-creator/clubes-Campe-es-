@@ -166,11 +166,24 @@ export function Game({ slotId, userId }: Props) {
 
   const manualUpdate=(n:CareerV2)=>{if(career&&!allowedManualUpdate(career,n,tab)){toast.error("Essa decisão pertence ao outro cargo do clube.");return;}update(n);};
   useEffect(()=>{const back=(e:Event)=>{e.preventDefault();if(document.querySelector("[data-competition-screen]"))return;if(finishing.current){if(busyKind==="calendar"||busyKind==="date")cancelCalendar.current=true;return;}if(quickSimulation){setQuickSimulation(null);return;}if(live||loading||leaving||career?.moments?.pending.length&&!quickResult)return;if(quickResult){setQuickResult(null);return;}if(tab!=="inicio"){if(tab==="mercado"&&document.querySelector(".mx-office")?.getAttribute("data-market-view")!=="central")return;if(tab==="elenco"&&document.querySelector(".fo-squad")?.getAttribute("data-detail")!=="perfil")return;if(tab==="equipe"&&document.querySelector(".fo-staff")?.getAttribute("data-subview")!=="resumo")return;if(["clube","financas","gestao","bux","estadio"].includes(tab)&&document.querySelector(".cm-nav button[aria-current=page]")?.textContent?.trim()!=="Diretoria")return;setTab("inicio");return;}if(career)void confirmAction("Salvar o progresso e voltar à central de carreiras?","Sair da carreira").then(ok=>{if(ok)void exitCareer();});else void navigate({to:"/career-select",replace:true});};window.addEventListener("ccw-android-back",back);return()=>window.removeEventListener("ccw-android-back",back);},[career,loading,leaving,tab,live,quickResult,quickSimulation,busyKind,navigate]);
-  if(busy&&busyKind==="new-season")return <ProgressLoading title="NOVA TEMPORADA" description="Organizando resultados, acessos, elencos e o calendário. Sua carreira anterior permanece salva." stage={transitionStage}/>;
-  if(busy&&busyKind==="date")return <div className="cc-calendar-pacing"><ProgressLoading title="SIMULANDO ATÉ A DATA ESCOLHIDA" description={`Destino: ${fmtDate(dateTarget,{day:"2-digit",month:"2-digit",year:"numeric"})}. Partidas, treinos, contratos e finanças são processados normalmente.`} stage={`${closingProgress.date} · ${closingProgress.remaining} dias · ${dateMatches} partidas do seu clube`} progress={closingProgress.percent}/><Button className="cc-calendar-stop" onClick={()=>{cancelCalendar.current=true;}}>PARAR E SALVAR</Button></div>;
-  if(busy&&busyKind==="calendar")return <div className="cc-calendar-pacing"><ProgressLoading title="AVANÇANDO CALENDÁRIO" description="Processando treinos, mercado, salários e partidas do dia." stage={`${closingProgress.date} · ${closingProgress.remaining} dias até o objetivo`} progress={closingProgress.percent}/><Button className="cc-calendar-stop" onClick={()=>{cancelCalendar.current=true;}}>PARAR NO DIA ATUAL</Button></div>;
-  if(busy)return <ProgressLoading title="CONCLUINDO TEMPORADA" description="Simulando os jogos pendentes, salários e contratos. Seu clube não terá partidas simuladas sem você." stage={`${closingProgress.date} · ${closingProgress.remaining} jogos pendentes`} progress={closingProgress.percent}/>;
-  if (loading) return <ProgressLoading title="ABRINDO SUA CARREIRA" description="Carregando seu elenco, temporada e progresso salvo..." />;
+  if (busy) {
+    const club = career ? careerClub(career, career.clubId) : undefined;
+    if (busyKind === "new-season") return <ProgressLoading club={club} title="Nova temporada"
+      description="Organizando acessos, elencos e calendário. Sua temporada anterior permanece salva." stage={transitionStage} />;
+    const date = closingProgress.date ? fmtDate(closingProgress.date) : "Preparando calendário";
+    const remaining = closingProgress.remaining;
+    if (busyKind === "date" || busyKind === "calendar") {
+      const until = busyKind === "date";
+      return <ProgressLoading club={club} title={until ? "Simulando até "+fmtDate(dateTarget,{day:"2-digit",month:"short",year:"numeric"}) : "Avançando calendário"}
+        description={until ? "Atualizando jogos, treinos, contratos e finanças." : "Atualizando treinos, mercado e jogos do dia."}
+        stage={date+" · "+remaining+(remaining===1?" dia":" dias")+(until?" · "+dateMatches+(dateMatches===1?" partida":" partidas"):"")}
+        progress={closingProgress.percent}
+        stop={{label: until ? "Parar e salvar" : "Parar no dia atual", onStop: () => { cancelCalendar.current=true; }}}/>;
+    }
+    return <ProgressLoading club={club} title="Concluindo temporada" description="Simulando as partidas pendentes dos outros clubes."
+      stage={date+" · "+remaining+(remaining===1?" jogo pendente":" jogos pendentes")} progress={closingProgress.percent}/>;
+  }
+  if (loading) return <ProgressLoading world title="Abrindo sua carreira" stage="Modo carreira" description="Restaurando seu elenco, a temporada e o progresso salvo." />;
   if (loadError) return <div className="g-loading"><div className="g-stack"><p>Não foi possível recuperar sua carreira.</p><pre className="max-w-full whitespace-pre-wrap break-words rounded-md border border-destructive/30 bg-destructive/5 p-3 text-left text-xs">{loadError}</pre><Button onClick={() => setLoadAttempt((n) => n + 1)}><RefreshCw /> Tentar novamente</Button></div></div>;
   if (!career) return <div className="reboot-empty"><Trophy size={40}/><h1>Escolha sua carreira</h1><p>Nenhum save encontrado neste slot.</p><button onClick={()=>navigate({to:"/career-select",replace:true})}>ABRIR CENTRAL DE CARREIRAS</button></div>;
 

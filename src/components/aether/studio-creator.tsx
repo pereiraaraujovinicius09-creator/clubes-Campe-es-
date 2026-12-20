@@ -179,10 +179,10 @@ export function StudioCreator(p: Props) {
       </header>
       {p.loading ? (
         <ProgressLoading
-          embedded
-          title="PREPARANDO O MUNDO"
-          description="Carregando clubes e elencos do DataPack."
-          stage="Leitura do mundo"
+          embedded world
+          title="Preparando o mundo"
+          description="Organizando os clubes por país e divisão."
+          stage="Nova carreira"
         />
       ) : (
         <main className="sg-creator-main" key={p.step}>

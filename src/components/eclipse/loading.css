@@ -1,0 +1,380 @@
+/* One landscape composition from the first paint through the career handoff. */
+@font-face {
+  font-family: "Eclipse Match";
+  font-weight: 800;
+  font-style: italic;
+  font-display: swap;
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2")
+    format("woff2");
+}
+.be-load,
+.be-load * {
+  box-sizing: border-box;
+}
+body .be-load {
+  --edge: clamp(22px, 5.2vw, 100px);
+  --frost: #79dbff;
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0;
+  gap: 8px;
+  padding: max(5.7vh, env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(7.6vh, env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background:
+    linear-gradient(0deg, #020b1b 4%, #041329ee 17%, #0617350a 50%),
+    linear-gradient(99deg, #020c1ff7 1%, #021430e6 33%, #02183473 64%, #04153516 100%),
+    url("../../assets/career-stadium.jpg") center 35% / cover no-repeat,
+    #04152c;
+  color: #f7fbff;
+  font: 500 14px/1.35 var(--be-body, system-ui);
+}
+body .be-load::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      113deg,
+      transparent 54%,
+      #4098ec0a 54% 58%,
+      transparent 58% 59%,
+      #65caff0c 59% 60%,
+      transparent 60%
+    ),
+    radial-gradient(ellipse at 77% 43%, #459aff5c, transparent 39%),
+    linear-gradient(0deg, #021129 0%, #02122a8c 24%, transparent 36%);
+}
+body .be-load.sg-loading-embedded {
+  position: relative;
+  inset: auto;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  flex: 1 1 0;
+  z-index: 0;
+  border-radius: 12px;
+  padding-block: clamp(9px, 3vh, 22px);
+  --edge: 4vw;
+}
+.be-load .be-load-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-transform: uppercase;
+  color: white;
+}
+.be-load-brand svg {
+  width: clamp(24px, 8.5vh, 46px);
+  height: auto;
+  display: block;
+}
+.be-load-brand b {
+  font-weight: 850;
+  letter-spacing: 0.025em;
+  font-size: clamp(12px, 1.72vw, 19px);
+}
+.be-load .be-load-brand span {
+  font-size: clamp(10px, 1.32vw, 15px);
+  font-weight: 750;
+  letter-spacing: 0.19em;
+  color: #9edfff;
+}
+.be-load-brand b + span {
+  padding-left: 12px;
+  border-left: 1px solid #84ceff66;
+}
+.be-load-art {
+  position: absolute;
+  pointer-events: none;
+  width: min(40vw, 76vh);
+  aspect-ratio: 1;
+  right: 4.2%;
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: -1;
+  display: grid;
+  place-items: center;
+}
+.be-load-art::before {
+  content: "";
+  position: absolute;
+  inset: -13%;
+  background: radial-gradient(ellipse closest-side, #4bbdff55 8%, #0095ff17 74%, transparent);
+}
+.be-load-orbit {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 1px solid #86dfff5e;
+  box-shadow:
+    0 0 34px #23adff38,
+    inset 0 0 28px #79dfff24;
+}
+.be-load-orbit::before,
+.be-load-orbit::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  inset: -5%;
+  border: 2px solid transparent;
+  border-top-color: #a9eaffb0;
+  border-bottom-color: #63cfff66;
+  rotate: -32deg;
+}
+.be-load-orbit::after {
+  inset: 5%;
+  rotate: 34deg;
+  border-width: 1px;
+  opacity: 0.6;
+}
+.be-load-trophy {
+  position: absolute;
+  inset: -3% 2% 1%;
+  background: url("../../assets/eclipse-trophy.svg") center/contain no-repeat;
+}
+.be-load-glint {
+  position: absolute;
+  top: 8.75%;
+  left: 29.3%;
+  width: 19%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #ffffffdb 0%, #9feeff6b 25%, transparent 100%);
+}
+.be-load-medal {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 43% 25%, #244b77, #03142cef 71%);
+  border: 1px solid #71ceff99;
+  box-shadow:
+    0 8px 22px #0006,
+    inset 0 0 0 6px #a4ddff0f;
+}
+.be-load-medal .g-crest {
+  border: 0 !important;
+  width: 64% !important;
+  height: 64% !important;
+  font-size: clamp(19px, 4vw, 54px) !important;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: 0 3px 8px #081833;
+  color: #fff;
+}
+.be-load-medal + .be-load-glint {
+  top: 20%;
+  left: 25%;
+}
+.be-load-copy {
+  max-width: 60%;
+  display: grid;
+  gap: clamp(6px, 2.4vh, 14px);
+  min-width: 0;
+}
+.be-load .be-load-stage {
+  color: var(--frost);
+  font-size: clamp(11px, 1.43vw, 16px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.105em;
+  overflow-wrap: anywhere;
+}
+.be-load-stage::before {
+  content: "";
+  display: inline-block;
+  width: 23px;
+  height: 3px;
+  background: #64d5ff;
+  vertical-align: middle;
+  margin-right: 9px;
+  transform: skewX(-25deg);
+}
+body .be-load h1 {
+  margin: 0;
+  font:
+    italic 800 clamp(26px, min(5.65vw, 12.2vh), 78px)/0.97 "Eclipse Match",
+    var(--be-display, sans-serif);
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+  color: white;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 4px 18px #03102c55;
+}
+body .be-load[data-scene="launch"] h1 {
+  font-size: clamp(40px, min(10.1vw, 20.6vh), 142px);
+  letter-spacing: -0.014em;
+  line-height: 0.85;
+}
+.be-load h1 em {
+  display: block;
+  color: var(--frost);
+  font-style: inherit;
+}
+body .be-load .be-load-copy p {
+  max-width: 43ch;
+  color: #d7e9fa;
+  font: 500 clamp(13px, 1.68vw, 19px)/1.44 var(--be-body, system-ui);
+  margin: 0;
+}
+.be-load-footer {
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  min-width: 0;
+}
+.be-load-info {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.be-load-label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: #f3faff;
+}
+.be-load-label span {
+  margin-right: auto;
+  font-size: clamp(12px, 1.6vw, 17px);
+  font-weight: 600;
+}
+.be-load .be-load-label small {
+  font-size: clamp(10px, 1.33vw, 15px);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  color: #a9d2eb;
+  white-space: nowrap;
+}
+.be-load-label strong {
+  font:
+    italic 800 clamp(21px, 3.3vw, 36px)/1 "Eclipse Match",
+    sans-serif;
+  color: #99e7ff;
+  font-variant-numeric: tabular-nums;
+}
+.be-load-rail {
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #26466c;
+}
+.be-load-rail i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #298fff, #64dbff 80%, #d6fbff);
+  border-radius: 6px;
+}
+.be-load-rail i[data-marching="true"] {
+  width: 36%;
+  transform: translateX(90%);
+  background: linear-gradient(90deg, transparent, #4ec6ff 40%, #f3fdff 68%, transparent);
+}
+body .be-load .be-load-footer button.be-load-stop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  background: #7bdaff !important;
+  transition: none !important;
+  border: 1px solid #a6ebff;
+  color: #05162e;
+  font: 750 clamp(12px, 1.53vw, 17px)/1.2 var(--be-body, system-ui);
+  touch-action: manipulation;
+}
+body .be-load .be-load-footer button.be-load-stop:active {
+  background: #cbf2ff !important;
+}
+body .be-load .be-load-footer button.be-load-stop:disabled {
+  opacity: 0.7;
+}
+.sg-loading-embedded .be-load-art {
+  width: min(35vw, 54vh);
+}
+@media (orientation: portrait) {
+  .be-load-art {
+    right: 50%;
+    width: min(66vw, 38vh);
+    top: 29%;
+    transform: translate(50%, -50%);
+  }
+  .be-load .be-load-copy {
+    align-self: end;
+    max-width: 100%;
+    margin-bottom: 3vh;
+  }
+  .be-load-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  body .be-load h1 {
+    font-size: clamp(24px, 8vw, 60px);
+  }
+  body .be-load[data-scene="launch"] h1 {
+    font-size: 15vw;
+  }
+}
+@media (max-height: 330px) and (orientation: landscape) {
+  body .be-load {
+    padding-block: 3vh;
+  }
+  body .be-load .be-load-copy {
+    gap: 5px;
+  }
+  body .be-load .be-load-copy p {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-ccw-effects="off"]) .be-load-orbit {
+    animation: be-load-turn 19s linear infinite;
+  }
+  html:not([data-ccw-effects="off"]) .be-load-glint {
+    animation: be-load-flare 2.7s ease-in-out infinite;
+  }
+  html:not([data-ccw-effects="off"]) .be-load-rail i[data-marching="true"] {
+    animation: be-load-drive 1.45s -0.48s ease-in-out infinite;
+  }
+  html:not([data-ccw-effects="off"]) .be-load-rail i[data-marching="false"] {
+    transition: transform 0.13s ease-out;
+  }
+}
+@keyframes be-load-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes be-load-flare {
+  50% {
+    opacity: 0.22;
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+}
+@keyframes be-load-drive {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(280%);
+  }
+}

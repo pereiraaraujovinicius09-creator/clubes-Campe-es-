@@ -17,7 +17,7 @@ export function CareerPage() {
   useEffect(() => {
     if (ready && !getActiveSlot(user?.id ?? null)) navigate({ to: "/career-select" });
   }, [ready, navigate, user?.id]);
-  if (!ready) return <ProgressLoading title="ABRINDO O MODO CARREIRA" description="Verificando sua sessão antes de entrar no jogo..." />;
+  if (!ready) return <ProgressLoading world title="Modo carreira" stage="Acesso" description="Verificando sua sessão." />;
   if (error) return <div className="g-loading"><div className="g-stack"><p>{error}</p><Button onClick={() => window.location.reload()}><span>Tentar novamente</span></Button></div></div>;
   const slot = getActiveSlot(user?.id ?? null);
   if (!slot) return null;

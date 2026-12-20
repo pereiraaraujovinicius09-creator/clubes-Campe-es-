@@ -1,8 +1,20 @@
 <!doctype html>
 <html lang="pt-BR" data-ccw-app><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="theme-color" content="#050d1a"/><title>Club Champions · Blue Eclipse</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
-<style>body{margin:0;background:#050d1a;color:#ffffff;font-family:system-ui,sans-serif}.aether-boot{min-height:100dvh;display:grid;place-content:center;text-align:center;gap:12px;background:radial-gradient(ellipse at 50% 38%,#133d62,transparent 60%),#050d1a}.aether-boot svg{width:90px;margin:auto}.aether-boot strong{font-size:clamp(28px,5vw,54px);letter-spacing:.16em}.aether-boot span{font-size:11px;color:#abe5ff;letter-spacing:.22em}.aether-boot-track{height:3px;width:180px;max-width:70vw;margin:12px auto;background:#264360;overflow:hidden}.aether-boot-track i{display:block;width:35%;height:100%;background:#67ceff;animation:boot 1.4s ease-in-out infinite}@keyframes boot{from{transform:translateX(-100%)}to{transform:translateX(285%)}}@media(prefers-reduced-motion:reduce){.aether-boot-track i{animation:none}}</style>
-</head><body><div id="root"><div class="aether-boot" role="status"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+<style>body{margin:0;background:#050d1a;color:#fff}</style>
+<link rel="stylesheet" href="../src/components/eclipse/loading.css">
+</head><body>
+<div id="root">
+  <section class="aether-boot be-load" data-scene="launch" role="status" aria-label="Iniciando Club Champions">
+    <div class="be-load-art" aria-hidden="true"><div class="be-load-orbit"></div><div class="be-load-trophy"></div><div class="be-load-glint"></div></div>
+    <div class="be-load-brand"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
    <path fill="#67ceff" d="M56 17A26 26 0 1 0 56 47L44 40A15 15 0 1 1 44 24Z"/>
    <path fill="#f3f8ff" d="M59 25a17 17 0 1 0 0 14l-9-4a7.5 7.5 0 1 1 0-6Z"/>
    <path fill="#fff" d="M46 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
- </svg><strong>CLUB CHAMPIONS</strong><span>BLUE ECLIPSE</span><div class="aether-boot-track"><i></i></div><span>INICIANDO O JOGO</span></div></div><script type="module" src="/main.tsx"></script></body></html>
+ </svg><span>Blue Eclipse</span></div>
+    <div class="be-load-copy"><h1>Club <em>Champions</em></h1></div>
+    <div class="be-load-footer"><div class="be-load-info">
+      <div class="be-load-label"><span>Iniciando o jogo</span><small>EM CURSO</small></div>
+      <div class="be-load-rail" role="progressbar" aria-label="Iniciando o jogo"><i data-marching="true"></i></div>
+    </div></div>
+  </section>
+</div><script type="module" src="/main.tsx"></script></body></html>

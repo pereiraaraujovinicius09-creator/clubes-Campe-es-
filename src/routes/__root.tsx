@@ -22,6 +22,12 @@ import "../components/game/landscape-controls.css";
 
 import { initializeDataPackStorage } from "../lib/game/datapack";
 
+import { registerWorldReader } from "../lib/game/world-reader";
+
+if (typeof Worker !== "undefined") {
+  registerWorldReader(() => new Worker(new URL("../lib/game/world-worker.ts", import.meta.url), { type: "module" }));
+}
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

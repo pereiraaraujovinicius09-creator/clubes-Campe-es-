@@ -1,3 +1,4 @@
+import {appendSquads,readWorld} from "./world-reader";
 import {verifiedPosition} from "./transfermarkt-positions";
 import {repairSouthAmericanCatalog,brazilCupName,libName,sulName} from "./south-american-catalog";
 import {registerClubIdentities} from "./clubs";
@@ -43,6 +44,7 @@ const nestedKey = (value: unknown) => { if (value && typeof value === "object") 
 const normalizedName = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 const canonicalClubId = (value: unknown) => {
   const raw = keyOf(value);
+  if (/^\d+$/.test(raw)) return raw;
   const normalized = normalizedName(raw);
   return CLUBS.find(club => club.id.toLowerCase() === raw.toLowerCase() || [club.name, club.short].some(name => normalizedName(name) === normalized))?.id ?? raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 };
@@ -80,7 +82,7 @@ function positionFromRow(row:Record<string,unknown>,dictionary:Map<string,unknow
  return {...parsed,secondaryRoles:[...new Set([...(parsed.secondaryRoles??[]),...extra])].filter(r=>r!==parsed.role)};
 }
 function positionDictionary(root:Record<string,unknown>){const map=new Map<string,unknown>();for(const key of ["positions","positionTypes","playerPositions","posicoes","positionDefinitions"]){const obj=root[key];if(Array.isArray(obj)){for(const item of obj){if(item&&typeof item==="object"){const x=item as Record<string,unknown>;const id=x["id"]??x["code"]??x["value"];if(id!=null)map.set(String(id),x["name"]??x["nome"]??x["label"]??x["description"]??x["code"]);}}}else if(obj&&typeof obj==="object"){for(const [id,value] of Object.entries(obj))map.set(id,value);}}return map;}
-function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string,unknown>()) {
+function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string,unknown>(), official=false) {
   const squads: Record<string, Player[]> = {};
   for (const row of rows) {
     const clubId = canonicalClubId(row["clubId"] ?? row["clubid"] ?? row["club_id"] ?? row["clubeId"] ?? row["clubeid"] ?? row["clube_id"] ?? row["club"] ?? row["clube"]);
@@ -92,7 +94,9 @@ function normalizeRows(rows: Record<string, unknown>[],dictionary=new Map<string
     const transfermarktId=keyOf(row["transfermarktId"]??row["transfermarktid"]??row["transfermarkt_id"]??row["tmId"]??row["tm_id"]);
     const nationality=nestedKey(row["nationality"] ?? row["nationalityName"] ?? row["country"] ?? row["countryName"] ?? row["pais"] ?? row["nacao"] ?? row["nationality_code"] ?? row["nationalityCode"] ?? row["nation"]);
     const player: Player = {
-      id, name, clubId, ...positionFromRow(row,dictionary),
+      id, name, clubId, ...(official && row["primaryPosition"]
+        ? officialPosition(row["primaryPosition"] as Role, row["secondaryPositions"] as Role | undefined)
+        : positionFromRow(row,dictionary)),
       age, ageUnknown: !Number.isFinite(Number(row["age"] ?? row["idade"])) || Number(row["age"] ?? row["idade"])<=0, rating,
       value: Math.max(0, numberValue(row["value"] ?? row["marketValue"]??row["marketvalue"]??row["market_value"]??row["valor"], marketValue(rating,age))),
       wage: Math.max(0, numberValue(row["wage"] ?? row["salary"] ?? row["salario"], Math.round(rating * 1000))),
@@ -627,20 +631,37 @@ export async function parseDataPackFile(file: File): Promise<ParsedDataPackFile>
 
 // The release catalog is authoritative. Never merge legacy/editor snapshots or
 // locally imported catalogs into new careers.
-export function parseOfficialWorldCatalog(root: Record<string, unknown>): DataPackImport {
+function officialPosition(primary: Role, secondary: Role | undefined) {
+  return { ...parsePosition(primary), secondaryRoles: secondary && secondary !== primary ? [secondary] : [] };
+}
+
+export function parseOfficialWorldCatalog(
+  root: Record<string, unknown>,
+  onBatch?: (rows: DataPackImport["squads"], read: number, total: number) => void,
+): DataPackImport {
   if (!Array.isArray(root["clubs"]) || !Array.isArray(root["players"]) || !Array.isArray(root["countries"]) || !Array.isArray(root["competitions"])) throw new Error("Base oficial inválida.");
   const roles: Record<string, Role> = {"1":"GOL","2":"LD","3":"LE","4":"ZAG","5":"VOL","6":"PE","7":"PD","8":"MC","9":"CA"};
   const countries = root["countries"] as Record<string, unknown>[];
   const clubs = root["clubs"] as Record<string, unknown>[];
   const countryNames = new Map(countries.map(c=>[String(c["id"]),String(c["name"])]));
   const clubIds = new Set(clubs.map(c=>String(c["id"])));
-  const players = (root["players"] as Record<string, unknown>[]).filter(p=>clubIds.has(String(p["club"])) && p["name"]).map(p=>{
-    const dob = Number(p["dob"]);
-    const year = Math.floor(dob / 10000);
-    const age = year>=1960 && year<=2012 ? 2027-year-(dob%10000>101?1:0) : undefined;
-    return {...p,clubId:p["club"],age,primaryPosition:roles[String(p["role"])],role:roles[String(p["role"])],secondaryPositions:roles[String(p["secondary"])],nationality:countryNames.get(String(p["nationality"])),potential:p["potential"]};
-  });
-  const squads=normalizeRows(players);
+  const rows = root["players"] as Record<string, unknown>[];
+  const squads: DataPackImport["squads"] = {};
+  const batchSize = 1500;
+  for (let offset = 0; offset < rows.length; offset += batchSize) {
+    const end = Math.min(offset + batchSize, rows.length);
+    const players = rows.slice(offset, end).filter(p => clubIds.has(String(p["club"])) && p["name"]).map(p => {
+      const dob = Number(p["dob"]);
+      const year = Math.floor(dob / 10000);
+      const age = year >= 1960 && year <= 2012 ? 2027 - year - (dob % 10000 > 101 ? 1 : 0) : undefined;
+      const role = roles[String(p["role"])];
+      return { ...p, clubId: p["club"], age, primaryPosition: role, role,
+        secondaryPositions: roles[String(p["secondary"])], nationality: countryNames.get(String(p["nationality"])) };
+    });
+    const part = normalizeRows(players, undefined, true);
+    appendSquads(squads,part);
+    onBatch?.(part, end, rows.length);
+  }
   if (!Object.keys(squads).length) throw new Error("A base oficial não contém elencos válidos.");
   return {version:1,importedAt:"2026-12-14T00:00:00.000Z",name:"Club Champions — base oficial",squads,countries,clubs,competitions:root["competitions"],logoCount:clubs.filter(c=>typeof c["logoPath"]==="string").length,metadata:Object.fromEntries(Object.entries(root).filter(([key])=>!["players","clubs","countries","competitions"].includes(key)))};
 }
@@ -687,8 +708,7 @@ async function initializeDataPackOnce(): Promise<void> {
   if (dataPackReady || typeof window === "undefined") return;
   const response = await fetch("/world/catalog.json", {signal:AbortSignal.timeout(30000)});
   if (!response.ok || response.headers.get("content-type")?.includes("text/html")) throw new Error("Base oficial indisponível.");
-  const root = await response.json() as Record<string,unknown>;
-  cachedDataPack = parseOfficialWorldCatalog(root);
+  cachedDataPack = await readWorld(await response.blob(), parseOfficialWorldCatalog);
   dataPackReady = true;
 }
 export async function saveDataPack(pack: DataPackImport): Promise<void> {
