@@ -1,3 +1,5 @@
+import { ballSample, pitchSamples, interpolatePosition } from "@/lib/match-new/playback";
+export { interpolatePosition } from "@/lib/match-new/playback";
 import {useEffect,useRef,type PointerEvent} from "react";
 import type {MatchWorld,MatchSide} from "@/lib/match-new/model";
 import {readGameSettings,renderScale,FrameCounter} from "@/lib/presentation/game-settings";
@@ -14,8 +16,6 @@ export function discPalette(home:string,away:string,awaySecondary:string){
  const distance=(x:string,y:string)=>Math.hypot(...rgb(x).map((v,i)=>v-rgb(y)[i]!));
  return {home:h,away:distance(h,a)>105?a:distance(h,b)>105?b:brightness(h)>140?"#59249a":"#f0f0f0"};
 }
-export function interpolatePosition(current:number,target:number,dt:number){return current+(target-current)*(1-Math.exp(-clamp(dt,0,50)/42));}
-
 // Fixed broadcast perspective. The football engine still uses its original 0–100 coordinates.
 export function stadiumProjection(width:number,height:number,x:number,y:number){
  const W=Math.max(1,width),H=Math.max(1,height),depth=y/100,span=Math.min(W*.88,H*2.08),near=.72+.28*depth;
@@ -24,13 +24,17 @@ export function stadiumProjection(width:number,height:number,x:number,y:number){
 const shade=(c:string,k:number)=>"#"+rgb(c).map(v=>Math.round(clamp(v*k,0,255)).toString(16).padStart(2,"0")).join("");
 export function ButtonPitch({world,onPlayer}:Props){
  const canvas=useRef<HTMLCanvasElement>(null),fps=useRef<HTMLOutputElement>(null),latest=useRef(world),hits=useRef<Hit[]>([]);
+ const wake=useRef<(()=>void)|null>(null);
  latest.current=world;
+ useEffect(()=>{wake.current?.();},[world]);
  useEffect(()=>{
   const el=canvas.current;if(!el)return;const ctx=el.getContext("2d",{alpha:false});if(!ctx)return;
   const bg=document.createElement("canvas"),bc=bg.getContext("2d");if(!bc)return;
   const settings=readGameSettings(),counter=new FrameCounter(),actors=new Map<string,Actor>(),sprites=new Map<string,HTMLCanvasElement>();
-  let W=1,H=1,dpr=1,radius=8,raf=0,last=0,nextDraw=0,disposed=false,score=latest.current.score.home+latest.current.score.away,goalUntil=0;
-  let bx=latest.current.ball.x,by=latest.current.ball.y,bz=0;
+  let W=1,H=1,dpr=1,radius=8,raf=0,nextDraw=0,disposed=false,score=latest.current.score.home+latest.current.score.away,goalUntil=0;
+  const sample=pitchSamples(latest.current);
+  // Reuse the pitch geometry and kit colors until the view is rebuilt.
+  let kit=discPalette(world.clubs.home.color,world.clubs.away.color,world.clubs.away.color2);
   const project=(x:number,y:number)=>stadiumProjection(W,H,x,y);
   type Point={x:number;y:number};
   function polygon(c:CanvasRenderingContext2D,points:Point[],fill?:string,stroke?:string,width=1){if(!points.length)return;c.beginPath();c.moveTo(points[0]!.x,points[0]!.y);for(const a of points.slice(1))c.lineTo(a.x,a.y);c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}
@@ -56,11 +60,13 @@ export function ButtonPitch({world,onPlayer}:Props){
    line(bc!,[raised(frontA),raised(backA),raised(backB),raised(frontB)],"#d0e1e8",1.1);
   }
   function rebuild(){
+   wake.current?.();
    const rect=el!.getBoundingClientRect();W=Math.max(1,rect.width);H=Math.max(1,rect.height);
    dpr=renderScale(settings.quality,window.devicePixelRatio);el!.width=bg.width=Math.max(1,Math.round(W*dpr));el!.height=bg.height=Math.max(1,Math.round(H*dpr));
    ctx!.setTransform(dpr,0,0,dpr,0,0);bc!.setTransform(dpr,0,0,dpr,0,0);
    radius=clamp(Math.min(W*.88,H*2.08)*.018,4,13);sprites.clear();
    const w=latest.current,palette=discPalette(w.clubs.home.color,w.clubs.away.color,w.clubs.away.color2),homeSecondary=discColor(w.clubs.home.color2,"#111111"),awaySecondary=discColor(w.clubs.away.color2,"#eeeeee");
+   kit=palette;
    const sky=bc!.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#070b13");sky.addColorStop(.52,"#19263a");sky.addColorStop(1,"#080f17");bc!.fillStyle=sky;bc!.fillRect(0,0,W,H);
    const rows=settings.quality==="low"?5:7,columns=Math.min(settings.quality==="low"?48:92,Math.max(24,Math.floor(W/8)));
    // Stadium tiers are cached. Crowd colors follow the two clubs, not the match disc fallback.
@@ -117,15 +123,18 @@ export function ButtonPitch({world,onPlayer}:Props){
    raf=0;if(disposed||document.hidden)return;
    const period=1000/settings.fps;if(nextDraw&&now+.5<nextDraw){raf=requestAnimationFrame(frame);return;}
    nextDraw=nextDraw?Math.max(now-period,nextDraw)+period:now+period;
-   const dt=last?now-last:16.7;last=now;const w=latest.current;
-   const palette=discPalette(w.clubs.home.color,w.clubs.away.color,w.clubs.away.color2);
-   if(Math.hypot(w.ball.x-bx,w.ball.y-by)>28){bx=w.ball.x;by=w.ball.y;}else{bx=interpolatePosition(bx,w.ball.x,dt);by=interpolatePosition(by,w.ball.y,dt);}bz=interpolatePosition(bz,w.ball.z,dt);
+   const w=latest.current;
+   const {previous,elapsedMs}=sample(w,now);
+   const palette=kit;
    ctx!.drawImage(bg,0,0,W,H);
    const active=new Set<string>(),nextHits:Hit[]=[],draw:{actor:Actor;keeper:boolean;owner:boolean}[]=[];
    for(const side of ["home","away"] as const)for(const p of w.clubs[side].starters){
     const pos=w.positions[side][p.id];if(!pos||p.red)continue;const key=side+":"+p.id;active.add(key);
     let a=actors.get(key);if(!a){a={id:p.id,side,x:pos.x,y:pos.y,number:p.number};actors.set(key,a);}
-    if(Math.hypot(pos.x-a.x,pos.y-a.y)>25){a.x=pos.x;a.y=pos.y;}else{a.x=interpolatePosition(a.x,pos.x,dt);a.y=interpolatePosition(a.y,pos.y,dt);}
+    const start=previous.positions[side][p.id];
+    const cut=!start||w.ball.mode==="kickoff"||Math.hypot(pos.x-start.x,pos.y-start.y)>20;
+    a.x=cut?pos.x:interpolatePosition(start.x,pos.x,elapsedMs);
+    a.y=cut?pos.y:interpolatePosition(start.y,pos.y,elapsedMs);
     draw.push({actor:a,keeper:p.role==="GOL",owner:w.ball.ownerId===p.id&&w.ball.side===side});
    }
    draw.sort((a,b)=>a.actor.y-b.actor.y);
@@ -136,19 +145,24 @@ export function ButtonPitch({world,onPlayer}:Props){
     nextHits.push({id:a.id,side:a.side,x:q.x,y:q.y,r:Math.max(9,R+2)});
    }
    for(const k of actors.keys())if(!active.has(k))actors.delete(k);
-   const owner=w.ball.mode==="held"&&w.ball.ownerId?actors.get(w.ball.side+":"+w.ball.ownerId):undefined;
-   if(owner){bx=owner.x+(w.ball.side==="home"?1:-1)*(radius+3)/Math.max(1,Math.min(W*.88,H*2.08))*100;by=owner.y;}
-   const q=project(bx,by),ballR=Math.max(2,radius*.33*q.scale),ballY=q.y-clamp(bz*.9,0,12)-ballR*.4;
-   ellipse(ctx!,q.x,q.y+1,ballR*1.2,ballR*.54,"#06160d80");
+   const offset=(radius+3)/Math.max(1,Math.min(W*.88,H*2.08))*100;
+   const ball=ballSample(previous,w,elapsedMs,offset);
+   const q=project(ball.x,ball.y),lift=clamp(ball.z*H*.012,0,H*.085);
+   const ballR=Math.max(2.25,radius*.36*q.scale)*(1+lift/H);
+   const ballY=q.y-lift-ballR*.4;
+   ellipse(ctx!,q.x,q.y+1,ballR*1.2,ballR*.54,lift>4?"#06160d56":"#06160d90");
    const sphere=ctx!.createRadialGradient(q.x-ballR*.3,ballY-ballR*.4,.1,q.x,ballY,ballR);sphere.addColorStop(0,"#ffffff");sphere.addColorStop(.65,"#dce5e7");sphere.addColorStop(1,"#7d929c");ctx!.fillStyle=sphere;ctx!.beginPath();ctx!.arc(q.x,ballY,ballR,0,Math.PI*2);ctx!.fill();
    if(w.score.home+w.score.away>score){score=w.score.home+w.score.away;goalUntil=now+2300;}
    if(settings.effects&&now<goalUntil){const goal=w.goals.at(-1),club=goal?w.clubs[goal.side]:null;led(ctx!,club?discColor(club.color,"#1689b9"):"#1689b9","GOL!  "+(club?.short??""));ctx!.fillStyle="#081524e8";ctx!.fillRect(W*.32,H*.08,W*.36,Math.max(18,H*.084));ctx!.font="900 "+Math.max(11,Math.min(21,H*.064))+"px system-ui";ctx!.fillStyle="#fff";ctx!.textAlign="center";ctx!.textBaseline="middle";ctx!.fillText("GOL • "+(club?.short??""),W/2,H*.12);}
-   hits.current=nextHits;el!.dataset["playerCount"]=String(active.size);if(settings.showFps){const value=counter.sample(now);if(value!==null&&fps.current)fps.current.textContent=value+" FPS";}
-   raf=requestAnimationFrame(frame);
+   hits.current=nextHits;if(el!.dataset["playerCount"]!==String(active.size))el!.dataset["playerCount"]=String(active.size);if(settings.showFps){const value=counter.sample(now);if(value!==null&&fps.current)fps.current.textContent=value+" FPS";}
+   if(w.running||(settings.effects&&now<goalUntil))raf=requestAnimationFrame(frame);
   }
-  const visibility=()=>{cancelAnimationFrame(raf);raf=0;last=0;nextDraw=0;counter.reset();if(!document.hidden&&!disposed)raf=requestAnimationFrame(frame);};
+  // A paused match needs no animation loop. Resume for a resize, a change of
+  // tactics, a fresh game state or a return from the background.
+  wake.current=()=>{if(!raf&&!disposed&&!document.hidden)raf=requestAnimationFrame(frame);};
+  const visibility=()=>{cancelAnimationFrame(raf);raf=0;nextDraw=0;counter.reset();wake.current?.();};
   document.addEventListener("visibilitychange",visibility);visibility();
-  return()=>{disposed=true;cancelAnimationFrame(raf);observer.disconnect();document.removeEventListener("visibilitychange",visibility);sprites.clear();hits.current=[];};
+  return()=>{disposed=true;wake.current=null;cancelAnimationFrame(raf);observer.disconnect();document.removeEventListener("visibilitychange",visibility);sprites.clear();hits.current=[];};
  },[]);
  const select=(e:PointerEvent<HTMLCanvasElement>)=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best:Hit|undefined,dist=Infinity;for(const p of hits.current){const d=Math.hypot(p.x-x,p.y-y);if(d<=p.r&&d<dist){best=p;dist=d;}}if(best)onPlayer?.(best.side,best.id);};
  return <div className="ccn-pitch-frame arena-field" style={{position:"relative",width:"100%",height:"100%",minHeight:0,overflow:"hidden"}}><canvas ref={canvas} className="arena-canvas" data-renderer="button-football" data-camera="stadium-perspective" aria-label="Campo de futebol de botões ao vivo em perspectiva de estádio" onPointerUp={select} style={{display:"block",width:"100%",height:"100%",touchAction:"manipulation"}}/>{readGameSettings().showFps&&<output ref={fps} className="ccw-render-fps">— FPS</output>}</div>;
